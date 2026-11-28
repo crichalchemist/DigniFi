@@ -10,6 +10,7 @@ another on Review; a key or choice spelled differently makes every step 1 save a
 import json
 import re
 
+import fitz
 import pypdf
 import pytest
 from django.conf import settings
@@ -209,12 +210,20 @@ def test_the_revision_the_wizard_names_is_the_one_the_template_prints():
         re.M,
     )
     assert mark_108, "Form 108's page 1 has no title line with an edition mark"
+    with fitz.open(PDFS / "b_107_0425-form.pdf") as doc_107:
+        page_107 = " ".join(doc_107[0].get_text().split())
+    mark_107 = re.search(
+        r"Statement of Financial Affairs for Individuals Filing for Bankruptcy\s+(\d{2}/\d{2})",
+        page_107,
+    )
+    assert mark_107, "Form 107's page 1 has no title line with an edition mark"
     form_text = FRONTEND / "constants" / "formText.ts"
     assert _string_record(form_text, "FORM_REVISIONS") == {
         "form_101": mark.group(1),
         "form_101a": mark_101a.group(1),
         "form_122a1_supp": mark_supp.group(1),
         "form_108": mark_108.group(1),
+        "form_107": mark_107.group(1),
     }
 
 

@@ -838,6 +838,259 @@ export const STATUTE_365_P_2_CITATION = '11 U.S.C. § 365(p)(2)';
 export const STATUTE_365_P_2 =
   '(2)(A) If the debtor in a case under chapter 7 is an individual, the debtor may notify the creditor in writing that the debtor desires to assume the lease. Upon being so notified, the creditor may, at its option, notify the debtor that it is willing to have the lease assumed by the debtor and may condition such assumption on cure of any outstanding default on terms set by the contract.\n(B) If, not later than 30 days after notice is provided under subparagraph (A), the debtor notifies the lessor in writing that the lease is assumed, the liability under the lease will be assumed by the debtor and not by the estate.\n(C) The stay under section 362 and the injunction under section 524(a)(2) shall not be violated by notification of the debtor and negotiation of cure under this subsection.';
 
+// Form 107 (b_107_0425-form.pdf, 04/25), asked on step 10, The last few years, part 1 (forms step
+// 4f-ii, R-FORM-WORDS). Copied from the template's text layer, whitespace collapsed, apostrophes as
+// printed (U+2019); test_form_107_words.py finds each on the page named above it.
+// Page 1
+// DRAFT: counsel C-41
+export const FORM_107_INSTRUCTION = 'Be as complete and accurate as possible.';
+// Page 1
+// DRAFT: counsel C-41
+export const FORM_107_PART_1 =
+  'Part 1: Give Details About Your Marital Status and Where You Lived Before';
+// Page 1
+// DRAFT: counsel C-41
+export const FORM_107_PART_2 = 'Part 2: Explain the Sources of Your Income';
+// Page 3
+// DRAFT: counsel C-41
+export const FORM_107_PART_3 =
+  'Part 3: List Certain Payments You Made Before You Filed for Bankruptcy';
+// Page 5
+// DRAFT: counsel C-41
+export const FORM_107_PART_4 = 'Part 4: Identify Legal Actions, Repossessions, and Foreclosures';
+// Page 1
+// DRAFT: counsel C-41
+export const FORM_107_LINE_2 =
+  'During the last 3 years, have you lived anywhere other than where you live now?';
+// Page 1
+// DRAFT: counsel C-41
+export const FORM_107_LINE_2_YES =
+  'List all of the places you lived in the last 3 years. Do not include where you live now.';
+// Page 1
+// DRAFT: counsel C-41
+export const FORM_107_DATES_LIVED = 'Dates Debtor 1 lived there';
+// Page 1
+// DRAFT: counsel C-41
+export const FORM_107_FROM = 'From';
+// Page 1
+// DRAFT: counsel C-41
+export const FORM_107_TO = 'To';
+// Page 3
+// DRAFT: counsel C-41
+export const FORM_107_CREDITOR_NAME = 'Creditor’s Name';
+// Page 4
+// DRAFT: counsel C-41
+export const FORM_107_INSIDER_NAME = 'Insider’s Name';
+// Page 5
+// DRAFT: counsel C-41
+export const FORM_107_COURT_NAME = 'Court Name';
+// Page 2
+// DRAFT: counsel C-41
+export const FORM_107_LINE_4 =
+  'Did you have any income from employment or from operating a business during this year or the two previous calendar years?';
+// Page 2
+// DRAFT: counsel C-41
+export const FORM_107_LINE_4_HELP =
+  'Fill in the total amount of income you received from all jobs and all businesses, including part-time activities.';
+// Page 2
+// DRAFT: counsel C-41
+export const FORM_107_PERIOD_CURRENT =
+  'From January 1 of current year until the date you filed for bankruptcy:';
+// Page 2
+// DRAFT: counsel C-41
+export const FORM_107_PERIOD_LAST = 'For last calendar year:';
+// Page 2
+// DRAFT: counsel C-41
+export const FORM_107_PERIOD_PRIOR = 'For the calendar year before that:';
+// Page 2
+// DRAFT: counsel C-41
+export const FORM_107_WAGES = 'Wages, commissions, bonuses, tips';
+// Page 2
+// DRAFT: counsel C-41
+export const FORM_107_BUSINESS = 'Operating a business';
+// Page 2
+// DRAFT: counsel C-41
+export const FORM_107_LINE_5 =
+  'Did you receive any other income during this year or the two previous calendar years?';
+// Page 2
+// DRAFT: counsel C-41
+export const FORM_107_LINE_5_HELP =
+  'Include income regardless of whether that income is taxable. Examples of other income are alimony; child support; Social Security, unemployment, and other public benefit payments; pensions; rental income; interest; dividends; money collected from lawsuits; royalties; and gambling and lottery winnings.';
+// Page 2
+// DRAFT: counsel C-41
+export const FORM_107_LINE_5_LIST =
+  'List each source and the gross income from each source separately. Do not include income that you listed in line 4.';
+// Page 2
+// DRAFT: counsel C-41
+export const FORM_107_COL_SOURCES = 'Sources of income';
+// Page 2
+// DRAFT: counsel C-41
+export const FORM_107_COL_GROSS_EACH = 'Gross income from each source';
+// Page 3
+// DRAFT: counsel C-41
+export const FORM_107_LINE_6_CONSUMER =
+  'During the 90 days before you filed for bankruptcy, did you pay any creditor a total of $600 or more?';
+// Page 3
+// DRAFT: counsel C-41
+export const FORM_107_LINE_6_CONSUMER_YES =
+  'List below each creditor to whom you paid a total of $600 or more and the total amount you paid that creditor. Do not include payments for domestic support obligations, such as child support and alimony. Also, do not include payments to an attorney for this bankruptcy case.';
+// Page 3
+// DRAFT: counsel C-41
+export const FORM_107_LINE_6_OTHER =
+  'During the 90 days before you filed for bankruptcy, did you pay any creditor a total of $8,575* or more?';
+// Page 3
+// DRAFT: counsel C-41
+export const FORM_107_LINE_6_OTHER_YES =
+  'List below each creditor to whom you paid a total of $8,575* or more in one or more payments and the total amount you paid that creditor. Do not include payments for domestic support obligations, such as child support and alimony. Also, do not include payments to an attorney for this bankruptcy case.';
+// Page 3
+// DRAFT: counsel C-41
+export const FORM_107_LINE_6_FOOTNOTE =
+  '* Subject to adjustment on 4/01/28 and every 3 years after that for cases filed on or after the date of adjustment.';
+// Page 3
+// DRAFT: counsel C-41
+export const FORM_107_PAID_FOR = 'Was this payment for…';
+// Page 3, the form's order
+// DRAFT: counsel C-41
+export const FORM_107_L6_TICKS = [
+  'Mortgage',
+  'Car',
+  'Credit card',
+  'Loan repayment',
+  'Suppliers or vendors',
+  'Other',
+];
+// Page 3
+// DRAFT: counsel C-41
+export const FORM_107_COL_DATES = 'Dates of payment';
+// Page 3
+// DRAFT: counsel C-41
+export const FORM_107_COL_PAID = 'Total amount paid';
+// Page 3
+// DRAFT: counsel C-41
+export const FORM_107_COL_OWED = 'Amount you still owe';
+// Page 4
+// DRAFT: counsel C-41
+export const FORM_107_LINE_7 =
+  'Within 1 year before you filed for bankruptcy, did you make a payment on a debt you owed anyone who was an insider?';
+// Page 4
+// DRAFT: counsel C-41
+export const FORM_107_INSIDERS =
+  'Insiders include your relatives; any general partners; relatives of any general partners; partnerships of which you are a general partner; corporations of which you are an officer, director, person in control, or owner of 20% or more of their voting securities; and any managing agent, including one for a business you operate as a sole proprietor. 11 U.S.C. § 101.';
+// Page 4
+// DRAFT: counsel C-41
+export const FORM_107_LINE_7_INCLUDE =
+  'Include payments for domestic support obligations, such as child support and alimony.';
+// Page 4
+// DRAFT: counsel C-41
+export const FORM_107_LINE_8 =
+  'Within 1 year before you filed for bankruptcy, did you make any payments or transfer any property on account of a debt that benefited an insider?';
+// Page 4
+// DRAFT: counsel C-41
+export const FORM_107_LINE_8_INCLUDE =
+  'Include payments on debts guaranteed or cosigned by an insider.';
+// Page 4
+// DRAFT: counsel C-41
+export const FORM_107_COL_REASON = 'Reason for this payment';
+// Page 4
+// DRAFT: counsel C-41
+export const FORM_107_REASON_L8 = 'Include creditor’s name';
+// Page 5
+// DRAFT: counsel C-41
+export const FORM_107_LINE_9 =
+  'Within 1 year before you filed for bankruptcy, were you a party in any lawsuit, court action, or administrative proceeding?';
+// Page 5
+// DRAFT: counsel C-41
+export const FORM_107_LINE_9_LIST =
+  'List all such matters, including personal injury cases, small claims actions, divorces, collection suits, paternity actions, support or custody modifications, and contract disputes.';
+// Page 5
+// DRAFT: counsel C-41
+export const FORM_107_COL_CASE_TITLE = 'Case title';
+// Page 5
+// DRAFT: counsel C-41
+export const FORM_107_COL_CASE_NUMBER = 'Case number';
+// Page 5
+// DRAFT: counsel C-41
+export const FORM_107_COL_NATURE = 'Nature of the case';
+// Page 5
+// DRAFT: counsel C-41
+export const FORM_107_COL_COURT = 'Court or agency';
+// Page 5
+// DRAFT: counsel C-41
+export const FORM_107_COL_STATUS = 'Status of the case';
+// Page 5, the form's order
+// DRAFT: counsel C-41
+export const FORM_107_STATUSES = ['Pending', 'On appeal', 'Concluded'];
+// Page 5
+// DRAFT: counsel C-41
+export const FORM_107_LINE_10 =
+  'Within 1 year before you filed for bankruptcy, was any of your property repossessed, foreclosed, garnished, attached, seized, or levied?';
+// Page 5
+// DRAFT: counsel C-41
+export const FORM_107_LINE_10_HELP = 'Check all that apply and fill in the details below.';
+// Page 5
+// DRAFT: counsel C-41
+export const FORM_107_COL_PROPERTY = 'Describe the property';
+// Page 5
+// DRAFT: counsel C-41
+export const FORM_107_COL_DATE = 'Date';
+// Page 5
+// DRAFT: counsel C-41
+export const FORM_107_COL_VALUE = 'Value of the property';
+// Page 5
+// DRAFT: counsel C-41
+export const FORM_107_COL_WHAT_HAPPENED = 'Explain what happened';
+// Page 5, the form's order
+// DRAFT: counsel C-41
+export const FORM_107_L10_TICKS = [
+  'Property was repossessed.',
+  'Property was foreclosed.',
+  'Property was garnished.',
+  'Property was attached, seized, or levied.',
+];
+// Page 6
+// DRAFT: counsel C-41
+export const FORM_107_LINE_11 =
+  'Within 90 days before you filed for bankruptcy, did any creditor, including a bank or financial institution, set off any amounts from your accounts or refuse to make a payment because you owed a debt?';
+// Page 6
+// DRAFT: counsel C-41
+export const FORM_107_COL_ACTION = 'Describe the action the creditor took';
+// Page 6
+// DRAFT: counsel C-41
+export const FORM_107_COL_ACTION_DATE = 'Date action was taken';
+// Page 6
+// DRAFT: counsel C-41
+export const FORM_107_COL_AMOUNT = 'Amount';
+// Page 6
+// DRAFT: counsel C-41
+export const FORM_107_COL_LAST_4 = 'Last 4 digits of account number';
+// Page 6
+// DRAFT: counsel C-41
+export const FORM_107_LINE_12 =
+  'Within 1 year before you filed for bankruptcy, was any of your property in the possession of an assignee for the benefit of creditors, a court-appointed receiver, a custodian, or another official?';
+
+// The two definitions step 10 shows under "What does … mean on this form?" (4f-ii, F2, R-29),
+// pinned word for word by affairs-form-words.test.ts. Both fetched 2026-11-28, re-check before
+// 2027-11-28.
+// https://uscode.house.gov/us/usc/t11/s101, paragraph (11) whole, current through Public Law
+// 119-149 (November 23, 2026), under 4e's rule above: the page's U+2060 word joiner removed, an
+// enumerator's U+00A0 and space read as one space, each paragraph (one <p>) one line.
+// DRAFT: counsel C-41
+export const STATUTE_101_11 =
+  '(11) The term “custodian” means—\n(A) receiver or trustee of any of the property of the debtor, appointed in a case or proceeding not under this title;\n(B) assignee under a general assignment for the benefit of the debtor’s creditors; or\n(C) trustee, receiver, or agent under applicable law, or under a contract, that is appointed or authorized to take charge of property of the debtor for the purpose of enforcing a lien against such property, or for the purpose of general administration of such property for the benefit of the debtor’s creditors.';
+// DRAFT: counsel C-41
+export const STATUTE_101_11_CITATION = '11 U.S.C. § 101(11)';
+// The Garnishment entry of "Instructions for Bankruptcy Forms for Individuals" (December 2015, Rev.
+// April 2025), https://www.uscourts.gov/sites/default/files/2025-04/instructions-individuals-2025-04v2-instructions.pdf,
+// fetched 2026-11-28, sha256 f1b807320b68382d17eb8f875ad24fd5d71a13764fdf98a85d85d9efe3bacec2,
+// printed page 42 (PDF page 48). The entry's first sentence; its second ("Garnishments are
+// sometimes used …") is left out.
+// DRAFT: counsel C-41
+export const GARNISHMENT_GLOSSARY =
+  'A procedure by which a creditor can reach money of yours that is in the hands of a third party to satisfy a debt.';
+// DRAFT: counsel C-41
+export const GARNISHMENT_GLOSSARY_CITATION =
+  'Instructions for Bankruptcy Forms for Individuals, Glossary, page 42';
+
 // Form 122A-2's title, page 1
 export const FORM_122A2_TITLE = 'Form 122A-2: Chapter 7 Means Test Calculation';
 // Part 2's note on whom "you" means, page 3
@@ -958,6 +1211,7 @@ export const FORM_REVISIONS: Record<string, string> = {
   form_101a: '12/15',
   form_122a1_supp: '12/15',
   form_108: '12/15',
+  form_107: '04/25',
 };
 
 // Line 1, the label under the suffix box
