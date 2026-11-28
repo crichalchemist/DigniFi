@@ -242,6 +242,17 @@ def test_line_4_ticks_follow_the_typed_amounts_and_the_total_is_their_sum(sessio
     assert _ticked(shown, "check4a Debtor 1") == ["/no"]
     assert _ticked(shown, "check4b Debtor 1") == []
     assert _text(shown, "Income 4a Debtor 1") == "1200.00"
+    # Under the Yes, a period with nothing typed totals blank, never 0.00 for nothing given.
+    assert _text(shown, "Income 4b Debtor 1") == ""
+    assert _text(shown, "Income 4c Debtor 1") == ""
+
+    # Under the Yes with no figure typed at all, every total prints blank and nothing ticks.
+    answer_financial_affairs(session, l4_current_wages=None)
+    shown, _ = _drawn(session)
+    for box in ("check4a", "check4b", "check4c", "check4d", "check4e", "check4f"):
+        assert _ticked(shown, f"{box} Debtor 1") == [], box
+    for box in ("Income 4a Debtor 1", "Income 4b Debtor 1", "Income 4c Debtor 1"):
+        assert _text(shown, box) == "", box
 
     # A typed $0 is an answer: it ticks its source and totals 0.00.
     answer_financial_affairs(session, l4_current_wages="0")
