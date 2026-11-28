@@ -1671,6 +1671,536 @@
   },
   {
     "schema": "form_107",
+    "pdf_field": "Debtor 1",
+    "producer": "derived:full_name",
+    "original_verdicts": [],
+    "final_verdicts": ["correct"],
+    "status": "confirmed",
+    "correct_target": "Debtor 1",
+    "evidence": "Field index: Debtor 1, 'Debtor 1', one field with a text widget in the header of each of pages 1-12 (basis header, so not a checked basis). Step 2 spec §6.4 and Appendix A.11: the header name prints on every page. The audit's 'Debtor 2' row, confirmed in verification.json, found this key on the spouse's box and names 'Debtor 1' as its correct target, so the moved-here join would assert this box too; the row is kept per Ruling T0-b (A.14 counts it ADD). The audit has no row on this box."
+  },
+  {
+    "schema": "form_107",
+    "pdf_field": "check1",
+    "producer": "derived:line1_marital_status",
+    "original_verdicts": [],
+    "final_verdicts": ["correct"],
+    "status": "confirmed",
+    "correct_target": "check1",
+    "evidence": "Field index: check1 p1 T6, 'What is your current marital status?' ('Married', state /married) (sampled_ok); p1 T7, 'What is your current marital status?' ('Not married', state /yes) (sampled_ok). Prints the filer's Income step line 1 answer: Not married, or Married for each of the three married answers (R-17); neither box while unanswered. Debtor 2's boxes, the \"Same as Debtor 1\" boxes, the case number and the amended-filing box stay unbound (P10, R-36). Read by test_form_107_schema.py, test_form_107_prints.py and tier 1."
+  },
+  {
+    "schema": "form_107",
+    "pdf_field": "check2",
+    "producer": "asked:affairs.l2_answer",
+    "original_verdicts": [],
+    "final_verdicts": ["correct"],
+    "status": "confirmed",
+    "correct_target": "check2",
+    "evidence": "Field index: check2 p1 T8, 'During the last 3 years, have you lived anywhere other than where you live now?' ('No', state /no) (sampled_ok); p1 T9, 'During the last 3 years, have you lived anywhere other than where you live now?' ('Yes. List all of the places you lived in the last 3 years. Do not include where you live now.', state /yes) (sampled_ok). Prints the filer's own answer: neither box while unanswered (S:773). Debtor 2's boxes, the \"Same as Debtor 1\" boxes, the case number and the amended-filing box stay unbound (P10, R-36). Read by test_form_107_schema.py, test_form_107_prints.py and tier 1."
+  },
+  {
+    "schema": "form_107",
+    "pdf_field": "Street address 1b Debtor 1",
+    "producer": "asked:affairs.l2_rows[].street",
+    "original_verdicts": [],
+    "final_verdicts": ["correct"],
+    "status": "confirmed",
+    "correct_target": "Street address 1b Debtor 1",
+    "evidence": "Field index: Street address 1b Debtor 1 p1 T12, 'Number Street' (sampled_ok). Row 1 of group f107_l2 prints affairs.l2_rows[].street here, only under line 2's Yes (affairs_l2_rows; S:780), and rows past 2 on its sheet (R-7). Debtor 2's boxes, the \"Same as Debtor 1\" boxes, the case number and the amended-filing box stay unbound (P10, R-36). Read by test_form_107_schema.py, test_form_107_prints.py and tier 1."
+  },
+  {
+    "schema": "form_107",
+    "pdf_field": "Street address 2b Debtor 1",
+    "producer": "asked:affairs.l2_rows[].street_2",
+    "original_verdicts": [],
+    "final_verdicts": ["correct"],
+    "status": "confirmed",
+    "correct_target": "Street address 2b Debtor 1",
+    "evidence": "Field index: Street address 2b Debtor 1 p1 T18, 'Number Street, 2nd line (unlabeled) - prior address 1' (adjudicated). Row 1 of group f107_l2 prints affairs.l2_rows[].street_2 here, only under line 2's Yes (affairs_l2_rows; S:780), and rows past 2 on its sheet (R-7). Debtor 2's boxes, the \"Same as Debtor 1\" boxes, the case number and the amended-filing box stay unbound (P10, R-36). Read by test_form_107_schema.py, test_form_107_prints.py and tier 1."
+  },
+  {
+    "schema": "form_107",
+    "pdf_field": "City 1b Debtor1",
+    "producer": "asked:affairs.l2_rows[].city",
+    "original_verdicts": [],
+    "final_verdicts": ["correct"],
+    "status": "confirmed",
+    "correct_target": "City 1b Debtor1",
+    "evidence": "Field index: City 1b Debtor1 p1 T20, 'City' (sampled_ok). Row 1 of group f107_l2 prints affairs.l2_rows[].city here, only under line 2's Yes (affairs_l2_rows; S:780), and rows past 2 on its sheet (R-7). Debtor 2's boxes, the \"Same as Debtor 1\" boxes, the case number and the amended-filing box stay unbound (P10, R-36). Read by test_form_107_schema.py, test_form_107_prints.py and tier 1."
+  },
+  {
+    "schema": "form_107",
+    "pdf_field": "State 1b Debtor1",
+    "producer": "asked:affairs.l2_rows[].state",
+    "original_verdicts": [],
+    "final_verdicts": ["correct"],
+    "status": "confirmed",
+    "correct_target": "State 1b Debtor1",
+    "evidence": "Field index: State 1b Debtor1 p1 T21, 'State' (vision_agreed). Row 1 of group f107_l2 prints affairs.l2_rows[].state here, only under line 2's Yes (affairs_l2_rows; S:780), and rows past 2 on its sheet (R-7). Debtor 2's boxes, the \"Same as Debtor 1\" boxes, the case number and the amended-filing box stay unbound (P10, R-36). Read by test_form_107_schema.py, test_form_107_prints.py and tier 1."
+  },
+  {
+    "schema": "form_107",
+    "pdf_field": "ZIP Code 1b Debtor 1",
+    "producer": "asked:affairs.l2_rows[].zip",
+    "original_verdicts": [],
+    "final_verdicts": ["correct"],
+    "status": "confirmed",
+    "correct_target": "ZIP Code 1b Debtor 1",
+    "evidence": "Field index: ZIP Code 1b Debtor 1 p1 T22, 'ZIP Code' (vision_agreed). Row 1 of group f107_l2 prints affairs.l2_rows[].zip here, only under line 2's Yes (affairs_l2_rows; S:780), and rows past 2 on its sheet (R-7). Debtor 2's boxes, the \"Same as Debtor 1\" boxes, the case number and the amended-filing box stay unbound (P10, R-36). Read by test_form_107_schema.py, test_form_107_prints.py and tier 1."
+  },
+  {
+    "schema": "form_107",
+    "pdf_field": "Date from 1b Debtor1",
+    "producer": "asked:affairs.l2_rows[].from",
+    "original_verdicts": [],
+    "final_verdicts": ["correct"],
+    "status": "confirmed",
+    "correct_target": "Date from 1b Debtor1",
+    "evidence": "Field index: Date from 1b Debtor1 p1 T13, 'From' (sampled_ok). Row 1 of group f107_l2 prints affairs.l2_rows[].from here, only under line 2's Yes (affairs_l2_rows; S:780), and rows past 2 on its sheet (R-7). Debtor 2's boxes, the \"Same as Debtor 1\" boxes, the case number and the amended-filing box stay unbound (P10, R-36). Read by test_form_107_schema.py, test_form_107_prints.py and tier 1."
+  },
+  {
+    "schema": "form_107",
+    "pdf_field": "Date to 1b Debtor1",
+    "producer": "asked:affairs.l2_rows[].to",
+    "original_verdicts": [],
+    "final_verdicts": ["correct"],
+    "status": "confirmed",
+    "correct_target": "Date to 1b Debtor1",
+    "evidence": "Field index: Date to 1b Debtor1 p1 T16, 'To' (vision_agreed). Row 1 of group f107_l2 prints affairs.l2_rows[].to here, only under line 2's Yes (affairs_l2_rows; S:780), and rows past 2 on its sheet (R-7). Debtor 2's boxes, the \"Same as Debtor 1\" boxes, the case number and the amended-filing box stay unbound (P10, R-36). Read by test_form_107_schema.py, test_form_107_prints.py and tier 1."
+  },
+  {
+    "schema": "form_107",
+    "pdf_field": "Street address 1c Debtor 1",
+    "producer": "asked:affairs.l2_rows[].street",
+    "original_verdicts": [],
+    "final_verdicts": ["correct"],
+    "status": "confirmed",
+    "correct_target": "Street address 1c Debtor 1",
+    "evidence": "Field index: Street address 1c Debtor 1 p1 T28, 'Number Street' (vision_agreed). Row 2 of group f107_l2 prints affairs.l2_rows[].street here, only under line 2's Yes (affairs_l2_rows; S:780), and rows past 2 on its sheet (R-7). Debtor 2's boxes, the \"Same as Debtor 1\" boxes, the case number and the amended-filing box stay unbound (P10, R-36). Read by test_form_107_schema.py, test_form_107_prints.py and tier 1."
+  },
+  {
+    "schema": "form_107",
+    "pdf_field": "Street address 2c Debtor 1",
+    "producer": "asked:affairs.l2_rows[].street_2",
+    "original_verdicts": [],
+    "final_verdicts": ["correct"],
+    "status": "confirmed",
+    "correct_target": "Street address 2c Debtor 1",
+    "evidence": "Field index: Street address 2c Debtor 1 p1 T34, 'Number Street, 2nd line (unlabeled) - prior address 2' (adjudicated). Row 2 of group f107_l2 prints affairs.l2_rows[].street_2 here, only under line 2's Yes (affairs_l2_rows; S:780), and rows past 2 on its sheet (R-7). Debtor 2's boxes, the \"Same as Debtor 1\" boxes, the case number and the amended-filing box stay unbound (P10, R-36). Read by test_form_107_schema.py, test_form_107_prints.py and tier 1."
+  },
+  {
+    "schema": "form_107",
+    "pdf_field": "City 1c Debtor1",
+    "producer": "asked:affairs.l2_rows[].city",
+    "original_verdicts": [],
+    "final_verdicts": ["correct"],
+    "status": "confirmed",
+    "correct_target": "City 1c Debtor1",
+    "evidence": "Field index: City 1c Debtor1 p1 T36, 'City' (vision_agreed). Row 2 of group f107_l2 prints affairs.l2_rows[].city here, only under line 2's Yes (affairs_l2_rows; S:780), and rows past 2 on its sheet (R-7). Debtor 2's boxes, the \"Same as Debtor 1\" boxes, the case number and the amended-filing box stay unbound (P10, R-36). Read by test_form_107_schema.py, test_form_107_prints.py and tier 1."
+  },
+  {
+    "schema": "form_107",
+    "pdf_field": "State 1c Debtor1",
+    "producer": "asked:affairs.l2_rows[].state",
+    "original_verdicts": [],
+    "final_verdicts": ["correct"],
+    "status": "confirmed",
+    "correct_target": "State 1c Debtor1",
+    "evidence": "Field index: State 1c Debtor1 p1 T37, 'State' (vision_agreed). Row 2 of group f107_l2 prints affairs.l2_rows[].state here, only under line 2's Yes (affairs_l2_rows; S:780), and rows past 2 on its sheet (R-7). Debtor 2's boxes, the \"Same as Debtor 1\" boxes, the case number and the amended-filing box stay unbound (P10, R-36). Read by test_form_107_schema.py, test_form_107_prints.py and tier 1."
+  },
+  {
+    "schema": "form_107",
+    "pdf_field": "ZIP Code 1c Debtor 1",
+    "producer": "asked:affairs.l2_rows[].zip",
+    "original_verdicts": [],
+    "final_verdicts": ["correct"],
+    "status": "confirmed",
+    "correct_target": "ZIP Code 1c Debtor 1",
+    "evidence": "Field index: ZIP Code 1c Debtor 1 p1 T38, 'ZIP Code' (vision_agreed). Row 2 of group f107_l2 prints affairs.l2_rows[].zip here, only under line 2's Yes (affairs_l2_rows; S:780), and rows past 2 on its sheet (R-7). Debtor 2's boxes, the \"Same as Debtor 1\" boxes, the case number and the amended-filing box stay unbound (P10, R-36). Read by test_form_107_schema.py, test_form_107_prints.py and tier 1."
+  },
+  {
+    "schema": "form_107",
+    "pdf_field": "Date from 1c Debtor1",
+    "producer": "asked:affairs.l2_rows[].from",
+    "original_verdicts": [],
+    "final_verdicts": ["correct"],
+    "status": "confirmed",
+    "correct_target": "Date from 1c Debtor1",
+    "evidence": "Field index: Date from 1c Debtor1 p1 T29, 'From' (vision_agreed). Row 2 of group f107_l2 prints affairs.l2_rows[].from here, only under line 2's Yes (affairs_l2_rows; S:780), and rows past 2 on its sheet (R-7). Debtor 2's boxes, the \"Same as Debtor 1\" boxes, the case number and the amended-filing box stay unbound (P10, R-36). Read by test_form_107_schema.py, test_form_107_prints.py and tier 1."
+  },
+  {
+    "schema": "form_107",
+    "pdf_field": "Date to 1c Debtor1",
+    "producer": "asked:affairs.l2_rows[].to",
+    "original_verdicts": [],
+    "final_verdicts": ["correct"],
+    "status": "confirmed",
+    "correct_target": "Date to 1c Debtor1",
+    "evidence": "Field index: Date to 1c Debtor1 p1 T32, 'To' (vision_agreed). Row 2 of group f107_l2 prints affairs.l2_rows[].to here, only under line 2's Yes (affairs_l2_rows; S:780), and rows past 2 on its sheet (R-7). Debtor 2's boxes, the \"Same as Debtor 1\" boxes, the case number and the amended-filing box stay unbound (P10, R-36). Read by test_form_107_schema.py, test_form_107_prints.py and tier 1."
+  },
+  {
+    "schema": "form_107",
+    "pdf_field": "check3",
+    "producer": "derived:form_107_line_3_no",
+    "original_verdicts": [],
+    "final_verdicts": ["correct"],
+    "status": "confirmed",
+    "correct_target": "check3",
+    "evidence": "Field index: check3 p1 T42, 'Within the last 8 years, did you ever live with a spouse or legal equivalent in a community property state or territory?' ('No', state /no) (adjudicated). Ticks No from Schedule H line 2's answers on the Codebtors step: no community property state, or one lived in without the spouse (P8, R-16). Debtor 2's boxes, the \"Same as Debtor 1\" boxes, the case number and the amended-filing box stay unbound (P10, R-36). Read by test_form_107_schema.py, test_form_107_prints.py and tier 1."
+  },
+  {
+    "schema": "form_107",
+    "pdf_field": "check3",
+    "producer": "derived:form_107_line_3_yes",
+    "original_verdicts": [],
+    "final_verdicts": ["correct"],
+    "status": "confirmed",
+    "correct_target": "check3",
+    "evidence": "Field index: check3 p1 T43, 'Within the last 8 years, did you ever live with a spouse or legal equivalent in a community property state or territory?' ('Yes. Make sure you fill out Schedule H: Your Codebtors (Official Form 106H).', state /yes) (adjudicated). Ticks Yes only when both of Schedule H line 2's answers are Yes (P8, R-16); line 5's Yes, another widget of the name, is its own binding (P9, R-10). Debtor 2's boxes, the \"Same as Debtor 1\" boxes, the case number and the amended-filing box stay unbound (P10, R-36). Read by test_form_107_schema.py, test_form_107_prints.py and tier 1."
+  },
+  {
+    "schema": "form_107",
+    "pdf_field": "check4",
+    "producer": "asked:affairs.l4_answer",
+    "original_verdicts": [],
+    "final_verdicts": ["correct"],
+    "status": "confirmed",
+    "correct_target": "check4",
+    "evidence": "Field index: check4 p2 T3, 'Did you have any income from employment or from operating a business during this year or the two previous calendar years?' ('No', state /no) (sampled_ok); p2 T4, 'Did you have any income from employment or from operating a business during this year or the two previous calendar years?' ('Yes. Fill in the details.', state /yes) (sampled_ok). Prints the filer's own answer: neither box while unanswered (S:773). Debtor 2's boxes, the \"Same as Debtor 1\" boxes, the case number and the amended-filing box stay unbound (P10, R-36). Read by test_form_107_schema.py, test_form_107_prints.py and tier 1."
+  },
+  {
+    "schema": "form_107",
+    "pdf_field": "check4a Debtor 1",
+    "producer": "derived:affairs_l4_current_wages_tick",
+    "original_verdicts": [],
+    "final_verdicts": ["correct"],
+    "status": "confirmed",
+    "correct_target": "check4a Debtor 1",
+    "evidence": "Field index: check4a Debtor 1 p2 T5, 'From January 1 of current year until the date you filed for bankruptcy: Sources of income (check all that apply)' ('Wages, commissions, bonuses, tips', state /no) (adjudicated). Ticks the source under line 4's Yes when its figure is typed as one, $0 included (B17); the template's on-state for a ticked source is literally 'no'. Debtor 2's boxes, the \"Same as Debtor 1\" boxes, the case number and the amended-filing box stay unbound (P10, R-36). Read by test_form_107_schema.py, test_form_107_prints.py and tier 1."
+  },
+  {
+    "schema": "form_107",
+    "pdf_field": "check4b Debtor 1",
+    "producer": "derived:affairs_l4_current_business_tick",
+    "original_verdicts": [],
+    "final_verdicts": ["correct"],
+    "status": "confirmed",
+    "correct_target": "check4b Debtor 1",
+    "evidence": "Field index: check4b Debtor 1 p2 T9, 'From January 1 of current year until the date you filed for bankruptcy: Sources of income (check all that apply)' ('Operating a business', state /no) (adjudicated). Ticks the source under line 4's Yes when its figure is typed as one, $0 included (B17); the template's on-state for a ticked source is literally 'no'. Debtor 2's boxes, the \"Same as Debtor 1\" boxes, the case number and the amended-filing box stay unbound (P10, R-36). Read by test_form_107_schema.py, test_form_107_prints.py and tier 1."
+  },
+  {
+    "schema": "form_107",
+    "pdf_field": "Income 4a Debtor 1",
+    "producer": "derived:affairs_l4_current_total",
+    "original_verdicts": [],
+    "final_verdicts": ["correct"],
+    "status": "confirmed",
+    "correct_target": "Income 4a Debtor 1",
+    "evidence": "Field index: Income 4a Debtor 1 p2 T7, 'From January 1 of current year until the date you filed for bankruptcy: Gross income (before deductions and exclusions) - all jobs and businesses' (adjudicated). Prints the period's typed figures added, to the cent, under line 4's Yes; blank with none or while one is malformed (B47). Debtor 2's boxes, the \"Same as Debtor 1\" boxes, the case number and the amended-filing box stay unbound (P10, R-36). Read by test_form_107_schema.py, test_form_107_prints.py and tier 1."
+  },
+  {
+    "schema": "form_107",
+    "pdf_field": "check4c Debtor 1",
+    "producer": "derived:affairs_l4_last_wages_tick",
+    "original_verdicts": [],
+    "final_verdicts": ["correct"],
+    "status": "confirmed",
+    "correct_target": "check4c Debtor 1",
+    "evidence": "Field index: check4c Debtor 1 p2 T11, 'For last calendar year (January 1 to December 31, YYYY): Sources of income (check all that apply)' ('Wages, commissions, bonuses, tips', state /no) (adjudicated). Ticks the source under line 4's Yes when its figure is typed as one, $0 included (B17); the template's on-state for a ticked source is literally 'no'. Debtor 2's boxes, the \"Same as Debtor 1\" boxes, the case number and the amended-filing box stay unbound (P10, R-36). Read by test_form_107_schema.py, test_form_107_prints.py and tier 1."
+  },
+  {
+    "schema": "form_107",
+    "pdf_field": "check4d Debtor 1",
+    "producer": "derived:affairs_l4_last_business_tick",
+    "original_verdicts": [],
+    "final_verdicts": ["correct"],
+    "status": "confirmed",
+    "correct_target": "check4d Debtor 1",
+    "evidence": "Field index: check4d Debtor 1 p2 T16, 'For last calendar year (January 1 to December 31, YYYY): Sources of income (check all that apply)' ('Operating a business', state /no) (adjudicated). Ticks the source under line 4's Yes when its figure is typed as one, $0 included (B17); the template's on-state for a ticked source is literally 'no'. Debtor 2's boxes, the \"Same as Debtor 1\" boxes, the case number and the amended-filing box stay unbound (P10, R-36). Read by test_form_107_schema.py, test_form_107_prints.py and tier 1."
+  },
+  {
+    "schema": "form_107",
+    "pdf_field": "Income 4b Debtor 1",
+    "producer": "derived:affairs_l4_last_total",
+    "original_verdicts": [],
+    "final_verdicts": ["correct"],
+    "status": "confirmed",
+    "correct_target": "Income 4b Debtor 1",
+    "evidence": "Field index: Income 4b Debtor 1 p2 T13, 'For last calendar year (January 1 to December 31, YYYY): Gross income (before deductions and exclusions) - all jobs and businesses' (adjudicated). Prints the period's typed figures added, to the cent, under line 4's Yes; blank with none or while one is malformed (B47). Debtor 2's boxes, the \"Same as Debtor 1\" boxes, the case number and the amended-filing box stay unbound (P10, R-36). Read by test_form_107_schema.py, test_form_107_prints.py and tier 1."
+  },
+  {
+    "schema": "form_107",
+    "pdf_field": "check4e Debtor 1",
+    "producer": "derived:affairs_l4_prior_wages_tick",
+    "original_verdicts": [],
+    "final_verdicts": ["correct"],
+    "status": "confirmed",
+    "correct_target": "check4e Debtor 1",
+    "evidence": "Field index: check4e Debtor 1 p2 T18, 'For the calendar year before that (January 1 to December 31, YYYY): Sources of income (check all that apply)' ('Wages, commissions, bonuses, tips', state /no) (adjudicated). Ticks the source under line 4's Yes when its figure is typed as one, $0 included (B17); the template's on-state for a ticked source is literally 'no'. Debtor 2's boxes, the \"Same as Debtor 1\" boxes, the case number and the amended-filing box stay unbound (P10, R-36). Read by test_form_107_schema.py, test_form_107_prints.py and tier 1."
+  },
+  {
+    "schema": "form_107",
+    "pdf_field": "check4f Debtor 1",
+    "producer": "derived:affairs_l4_prior_business_tick",
+    "original_verdicts": [],
+    "final_verdicts": ["correct"],
+    "status": "confirmed",
+    "correct_target": "check4f Debtor 1",
+    "evidence": "Field index: check4f Debtor 1 p2 T23, 'For the calendar year before that (January 1 to December 31, YYYY): Sources of income (check all that apply)' ('Operating a business', state /no) (adjudicated). Ticks the source under line 4's Yes when its figure is typed as one, $0 included (B17); the template's on-state for a ticked source is literally 'no'. Debtor 2's boxes, the \"Same as Debtor 1\" boxes, the case number and the amended-filing box stay unbound (P10, R-36). Read by test_form_107_schema.py, test_form_107_prints.py and tier 1."
+  },
+  {
+    "schema": "form_107",
+    "pdf_field": "Income 4c Debtor 1",
+    "producer": "derived:affairs_l4_prior_total",
+    "original_verdicts": [],
+    "final_verdicts": ["correct"],
+    "status": "confirmed",
+    "correct_target": "Income 4c Debtor 1",
+    "evidence": "Field index: Income 4c Debtor 1 p2 T20, 'For the calendar year before that (January 1 to December 31, YYYY): Gross income (before deductions and exclusions) - all jobs and businesses' (adjudicated). Prints the period's typed figures added, to the cent, under line 4's Yes; blank with none or while one is malformed (B47). Debtor 2's boxes, the \"Same as Debtor 1\" boxes, the case number and the amended-filing box stay unbound (P10, R-36). Read by test_form_107_schema.py, test_form_107_prints.py and tier 1."
+  },
+  {
+    "schema": "form_107",
+    "pdf_field": "Year from 4b Debtor1",
+    "producer": "derived:affairs_l4_last_year",
+    "original_verdicts": [],
+    "final_verdicts": ["correct"],
+    "status": "confirmed",
+    "correct_target": "Year from 4b Debtor1",
+    "evidence": "Field index: Year from 4b Debtor1 p2 T15, 'For last calendar year: (January 1 to December 31, ____) YYYY' (adjudicated). Prints the year before the stored label year (or two before), only under its own line's Yes (R-4, R-6); the name is drawn beside line 4 and line 5, one binding a widget. Debtor 2's boxes, the \"Same as Debtor 1\" boxes, the case number and the amended-filing box stay unbound (P10, R-36). Read by test_form_107_schema.py, test_form_107_prints.py and tier 1."
+  },
+  {
+    "schema": "form_107",
+    "pdf_field": "Year from 4c Debtor1",
+    "producer": "derived:affairs_l4_prior_year",
+    "original_verdicts": [],
+    "final_verdicts": ["correct"],
+    "status": "confirmed",
+    "correct_target": "Year from 4c Debtor1",
+    "evidence": "Field index: Year from 4c Debtor1 p2 T22, 'For the calendar year before that: (January 1 to December 31, ____) YYYY' (adjudicated). Prints the year before the stored label year (or two before), only under its own line's Yes (R-4, R-6); the name is drawn beside line 4 and line 5, one binding a widget. Debtor 2's boxes, the \"Same as Debtor 1\" boxes, the case number and the amended-filing box stay unbound (P10, R-36). Read by test_form_107_schema.py, test_form_107_prints.py and tier 1."
+  },
+  {
+    "schema": "form_107",
+    "pdf_field": "check5",
+    "producer": "derived:affairs_line_5_no",
+    "original_verdicts": [],
+    "final_verdicts": ["correct"],
+    "status": "confirmed",
+    "correct_target": "check5",
+    "evidence": "Field index: check5 p2 T25, 'Did you receive any other income during this year or the two previous calendar years?' ('No', state /no) (adjudicated). Ticks line 5's No only for the filer's own No. Debtor 2's boxes, the \"Same as Debtor 1\" boxes, the case number and the amended-filing box stay unbound (P10, R-36). Read by test_form_107_schema.py, test_form_107_prints.py and tier 1."
+  },
+  {
+    "schema": "form_107",
+    "pdf_field": "check3",
+    "producer": "asked:affairs.l5_answer",
+    "original_verdicts": [],
+    "final_verdicts": ["correct"],
+    "status": "confirmed",
+    "correct_target": "check3",
+    "evidence": "Field index: check3 p2 T26, 'Did you receive any other income during this year or the two previous calendar years?' ('Yes. Fill in the details.', state /yes) (adjudicated). Ticks line 5's Yes only for the filer's own Yes; the box is a widget of check3, so it is tagged apart from line 3's two (P9, R-10). Debtor 2's boxes, the \"Same as Debtor 1\" boxes, the case number and the amended-filing box stay unbound (P10, R-36). Read by test_form_107_schema.py, test_form_107_prints.py and tier 1."
+  },
+  {
+    "schema": "form_107",
+    "pdf_field": "Income source 5a Debtor 1",
+    "producer": "asked:affairs.l5_current_rows[].source",
+    "original_verdicts": [],
+    "final_verdicts": ["correct"],
+    "status": "confirmed",
+    "correct_target": "Income source 5a Debtor 1",
+    "evidence": "Field index: Income source 5a Debtor 1 p2 T27, 'From January 1 of current year until the date you filed for bankruptcy: Sources of income - describe (row 1)' (adjudicated). Row 1 of group f107_l5_current prints affairs.l5_current_rows[].source here, only under line 5's Yes (affairs_l5_rows; S:780), and rows past 3 on its sheet (R-7). Debtor 2's boxes, the \"Same as Debtor 1\" boxes, the case number and the amended-filing box stay unbound (P10, R-36). Read by test_form_107_schema.py, test_form_107_prints.py and tier 1."
+  },
+  {
+    "schema": "form_107",
+    "pdf_field": "Income 5a Debtor 1",
+    "producer": "asked:affairs.l5_current_rows[].amount",
+    "original_verdicts": [],
+    "final_verdicts": ["correct"],
+    "status": "confirmed",
+    "correct_target": "Income 5a Debtor 1",
+    "evidence": "Field index: Income 5a Debtor 1 p2 T28, 'From January 1 of current year until the date you filed for bankruptcy: Gross income from each source (before deductions and exclusions) (row 1)' (adjudicated). Row 1 of group f107_l5_current prints affairs.l5_current_rows[].amount here, only under line 5's Yes (affairs_l5_rows; S:780), and rows past 3 on its sheet (R-7). Debtor 2's boxes, the \"Same as Debtor 1\" boxes, the case number and the amended-filing box stay unbound (P10, R-36). Read by test_form_107_schema.py, test_form_107_prints.py and tier 1."
+  },
+  {
+    "schema": "form_107",
+    "pdf_field": "Income source 5b Debtor 1",
+    "producer": "asked:affairs.l5_current_rows[].source",
+    "original_verdicts": [],
+    "final_verdicts": ["correct"],
+    "status": "confirmed",
+    "correct_target": "Income source 5b Debtor 1",
+    "evidence": "Field index: Income source 5b Debtor 1 p2 T31, 'From January 1 of current year until the date you filed for bankruptcy: Sources of income - describe (row 2)' (adjudicated). Row 2 of group f107_l5_current prints affairs.l5_current_rows[].source here, only under line 5's Yes (affairs_l5_rows; S:780), and rows past 3 on its sheet (R-7). Debtor 2's boxes, the \"Same as Debtor 1\" boxes, the case number and the amended-filing box stay unbound (P10, R-36). Read by test_form_107_schema.py, test_form_107_prints.py and tier 1."
+  },
+  {
+    "schema": "form_107",
+    "pdf_field": "Income 5b Debtor 1",
+    "producer": "asked:affairs.l5_current_rows[].amount",
+    "original_verdicts": [],
+    "final_verdicts": ["correct"],
+    "status": "confirmed",
+    "correct_target": "Income 5b Debtor 1",
+    "evidence": "Field index: Income 5b Debtor 1 p2 T32, 'From January 1 of current year until the date you filed for bankruptcy: Gross income from each source (before deductions and exclusions) (row 2)' (adjudicated). Row 2 of group f107_l5_current prints affairs.l5_current_rows[].amount here, only under line 5's Yes (affairs_l5_rows; S:780), and rows past 3 on its sheet (R-7). Debtor 2's boxes, the \"Same as Debtor 1\" boxes, the case number and the amended-filing box stay unbound (P10, R-36). Read by test_form_107_schema.py, test_form_107_prints.py and tier 1."
+  },
+  {
+    "schema": "form_107",
+    "pdf_field": "Income source 5c Debtor 1",
+    "producer": "asked:affairs.l5_current_rows[].source",
+    "original_verdicts": [],
+    "final_verdicts": ["correct"],
+    "status": "confirmed",
+    "correct_target": "Income source 5c Debtor 1",
+    "evidence": "Field index: Income source 5c Debtor 1 p2 T35, 'From January 1 of current year until the date you filed for bankruptcy: Sources of income - describe (row 3)' (adjudicated). Row 3 of group f107_l5_current prints affairs.l5_current_rows[].source here, only under line 5's Yes (affairs_l5_rows; S:780), and rows past 3 on its sheet (R-7). Debtor 2's boxes, the \"Same as Debtor 1\" boxes, the case number and the amended-filing box stay unbound (P10, R-36). Read by test_form_107_schema.py, test_form_107_prints.py and tier 1."
+  },
+  {
+    "schema": "form_107",
+    "pdf_field": "Income 5c Debtor 1",
+    "producer": "asked:affairs.l5_current_rows[].amount",
+    "original_verdicts": [],
+    "final_verdicts": ["correct"],
+    "status": "confirmed",
+    "correct_target": "Income 5c Debtor 1",
+    "evidence": "Field index: Income 5c Debtor 1 p2 T36, 'From January 1 of current year until the date you filed for bankruptcy: Gross income from each source (before deductions and exclusions) (row 3)' (adjudicated). Row 3 of group f107_l5_current prints affairs.l5_current_rows[].amount here, only under line 5's Yes (affairs_l5_rows; S:780), and rows past 3 on its sheet (R-7). Debtor 2's boxes, the \"Same as Debtor 1\" boxes, the case number and the amended-filing box stay unbound (P10, R-36). Read by test_form_107_schema.py, test_form_107_prints.py and tier 1."
+  },
+  {
+    "schema": "form_107",
+    "pdf_field": "Income source 5d Debtor 1",
+    "producer": "asked:affairs.l5_last_rows[].source",
+    "original_verdicts": [],
+    "final_verdicts": ["correct"],
+    "status": "confirmed",
+    "correct_target": "Income source 5d Debtor 1",
+    "evidence": "Field index: Income source 5d Debtor 1 p2 T39, 'For last calendar year (January 1 to December 31, YYYY): Sources of income - describe (row 1)' (adjudicated). Row 1 of group f107_l5_last prints affairs.l5_last_rows[].source here, only under line 5's Yes (affairs_l5_rows; S:780), and rows past 3 on its sheet (R-7). Debtor 2's boxes, the \"Same as Debtor 1\" boxes, the case number and the amended-filing box stay unbound (P10, R-36). Read by test_form_107_schema.py, test_form_107_prints.py and tier 1."
+  },
+  {
+    "schema": "form_107",
+    "pdf_field": "Income 5d Debtor 1",
+    "producer": "asked:affairs.l5_last_rows[].amount",
+    "original_verdicts": [],
+    "final_verdicts": ["correct"],
+    "status": "confirmed",
+    "correct_target": "Income 5d Debtor 1",
+    "evidence": "Field index: Income 5d Debtor 1 p2 T40, 'For last calendar year (January 1 to December 31, YYYY): Gross income from each source (before deductions and exclusions) (row 1)' (adjudicated). Row 1 of group f107_l5_last prints affairs.l5_last_rows[].amount here, only under line 5's Yes (affairs_l5_rows; S:780), and rows past 3 on its sheet (R-7). Debtor 2's boxes, the \"Same as Debtor 1\" boxes, the case number and the amended-filing box stay unbound (P10, R-36). Read by test_form_107_schema.py, test_form_107_prints.py and tier 1."
+  },
+  {
+    "schema": "form_107",
+    "pdf_field": "Income source 5e Debtor 1",
+    "producer": "asked:affairs.l5_last_rows[].source",
+    "original_verdicts": [],
+    "final_verdicts": ["correct"],
+    "status": "confirmed",
+    "correct_target": "Income source 5e Debtor 1",
+    "evidence": "Field index: Income source 5e Debtor 1 p2 T43, 'For last calendar year (January 1 to December 31, YYYY): Sources of income - describe (row 2)' (adjudicated). Row 2 of group f107_l5_last prints affairs.l5_last_rows[].source here, only under line 5's Yes (affairs_l5_rows; S:780), and rows past 3 on its sheet (R-7). Debtor 2's boxes, the \"Same as Debtor 1\" boxes, the case number and the amended-filing box stay unbound (P10, R-36). Read by test_form_107_schema.py, test_form_107_prints.py and tier 1."
+  },
+  {
+    "schema": "form_107",
+    "pdf_field": "Income 5e Debtor 1",
+    "producer": "asked:affairs.l5_last_rows[].amount",
+    "original_verdicts": [],
+    "final_verdicts": ["correct"],
+    "status": "confirmed",
+    "correct_target": "Income 5e Debtor 1",
+    "evidence": "Field index: Income 5e Debtor 1 p2 T44, 'For last calendar year (January 1 to December 31, YYYY): Gross income from each source (before deductions and exclusions) (row 2)' (adjudicated). Row 2 of group f107_l5_last prints affairs.l5_last_rows[].amount here, only under line 5's Yes (affairs_l5_rows; S:780), and rows past 3 on its sheet (R-7). Debtor 2's boxes, the \"Same as Debtor 1\" boxes, the case number and the amended-filing box stay unbound (P10, R-36). Read by test_form_107_schema.py, test_form_107_prints.py and tier 1."
+  },
+  {
+    "schema": "form_107",
+    "pdf_field": "Income source 5f Debtor 1",
+    "producer": "asked:affairs.l5_last_rows[].source",
+    "original_verdicts": [],
+    "final_verdicts": ["correct"],
+    "status": "confirmed",
+    "correct_target": "Income source 5f Debtor 1",
+    "evidence": "Field index: Income source 5f Debtor 1 p2 T48, 'For last calendar year (January 1 to December 31, YYYY): Sources of income - describe (row 3)' (adjudicated). Row 3 of group f107_l5_last prints affairs.l5_last_rows[].source here, only under line 5's Yes (affairs_l5_rows; S:780), and rows past 3 on its sheet (R-7). Debtor 2's boxes, the \"Same as Debtor 1\" boxes, the case number and the amended-filing box stay unbound (P10, R-36). Read by test_form_107_schema.py, test_form_107_prints.py and tier 1."
+  },
+  {
+    "schema": "form_107",
+    "pdf_field": "Income 5f Debtor 1",
+    "producer": "asked:affairs.l5_last_rows[].amount",
+    "original_verdicts": [],
+    "final_verdicts": ["correct"],
+    "status": "confirmed",
+    "correct_target": "Income 5f Debtor 1",
+    "evidence": "Field index: Income 5f Debtor 1 p2 T49, 'For last calendar year (January 1 to December 31, YYYY): Gross income from each source (before deductions and exclusions) (row 3)' (adjudicated). Row 3 of group f107_l5_last prints affairs.l5_last_rows[].amount here, only under line 5's Yes (affairs_l5_rows; S:780), and rows past 3 on its sheet (R-7). Debtor 2's boxes, the \"Same as Debtor 1\" boxes, the case number and the amended-filing box stay unbound (P10, R-36). Read by test_form_107_schema.py, test_form_107_prints.py and tier 1."
+  },
+  {
+    "schema": "form_107",
+    "pdf_field": "Income source 5g Debtor 1",
+    "producer": "asked:affairs.l5_prior_rows[].source",
+    "original_verdicts": [],
+    "final_verdicts": ["correct"],
+    "status": "confirmed",
+    "correct_target": "Income source 5g Debtor 1",
+    "evidence": "Field index: Income source 5g Debtor 1 p2 T52, 'For the calendar year before that (January 1 to December 31, YYYY): Sources of income - describe (row 1)' (adjudicated). Row 1 of group f107_l5_prior prints affairs.l5_prior_rows[].source here, only under line 5's Yes (affairs_l5_rows; S:780), and rows past 3 on its sheet (R-7). Debtor 2's boxes, the \"Same as Debtor 1\" boxes, the case number and the amended-filing box stay unbound (P10, R-36). Read by test_form_107_schema.py, test_form_107_prints.py and tier 1."
+  },
+  {
+    "schema": "form_107",
+    "pdf_field": "Income 5g Debtor 1",
+    "producer": "asked:affairs.l5_prior_rows[].amount",
+    "original_verdicts": [],
+    "final_verdicts": ["correct"],
+    "status": "confirmed",
+    "correct_target": "Income 5g Debtor 1",
+    "evidence": "Field index: Income 5g Debtor 1 p2 T53, 'For the calendar year before that (January 1 to December 31, YYYY): Gross income from each source (before deductions and exclusions) (row 1)' (adjudicated). Row 1 of group f107_l5_prior prints affairs.l5_prior_rows[].amount here, only under line 5's Yes (affairs_l5_rows; S:780), and rows past 3 on its sheet (R-7). Debtor 2's boxes, the \"Same as Debtor 1\" boxes, the case number and the amended-filing box stay unbound (P10, R-36). Read by test_form_107_schema.py, test_form_107_prints.py and tier 1."
+  },
+  {
+    "schema": "form_107",
+    "pdf_field": "Income source 5h Debtor 1",
+    "producer": "asked:affairs.l5_prior_rows[].source",
+    "original_verdicts": [],
+    "final_verdicts": ["correct"],
+    "status": "confirmed",
+    "correct_target": "Income source 5h Debtor 1",
+    "evidence": "Field index: Income source 5h Debtor 1 p2 T57, 'For the calendar year before that (January 1 to December 31, YYYY): Sources of income - describe (row 2)' (adjudicated). Row 2 of group f107_l5_prior prints affairs.l5_prior_rows[].source here, only under line 5's Yes (affairs_l5_rows; S:780), and rows past 3 on its sheet (R-7). Debtor 2's boxes, the \"Same as Debtor 1\" boxes, the case number and the amended-filing box stay unbound (P10, R-36). Read by test_form_107_schema.py, test_form_107_prints.py and tier 1."
+  },
+  {
+    "schema": "form_107",
+    "pdf_field": "Income 5h Debtor 1",
+    "producer": "asked:affairs.l5_prior_rows[].amount",
+    "original_verdicts": [],
+    "final_verdicts": ["correct"],
+    "status": "confirmed",
+    "correct_target": "Income 5h Debtor 1",
+    "evidence": "Field index: Income 5h Debtor 1 p2 T58, 'For the calendar year before that (January 1 to December 31, YYYY): Gross income from each source (before deductions and exclusions) (row 2)' (adjudicated). Row 2 of group f107_l5_prior prints affairs.l5_prior_rows[].amount here, only under line 5's Yes (affairs_l5_rows; S:780), and rows past 3 on its sheet (R-7). Debtor 2's boxes, the \"Same as Debtor 1\" boxes, the case number and the amended-filing box stay unbound (P10, R-36). Read by test_form_107_schema.py, test_form_107_prints.py and tier 1."
+  },
+  {
+    "schema": "form_107",
+    "pdf_field": "Income source 5i Debtor 1",
+    "producer": "asked:affairs.l5_prior_rows[].source",
+    "original_verdicts": [],
+    "final_verdicts": ["correct"],
+    "status": "confirmed",
+    "correct_target": "Income source 5i Debtor 1",
+    "evidence": "Field index: Income source 5i Debtor 1 p2 T61, 'For the calendar year before that (January 1 to December 31, YYYY): Sources of income - describe (row 3)' (adjudicated). Row 3 of group f107_l5_prior prints affairs.l5_prior_rows[].source here, only under line 5's Yes (affairs_l5_rows; S:780), and rows past 3 on its sheet (R-7). Debtor 2's boxes, the \"Same as Debtor 1\" boxes, the case number and the amended-filing box stay unbound (P10, R-36). Read by test_form_107_schema.py, test_form_107_prints.py and tier 1."
+  },
+  {
+    "schema": "form_107",
+    "pdf_field": "Income 5i Debtor 1",
+    "producer": "asked:affairs.l5_prior_rows[].amount",
+    "original_verdicts": [],
+    "final_verdicts": ["correct"],
+    "status": "confirmed",
+    "correct_target": "Income 5i Debtor 1",
+    "evidence": "Field index: Income 5i Debtor 1 p2 T62, 'For the calendar year before that (January 1 to December 31, YYYY): Gross income from each source (before deductions and exclusions) (row 3)' (adjudicated). Row 3 of group f107_l5_prior prints affairs.l5_prior_rows[].amount here, only under line 5's Yes (affairs_l5_rows; S:780), and rows past 3 on its sheet (R-7). Debtor 2's boxes, the \"Same as Debtor 1\" boxes, the case number and the amended-filing box stay unbound (P10, R-36). Read by test_form_107_schema.py, test_form_107_prints.py and tier 1."
+  },
+  {
+    "schema": "form_107",
+    "pdf_field": "Year from 4b Debtor1",
+    "producer": "derived:affairs_l5_last_year",
+    "original_verdicts": [],
+    "final_verdicts": ["correct"],
+    "status": "confirmed",
+    "correct_target": "Year from 4b Debtor1",
+    "evidence": "Field index: Year from 4b Debtor1 p2 T47, 'For last calendar year: (January 1 to December 31, ____) YYYY' (adjudicated). Prints the year before the stored label year (or two before), only under its own line's Yes (R-4, R-6); the name is drawn beside line 4 and line 5, one binding a widget. Debtor 2's boxes, the \"Same as Debtor 1\" boxes, the case number and the amended-filing box stay unbound (P10, R-36). Read by test_form_107_schema.py, test_form_107_prints.py and tier 1."
+  },
+  {
+    "schema": "form_107",
+    "pdf_field": "Year from 4c Debtor1",
+    "producer": "derived:affairs_l5_prior_year",
+    "original_verdicts": [],
+    "final_verdicts": ["correct"],
+    "status": "confirmed",
+    "correct_target": "Year from 4c Debtor1",
+    "evidence": "Field index: Year from 4c Debtor1 p2 T56, 'For the calendar year before that: (January 1 to December 31, ____) YYYY' (adjudicated). Prints the year before the stored label year (or two before), only under its own line's Yes (R-4, R-6); the name is drawn beside line 4 and line 5, one binding a widget. Debtor 2's boxes, the \"Same as Debtor 1\" boxes, the case number and the amended-filing box stay unbound (P10, R-36). Read by test_form_107_schema.py, test_form_107_prints.py and tier 1."
+  },
+  {
+    "schema": "form_107",
     "pdf_field": "check6",
     "producer": "derived:debt_nature_consumer",
     "original_verdicts": [],
@@ -1688,6 +2218,1666 @@
     "status": "confirmed",
     "correct_target": "check6",
     "evidence": "Field index: check6 p3 T3 line 6 'Are either Debtor 1’s or Debtor 2’s debts primarily consumer debts?', state /no ('No. Neither Debtor 1 nor Debtor 2 has primarily consumer debts.'), sampled_ok; T6 is the Yes box. Bound @3:T3, not marked for legal review. check6a and check6b stay blank. Step 4 spec §5.3 (S:176): the box prints Form 101 line 16's answer (debt_nature). Ruling R-D6 and 4d-R7: the name is drawn twice, each widget its own box, so each answer has its own tagged binding through the line 16a rules' aliases. The consumer box prints only for the filer's own `consumer`; the other for `business` or `neither`; an unanswered line 16 ticks neither."
+  },
+  {
+    "schema": "form_107",
+    "pdf_field": "check6b",
+    "producer": "derived:affairs_l6_consumer_answer",
+    "original_verdicts": [],
+    "final_verdicts": ["correct"],
+    "status": "confirmed",
+    "correct_target": "check6b",
+    "evidence": "Field index: check6b p3 T7, 'During the 90 days before you filed for bankruptcy, did you pay any creditor a total of $600 or more?' ('No. Go to line 7.', state /no) (sampled_ok); p3 T8, 'During the 90 days before you filed for bankruptcy, did you pay any creditor a total of $600 or more?' ('Yes. List below each creditor to whom you paid a total of $600 or more and the total amount you paid that creditor.', state /yes) (sampled_ok). Prints line 6's answer in the $600 question's boxes only while Form 101 line 16 is consumer and the answer was given under that question (R-5). Debtor 2's boxes, the \"Same as Debtor 1\" boxes, the case number and the amended-filing box stay unbound (P10, R-36). Read by test_form_107_schema.py, test_form_107_prints.py and tier 1."
+  },
+  {
+    "schema": "form_107",
+    "pdf_field": "check6a",
+    "producer": "derived:affairs_l6_other_answer",
+    "original_verdicts": [],
+    "final_verdicts": ["correct"],
+    "status": "confirmed",
+    "correct_target": "check6a",
+    "evidence": "Field index: check6a p3 T4, 'During the 90 days before you filed for bankruptcy, did you pay any creditor a total of $8,575* or more?' ('No. Go to line 7.', state /no) (sampled_ok); p3 T5, 'During the 90 days before you filed for bankruptcy, did you pay any creditor a total of $8,575* or more?' ('Yes. List below each creditor to whom you paid a total of $8,575* or more in one or more payments and the total amount you paid that creditor.', state /yes) (sampled_ok). Prints line 6's answer in the $8,575 question's boxes only while Form 101 line 16 is business or neither and the answer was given under that question (R-5). Debtor 2's boxes, the \"Same as Debtor 1\" boxes, the case number and the amended-filing box stay unbound (P10, R-36). Read by test_form_107_schema.py, test_form_107_prints.py and tier 1."
+  },
+  {
+    "schema": "form_107",
+    "pdf_field": "Creditors Name 1",
+    "producer": "asked:affairs.l6_rows[].name",
+    "original_verdicts": [],
+    "final_verdicts": ["correct"],
+    "status": "confirmed",
+    "correct_target": "Creditors Name 1",
+    "evidence": "Field index: Creditors Name 1 p3 T9, 'Creditor’s Name' (sampled_ok). Row 1 of group f107_l6 prints affairs.l6_rows[].name here, only under line 6's Yes (affairs_l6_rows; S:780), and rows past 3 on its sheet (R-7). Debtor 2's boxes, the \"Same as Debtor 1\" boxes, the case number and the amended-filing box stay unbound (P10, R-36). Read by test_form_107_schema.py, test_form_107_prints.py and tier 1."
+  },
+  {
+    "schema": "form_107",
+    "pdf_field": "Creditors address a 1",
+    "producer": "asked:affairs.l6_rows[].street",
+    "original_verdicts": [],
+    "final_verdicts": ["correct"],
+    "status": "confirmed",
+    "correct_target": "Creditors address a 1",
+    "evidence": "Field index: Creditors address a 1 p3 T15, 'Number Street' (vision_agreed). Row 1 of group f107_l6 prints affairs.l6_rows[].street here, only under line 6's Yes (affairs_l6_rows; S:780), and rows past 3 on its sheet (R-7). Debtor 2's boxes, the \"Same as Debtor 1\" boxes, the case number and the amended-filing box stay unbound (P10, R-36). Read by test_form_107_schema.py, test_form_107_prints.py and tier 1."
+  },
+  {
+    "schema": "form_107",
+    "pdf_field": "Creditors address b 1",
+    "producer": "asked:affairs.l6_rows[].street_2",
+    "original_verdicts": [],
+    "final_verdicts": ["correct"],
+    "status": "confirmed",
+    "correct_target": "Creditors address b 1",
+    "evidence": "Field index: Creditors address b 1 p3 T19, 'Number Street, 2nd line (unlabeled) - creditor 1' (adjudicated). Row 1 of group f107_l6 prints affairs.l6_rows[].street_2 here, only under line 6's Yes (affairs_l6_rows; S:780), and rows past 3 on its sheet (R-7). Debtor 2's boxes, the \"Same as Debtor 1\" boxes, the case number and the amended-filing box stay unbound (P10, R-36). Read by test_form_107_schema.py, test_form_107_prints.py and tier 1."
+  },
+  {
+    "schema": "form_107",
+    "pdf_field": "Creditors City 1",
+    "producer": "asked:affairs.l6_rows[].city",
+    "original_verdicts": [],
+    "final_verdicts": ["correct"],
+    "status": "confirmed",
+    "correct_target": "Creditors City 1",
+    "evidence": "Field index: Creditors City 1 p3 T22, 'City' (vision_agreed). Row 1 of group f107_l6 prints affairs.l6_rows[].city here, only under line 6's Yes (affairs_l6_rows; S:780), and rows past 3 on its sheet (R-7). Debtor 2's boxes, the \"Same as Debtor 1\" boxes, the case number and the amended-filing box stay unbound (P10, R-36). Read by test_form_107_schema.py, test_form_107_prints.py and tier 1."
+  },
+  {
+    "schema": "form_107",
+    "pdf_field": "Creditors State 1",
+    "producer": "asked:affairs.l6_rows[].state",
+    "original_verdicts": [],
+    "final_verdicts": ["correct"],
+    "status": "confirmed",
+    "correct_target": "Creditors State 1",
+    "evidence": "Field index: Creditors State 1 p3 T23, 'State' (vision_agreed). Row 1 of group f107_l6 prints affairs.l6_rows[].state here, only under line 6's Yes (affairs_l6_rows; S:780), and rows past 3 on its sheet (R-7). Debtor 2's boxes, the \"Same as Debtor 1\" boxes, the case number and the amended-filing box stay unbound (P10, R-36). Read by test_form_107_schema.py, test_form_107_prints.py and tier 1."
+  },
+  {
+    "schema": "form_107",
+    "pdf_field": "Creditors ZIP Code 1",
+    "producer": "asked:affairs.l6_rows[].zip",
+    "original_verdicts": [],
+    "final_verdicts": ["correct"],
+    "status": "confirmed",
+    "correct_target": "Creditors ZIP Code 1",
+    "evidence": "Field index: Creditors ZIP Code 1 p3 T24, 'ZIP Code' (vision_agreed). Row 1 of group f107_l6 prints affairs.l6_rows[].zip here, only under line 6's Yes (affairs_l6_rows; S:780), and rows past 3 on its sheet (R-7). Debtor 2's boxes, the \"Same as Debtor 1\" boxes, the case number and the amended-filing box stay unbound (P10, R-36). Read by test_form_107_schema.py, test_form_107_prints.py and tier 1."
+  },
+  {
+    "schema": "form_107",
+    "pdf_field": "Creditors payment Date 1a",
+    "producer": "asked:affairs.l6_rows[].date_1",
+    "original_verdicts": [],
+    "final_verdicts": ["correct"],
+    "status": "confirmed",
+    "correct_target": "Creditors payment Date 1a",
+    "evidence": "Field index: Creditors payment Date 1a p3 T10, 'Dates of payment' (vision_agreed). Row 1 of group f107_l6 prints affairs.l6_rows[].date_1 here, only under line 6's Yes (affairs_l6_rows; S:780), and rows past 3 on its sheet (R-7). Debtor 2's boxes, the \"Same as Debtor 1\" boxes, the case number and the amended-filing box stay unbound (P10, R-36). Read by test_form_107_schema.py, test_form_107_prints.py and tier 1."
+  },
+  {
+    "schema": "form_107",
+    "pdf_field": "Creditors payment Date 1b",
+    "producer": "asked:affairs.l6_rows[].date_2",
+    "original_verdicts": [],
+    "final_verdicts": ["correct"],
+    "status": "confirmed",
+    "correct_target": "Creditors payment Date 1b",
+    "evidence": "Field index: Creditors payment Date 1b p3 T16, 'Dates of payment' (vision_agreed). Row 1 of group f107_l6 prints affairs.l6_rows[].date_2 here, only under line 6's Yes (affairs_l6_rows; S:780), and rows past 3 on its sheet (R-7). Debtor 2's boxes, the \"Same as Debtor 1\" boxes, the case number and the amended-filing box stay unbound (P10, R-36). Read by test_form_107_schema.py, test_form_107_prints.py and tier 1."
+  },
+  {
+    "schema": "form_107",
+    "pdf_field": "Creditors payment Date 1c",
+    "producer": "asked:affairs.l6_rows[].date_3",
+    "original_verdicts": [],
+    "final_verdicts": ["correct"],
+    "status": "confirmed",
+    "correct_target": "Creditors payment Date 1c",
+    "evidence": "Field index: Creditors payment Date 1c p3 T20, 'Dates of payment' (vision_agreed). Row 1 of group f107_l6 prints affairs.l6_rows[].date_3 here, only under line 6's Yes (affairs_l6_rows; S:780), and rows past 3 on its sheet (R-7). Debtor 2's boxes, the \"Same as Debtor 1\" boxes, the case number and the amended-filing box stay unbound (P10, R-36). Read by test_form_107_schema.py, test_form_107_prints.py and tier 1."
+  },
+  {
+    "schema": "form_107",
+    "pdf_field": "Creditors amount paid 1",
+    "producer": "asked:affairs.l6_rows[].paid",
+    "original_verdicts": [],
+    "final_verdicts": ["correct"],
+    "status": "confirmed",
+    "correct_target": "Creditors amount paid 1",
+    "evidence": "Field index: Creditors amount paid 1 p3 T11, 'Total amount paid' (sampled_ok). Row 1 of group f107_l6 prints affairs.l6_rows[].paid here, only under line 6's Yes (affairs_l6_rows; S:780), and rows past 3 on its sheet (R-7). Debtor 2's boxes, the \"Same as Debtor 1\" boxes, the case number and the amended-filing box stay unbound (P10, R-36). Read by test_form_107_schema.py, test_form_107_prints.py and tier 1."
+  },
+  {
+    "schema": "form_107",
+    "pdf_field": "Creditors amount owe 1",
+    "producer": "asked:affairs.l6_rows[].owed",
+    "original_verdicts": [],
+    "final_verdicts": ["correct"],
+    "status": "confirmed",
+    "correct_target": "Creditors amount owe 1",
+    "evidence": "Field index: Creditors amount owe 1 p3 T12, 'Amount you still owe' (sampled_ok). Row 1 of group f107_l6 prints affairs.l6_rows[].owed here, only under line 6's Yes (affairs_l6_rows; S:780), and rows past 3 on its sheet (R-7). Debtor 2's boxes, the \"Same as Debtor 1\" boxes, the case number and the amended-filing box stay unbound (P10, R-36). Read by test_form_107_schema.py, test_form_107_prints.py and tier 1."
+  },
+  {
+    "schema": "form_107",
+    "pdf_field": "check mortgage 1",
+    "producer": "asked:affairs.l6_rows[].mortgage",
+    "original_verdicts": [],
+    "final_verdicts": ["correct"],
+    "status": "confirmed",
+    "correct_target": "check mortgage 1",
+    "evidence": "Field index: check mortgage 1 p3 T13, 'Was this payment for...' ('Mortgage', state /no) (sampled_ok). Row 1 of group f107_l6 prints affairs.l6_rows[].mortgage here, only under line 6's Yes (affairs_l6_rows; S:780), and rows past 3 on its sheet (R-7). Debtor 2's boxes, the \"Same as Debtor 1\" boxes, the case number and the amended-filing box stay unbound (P10, R-36). Read by test_form_107_schema.py, test_form_107_prints.py and tier 1."
+  },
+  {
+    "schema": "form_107",
+    "pdf_field": "check car 1",
+    "producer": "asked:affairs.l6_rows[].car",
+    "original_verdicts": [],
+    "final_verdicts": ["correct"],
+    "status": "confirmed",
+    "correct_target": "check car 1",
+    "evidence": "Field index: check car 1 p3 T14, 'Was this payment for...' ('Car', state /yes) (vision_agreed). Row 1 of group f107_l6 prints affairs.l6_rows[].car here, only under line 6's Yes (affairs_l6_rows; S:780), and rows past 3 on its sheet (R-7). Debtor 2's boxes, the \"Same as Debtor 1\" boxes, the case number and the amended-filing box stay unbound (P10, R-36). Read by test_form_107_schema.py, test_form_107_prints.py and tier 1."
+  },
+  {
+    "schema": "form_107",
+    "pdf_field": "check credit card 1",
+    "producer": "asked:affairs.l6_rows[].credit_card",
+    "original_verdicts": [],
+    "final_verdicts": ["correct"],
+    "status": "confirmed",
+    "correct_target": "check credit card 1",
+    "evidence": "Field index: check credit card 1 p3 T17, 'Was this payment for...' ('Credit card', state /no) (vision_agreed). Row 1 of group f107_l6 prints affairs.l6_rows[].credit_card here, only under line 6's Yes (affairs_l6_rows; S:780), and rows past 3 on its sheet (R-7). Debtor 2's boxes, the \"Same as Debtor 1\" boxes, the case number and the amended-filing box stay unbound (P10, R-36). Read by test_form_107_schema.py, test_form_107_prints.py and tier 1."
+  },
+  {
+    "schema": "form_107",
+    "pdf_field": "check loan 1",
+    "producer": "asked:affairs.l6_rows[].loan",
+    "original_verdicts": [],
+    "final_verdicts": ["correct"],
+    "status": "confirmed",
+    "correct_target": "check loan 1",
+    "evidence": "Field index: check loan 1 p3 T18, 'Was this payment for...' ('Loan repayment', state /yes) (vision_agreed). Row 1 of group f107_l6 prints affairs.l6_rows[].loan here, only under line 6's Yes (affairs_l6_rows; S:780), and rows past 3 on its sheet (R-7). Debtor 2's boxes, the \"Same as Debtor 1\" boxes, the case number and the amended-filing box stay unbound (P10, R-36). Read by test_form_107_schema.py, test_form_107_prints.py and tier 1."
+  },
+  {
+    "schema": "form_107",
+    "pdf_field": "check vendors 1",
+    "producer": "asked:affairs.l6_rows[].vendors",
+    "original_verdicts": [],
+    "final_verdicts": ["correct"],
+    "status": "confirmed",
+    "correct_target": "check vendors 1",
+    "evidence": "Field index: check vendors 1 p3 T21, 'Was this payment for...' ('Suppliers or vendors', state /no) (vision_agreed). Row 1 of group f107_l6 prints affairs.l6_rows[].vendors here, only under line 6's Yes (affairs_l6_rows; S:780), and rows past 3 on its sheet (R-7). Debtor 2's boxes, the \"Same as Debtor 1\" boxes, the case number and the amended-filing box stay unbound (P10, R-36). Read by test_form_107_schema.py, test_form_107_prints.py and tier 1."
+  },
+  {
+    "schema": "form_107",
+    "pdf_field": "check other 1",
+    "producer": "asked:affairs.l6_rows[].other",
+    "original_verdicts": [],
+    "final_verdicts": ["correct"],
+    "status": "confirmed",
+    "correct_target": "check other 1",
+    "evidence": "Field index: check other 1 p3 T26, 'Was this payment for...' ('Other', state /yes) (vision_agreed). Row 1 of group f107_l6 prints affairs.l6_rows[].other here, only under line 6's Yes (affairs_l6_rows; S:780), and rows past 3 on its sheet (R-7). Debtor 2's boxes, the \"Same as Debtor 1\" boxes, the case number and the amended-filing box stay unbound (P10, R-36). Read by test_form_107_schema.py, test_form_107_prints.py and tier 1."
+  },
+  {
+    "schema": "form_107",
+    "pdf_field": "Other 1",
+    "producer": "asked:affairs.l6_rows[].other_text",
+    "original_verdicts": [],
+    "final_verdicts": ["correct"],
+    "status": "confirmed",
+    "correct_target": "Other 1",
+    "evidence": "Field index: Other 1 p3 T25, 'Other' (sampled_ok). Row 1 of group f107_l6 prints affairs.l6_rows[].other_text here, only under line 6's Yes (affairs_l6_rows; S:780), and rows past 3 on its sheet (R-7). Debtor 2's boxes, the \"Same as Debtor 1\" boxes, the case number and the amended-filing box stay unbound (P10, R-36). Read by test_form_107_schema.py, test_form_107_prints.py and tier 1."
+  },
+  {
+    "schema": "form_107",
+    "pdf_field": "Creditors Name 2",
+    "producer": "asked:affairs.l6_rows[].name",
+    "original_verdicts": [],
+    "final_verdicts": ["correct"],
+    "status": "confirmed",
+    "correct_target": "Creditors Name 2",
+    "evidence": "Field index: Creditors Name 2 p3 T27, 'Creditor’s Name' (vision_agreed). Row 2 of group f107_l6 prints affairs.l6_rows[].name here, only under line 6's Yes (affairs_l6_rows; S:780), and rows past 3 on its sheet (R-7). Debtor 2's boxes, the \"Same as Debtor 1\" boxes, the case number and the amended-filing box stay unbound (P10, R-36). Read by test_form_107_schema.py, test_form_107_prints.py and tier 1."
+  },
+  {
+    "schema": "form_107",
+    "pdf_field": "Creditors address a 2",
+    "producer": "asked:affairs.l6_rows[].street",
+    "original_verdicts": [],
+    "final_verdicts": ["correct"],
+    "status": "confirmed",
+    "correct_target": "Creditors address a 2",
+    "evidence": "Field index: Creditors address a 2 p3 T33, 'Number Street' (vision_agreed). Row 2 of group f107_l6 prints affairs.l6_rows[].street here, only under line 6's Yes (affairs_l6_rows; S:780), and rows past 3 on its sheet (R-7). Debtor 2's boxes, the \"Same as Debtor 1\" boxes, the case number and the amended-filing box stay unbound (P10, R-36). Read by test_form_107_schema.py, test_form_107_prints.py and tier 1."
+  },
+  {
+    "schema": "form_107",
+    "pdf_field": "Creditors address b 2",
+    "producer": "asked:affairs.l6_rows[].street_2",
+    "original_verdicts": [],
+    "final_verdicts": ["correct"],
+    "status": "confirmed",
+    "correct_target": "Creditors address b 2",
+    "evidence": "Field index: Creditors address b 2 p3 T37, 'Number Street, 2nd line (unlabeled) - creditor 2' (adjudicated). Row 2 of group f107_l6 prints affairs.l6_rows[].street_2 here, only under line 6's Yes (affairs_l6_rows; S:780), and rows past 3 on its sheet (R-7). Debtor 2's boxes, the \"Same as Debtor 1\" boxes, the case number and the amended-filing box stay unbound (P10, R-36). Read by test_form_107_schema.py, test_form_107_prints.py and tier 1."
+  },
+  {
+    "schema": "form_107",
+    "pdf_field": "Creditors City 2",
+    "producer": "asked:affairs.l6_rows[].city",
+    "original_verdicts": [],
+    "final_verdicts": ["correct"],
+    "status": "confirmed",
+    "correct_target": "Creditors City 2",
+    "evidence": "Field index: Creditors City 2 p3 T40, 'City - creditor 2' (adjudicated). Row 2 of group f107_l6 prints affairs.l6_rows[].city here, only under line 6's Yes (affairs_l6_rows; S:780), and rows past 3 on its sheet (R-7). Debtor 2's boxes, the \"Same as Debtor 1\" boxes, the case number and the amended-filing box stay unbound (P10, R-36). Read by test_form_107_schema.py, test_form_107_prints.py and tier 1."
+  },
+  {
+    "schema": "form_107",
+    "pdf_field": "Creditors State 2",
+    "producer": "asked:affairs.l6_rows[].state",
+    "original_verdicts": [],
+    "final_verdicts": ["correct"],
+    "status": "confirmed",
+    "correct_target": "Creditors State 2",
+    "evidence": "Field index: Creditors State 2 p3 T41, 'State - creditor 2' (adjudicated). Row 2 of group f107_l6 prints affairs.l6_rows[].state here, only under line 6's Yes (affairs_l6_rows; S:780), and rows past 3 on its sheet (R-7). Debtor 2's boxes, the \"Same as Debtor 1\" boxes, the case number and the amended-filing box stay unbound (P10, R-36). Read by test_form_107_schema.py, test_form_107_prints.py and tier 1."
+  },
+  {
+    "schema": "form_107",
+    "pdf_field": "Creditors ZIP Code 2",
+    "producer": "asked:affairs.l6_rows[].zip",
+    "original_verdicts": [],
+    "final_verdicts": ["correct"],
+    "status": "confirmed",
+    "correct_target": "Creditors ZIP Code 2",
+    "evidence": "Field index: Creditors ZIP Code 2 p3 T42, 'ZIP Code - creditor 2' (adjudicated). Row 2 of group f107_l6 prints affairs.l6_rows[].zip here, only under line 6's Yes (affairs_l6_rows; S:780), and rows past 3 on its sheet (R-7). Debtor 2's boxes, the \"Same as Debtor 1\" boxes, the case number and the amended-filing box stay unbound (P10, R-36). Read by test_form_107_schema.py, test_form_107_prints.py and tier 1."
+  },
+  {
+    "schema": "form_107",
+    "pdf_field": "Creditors payment Date 2a",
+    "producer": "asked:affairs.l6_rows[].date_1",
+    "original_verdicts": [],
+    "final_verdicts": ["correct"],
+    "status": "confirmed",
+    "correct_target": "Creditors payment Date 2a",
+    "evidence": "Field index: Creditors payment Date 2a p3 T28, 'Dates of payment' (vision_agreed). Row 2 of group f107_l6 prints affairs.l6_rows[].date_1 here, only under line 6's Yes (affairs_l6_rows; S:780), and rows past 3 on its sheet (R-7). Debtor 2's boxes, the \"Same as Debtor 1\" boxes, the case number and the amended-filing box stay unbound (P10, R-36). Read by test_form_107_schema.py, test_form_107_prints.py and tier 1."
+  },
+  {
+    "schema": "form_107",
+    "pdf_field": "Creditors payment Date 2b",
+    "producer": "asked:affairs.l6_rows[].date_2",
+    "original_verdicts": [],
+    "final_verdicts": ["correct"],
+    "status": "confirmed",
+    "correct_target": "Creditors payment Date 2b",
+    "evidence": "Field index: Creditors payment Date 2b p3 T34, 'Dates of payment' (vision_agreed). Row 2 of group f107_l6 prints affairs.l6_rows[].date_2 here, only under line 6's Yes (affairs_l6_rows; S:780), and rows past 3 on its sheet (R-7). Debtor 2's boxes, the \"Same as Debtor 1\" boxes, the case number and the amended-filing box stay unbound (P10, R-36). Read by test_form_107_schema.py, test_form_107_prints.py and tier 1."
+  },
+  {
+    "schema": "form_107",
+    "pdf_field": "Creditors payment Date 2c",
+    "producer": "asked:affairs.l6_rows[].date_3",
+    "original_verdicts": [],
+    "final_verdicts": ["correct"],
+    "status": "confirmed",
+    "correct_target": "Creditors payment Date 2c",
+    "evidence": "Field index: Creditors payment Date 2c p3 T38, 'Dates of payment (3rd date line) - creditor 2' (adjudicated). Row 2 of group f107_l6 prints affairs.l6_rows[].date_3 here, only under line 6's Yes (affairs_l6_rows; S:780), and rows past 3 on its sheet (R-7). Debtor 2's boxes, the \"Same as Debtor 1\" boxes, the case number and the amended-filing box stay unbound (P10, R-36). Read by test_form_107_schema.py, test_form_107_prints.py and tier 1."
+  },
+  {
+    "schema": "form_107",
+    "pdf_field": "Creditors amount paid 2",
+    "producer": "asked:affairs.l6_rows[].paid",
+    "original_verdicts": [],
+    "final_verdicts": ["correct"],
+    "status": "confirmed",
+    "correct_target": "Creditors amount paid 2",
+    "evidence": "Field index: Creditors amount paid 2 p3 T29, 'Total amount paid' (vision_agreed). Row 2 of group f107_l6 prints affairs.l6_rows[].paid here, only under line 6's Yes (affairs_l6_rows; S:780), and rows past 3 on its sheet (R-7). Debtor 2's boxes, the \"Same as Debtor 1\" boxes, the case number and the amended-filing box stay unbound (P10, R-36). Read by test_form_107_schema.py, test_form_107_prints.py and tier 1."
+  },
+  {
+    "schema": "form_107",
+    "pdf_field": "Creditors amount owe 2",
+    "producer": "asked:affairs.l6_rows[].owed",
+    "original_verdicts": [],
+    "final_verdicts": ["correct"],
+    "status": "confirmed",
+    "correct_target": "Creditors amount owe 2",
+    "evidence": "Field index: Creditors amount owe 2 p3 T30, 'Amount you still owe' (vision_agreed). Row 2 of group f107_l6 prints affairs.l6_rows[].owed here, only under line 6's Yes (affairs_l6_rows; S:780), and rows past 3 on its sheet (R-7). Debtor 2's boxes, the \"Same as Debtor 1\" boxes, the case number and the amended-filing box stay unbound (P10, R-36). Read by test_form_107_schema.py, test_form_107_prints.py and tier 1."
+  },
+  {
+    "schema": "form_107",
+    "pdf_field": "check mortgage 2",
+    "producer": "asked:affairs.l6_rows[].mortgage",
+    "original_verdicts": [],
+    "final_verdicts": ["correct"],
+    "status": "confirmed",
+    "correct_target": "check mortgage 2",
+    "evidence": "Field index: check mortgage 2 p3 T31, 'Was this payment for...' ('Mortgage', state /no) (vision_agreed). Row 2 of group f107_l6 prints affairs.l6_rows[].mortgage here, only under line 6's Yes (affairs_l6_rows; S:780), and rows past 3 on its sheet (R-7). Debtor 2's boxes, the \"Same as Debtor 1\" boxes, the case number and the amended-filing box stay unbound (P10, R-36). Read by test_form_107_schema.py, test_form_107_prints.py and tier 1."
+  },
+  {
+    "schema": "form_107",
+    "pdf_field": "check car 2",
+    "producer": "asked:affairs.l6_rows[].car",
+    "original_verdicts": [],
+    "final_verdicts": ["correct"],
+    "status": "confirmed",
+    "correct_target": "check car 2",
+    "evidence": "Field index: check car 2 p3 T32, 'Was this payment for...' ('Car', state /yes) (vision_agreed). Row 2 of group f107_l6 prints affairs.l6_rows[].car here, only under line 6's Yes (affairs_l6_rows; S:780), and rows past 3 on its sheet (R-7). Debtor 2's boxes, the \"Same as Debtor 1\" boxes, the case number and the amended-filing box stay unbound (P10, R-36). Read by test_form_107_schema.py, test_form_107_prints.py and tier 1."
+  },
+  {
+    "schema": "form_107",
+    "pdf_field": "check credit card 2",
+    "producer": "asked:affairs.l6_rows[].credit_card",
+    "original_verdicts": [],
+    "final_verdicts": ["correct"],
+    "status": "confirmed",
+    "correct_target": "check credit card 2",
+    "evidence": "Field index: check credit card 2 p3 T35, 'Was this payment for...' ('Credit card', state /no) (adjudicated). Row 2 of group f107_l6 prints affairs.l6_rows[].credit_card here, only under line 6's Yes (affairs_l6_rows; S:780), and rows past 3 on its sheet (R-7). Debtor 2's boxes, the \"Same as Debtor 1\" boxes, the case number and the amended-filing box stay unbound (P10, R-36). Read by test_form_107_schema.py, test_form_107_prints.py and tier 1."
+  },
+  {
+    "schema": "form_107",
+    "pdf_field": "check loan 2",
+    "producer": "asked:affairs.l6_rows[].loan",
+    "original_verdicts": [],
+    "final_verdicts": ["correct"],
+    "status": "confirmed",
+    "correct_target": "check loan 2",
+    "evidence": "Field index: check loan 2 p3 T36, 'Was this payment for...' ('Loan repayment', state /yes) (adjudicated). Row 2 of group f107_l6 prints affairs.l6_rows[].loan here, only under line 6's Yes (affairs_l6_rows; S:780), and rows past 3 on its sheet (R-7). Debtor 2's boxes, the \"Same as Debtor 1\" boxes, the case number and the amended-filing box stay unbound (P10, R-36). Read by test_form_107_schema.py, test_form_107_prints.py and tier 1."
+  },
+  {
+    "schema": "form_107",
+    "pdf_field": "check vendors 2",
+    "producer": "asked:affairs.l6_rows[].vendors",
+    "original_verdicts": [],
+    "final_verdicts": ["correct"],
+    "status": "confirmed",
+    "correct_target": "check vendors 2",
+    "evidence": "Field index: check vendors 2 p3 T39, 'Was this payment for...' ('Suppliers or vendors', state /no) (adjudicated). Row 2 of group f107_l6 prints affairs.l6_rows[].vendors here, only under line 6's Yes (affairs_l6_rows; S:780), and rows past 3 on its sheet (R-7). Debtor 2's boxes, the \"Same as Debtor 1\" boxes, the case number and the amended-filing box stay unbound (P10, R-36). Read by test_form_107_schema.py, test_form_107_prints.py and tier 1."
+  },
+  {
+    "schema": "form_107",
+    "pdf_field": "check other 2",
+    "producer": "asked:affairs.l6_rows[].other",
+    "original_verdicts": [],
+    "final_verdicts": ["correct"],
+    "status": "confirmed",
+    "correct_target": "check other 2",
+    "evidence": "Field index: check other 2 p3 T43, 'Was this payment for...' ('Other', state /yes) (adjudicated). Row 2 of group f107_l6 prints affairs.l6_rows[].other here, only under line 6's Yes (affairs_l6_rows; S:780), and rows past 3 on its sheet (R-7). Debtor 2's boxes, the \"Same as Debtor 1\" boxes, the case number and the amended-filing box stay unbound (P10, R-36). Read by test_form_107_schema.py, test_form_107_prints.py and tier 1."
+  },
+  {
+    "schema": "form_107",
+    "pdf_field": "Other 2",
+    "producer": "asked:affairs.l6_rows[].other_text",
+    "original_verdicts": [],
+    "final_verdicts": ["correct"],
+    "status": "confirmed",
+    "correct_target": "Other 2",
+    "evidence": "Field index: Other 2 p3 T44, 'Other (describe) - creditor 2' (adjudicated). Row 2 of group f107_l6 prints affairs.l6_rows[].other_text here, only under line 6's Yes (affairs_l6_rows; S:780), and rows past 3 on its sheet (R-7). Debtor 2's boxes, the \"Same as Debtor 1\" boxes, the case number and the amended-filing box stay unbound (P10, R-36). Read by test_form_107_schema.py, test_form_107_prints.py and tier 1."
+  },
+  {
+    "schema": "form_107",
+    "pdf_field": "Creditors Name 3",
+    "producer": "asked:affairs.l6_rows[].name",
+    "original_verdicts": [],
+    "final_verdicts": ["correct"],
+    "status": "confirmed",
+    "correct_target": "Creditors Name 3",
+    "evidence": "Field index: Creditors Name 3 p3 T45, \"Creditor's Name - creditor 3\" (adjudicated). Row 3 of group f107_l6 prints affairs.l6_rows[].name here, only under line 6's Yes (affairs_l6_rows; S:780), and rows past 3 on its sheet (R-7). Debtor 2's boxes, the \"Same as Debtor 1\" boxes, the case number and the amended-filing box stay unbound (P10, R-36). Read by test_form_107_schema.py, test_form_107_prints.py and tier 1."
+  },
+  {
+    "schema": "form_107",
+    "pdf_field": "Creditors address a 3",
+    "producer": "asked:affairs.l6_rows[].street",
+    "original_verdicts": [],
+    "final_verdicts": ["correct"],
+    "status": "confirmed",
+    "correct_target": "Creditors address a 3",
+    "evidence": "Field index: Creditors address a 3 p3 T51, 'Number Street - creditor 3' (adjudicated). Row 3 of group f107_l6 prints affairs.l6_rows[].street here, only under line 6's Yes (affairs_l6_rows; S:780), and rows past 3 on its sheet (R-7). Debtor 2's boxes, the \"Same as Debtor 1\" boxes, the case number and the amended-filing box stay unbound (P10, R-36). Read by test_form_107_schema.py, test_form_107_prints.py and tier 1."
+  },
+  {
+    "schema": "form_107",
+    "pdf_field": "Creditors address b 3",
+    "producer": "asked:affairs.l6_rows[].street_2",
+    "original_verdicts": [],
+    "final_verdicts": ["correct"],
+    "status": "confirmed",
+    "correct_target": "Creditors address b 3",
+    "evidence": "Field index: Creditors address b 3 p3 T55, 'Number Street, 2nd line (unlabeled) - creditor 3' (adjudicated). Row 3 of group f107_l6 prints affairs.l6_rows[].street_2 here, only under line 6's Yes (affairs_l6_rows; S:780), and rows past 3 on its sheet (R-7). Debtor 2's boxes, the \"Same as Debtor 1\" boxes, the case number and the amended-filing box stay unbound (P10, R-36). Read by test_form_107_schema.py, test_form_107_prints.py and tier 1."
+  },
+  {
+    "schema": "form_107",
+    "pdf_field": "Creditors City 3",
+    "producer": "asked:affairs.l6_rows[].city",
+    "original_verdicts": [],
+    "final_verdicts": ["correct"],
+    "status": "confirmed",
+    "correct_target": "Creditors City 3",
+    "evidence": "Field index: Creditors City 3 p3 T58, 'City - creditor 3' (adjudicated). Row 3 of group f107_l6 prints affairs.l6_rows[].city here, only under line 6's Yes (affairs_l6_rows; S:780), and rows past 3 on its sheet (R-7). Debtor 2's boxes, the \"Same as Debtor 1\" boxes, the case number and the amended-filing box stay unbound (P10, R-36). Read by test_form_107_schema.py, test_form_107_prints.py and tier 1."
+  },
+  {
+    "schema": "form_107",
+    "pdf_field": "Creditors State 3",
+    "producer": "asked:affairs.l6_rows[].state",
+    "original_verdicts": [],
+    "final_verdicts": ["correct"],
+    "status": "confirmed",
+    "correct_target": "Creditors State 3",
+    "evidence": "Field index: Creditors State 3 p3 T59, 'State - creditor 3' (adjudicated). Row 3 of group f107_l6 prints affairs.l6_rows[].state here, only under line 6's Yes (affairs_l6_rows; S:780), and rows past 3 on its sheet (R-7). Debtor 2's boxes, the \"Same as Debtor 1\" boxes, the case number and the amended-filing box stay unbound (P10, R-36). Read by test_form_107_schema.py, test_form_107_prints.py and tier 1."
+  },
+  {
+    "schema": "form_107",
+    "pdf_field": "Creditors ZIP Code 3",
+    "producer": "asked:affairs.l6_rows[].zip",
+    "original_verdicts": [],
+    "final_verdicts": ["correct"],
+    "status": "confirmed",
+    "correct_target": "Creditors ZIP Code 3",
+    "evidence": "Field index: Creditors ZIP Code 3 p3 T60, 'ZIP Code - creditor 3' (adjudicated). Row 3 of group f107_l6 prints affairs.l6_rows[].zip here, only under line 6's Yes (affairs_l6_rows; S:780), and rows past 3 on its sheet (R-7). Debtor 2's boxes, the \"Same as Debtor 1\" boxes, the case number and the amended-filing box stay unbound (P10, R-36). Read by test_form_107_schema.py, test_form_107_prints.py and tier 1."
+  },
+  {
+    "schema": "form_107",
+    "pdf_field": "Creditors payment Date 3a",
+    "producer": "asked:affairs.l6_rows[].date_1",
+    "original_verdicts": [],
+    "final_verdicts": ["correct"],
+    "status": "confirmed",
+    "correct_target": "Creditors payment Date 3a",
+    "evidence": "Field index: Creditors payment Date 3a p3 T46, 'Dates of payment (1st date line) - creditor 3' (adjudicated). Row 3 of group f107_l6 prints affairs.l6_rows[].date_1 here, only under line 6's Yes (affairs_l6_rows; S:780), and rows past 3 on its sheet (R-7). Debtor 2's boxes, the \"Same as Debtor 1\" boxes, the case number and the amended-filing box stay unbound (P10, R-36). Read by test_form_107_schema.py, test_form_107_prints.py and tier 1."
+  },
+  {
+    "schema": "form_107",
+    "pdf_field": "Creditors payment Date 3b",
+    "producer": "asked:affairs.l6_rows[].date_2",
+    "original_verdicts": [],
+    "final_verdicts": ["correct"],
+    "status": "confirmed",
+    "correct_target": "Creditors payment Date 3b",
+    "evidence": "Field index: Creditors payment Date 3b p3 T52, 'Dates of payment (2nd date line) - creditor 3' (adjudicated). Row 3 of group f107_l6 prints affairs.l6_rows[].date_2 here, only under line 6's Yes (affairs_l6_rows; S:780), and rows past 3 on its sheet (R-7). Debtor 2's boxes, the \"Same as Debtor 1\" boxes, the case number and the amended-filing box stay unbound (P10, R-36). Read by test_form_107_schema.py, test_form_107_prints.py and tier 1."
+  },
+  {
+    "schema": "form_107",
+    "pdf_field": "Creditors payment Date 3c",
+    "producer": "asked:affairs.l6_rows[].date_3",
+    "original_verdicts": [],
+    "final_verdicts": ["correct"],
+    "status": "confirmed",
+    "correct_target": "Creditors payment Date 3c",
+    "evidence": "Field index: Creditors payment Date 3c p3 T56, 'Dates of payment (3rd date line) - creditor 3' (adjudicated). Row 3 of group f107_l6 prints affairs.l6_rows[].date_3 here, only under line 6's Yes (affairs_l6_rows; S:780), and rows past 3 on its sheet (R-7). Debtor 2's boxes, the \"Same as Debtor 1\" boxes, the case number and the amended-filing box stay unbound (P10, R-36). Read by test_form_107_schema.py, test_form_107_prints.py and tier 1."
+  },
+  {
+    "schema": "form_107",
+    "pdf_field": "Creditors amount paid 3",
+    "producer": "asked:affairs.l6_rows[].paid",
+    "original_verdicts": [],
+    "final_verdicts": ["correct"],
+    "status": "confirmed",
+    "correct_target": "Creditors amount paid 3",
+    "evidence": "Field index: Creditors amount paid 3 p3 T47, 'Total amount paid - creditor 3' (adjudicated). Row 3 of group f107_l6 prints affairs.l6_rows[].paid here, only under line 6's Yes (affairs_l6_rows; S:780), and rows past 3 on its sheet (R-7). Debtor 2's boxes, the \"Same as Debtor 1\" boxes, the case number and the amended-filing box stay unbound (P10, R-36). Read by test_form_107_schema.py, test_form_107_prints.py and tier 1."
+  },
+  {
+    "schema": "form_107",
+    "pdf_field": "Creditors amount owe 3",
+    "producer": "asked:affairs.l6_rows[].owed",
+    "original_verdicts": [],
+    "final_verdicts": ["correct"],
+    "status": "confirmed",
+    "correct_target": "Creditors amount owe 3",
+    "evidence": "Field index: Creditors amount owe 3 p3 T48, 'Amount you still owe - creditor 3' (adjudicated). Row 3 of group f107_l6 prints affairs.l6_rows[].owed here, only under line 6's Yes (affairs_l6_rows; S:780), and rows past 3 on its sheet (R-7). Debtor 2's boxes, the \"Same as Debtor 1\" boxes, the case number and the amended-filing box stay unbound (P10, R-36). Read by test_form_107_schema.py, test_form_107_prints.py and tier 1."
+  },
+  {
+    "schema": "form_107",
+    "pdf_field": "check mortgage 3",
+    "producer": "asked:affairs.l6_rows[].mortgage",
+    "original_verdicts": [],
+    "final_verdicts": ["correct"],
+    "status": "confirmed",
+    "correct_target": "check mortgage 3",
+    "evidence": "Field index: check mortgage 3 p3 T49, 'Was this payment for...' ('Mortgage', state /no) (adjudicated). Row 3 of group f107_l6 prints affairs.l6_rows[].mortgage here, only under line 6's Yes (affairs_l6_rows; S:780), and rows past 3 on its sheet (R-7). Debtor 2's boxes, the \"Same as Debtor 1\" boxes, the case number and the amended-filing box stay unbound (P10, R-36). Read by test_form_107_schema.py, test_form_107_prints.py and tier 1."
+  },
+  {
+    "schema": "form_107",
+    "pdf_field": "check car 3",
+    "producer": "asked:affairs.l6_rows[].car",
+    "original_verdicts": [],
+    "final_verdicts": ["correct"],
+    "status": "confirmed",
+    "correct_target": "check car 3",
+    "evidence": "Field index: check car 3 p3 T50, 'Was this payment for...' ('Car', state /yes) (adjudicated). Row 3 of group f107_l6 prints affairs.l6_rows[].car here, only under line 6's Yes (affairs_l6_rows; S:780), and rows past 3 on its sheet (R-7). Debtor 2's boxes, the \"Same as Debtor 1\" boxes, the case number and the amended-filing box stay unbound (P10, R-36). Read by test_form_107_schema.py, test_form_107_prints.py and tier 1."
+  },
+  {
+    "schema": "form_107",
+    "pdf_field": "check credit card 3",
+    "producer": "asked:affairs.l6_rows[].credit_card",
+    "original_verdicts": [],
+    "final_verdicts": ["correct"],
+    "status": "confirmed",
+    "correct_target": "check credit card 3",
+    "evidence": "Field index: check credit card 3 p3 T53, 'Was this payment for...' ('Credit card', state /no) (adjudicated). Row 3 of group f107_l6 prints affairs.l6_rows[].credit_card here, only under line 6's Yes (affairs_l6_rows; S:780), and rows past 3 on its sheet (R-7). Debtor 2's boxes, the \"Same as Debtor 1\" boxes, the case number and the amended-filing box stay unbound (P10, R-36). Read by test_form_107_schema.py, test_form_107_prints.py and tier 1."
+  },
+  {
+    "schema": "form_107",
+    "pdf_field": "check loan 3",
+    "producer": "asked:affairs.l6_rows[].loan",
+    "original_verdicts": [],
+    "final_verdicts": ["correct"],
+    "status": "confirmed",
+    "correct_target": "check loan 3",
+    "evidence": "Field index: check loan 3 p3 T54, 'Was this payment for...' ('Loan repayment', state /yes) (adjudicated). Row 3 of group f107_l6 prints affairs.l6_rows[].loan here, only under line 6's Yes (affairs_l6_rows; S:780), and rows past 3 on its sheet (R-7). Debtor 2's boxes, the \"Same as Debtor 1\" boxes, the case number and the amended-filing box stay unbound (P10, R-36). Read by test_form_107_schema.py, test_form_107_prints.py and tier 1."
+  },
+  {
+    "schema": "form_107",
+    "pdf_field": "check vendors 3",
+    "producer": "asked:affairs.l6_rows[].vendors",
+    "original_verdicts": [],
+    "final_verdicts": ["correct"],
+    "status": "confirmed",
+    "correct_target": "check vendors 3",
+    "evidence": "Field index: check vendors 3 p3 T57, 'Was this payment for...' ('Suppliers or vendors', state /no) (adjudicated). Row 3 of group f107_l6 prints affairs.l6_rows[].vendors here, only under line 6's Yes (affairs_l6_rows; S:780), and rows past 3 on its sheet (R-7). Debtor 2's boxes, the \"Same as Debtor 1\" boxes, the case number and the amended-filing box stay unbound (P10, R-36). Read by test_form_107_schema.py, test_form_107_prints.py and tier 1."
+  },
+  {
+    "schema": "form_107",
+    "pdf_field": "check other 3",
+    "producer": "asked:affairs.l6_rows[].other",
+    "original_verdicts": [],
+    "final_verdicts": ["correct"],
+    "status": "confirmed",
+    "correct_target": "check other 3",
+    "evidence": "Field index: check other 3 p3 T62, 'Was this payment for...' ('Other', state /yes) (adjudicated). Row 3 of group f107_l6 prints affairs.l6_rows[].other here, only under line 6's Yes (affairs_l6_rows; S:780), and rows past 3 on its sheet (R-7). Debtor 2's boxes, the \"Same as Debtor 1\" boxes, the case number and the amended-filing box stay unbound (P10, R-36). Read by test_form_107_schema.py, test_form_107_prints.py and tier 1."
+  },
+  {
+    "schema": "form_107",
+    "pdf_field": "Other 3",
+    "producer": "asked:affairs.l6_rows[].other_text",
+    "original_verdicts": [],
+    "final_verdicts": ["correct"],
+    "status": "confirmed",
+    "correct_target": "Other 3",
+    "evidence": "Field index: Other 3 p3 T61, 'Other (describe) - creditor 3' (adjudicated). Row 3 of group f107_l6 prints affairs.l6_rows[].other_text here, only under line 6's Yes (affairs_l6_rows; S:780), and rows past 3 on its sheet (R-7). Debtor 2's boxes, the \"Same as Debtor 1\" boxes, the case number and the amended-filing box stay unbound (P10, R-36). Read by test_form_107_schema.py, test_form_107_prints.py and tier 1."
+  },
+  {
+    "schema": "form_107",
+    "pdf_field": "check7",
+    "producer": "asked:affairs.l7_answer",
+    "original_verdicts": [],
+    "final_verdicts": ["correct"],
+    "status": "confirmed",
+    "correct_target": "check7",
+    "evidence": "Field index: check7 p4 T3, 'did you make a payment on a debt you owed anyone who was an insider?' ('No', state /no) (sampled_ok); p4 T4, 'did you make a payment on a debt you owed anyone who was an insider?' ('Yes. List all payments to an insider.', state /yes) (sampled_ok). Prints the filer's own answer: neither box while unanswered (S:773). Debtor 2's boxes, the \"Same as Debtor 1\" boxes, the case number and the amended-filing box stay unbound (P10, R-36). Read by test_form_107_schema.py, test_form_107_prints.py and tier 1."
+  },
+  {
+    "schema": "form_107",
+    "pdf_field": "Insider Name 7a",
+    "producer": "asked:affairs.l7_rows[].name",
+    "original_verdicts": [],
+    "final_verdicts": ["correct"],
+    "status": "confirmed",
+    "correct_target": "Insider Name 7a",
+    "evidence": "Field index: Insider Name 7a p4 T6, 'Insider’s Name' (sampled_ok). Row 1 of group f107_l7 prints affairs.l7_rows[].name here, only under line 7's Yes (affairs_l7_rows; S:780), and rows past 2 on its sheet (R-7). Debtor 2's boxes, the \"Same as Debtor 1\" boxes, the case number and the amended-filing box stay unbound (P10, R-36). Read by test_form_107_schema.py, test_form_107_prints.py and tier 1."
+  },
+  {
+    "schema": "form_107",
+    "pdf_field": "Insiders address 7a",
+    "producer": "asked:affairs.l7_rows[].street",
+    "original_verdicts": [],
+    "final_verdicts": ["correct"],
+    "status": "confirmed",
+    "correct_target": "Insiders address 7a",
+    "evidence": "Field index: Insiders address 7a p4 T10, 'Number Street' (vision_agreed). Row 1 of group f107_l7 prints affairs.l7_rows[].street here, only under line 7's Yes (affairs_l7_rows; S:780), and rows past 2 on its sheet (R-7). Debtor 2's boxes, the \"Same as Debtor 1\" boxes, the case number and the amended-filing box stay unbound (P10, R-36). Read by test_form_107_schema.py, test_form_107_prints.py and tier 1."
+  },
+  {
+    "schema": "form_107",
+    "pdf_field": "Insiderss address2 7a",
+    "producer": "asked:affairs.l7_rows[].street_2",
+    "original_verdicts": [],
+    "final_verdicts": ["correct"],
+    "status": "confirmed",
+    "correct_target": "Insiderss address2 7a",
+    "evidence": "Field index: Insiderss address2 7a p4 T12, 'Number Street, 2nd line (unlabeled) - insider row a' (adjudicated). Row 1 of group f107_l7 prints affairs.l7_rows[].street_2 here, only under line 7's Yes (affairs_l7_rows; S:780), and rows past 2 on its sheet (R-7). Debtor 2's boxes, the \"Same as Debtor 1\" boxes, the case number and the amended-filing box stay unbound (P10, R-36). Read by test_form_107_schema.py, test_form_107_prints.py and tier 1."
+  },
+  {
+    "schema": "form_107",
+    "pdf_field": "Insiders City 7a",
+    "producer": "asked:affairs.l7_rows[].city",
+    "original_verdicts": [],
+    "final_verdicts": ["correct"],
+    "status": "confirmed",
+    "correct_target": "Insiders City 7a",
+    "evidence": "Field index: Insiders City 7a p4 T14, 'City' (vision_agreed). Row 1 of group f107_l7 prints affairs.l7_rows[].city here, only under line 7's Yes (affairs_l7_rows; S:780), and rows past 2 on its sheet (R-7). Debtor 2's boxes, the \"Same as Debtor 1\" boxes, the case number and the amended-filing box stay unbound (P10, R-36). Read by test_form_107_schema.py, test_form_107_prints.py and tier 1."
+  },
+  {
+    "schema": "form_107",
+    "pdf_field": "Insiders State 7a",
+    "producer": "asked:affairs.l7_rows[].state",
+    "original_verdicts": [],
+    "final_verdicts": ["correct"],
+    "status": "confirmed",
+    "correct_target": "Insiders State 7a",
+    "evidence": "Field index: Insiders State 7a p4 T15, 'State' (vision_agreed). Row 1 of group f107_l7 prints affairs.l7_rows[].state here, only under line 7's Yes (affairs_l7_rows; S:780), and rows past 2 on its sheet (R-7). Debtor 2's boxes, the \"Same as Debtor 1\" boxes, the case number and the amended-filing box stay unbound (P10, R-36). Read by test_form_107_schema.py, test_form_107_prints.py and tier 1."
+  },
+  {
+    "schema": "form_107",
+    "pdf_field": "Insiders ZIP Code 7a",
+    "producer": "asked:affairs.l7_rows[].zip",
+    "original_verdicts": [],
+    "final_verdicts": ["correct"],
+    "status": "confirmed",
+    "correct_target": "Insiders ZIP Code 7a",
+    "evidence": "Field index: Insiders ZIP Code 7a p4 T16, 'ZIP Code' (vision_agreed). Row 1 of group f107_l7 prints affairs.l7_rows[].zip here, only under line 7's Yes (affairs_l7_rows; S:780), and rows past 2 on its sheet (R-7). Debtor 2's boxes, the \"Same as Debtor 1\" boxes, the case number and the amended-filing box stay unbound (P10, R-36). Read by test_form_107_schema.py, test_form_107_prints.py and tier 1."
+  },
+  {
+    "schema": "form_107",
+    "pdf_field": "Insiders payment Date1 7a",
+    "producer": "asked:affairs.l7_rows[].date_1",
+    "original_verdicts": [],
+    "final_verdicts": ["correct"],
+    "status": "confirmed",
+    "correct_target": "Insiders payment Date1 7a",
+    "evidence": "Field index: Insiders payment Date1 7a p4 T7, 'Dates of payment' (vision_agreed). Row 1 of group f107_l7 prints affairs.l7_rows[].date_1 here, only under line 7's Yes (affairs_l7_rows; S:780), and rows past 2 on its sheet (R-7). Debtor 2's boxes, the \"Same as Debtor 1\" boxes, the case number and the amended-filing box stay unbound (P10, R-36). Read by test_form_107_schema.py, test_form_107_prints.py and tier 1."
+  },
+  {
+    "schema": "form_107",
+    "pdf_field": "Insiders payment Date2 7a",
+    "producer": "asked:affairs.l7_rows[].date_2",
+    "original_verdicts": [],
+    "final_verdicts": ["correct"],
+    "status": "confirmed",
+    "correct_target": "Insiders payment Date2 7a",
+    "evidence": "Field index: Insiders payment Date2 7a p4 T11, 'Dates of payment' (vision_agreed). Row 1 of group f107_l7 prints affairs.l7_rows[].date_2 here, only under line 7's Yes (affairs_l7_rows; S:780), and rows past 2 on its sheet (R-7). Debtor 2's boxes, the \"Same as Debtor 1\" boxes, the case number and the amended-filing box stay unbound (P10, R-36). Read by test_form_107_schema.py, test_form_107_prints.py and tier 1."
+  },
+  {
+    "schema": "form_107",
+    "pdf_field": "Insiders payment Date3 7a",
+    "producer": "asked:affairs.l7_rows[].date_3",
+    "original_verdicts": [],
+    "final_verdicts": ["correct"],
+    "status": "confirmed",
+    "correct_target": "Insiders payment Date3 7a",
+    "evidence": "Field index: Insiders payment Date3 7a p4 T13, 'Dates of payment' (vision_agreed). Row 1 of group f107_l7 prints affairs.l7_rows[].date_3 here, only under line 7's Yes (affairs_l7_rows; S:780), and rows past 2 on its sheet (R-7). Debtor 2's boxes, the \"Same as Debtor 1\" boxes, the case number and the amended-filing box stay unbound (P10, R-36). Read by test_form_107_schema.py, test_form_107_prints.py and tier 1."
+  },
+  {
+    "schema": "form_107",
+    "pdf_field": "Insiders amount paid 7a",
+    "producer": "asked:affairs.l7_rows[].paid",
+    "original_verdicts": [],
+    "final_verdicts": ["correct"],
+    "status": "confirmed",
+    "correct_target": "Insiders amount paid 7a",
+    "evidence": "Field index: Insiders amount paid 7a p4 T8, 'Total amount paid' (sampled_ok). Row 1 of group f107_l7 prints affairs.l7_rows[].paid here, only under line 7's Yes (affairs_l7_rows; S:780), and rows past 2 on its sheet (R-7). Debtor 2's boxes, the \"Same as Debtor 1\" boxes, the case number and the amended-filing box stay unbound (P10, R-36). Read by test_form_107_schema.py, test_form_107_prints.py and tier 1."
+  },
+  {
+    "schema": "form_107",
+    "pdf_field": "Insiders amount owe 7a",
+    "producer": "asked:affairs.l7_rows[].owed",
+    "original_verdicts": [],
+    "final_verdicts": ["correct"],
+    "status": "confirmed",
+    "correct_target": "Insiders amount owe 7a",
+    "evidence": "Field index: Insiders amount owe 7a p4 T9, 'Amount you still owe' (vision_agreed). Row 1 of group f107_l7 prints affairs.l7_rows[].owed here, only under line 7's Yes (affairs_l7_rows; S:780), and rows past 2 on its sheet (R-7). Debtor 2's boxes, the \"Same as Debtor 1\" boxes, the case number and the amended-filing box stay unbound (P10, R-36). Read by test_form_107_schema.py, test_form_107_prints.py and tier 1."
+  },
+  {
+    "schema": "form_107",
+    "pdf_field": "Insider reason of pay 7a",
+    "producer": "asked:affairs.l7_rows[].reason",
+    "original_verdicts": [],
+    "final_verdicts": ["correct"],
+    "status": "confirmed",
+    "correct_target": "Insider reason of pay 7a",
+    "evidence": "Field index: Insider reason of pay 7a p4 T5, 'Reason for this payment' (sampled_ok). Row 1 of group f107_l7 prints affairs.l7_rows[].reason here, only under line 7's Yes (affairs_l7_rows; S:780), and rows past 2 on its sheet (R-7). Debtor 2's boxes, the \"Same as Debtor 1\" boxes, the case number and the amended-filing box stay unbound (P10, R-36). Read by test_form_107_schema.py, test_form_107_prints.py and tier 1."
+  },
+  {
+    "schema": "form_107",
+    "pdf_field": "Insider Name 7b",
+    "producer": "asked:affairs.l7_rows[].name",
+    "original_verdicts": [],
+    "final_verdicts": ["correct"],
+    "status": "confirmed",
+    "correct_target": "Insider Name 7b",
+    "evidence": "Field index: Insider Name 7b p4 T18, 'Insider’s Name' (vision_agreed). Row 2 of group f107_l7 prints affairs.l7_rows[].name here, only under line 7's Yes (affairs_l7_rows; S:780), and rows past 2 on its sheet (R-7). Debtor 2's boxes, the \"Same as Debtor 1\" boxes, the case number and the amended-filing box stay unbound (P10, R-36). Read by test_form_107_schema.py, test_form_107_prints.py and tier 1."
+  },
+  {
+    "schema": "form_107",
+    "pdf_field": "Insiders address 7b",
+    "producer": "asked:affairs.l7_rows[].street",
+    "original_verdicts": [],
+    "final_verdicts": ["correct"],
+    "status": "confirmed",
+    "correct_target": "Insiders address 7b",
+    "evidence": "Field index: Insiders address 7b p4 T22, 'Number Street' (vision_agreed). Row 2 of group f107_l7 prints affairs.l7_rows[].street here, only under line 7's Yes (affairs_l7_rows; S:780), and rows past 2 on its sheet (R-7). Debtor 2's boxes, the \"Same as Debtor 1\" boxes, the case number and the amended-filing box stay unbound (P10, R-36). Read by test_form_107_schema.py, test_form_107_prints.py and tier 1."
+  },
+  {
+    "schema": "form_107",
+    "pdf_field": "Insiderss address2 7b",
+    "producer": "asked:affairs.l7_rows[].street_2",
+    "original_verdicts": [],
+    "final_verdicts": ["correct"],
+    "status": "confirmed",
+    "correct_target": "Insiderss address2 7b",
+    "evidence": "Field index: Insiderss address2 7b p4 T24, 'Number Street, 2nd line (unlabeled) - insider row b' (adjudicated). Row 2 of group f107_l7 prints affairs.l7_rows[].street_2 here, only under line 7's Yes (affairs_l7_rows; S:780), and rows past 2 on its sheet (R-7). Debtor 2's boxes, the \"Same as Debtor 1\" boxes, the case number and the amended-filing box stay unbound (P10, R-36). Read by test_form_107_schema.py, test_form_107_prints.py and tier 1."
+  },
+  {
+    "schema": "form_107",
+    "pdf_field": "Insiders City 7b",
+    "producer": "asked:affairs.l7_rows[].city",
+    "original_verdicts": [],
+    "final_verdicts": ["correct"],
+    "status": "confirmed",
+    "correct_target": "Insiders City 7b",
+    "evidence": "Field index: Insiders City 7b p4 T26, 'City' (vision_agreed). Row 2 of group f107_l7 prints affairs.l7_rows[].city here, only under line 7's Yes (affairs_l7_rows; S:780), and rows past 2 on its sheet (R-7). Debtor 2's boxes, the \"Same as Debtor 1\" boxes, the case number and the amended-filing box stay unbound (P10, R-36). Read by test_form_107_schema.py, test_form_107_prints.py and tier 1."
+  },
+  {
+    "schema": "form_107",
+    "pdf_field": "Insiders State 7b",
+    "producer": "asked:affairs.l7_rows[].state",
+    "original_verdicts": [],
+    "final_verdicts": ["correct"],
+    "status": "confirmed",
+    "correct_target": "Insiders State 7b",
+    "evidence": "Field index: Insiders State 7b p4 T27, 'State' (vision_agreed). Row 2 of group f107_l7 prints affairs.l7_rows[].state here, only under line 7's Yes (affairs_l7_rows; S:780), and rows past 2 on its sheet (R-7). Debtor 2's boxes, the \"Same as Debtor 1\" boxes, the case number and the amended-filing box stay unbound (P10, R-36). Read by test_form_107_schema.py, test_form_107_prints.py and tier 1."
+  },
+  {
+    "schema": "form_107",
+    "pdf_field": "Insiders ZIP Code 7b",
+    "producer": "asked:affairs.l7_rows[].zip",
+    "original_verdicts": [],
+    "final_verdicts": ["correct"],
+    "status": "confirmed",
+    "correct_target": "Insiders ZIP Code 7b",
+    "evidence": "Field index: Insiders ZIP Code 7b p4 T28, 'ZIP Code - insider row b' (adjudicated). Row 2 of group f107_l7 prints affairs.l7_rows[].zip here, only under line 7's Yes (affairs_l7_rows; S:780), and rows past 2 on its sheet (R-7). Debtor 2's boxes, the \"Same as Debtor 1\" boxes, the case number and the amended-filing box stay unbound (P10, R-36). Read by test_form_107_schema.py, test_form_107_prints.py and tier 1."
+  },
+  {
+    "schema": "form_107",
+    "pdf_field": "Insiders payment Date1 7b",
+    "producer": "asked:affairs.l7_rows[].date_1",
+    "original_verdicts": [],
+    "final_verdicts": ["correct"],
+    "status": "confirmed",
+    "correct_target": "Insiders payment Date1 7b",
+    "evidence": "Field index: Insiders payment Date1 7b p4 T19, 'Dates of payment' (vision_agreed). Row 2 of group f107_l7 prints affairs.l7_rows[].date_1 here, only under line 7's Yes (affairs_l7_rows; S:780), and rows past 2 on its sheet (R-7). Debtor 2's boxes, the \"Same as Debtor 1\" boxes, the case number and the amended-filing box stay unbound (P10, R-36). Read by test_form_107_schema.py, test_form_107_prints.py and tier 1."
+  },
+  {
+    "schema": "form_107",
+    "pdf_field": "Insiders payment Date2 7b",
+    "producer": "asked:affairs.l7_rows[].date_2",
+    "original_verdicts": [],
+    "final_verdicts": ["correct"],
+    "status": "confirmed",
+    "correct_target": "Insiders payment Date2 7b",
+    "evidence": "Field index: Insiders payment Date2 7b p4 T23, 'Dates of payment' (vision_agreed). Row 2 of group f107_l7 prints affairs.l7_rows[].date_2 here, only under line 7's Yes (affairs_l7_rows; S:780), and rows past 2 on its sheet (R-7). Debtor 2's boxes, the \"Same as Debtor 1\" boxes, the case number and the amended-filing box stay unbound (P10, R-36). Read by test_form_107_schema.py, test_form_107_prints.py and tier 1."
+  },
+  {
+    "schema": "form_107",
+    "pdf_field": "Insiders payment Date3 7b",
+    "producer": "asked:affairs.l7_rows[].date_3",
+    "original_verdicts": [],
+    "final_verdicts": ["correct"],
+    "status": "confirmed",
+    "correct_target": "Insiders payment Date3 7b",
+    "evidence": "Field index: Insiders payment Date3 7b p4 T25, 'Dates of payment' (vision_agreed). Row 2 of group f107_l7 prints affairs.l7_rows[].date_3 here, only under line 7's Yes (affairs_l7_rows; S:780), and rows past 2 on its sheet (R-7). Debtor 2's boxes, the \"Same as Debtor 1\" boxes, the case number and the amended-filing box stay unbound (P10, R-36). Read by test_form_107_schema.py, test_form_107_prints.py and tier 1."
+  },
+  {
+    "schema": "form_107",
+    "pdf_field": "Insiders amount paid 7b",
+    "producer": "asked:affairs.l7_rows[].paid",
+    "original_verdicts": [],
+    "final_verdicts": ["correct"],
+    "status": "confirmed",
+    "correct_target": "Insiders amount paid 7b",
+    "evidence": "Field index: Insiders amount paid 7b p4 T20, 'Total amount paid' (vision_agreed). Row 2 of group f107_l7 prints affairs.l7_rows[].paid here, only under line 7's Yes (affairs_l7_rows; S:780), and rows past 2 on its sheet (R-7). Debtor 2's boxes, the \"Same as Debtor 1\" boxes, the case number and the amended-filing box stay unbound (P10, R-36). Read by test_form_107_schema.py, test_form_107_prints.py and tier 1."
+  },
+  {
+    "schema": "form_107",
+    "pdf_field": "Insiders amount owe 7b",
+    "producer": "asked:affairs.l7_rows[].owed",
+    "original_verdicts": [],
+    "final_verdicts": ["correct"],
+    "status": "confirmed",
+    "correct_target": "Insiders amount owe 7b",
+    "evidence": "Field index: Insiders amount owe 7b p4 T21, 'Amount you still owe' (vision_agreed). Row 2 of group f107_l7 prints affairs.l7_rows[].owed here, only under line 7's Yes (affairs_l7_rows; S:780), and rows past 2 on its sheet (R-7). Debtor 2's boxes, the \"Same as Debtor 1\" boxes, the case number and the amended-filing box stay unbound (P10, R-36). Read by test_form_107_schema.py, test_form_107_prints.py and tier 1."
+  },
+  {
+    "schema": "form_107",
+    "pdf_field": "Insider reason of pay 7b",
+    "producer": "asked:affairs.l7_rows[].reason",
+    "original_verdicts": [],
+    "final_verdicts": ["correct"],
+    "status": "confirmed",
+    "correct_target": "Insider reason of pay 7b",
+    "evidence": "Field index: Insider reason of pay 7b p4 T17, 'Reason for this payment' (vision_agreed). Row 2 of group f107_l7 prints affairs.l7_rows[].reason here, only under line 7's Yes (affairs_l7_rows; S:780), and rows past 2 on its sheet (R-7). Debtor 2's boxes, the \"Same as Debtor 1\" boxes, the case number and the amended-filing box stay unbound (P10, R-36). Read by test_form_107_schema.py, test_form_107_prints.py and tier 1."
+  },
+  {
+    "schema": "form_107",
+    "pdf_field": "check8",
+    "producer": "asked:affairs.l8_answer",
+    "original_verdicts": [],
+    "final_verdicts": ["correct"],
+    "status": "confirmed",
+    "correct_target": "check8",
+    "evidence": "Field index: check8 p4 T29, 'No' ('No', state /no) (sampled_ok); p4 T30, 'Yes. List all payments that benefited an insider.' ('Yes. List all payments that benefited an insider.', state /yes) (sampled_ok). Prints the filer's own answer: neither box while unanswered (S:773). Debtor 2's boxes, the \"Same as Debtor 1\" boxes, the case number and the amended-filing box stay unbound (P10, R-36). Read by test_form_107_schema.py, test_form_107_prints.py and tier 1."
+  },
+  {
+    "schema": "form_107",
+    "pdf_field": "Insider Name 8a",
+    "producer": "asked:affairs.l8_rows[].name",
+    "original_verdicts": [],
+    "final_verdicts": ["correct"],
+    "status": "confirmed",
+    "correct_target": "Insider Name 8a",
+    "evidence": "Field index: Insider Name 8a p4 T32, 'Insider’s Name' (sampled_ok). Row 1 of group f107_l8 prints affairs.l8_rows[].name here, only under line 8's Yes (affairs_l8_rows; S:780), and rows past 2 on its sheet (R-7). Debtor 2's boxes, the \"Same as Debtor 1\" boxes, the case number and the amended-filing box stay unbound (P10, R-36). Read by test_form_107_schema.py, test_form_107_prints.py and tier 1."
+  },
+  {
+    "schema": "form_107",
+    "pdf_field": "Insiders address 8a",
+    "producer": "asked:affairs.l8_rows[].street",
+    "original_verdicts": [],
+    "final_verdicts": ["correct"],
+    "status": "confirmed",
+    "correct_target": "Insiders address 8a",
+    "evidence": "Field index: Insiders address 8a p4 T36, 'Number Street - insider row a' (adjudicated). Row 1 of group f107_l8 prints affairs.l8_rows[].street here, only under line 8's Yes (affairs_l8_rows; S:780), and rows past 2 on its sheet (R-7). Debtor 2's boxes, the \"Same as Debtor 1\" boxes, the case number and the amended-filing box stay unbound (P10, R-36). Read by test_form_107_schema.py, test_form_107_prints.py and tier 1."
+  },
+  {
+    "schema": "form_107",
+    "pdf_field": "Insiderss address2 8a",
+    "producer": "asked:affairs.l8_rows[].street_2",
+    "original_verdicts": [],
+    "final_verdicts": ["correct"],
+    "status": "confirmed",
+    "correct_target": "Insiderss address2 8a",
+    "evidence": "Field index: Insiderss address2 8a p4 T38, 'Number Street, 2nd line (unlabeled) - insider row a' (adjudicated). Row 1 of group f107_l8 prints affairs.l8_rows[].street_2 here, only under line 8's Yes (affairs_l8_rows; S:780), and rows past 2 on its sheet (R-7). Debtor 2's boxes, the \"Same as Debtor 1\" boxes, the case number and the amended-filing box stay unbound (P10, R-36). Read by test_form_107_schema.py, test_form_107_prints.py and tier 1."
+  },
+  {
+    "schema": "form_107",
+    "pdf_field": "Insiders City 8a",
+    "producer": "asked:affairs.l8_rows[].city",
+    "original_verdicts": [],
+    "final_verdicts": ["correct"],
+    "status": "confirmed",
+    "correct_target": "Insiders City 8a",
+    "evidence": "Field index: Insiders City 8a p4 T40, 'City - insider row a' (adjudicated). Row 1 of group f107_l8 prints affairs.l8_rows[].city here, only under line 8's Yes (affairs_l8_rows; S:780), and rows past 2 on its sheet (R-7). Debtor 2's boxes, the \"Same as Debtor 1\" boxes, the case number and the amended-filing box stay unbound (P10, R-36). Read by test_form_107_schema.py, test_form_107_prints.py and tier 1."
+  },
+  {
+    "schema": "form_107",
+    "pdf_field": "Insiders State 8a",
+    "producer": "asked:affairs.l8_rows[].state",
+    "original_verdicts": [],
+    "final_verdicts": ["correct"],
+    "status": "confirmed",
+    "correct_target": "Insiders State 8a",
+    "evidence": "Field index: Insiders State 8a p4 T41, 'State - insider row a' (adjudicated). Row 1 of group f107_l8 prints affairs.l8_rows[].state here, only under line 8's Yes (affairs_l8_rows; S:780), and rows past 2 on its sheet (R-7). Debtor 2's boxes, the \"Same as Debtor 1\" boxes, the case number and the amended-filing box stay unbound (P10, R-36). Read by test_form_107_schema.py, test_form_107_prints.py and tier 1."
+  },
+  {
+    "schema": "form_107",
+    "pdf_field": "Insiders ZIP Code 8a",
+    "producer": "asked:affairs.l8_rows[].zip",
+    "original_verdicts": [],
+    "final_verdicts": ["correct"],
+    "status": "confirmed",
+    "correct_target": "Insiders ZIP Code 8a",
+    "evidence": "Field index: Insiders ZIP Code 8a p4 T42, 'ZIP Code - insider row a' (adjudicated). Row 1 of group f107_l8 prints affairs.l8_rows[].zip here, only under line 8's Yes (affairs_l8_rows; S:780), and rows past 2 on its sheet (R-7). Debtor 2's boxes, the \"Same as Debtor 1\" boxes, the case number and the amended-filing box stay unbound (P10, R-36). Read by test_form_107_schema.py, test_form_107_prints.py and tier 1."
+  },
+  {
+    "schema": "form_107",
+    "pdf_field": "Insiders payment Date1 8a",
+    "producer": "asked:affairs.l8_rows[].date_1",
+    "original_verdicts": [],
+    "final_verdicts": ["correct"],
+    "status": "confirmed",
+    "correct_target": "Insiders payment Date1 8a",
+    "evidence": "Field index: Insiders payment Date1 8a p4 T33, 'Dates of payment' (vision_agreed). Row 1 of group f107_l8 prints affairs.l8_rows[].date_1 here, only under line 8's Yes (affairs_l8_rows; S:780), and rows past 2 on its sheet (R-7). Debtor 2's boxes, the \"Same as Debtor 1\" boxes, the case number and the amended-filing box stay unbound (P10, R-36). Read by test_form_107_schema.py, test_form_107_prints.py and tier 1."
+  },
+  {
+    "schema": "form_107",
+    "pdf_field": "Insiders payment Date2 8a",
+    "producer": "asked:affairs.l8_rows[].date_2",
+    "original_verdicts": [],
+    "final_verdicts": ["correct"],
+    "status": "confirmed",
+    "correct_target": "Insiders payment Date2 8a",
+    "evidence": "Field index: Insiders payment Date2 8a p4 T37, 'Dates of payment (2nd date line) - row a' (adjudicated). Row 1 of group f107_l8 prints affairs.l8_rows[].date_2 here, only under line 8's Yes (affairs_l8_rows; S:780), and rows past 2 on its sheet (R-7). Debtor 2's boxes, the \"Same as Debtor 1\" boxes, the case number and the amended-filing box stay unbound (P10, R-36). Read by test_form_107_schema.py, test_form_107_prints.py and tier 1."
+  },
+  {
+    "schema": "form_107",
+    "pdf_field": "Insiders payment Date3 8a",
+    "producer": "asked:affairs.l8_rows[].date_3",
+    "original_verdicts": [],
+    "final_verdicts": ["correct"],
+    "status": "confirmed",
+    "correct_target": "Insiders payment Date3 8a",
+    "evidence": "Field index: Insiders payment Date3 8a p4 T39, 'Dates of payment (3rd date line) - row a' (adjudicated). Row 1 of group f107_l8 prints affairs.l8_rows[].date_3 here, only under line 8's Yes (affairs_l8_rows; S:780), and rows past 2 on its sheet (R-7). Debtor 2's boxes, the \"Same as Debtor 1\" boxes, the case number and the amended-filing box stay unbound (P10, R-36). Read by test_form_107_schema.py, test_form_107_prints.py and tier 1."
+  },
+  {
+    "schema": "form_107",
+    "pdf_field": "Insiders amount paid 8a",
+    "producer": "asked:affairs.l8_rows[].paid",
+    "original_verdicts": [],
+    "final_verdicts": ["correct"],
+    "status": "confirmed",
+    "correct_target": "Insiders amount paid 8a",
+    "evidence": "Field index: Insiders amount paid 8a p4 T34, 'Total amount paid' (vision_agreed). Row 1 of group f107_l8 prints affairs.l8_rows[].paid here, only under line 8's Yes (affairs_l8_rows; S:780), and rows past 2 on its sheet (R-7). Debtor 2's boxes, the \"Same as Debtor 1\" boxes, the case number and the amended-filing box stay unbound (P10, R-36). Read by test_form_107_schema.py, test_form_107_prints.py and tier 1."
+  },
+  {
+    "schema": "form_107",
+    "pdf_field": "Insiders amount owe 8a",
+    "producer": "asked:affairs.l8_rows[].owed",
+    "original_verdicts": [],
+    "final_verdicts": ["correct"],
+    "status": "confirmed",
+    "correct_target": "Insiders amount owe 8a",
+    "evidence": "Field index: Insiders amount owe 8a p4 T35, 'Amount you still owe' (vision_agreed). Row 1 of group f107_l8 prints affairs.l8_rows[].owed here, only under line 8's Yes (affairs_l8_rows; S:780), and rows past 2 on its sheet (R-7). Debtor 2's boxes, the \"Same as Debtor 1\" boxes, the case number and the amended-filing box stay unbound (P10, R-36). Read by test_form_107_schema.py, test_form_107_prints.py and tier 1."
+  },
+  {
+    "schema": "form_107",
+    "pdf_field": "Insider reason of pay 8a",
+    "producer": "asked:affairs.l8_rows[].reason",
+    "original_verdicts": [],
+    "final_verdicts": ["correct"],
+    "status": "confirmed",
+    "correct_target": "Insider reason of pay 8a",
+    "evidence": "Field index: Insider reason of pay 8a p4 T31, \"Reason for this payment (include creditor's name) - row a\" (adjudicated). Row 1 of group f107_l8 prints affairs.l8_rows[].reason here, only under line 8's Yes (affairs_l8_rows; S:780), and rows past 2 on its sheet (R-7). Debtor 2's boxes, the \"Same as Debtor 1\" boxes, the case number and the amended-filing box stay unbound (P10, R-36). Read by test_form_107_schema.py, test_form_107_prints.py and tier 1."
+  },
+  {
+    "schema": "form_107",
+    "pdf_field": "Insider Name 8b",
+    "producer": "asked:affairs.l8_rows[].name",
+    "original_verdicts": [],
+    "final_verdicts": ["correct"],
+    "status": "confirmed",
+    "correct_target": "Insider Name 8b",
+    "evidence": "Field index: Insider Name 8b p4 T44, \"Insider's Name - row b\" (adjudicated). Row 2 of group f107_l8 prints affairs.l8_rows[].name here, only under line 8's Yes (affairs_l8_rows; S:780), and rows past 2 on its sheet (R-7). Debtor 2's boxes, the \"Same as Debtor 1\" boxes, the case number and the amended-filing box stay unbound (P10, R-36). Read by test_form_107_schema.py, test_form_107_prints.py and tier 1."
+  },
+  {
+    "schema": "form_107",
+    "pdf_field": "Insiders address 8b",
+    "producer": "asked:affairs.l8_rows[].street",
+    "original_verdicts": [],
+    "final_verdicts": ["correct"],
+    "status": "confirmed",
+    "correct_target": "Insiders address 8b",
+    "evidence": "Field index: Insiders address 8b p4 T48, 'Number Street - insider row b' (adjudicated). Row 2 of group f107_l8 prints affairs.l8_rows[].street here, only under line 8's Yes (affairs_l8_rows; S:780), and rows past 2 on its sheet (R-7). Debtor 2's boxes, the \"Same as Debtor 1\" boxes, the case number and the amended-filing box stay unbound (P10, R-36). Read by test_form_107_schema.py, test_form_107_prints.py and tier 1."
+  },
+  {
+    "schema": "form_107",
+    "pdf_field": "Insiderss address2 8b",
+    "producer": "asked:affairs.l8_rows[].street_2",
+    "original_verdicts": [],
+    "final_verdicts": ["correct"],
+    "status": "confirmed",
+    "correct_target": "Insiderss address2 8b",
+    "evidence": "Field index: Insiderss address2 8b p4 T50, 'Number Street, 2nd line (unlabeled) - insider row b' (adjudicated). Row 2 of group f107_l8 prints affairs.l8_rows[].street_2 here, only under line 8's Yes (affairs_l8_rows; S:780), and rows past 2 on its sheet (R-7). Debtor 2's boxes, the \"Same as Debtor 1\" boxes, the case number and the amended-filing box stay unbound (P10, R-36). Read by test_form_107_schema.py, test_form_107_prints.py and tier 1."
+  },
+  {
+    "schema": "form_107",
+    "pdf_field": "Insiders City 8b",
+    "producer": "asked:affairs.l8_rows[].city",
+    "original_verdicts": [],
+    "final_verdicts": ["correct"],
+    "status": "confirmed",
+    "correct_target": "Insiders City 8b",
+    "evidence": "Field index: Insiders City 8b p4 T52, 'City - insider row b' (adjudicated). Row 2 of group f107_l8 prints affairs.l8_rows[].city here, only under line 8's Yes (affairs_l8_rows; S:780), and rows past 2 on its sheet (R-7). Debtor 2's boxes, the \"Same as Debtor 1\" boxes, the case number and the amended-filing box stay unbound (P10, R-36). Read by test_form_107_schema.py, test_form_107_prints.py and tier 1."
+  },
+  {
+    "schema": "form_107",
+    "pdf_field": "Insiders State 8b",
+    "producer": "asked:affairs.l8_rows[].state",
+    "original_verdicts": [],
+    "final_verdicts": ["correct"],
+    "status": "confirmed",
+    "correct_target": "Insiders State 8b",
+    "evidence": "Field index: Insiders State 8b p4 T53, 'State - insider row b' (adjudicated). Row 2 of group f107_l8 prints affairs.l8_rows[].state here, only under line 8's Yes (affairs_l8_rows; S:780), and rows past 2 on its sheet (R-7). Debtor 2's boxes, the \"Same as Debtor 1\" boxes, the case number and the amended-filing box stay unbound (P10, R-36). Read by test_form_107_schema.py, test_form_107_prints.py and tier 1."
+  },
+  {
+    "schema": "form_107",
+    "pdf_field": "Insiders ZIP Code 7b",
+    "producer": "asked:affairs.l8_rows[].zip",
+    "original_verdicts": [],
+    "final_verdicts": ["correct"],
+    "status": "confirmed",
+    "correct_target": "Insiders ZIP Code 7b",
+    "evidence": "Field index: Insiders ZIP Code 7b p4 T54, 'ZIP Code - insider row b' (adjudicated). Row 2 of group f107_l8 prints affairs.l8_rows[].zip here, only under line 8's Yes (affairs_l8_rows; S:780), and rows past 2 on its sheet (R-7). Debtor 2's boxes, the \"Same as Debtor 1\" boxes, the case number and the amended-filing box stay unbound (P10, R-36). Read by test_form_107_schema.py, test_form_107_prints.py and tier 1."
+  },
+  {
+    "schema": "form_107",
+    "pdf_field": "Insiders payment Date1 8b",
+    "producer": "asked:affairs.l8_rows[].date_1",
+    "original_verdicts": [],
+    "final_verdicts": ["correct"],
+    "status": "confirmed",
+    "correct_target": "Insiders payment Date1 8b",
+    "evidence": "Field index: Insiders payment Date1 8b p4 T45, 'Dates of payment (1st date line) - row b' (adjudicated). Row 2 of group f107_l8 prints affairs.l8_rows[].date_1 here, only under line 8's Yes (affairs_l8_rows; S:780), and rows past 2 on its sheet (R-7). Debtor 2's boxes, the \"Same as Debtor 1\" boxes, the case number and the amended-filing box stay unbound (P10, R-36). Read by test_form_107_schema.py, test_form_107_prints.py and tier 1."
+  },
+  {
+    "schema": "form_107",
+    "pdf_field": "Insiders payment Date2 8b",
+    "producer": "asked:affairs.l8_rows[].date_2",
+    "original_verdicts": [],
+    "final_verdicts": ["correct"],
+    "status": "confirmed",
+    "correct_target": "Insiders payment Date2 8b",
+    "evidence": "Field index: Insiders payment Date2 8b p4 T49, 'Dates of payment (2nd date line) - row b' (adjudicated). Row 2 of group f107_l8 prints affairs.l8_rows[].date_2 here, only under line 8's Yes (affairs_l8_rows; S:780), and rows past 2 on its sheet (R-7). Debtor 2's boxes, the \"Same as Debtor 1\" boxes, the case number and the amended-filing box stay unbound (P10, R-36). Read by test_form_107_schema.py, test_form_107_prints.py and tier 1."
+  },
+  {
+    "schema": "form_107",
+    "pdf_field": "Insiders payment Date3 8b",
+    "producer": "asked:affairs.l8_rows[].date_3",
+    "original_verdicts": [],
+    "final_verdicts": ["correct"],
+    "status": "confirmed",
+    "correct_target": "Insiders payment Date3 8b",
+    "evidence": "Field index: Insiders payment Date3 8b p4 T51, 'Dates of payment (3rd date line) - row b' (adjudicated). Row 2 of group f107_l8 prints affairs.l8_rows[].date_3 here, only under line 8's Yes (affairs_l8_rows; S:780), and rows past 2 on its sheet (R-7). Debtor 2's boxes, the \"Same as Debtor 1\" boxes, the case number and the amended-filing box stay unbound (P10, R-36). Read by test_form_107_schema.py, test_form_107_prints.py and tier 1."
+  },
+  {
+    "schema": "form_107",
+    "pdf_field": "Insiders amount paid 8b",
+    "producer": "asked:affairs.l8_rows[].paid",
+    "original_verdicts": [],
+    "final_verdicts": ["correct"],
+    "status": "confirmed",
+    "correct_target": "Insiders amount paid 8b",
+    "evidence": "Field index: Insiders amount paid 8b p4 T46, 'Total amount paid - row b' (adjudicated). Row 2 of group f107_l8 prints affairs.l8_rows[].paid here, only under line 8's Yes (affairs_l8_rows; S:780), and rows past 2 on its sheet (R-7). Debtor 2's boxes, the \"Same as Debtor 1\" boxes, the case number and the amended-filing box stay unbound (P10, R-36). Read by test_form_107_schema.py, test_form_107_prints.py and tier 1."
+  },
+  {
+    "schema": "form_107",
+    "pdf_field": "Insiders amount owe 8b",
+    "producer": "asked:affairs.l8_rows[].owed",
+    "original_verdicts": [],
+    "final_verdicts": ["correct"],
+    "status": "confirmed",
+    "correct_target": "Insiders amount owe 8b",
+    "evidence": "Field index: Insiders amount owe 8b p4 T47, 'Amount you still owe - row b' (adjudicated). Row 2 of group f107_l8 prints affairs.l8_rows[].owed here, only under line 8's Yes (affairs_l8_rows; S:780), and rows past 2 on its sheet (R-7). Debtor 2's boxes, the \"Same as Debtor 1\" boxes, the case number and the amended-filing box stay unbound (P10, R-36). Read by test_form_107_schema.py, test_form_107_prints.py and tier 1."
+  },
+  {
+    "schema": "form_107",
+    "pdf_field": "Insider reason of pay 8b",
+    "producer": "asked:affairs.l8_rows[].reason",
+    "original_verdicts": [],
+    "final_verdicts": ["correct"],
+    "status": "confirmed",
+    "correct_target": "Insider reason of pay 8b",
+    "evidence": "Field index: Insider reason of pay 8b p4 T43, \"Reason for this payment (include creditor's name) - row b\" (adjudicated). Row 2 of group f107_l8 prints affairs.l8_rows[].reason here, only under line 8's Yes (affairs_l8_rows; S:780), and rows past 2 on its sheet (R-7). Debtor 2's boxes, the \"Same as Debtor 1\" boxes, the case number and the amended-filing box stay unbound (P10, R-36). Read by test_form_107_schema.py, test_form_107_prints.py and tier 1."
+  },
+  {
+    "schema": "form_107",
+    "pdf_field": "check9",
+    "producer": "asked:affairs.l9_answer",
+    "original_verdicts": [],
+    "final_verdicts": ["correct"],
+    "status": "confirmed",
+    "correct_target": "check9",
+    "evidence": "Field index: check9 p5 T3, 'Within 1 year before you filed for bankruptcy, were you a party in any lawsuit, court action, or administrative proceeding?' ('No', state /no) (sampled_ok); p5 T4, 'Within 1 year before you filed for bankruptcy, were you a party in any lawsuit, court action, or administrative proceeding?' ('Yes. Fill in the details.', state /yes) (sampled_ok). Prints the filer's own answer: neither box while unanswered (S:773). Debtor 2's boxes, the \"Same as Debtor 1\" boxes, the case number and the amended-filing box stay unbound (P10, R-36). Read by test_form_107_schema.py, test_form_107_prints.py and tier 1."
+  },
+  {
+    "schema": "form_107",
+    "pdf_field": "Case title1 9a",
+    "producer": "asked:affairs.l9_rows[].case_title_1",
+    "original_verdicts": [],
+    "final_verdicts": ["correct"],
+    "status": "confirmed",
+    "correct_target": "Case title1 9a",
+    "evidence": "Field index: Case title1 9a p5 T7, 'Case title' (vision_agreed). Row 1 of group f107_l9 prints affairs.l9_rows[].case_title_1 here, only under line 9's Yes (affairs_l9_rows; S:780), and rows past 2 on its sheet (R-7). Debtor 2's boxes, the \"Same as Debtor 1\" boxes, the case number and the amended-filing box stay unbound (P10, R-36). Read by test_form_107_schema.py, test_form_107_prints.py and tier 1."
+  },
+  {
+    "schema": "form_107",
+    "pdf_field": "Case title2 9a",
+    "producer": "asked:affairs.l9_rows[].case_title_2",
+    "original_verdicts": [],
+    "final_verdicts": ["correct"],
+    "status": "confirmed",
+    "correct_target": "Case title2 9a",
+    "evidence": "Field index: Case title2 9a p5 T10, 'Case title (2nd line) - case a' (adjudicated). Row 1 of group f107_l9 prints affairs.l9_rows[].case_title_2 here, only under line 9's Yes (affairs_l9_rows; S:780), and rows past 2 on its sheet (R-7). Debtor 2's boxes, the \"Same as Debtor 1\" boxes, the case number and the amended-filing box stay unbound (P10, R-36). Read by test_form_107_schema.py, test_form_107_prints.py and tier 1."
+  },
+  {
+    "schema": "form_107",
+    "pdf_field": "Case number 9a",
+    "producer": "asked:affairs.l9_rows[].case_number",
+    "original_verdicts": [],
+    "final_verdicts": ["correct"],
+    "status": "confirmed",
+    "correct_target": "Case number 9a",
+    "evidence": "Field index: Case number 9a p5 T13, 'Case number' (vision_agreed). Row 1 of group f107_l9 prints affairs.l9_rows[].case_number here, only under line 9's Yes (affairs_l9_rows; S:780), and rows past 2 on its sheet (R-7). Debtor 2's boxes, the \"Same as Debtor 1\" boxes, the case number and the amended-filing box stay unbound (P10, R-36). Read by test_form_107_schema.py, test_form_107_prints.py and tier 1."
+  },
+  {
+    "schema": "form_107",
+    "pdf_field": "Case nature 9a",
+    "producer": "asked:affairs.l9_rows[].nature",
+    "original_verdicts": [],
+    "final_verdicts": ["correct"],
+    "status": "confirmed",
+    "correct_target": "Case nature 9a",
+    "evidence": "Field index: Case nature 9a p5 T5, 'Nature of the case' (sampled_ok). Row 1 of group f107_l9 prints affairs.l9_rows[].nature here, only under line 9's Yes (affairs_l9_rows; S:780), and rows past 2 on its sheet (R-7). Debtor 2's boxes, the \"Same as Debtor 1\" boxes, the case number and the amended-filing box stay unbound (P10, R-36). Read by test_form_107_schema.py, test_form_107_prints.py and tier 1."
+  },
+  {
+    "schema": "form_107",
+    "pdf_field": "Court Name 9a",
+    "producer": "asked:affairs.l9_rows[].court_name",
+    "original_verdicts": [],
+    "final_verdicts": ["correct"],
+    "status": "confirmed",
+    "correct_target": "Court Name 9a",
+    "evidence": "Field index: Court Name 9a p5 T6, 'Court Name' (vision_agreed). Row 1 of group f107_l9 prints affairs.l9_rows[].court_name here, only under line 9's Yes (affairs_l9_rows; S:780), and rows past 2 on its sheet (R-7). Debtor 2's boxes, the \"Same as Debtor 1\" boxes, the case number and the amended-filing box stay unbound (P10, R-36). Read by test_form_107_schema.py, test_form_107_prints.py and tier 1."
+  },
+  {
+    "schema": "form_107",
+    "pdf_field": "Court address 9a",
+    "producer": "asked:affairs.l9_rows[].court_street",
+    "original_verdicts": [],
+    "final_verdicts": ["correct"],
+    "status": "confirmed",
+    "correct_target": "Court address 9a",
+    "evidence": "Field index: Court address 9a p5 T11, 'Number Street' (vision_agreed). Row 1 of group f107_l9 prints affairs.l9_rows[].court_street here, only under line 9's Yes (affairs_l9_rows; S:780), and rows past 2 on its sheet (R-7). Debtor 2's boxes, the \"Same as Debtor 1\" boxes, the case number and the amended-filing box stay unbound (P10, R-36). Read by test_form_107_schema.py, test_form_107_prints.py and tier 1."
+  },
+  {
+    "schema": "form_107",
+    "pdf_field": "Court City 9a",
+    "producer": "asked:affairs.l9_rows[].court_city",
+    "original_verdicts": [],
+    "final_verdicts": ["correct"],
+    "status": "confirmed",
+    "correct_target": "Court City 9a",
+    "evidence": "Field index: Court City 9a p5 T14, 'City' (vision_agreed). Row 1 of group f107_l9 prints affairs.l9_rows[].court_city here, only under line 9's Yes (affairs_l9_rows; S:780), and rows past 2 on its sheet (R-7). Debtor 2's boxes, the \"Same as Debtor 1\" boxes, the case number and the amended-filing box stay unbound (P10, R-36). Read by test_form_107_schema.py, test_form_107_prints.py and tier 1."
+  },
+  {
+    "schema": "form_107",
+    "pdf_field": "Court State 9a",
+    "producer": "asked:affairs.l9_rows[].court_state",
+    "original_verdicts": [],
+    "final_verdicts": ["correct"],
+    "status": "confirmed",
+    "correct_target": "Court State 9a",
+    "evidence": "Field index: Court State 9a p5 T15, 'State' (vision_agreed). Row 1 of group f107_l9 prints affairs.l9_rows[].court_state here, only under line 9's Yes (affairs_l9_rows; S:780), and rows past 2 on its sheet (R-7). Debtor 2's boxes, the \"Same as Debtor 1\" boxes, the case number and the amended-filing box stay unbound (P10, R-36). Read by test_form_107_schema.py, test_form_107_prints.py and tier 1."
+  },
+  {
+    "schema": "form_107",
+    "pdf_field": "Court ZIP Code 9a",
+    "producer": "asked:affairs.l9_rows[].court_zip",
+    "original_verdicts": [],
+    "final_verdicts": ["correct"],
+    "status": "confirmed",
+    "correct_target": "Court ZIP Code 9a",
+    "evidence": "Field index: Court ZIP Code 9a p5 T16, 'ZIP Code' (vision_agreed). Row 1 of group f107_l9 prints affairs.l9_rows[].court_zip here, only under line 9's Yes (affairs_l9_rows; S:780), and rows past 2 on its sheet (R-7). Debtor 2's boxes, the \"Same as Debtor 1\" boxes, the case number and the amended-filing box stay unbound (P10, R-36). Read by test_form_107_schema.py, test_form_107_prints.py and tier 1."
+  },
+  {
+    "schema": "form_107",
+    "pdf_field": "check9a",
+    "producer": "asked:affairs.l9_rows[].status",
+    "original_verdicts": [],
+    "final_verdicts": ["correct"],
+    "status": "confirmed",
+    "correct_target": "check9a",
+    "evidence": "Field index: check9a p5 T8, 'Status of the case' ('Pending', state /pending) (sampled_ok); p5 T9, 'Status of the case' ('On appeal', state /on appeal) (sampled_ok); p5 T12, 'Status of the case' ('Concluded', state /concluded) (sampled_ok). Row 1 of group f107_l9 prints affairs.l9_rows[].status here, only under line 9's Yes (affairs_l9_rows; S:780), and rows past 2 on its sheet (R-7). Debtor 2's boxes, the \"Same as Debtor 1\" boxes, the case number and the amended-filing box stay unbound (P10, R-36). Read by test_form_107_schema.py, test_form_107_prints.py and tier 1."
+  },
+  {
+    "schema": "form_107",
+    "pdf_field": "Case title1 9b",
+    "producer": "asked:affairs.l9_rows[].case_title_1",
+    "original_verdicts": [],
+    "final_verdicts": ["correct"],
+    "status": "confirmed",
+    "correct_target": "Case title1 9b",
+    "evidence": "Field index: Case title1 9b p5 T19, 'Case title' (vision_agreed). Row 2 of group f107_l9 prints affairs.l9_rows[].case_title_1 here, only under line 9's Yes (affairs_l9_rows; S:780), and rows past 2 on its sheet (R-7). Debtor 2's boxes, the \"Same as Debtor 1\" boxes, the case number and the amended-filing box stay unbound (P10, R-36). Read by test_form_107_schema.py, test_form_107_prints.py and tier 1."
+  },
+  {
+    "schema": "form_107",
+    "pdf_field": "Case title2 9b",
+    "producer": "asked:affairs.l9_rows[].case_title_2",
+    "original_verdicts": [],
+    "final_verdicts": ["correct"],
+    "status": "confirmed",
+    "correct_target": "Case title2 9b",
+    "evidence": "Field index: Case title2 9b p5 T22, 'Case title (2nd line) - case b' (adjudicated). Row 2 of group f107_l9 prints affairs.l9_rows[].case_title_2 here, only under line 9's Yes (affairs_l9_rows; S:780), and rows past 2 on its sheet (R-7). Debtor 2's boxes, the \"Same as Debtor 1\" boxes, the case number and the amended-filing box stay unbound (P10, R-36). Read by test_form_107_schema.py, test_form_107_prints.py and tier 1."
+  },
+  {
+    "schema": "form_107",
+    "pdf_field": "Case number 9b",
+    "producer": "asked:affairs.l9_rows[].case_number",
+    "original_verdicts": [],
+    "final_verdicts": ["correct"],
+    "status": "confirmed",
+    "correct_target": "Case number 9b",
+    "evidence": "Field index: Case number 9b p5 T25, 'Case number' (vision_agreed). Row 2 of group f107_l9 prints affairs.l9_rows[].case_number here, only under line 9's Yes (affairs_l9_rows; S:780), and rows past 2 on its sheet (R-7). Debtor 2's boxes, the \"Same as Debtor 1\" boxes, the case number and the amended-filing box stay unbound (P10, R-36). Read by test_form_107_schema.py, test_form_107_prints.py and tier 1."
+  },
+  {
+    "schema": "form_107",
+    "pdf_field": "Case nature 9b",
+    "producer": "asked:affairs.l9_rows[].nature",
+    "original_verdicts": [],
+    "final_verdicts": ["correct"],
+    "status": "confirmed",
+    "correct_target": "Case nature 9b",
+    "evidence": "Field index: Case nature 9b p5 T17, 'Nature of the case' (vision_agreed). Row 2 of group f107_l9 prints affairs.l9_rows[].nature here, only under line 9's Yes (affairs_l9_rows; S:780), and rows past 2 on its sheet (R-7). Debtor 2's boxes, the \"Same as Debtor 1\" boxes, the case number and the amended-filing box stay unbound (P10, R-36). Read by test_form_107_schema.py, test_form_107_prints.py and tier 1."
+  },
+  {
+    "schema": "form_107",
+    "pdf_field": "Court Name 9b",
+    "producer": "asked:affairs.l9_rows[].court_name",
+    "original_verdicts": [],
+    "final_verdicts": ["correct"],
+    "status": "confirmed",
+    "correct_target": "Court Name 9b",
+    "evidence": "Field index: Court Name 9b p5 T18, 'Court Name' (vision_agreed). Row 2 of group f107_l9 prints affairs.l9_rows[].court_name here, only under line 9's Yes (affairs_l9_rows; S:780), and rows past 2 on its sheet (R-7). Debtor 2's boxes, the \"Same as Debtor 1\" boxes, the case number and the amended-filing box stay unbound (P10, R-36). Read by test_form_107_schema.py, test_form_107_prints.py and tier 1."
+  },
+  {
+    "schema": "form_107",
+    "pdf_field": "Court address 9b",
+    "producer": "asked:affairs.l9_rows[].court_street",
+    "original_verdicts": [],
+    "final_verdicts": ["correct"],
+    "status": "confirmed",
+    "correct_target": "Court address 9b",
+    "evidence": "Field index: Court address 9b p5 T23, 'Number Street' (vision_agreed). Row 2 of group f107_l9 prints affairs.l9_rows[].court_street here, only under line 9's Yes (affairs_l9_rows; S:780), and rows past 2 on its sheet (R-7). Debtor 2's boxes, the \"Same as Debtor 1\" boxes, the case number and the amended-filing box stay unbound (P10, R-36). Read by test_form_107_schema.py, test_form_107_prints.py and tier 1."
+  },
+  {
+    "schema": "form_107",
+    "pdf_field": "Court City 9b",
+    "producer": "asked:affairs.l9_rows[].court_city",
+    "original_verdicts": [],
+    "final_verdicts": ["correct"],
+    "status": "confirmed",
+    "correct_target": "Court City 9b",
+    "evidence": "Field index: Court City 9b p5 T26, 'City' (vision_agreed). Row 2 of group f107_l9 prints affairs.l9_rows[].court_city here, only under line 9's Yes (affairs_l9_rows; S:780), and rows past 2 on its sheet (R-7). Debtor 2's boxes, the \"Same as Debtor 1\" boxes, the case number and the amended-filing box stay unbound (P10, R-36). Read by test_form_107_schema.py, test_form_107_prints.py and tier 1."
+  },
+  {
+    "schema": "form_107",
+    "pdf_field": "Court State 9b",
+    "producer": "asked:affairs.l9_rows[].court_state",
+    "original_verdicts": [],
+    "final_verdicts": ["correct"],
+    "status": "confirmed",
+    "correct_target": "Court State 9b",
+    "evidence": "Field index: Court State 9b p5 T27, 'State' (vision_agreed). Row 2 of group f107_l9 prints affairs.l9_rows[].court_state here, only under line 9's Yes (affairs_l9_rows; S:780), and rows past 2 on its sheet (R-7). Debtor 2's boxes, the \"Same as Debtor 1\" boxes, the case number and the amended-filing box stay unbound (P10, R-36). Read by test_form_107_schema.py, test_form_107_prints.py and tier 1."
+  },
+  {
+    "schema": "form_107",
+    "pdf_field": "Court ZIP Code 9b",
+    "producer": "asked:affairs.l9_rows[].court_zip",
+    "original_verdicts": [],
+    "final_verdicts": ["correct"],
+    "status": "confirmed",
+    "correct_target": "Court ZIP Code 9b",
+    "evidence": "Field index: Court ZIP Code 9b p5 T28, 'ZIP Code' (vision_agreed). Row 2 of group f107_l9 prints affairs.l9_rows[].court_zip here, only under line 9's Yes (affairs_l9_rows; S:780), and rows past 2 on its sheet (R-7). Debtor 2's boxes, the \"Same as Debtor 1\" boxes, the case number and the amended-filing box stay unbound (P10, R-36). Read by test_form_107_schema.py, test_form_107_prints.py and tier 1."
+  },
+  {
+    "schema": "form_107",
+    "pdf_field": "check9b",
+    "producer": "asked:affairs.l9_rows[].status",
+    "original_verdicts": [],
+    "final_verdicts": ["correct"],
+    "status": "confirmed",
+    "correct_target": "check9b",
+    "evidence": "Field index: check9b p5 T20, 'Status of the case' ('Pending', state /pending) (vision_agreed); p5 T21, 'Status of the case' ('On appeal', state /on appeal) (vision_agreed); p5 T24, 'Status of the case' ('Concluded', state /concluded) (vision_agreed). Row 2 of group f107_l9 prints affairs.l9_rows[].status here, only under line 9's Yes (affairs_l9_rows; S:780), and rows past 2 on its sheet (R-7). Debtor 2's boxes, the \"Same as Debtor 1\" boxes, the case number and the amended-filing box stay unbound (P10, R-36). Read by test_form_107_schema.py, test_form_107_prints.py and tier 1."
+  },
+  {
+    "schema": "form_107",
+    "pdf_field": "check10",
+    "producer": "asked:affairs.l10_answer",
+    "original_verdicts": [],
+    "final_verdicts": ["correct"],
+    "status": "confirmed",
+    "correct_target": "check10",
+    "evidence": "Field index: check10 p5 T29, 'was any of your property repossessed, foreclosed, garnished, attached, seized, or levied?' ('No. Go to line 11.', state /no) (vision_agreed); p5 T30, 'was any of your property repossessed, foreclosed, garnished, attached, seized, or levied?' ('Yes. Fill in the information below.', state /yes) (vision_agreed). Prints the filer's own answer: neither box while unanswered (S:773). Debtor 2's boxes, the \"Same as Debtor 1\" boxes, the case number and the amended-filing box stay unbound (P10, R-36). Read by test_form_107_schema.py, test_form_107_prints.py and tier 1."
+  },
+  {
+    "schema": "form_107",
+    "pdf_field": "Creditors Name 10a",
+    "producer": "asked:affairs.l10_rows[].name",
+    "original_verdicts": [],
+    "final_verdicts": ["correct"],
+    "status": "confirmed",
+    "correct_target": "Creditors Name 10a",
+    "evidence": "Field index: Creditors Name 10a p5 T32, \"Creditor's Name\" (vision_agreed). Row 1 of group f107_l10 prints affairs.l10_rows[].name here, only under line 10's Yes (affairs_l10_rows; S:780), and rows past 2 on its sheet (R-7). Debtor 2's boxes, the \"Same as Debtor 1\" boxes, the case number and the amended-filing box stay unbound (P10, R-36). Read by test_form_107_schema.py, test_form_107_prints.py and tier 1."
+  },
+  {
+    "schema": "form_107",
+    "pdf_field": "Creditors address 10a",
+    "producer": "asked:affairs.l10_rows[].street",
+    "original_verdicts": [],
+    "final_verdicts": ["correct"],
+    "status": "confirmed",
+    "correct_target": "Creditors address 10a",
+    "evidence": "Field index: Creditors address 10a p5 T35, 'Number Street' (vision_agreed). Row 1 of group f107_l10 prints affairs.l10_rows[].street here, only under line 10's Yes (affairs_l10_rows; S:780), and rows past 2 on its sheet (R-7). Debtor 2's boxes, the \"Same as Debtor 1\" boxes, the case number and the amended-filing box stay unbound (P10, R-36). Read by test_form_107_schema.py, test_form_107_prints.py and tier 1."
+  },
+  {
+    "schema": "form_107",
+    "pdf_field": "Creditors address2 10a",
+    "producer": "asked:affairs.l10_rows[].street_2",
+    "original_verdicts": [],
+    "final_verdicts": ["correct"],
+    "status": "confirmed",
+    "correct_target": "Creditors address2 10a",
+    "evidence": "Field index: Creditors address2 10a p5 T37, \"Number Street, 2nd line (unlabeled) - creditor row a (no 'P.O. Box' caption printed)\" (adjudicated). Row 1 of group f107_l10 prints affairs.l10_rows[].street_2 here, only under line 10's Yes (affairs_l10_rows; S:780), and rows past 2 on its sheet (R-7). Debtor 2's boxes, the \"Same as Debtor 1\" boxes, the case number and the amended-filing box stay unbound (P10, R-36). Read by test_form_107_schema.py, test_form_107_prints.py and tier 1."
+  },
+  {
+    "schema": "form_107",
+    "pdf_field": "Creditors City 10a",
+    "producer": "asked:affairs.l10_rows[].city",
+    "original_verdicts": [],
+    "final_verdicts": ["correct"],
+    "status": "confirmed",
+    "correct_target": "Creditors City 10a",
+    "evidence": "Field index: Creditors City 10a p5 T40, 'City' (vision_agreed). Row 1 of group f107_l10 prints affairs.l10_rows[].city here, only under line 10's Yes (affairs_l10_rows; S:780), and rows past 2 on its sheet (R-7). Debtor 2's boxes, the \"Same as Debtor 1\" boxes, the case number and the amended-filing box stay unbound (P10, R-36). Read by test_form_107_schema.py, test_form_107_prints.py and tier 1."
+  },
+  {
+    "schema": "form_107",
+    "pdf_field": "Creditors State 10a",
+    "producer": "asked:affairs.l10_rows[].state",
+    "original_verdicts": [],
+    "final_verdicts": ["correct"],
+    "status": "confirmed",
+    "correct_target": "Creditors State 10a",
+    "evidence": "Field index: Creditors State 10a p5 T41, 'State' (vision_agreed). Row 1 of group f107_l10 prints affairs.l10_rows[].state here, only under line 10's Yes (affairs_l10_rows; S:780), and rows past 2 on its sheet (R-7). Debtor 2's boxes, the \"Same as Debtor 1\" boxes, the case number and the amended-filing box stay unbound (P10, R-36). Read by test_form_107_schema.py, test_form_107_prints.py and tier 1."
+  },
+  {
+    "schema": "form_107",
+    "pdf_field": "Creditors ZIP Code 10a",
+    "producer": "asked:affairs.l10_rows[].zip",
+    "original_verdicts": [],
+    "final_verdicts": ["correct"],
+    "status": "confirmed",
+    "correct_target": "Creditors ZIP Code 10a",
+    "evidence": "Field index: Creditors ZIP Code 10a p5 T42, 'ZIP Code' (vision_agreed). Row 1 of group f107_l10 prints affairs.l10_rows[].zip here, only under line 10's Yes (affairs_l10_rows; S:780), and rows past 2 on its sheet (R-7). Debtor 2's boxes, the \"Same as Debtor 1\" boxes, the case number and the amended-filing box stay unbound (P10, R-36). Read by test_form_107_schema.py, test_form_107_prints.py and tier 1."
+  },
+  {
+    "schema": "form_107",
+    "pdf_field": "Describe property 10a",
+    "producer": "asked:affairs.l10_rows[].property",
+    "original_verdicts": [],
+    "final_verdicts": ["correct"],
+    "status": "confirmed",
+    "correct_target": "Describe property 10a",
+    "evidence": "Field index: Describe property 10a p5 T31, 'Describe the property' (sampled_ok). Row 1 of group f107_l10 prints affairs.l10_rows[].property here, only under line 10's Yes (affairs_l10_rows; S:780), and rows past 2 on its sheet (R-7). Debtor 2's boxes, the \"Same as Debtor 1\" boxes, the case number and the amended-filing box stay unbound (P10, R-36). Read by test_form_107_schema.py, test_form_107_prints.py and tier 1."
+  },
+  {
+    "schema": "form_107",
+    "pdf_field": "Creditor Date3 10a",
+    "producer": "asked:affairs.l10_rows[].date",
+    "original_verdicts": [],
+    "final_verdicts": ["correct"],
+    "status": "confirmed",
+    "correct_target": "Creditor Date3 10a",
+    "evidence": "Field index: Creditor Date3 10a p5 T33, 'Date' (vision_agreed). Row 1 of group f107_l10 prints affairs.l10_rows[].date here, only under line 10's Yes (affairs_l10_rows; S:780), and rows past 2 on its sheet (R-7). Debtor 2's boxes, the \"Same as Debtor 1\" boxes, the case number and the amended-filing box stay unbound (P10, R-36). Read by test_form_107_schema.py, test_form_107_prints.py and tier 1."
+  },
+  {
+    "schema": "form_107",
+    "pdf_field": "Property value 10a",
+    "producer": "asked:affairs.l10_rows[].value",
+    "original_verdicts": [],
+    "final_verdicts": ["correct"],
+    "status": "confirmed",
+    "correct_target": "Property value 10a",
+    "evidence": "Field index: Property value 10a p5 T34, 'Value of the property' (vision_agreed). Row 1 of group f107_l10 prints affairs.l10_rows[].value here, only under line 10's Yes (affairs_l10_rows; S:780), and rows past 2 on its sheet (R-7). Debtor 2's boxes, the \"Same as Debtor 1\" boxes, the case number and the amended-filing box stay unbound (P10, R-36). Read by test_form_107_schema.py, test_form_107_prints.py and tier 1."
+  },
+  {
+    "schema": "form_107",
+    "pdf_field": "check10a1",
+    "producer": "asked:affairs.l10_rows[].repossessed",
+    "original_verdicts": [],
+    "final_verdicts": ["correct"],
+    "status": "confirmed",
+    "correct_target": "check10a1",
+    "evidence": "Field index: check10a1 p5 T36, 'Explain what happened' ('Property was repossessed.', state /yes) (sampled_ok). Row 1 of group f107_l10 prints affairs.l10_rows[].repossessed here, only under line 10's Yes (affairs_l10_rows; S:780), and rows past 2 on its sheet (R-7). Debtor 2's boxes, the \"Same as Debtor 1\" boxes, the case number and the amended-filing box stay unbound (P10, R-36). Read by test_form_107_schema.py, test_form_107_prints.py and tier 1."
+  },
+  {
+    "schema": "form_107",
+    "pdf_field": "check10a2",
+    "producer": "asked:affairs.l10_rows[].foreclosed",
+    "original_verdicts": [],
+    "final_verdicts": ["correct"],
+    "status": "confirmed",
+    "correct_target": "check10a2",
+    "evidence": "Field index: check10a2 p5 T38, 'Explain what happened' ('Property was foreclosed.', state /yes) (vision_agreed). Row 1 of group f107_l10 prints affairs.l10_rows[].foreclosed here, only under line 10's Yes (affairs_l10_rows; S:780), and rows past 2 on its sheet (R-7). Debtor 2's boxes, the \"Same as Debtor 1\" boxes, the case number and the amended-filing box stay unbound (P10, R-36). Read by test_form_107_schema.py, test_form_107_prints.py and tier 1."
+  },
+  {
+    "schema": "form_107",
+    "pdf_field": "check10a3",
+    "producer": "asked:affairs.l10_rows[].garnished",
+    "original_verdicts": [],
+    "final_verdicts": ["correct"],
+    "status": "confirmed",
+    "correct_target": "check10a3",
+    "evidence": "Field index: check10a3 p5 T39, 'Explain what happened' ('Property was garnished.', state /yes) (vision_agreed). Row 1 of group f107_l10 prints affairs.l10_rows[].garnished here, only under line 10's Yes (affairs_l10_rows; S:780), and rows past 2 on its sheet (R-7). Debtor 2's boxes, the \"Same as Debtor 1\" boxes, the case number and the amended-filing box stay unbound (P10, R-36). Read by test_form_107_schema.py, test_form_107_prints.py and tier 1."
+  },
+  {
+    "schema": "form_107",
+    "pdf_field": "check10a4",
+    "producer": "asked:affairs.l10_rows[].attached",
+    "original_verdicts": [],
+    "final_verdicts": ["correct"],
+    "status": "confirmed",
+    "correct_target": "check10a4",
+    "evidence": "Field index: check10a4 p5 T43, 'Explain what happened' ('Property was attached, seized, or levied.', state /yes) (vision_agreed). Row 1 of group f107_l10 prints affairs.l10_rows[].attached here, only under line 10's Yes (affairs_l10_rows; S:780), and rows past 2 on its sheet (R-7). Debtor 2's boxes, the \"Same as Debtor 1\" boxes, the case number and the amended-filing box stay unbound (P10, R-36). Read by test_form_107_schema.py, test_form_107_prints.py and tier 1."
+  },
+  {
+    "schema": "form_107",
+    "pdf_field": "Creditors Name 10b",
+    "producer": "asked:affairs.l10_rows[].name",
+    "original_verdicts": [],
+    "final_verdicts": ["correct"],
+    "status": "confirmed",
+    "correct_target": "Creditors Name 10b",
+    "evidence": "Field index: Creditors Name 10b p5 T47, 'Creditor’s Name' (vision_agreed). Row 2 of group f107_l10 prints affairs.l10_rows[].name here, only under line 10's Yes (affairs_l10_rows; S:780), and rows past 2 on its sheet (R-7). Debtor 2's boxes, the \"Same as Debtor 1\" boxes, the case number and the amended-filing box stay unbound (P10, R-36). Read by test_form_107_schema.py, test_form_107_prints.py and tier 1."
+  },
+  {
+    "schema": "form_107",
+    "pdf_field": "Creditors address 10b",
+    "producer": "asked:affairs.l10_rows[].street",
+    "original_verdicts": [],
+    "final_verdicts": ["correct"],
+    "status": "confirmed",
+    "correct_target": "Creditors address 10b",
+    "evidence": "Field index: Creditors address 10b p5 T48, 'Number Street' (vision_agreed). Row 2 of group f107_l10 prints affairs.l10_rows[].street here, only under line 10's Yes (affairs_l10_rows; S:780), and rows past 2 on its sheet (R-7). Debtor 2's boxes, the \"Same as Debtor 1\" boxes, the case number and the amended-filing box stay unbound (P10, R-36). Read by test_form_107_schema.py, test_form_107_prints.py and tier 1."
+  },
+  {
+    "schema": "form_107",
+    "pdf_field": "Creditors address2 10b",
+    "producer": "asked:affairs.l10_rows[].street_2",
+    "original_verdicts": [],
+    "final_verdicts": ["correct"],
+    "status": "confirmed",
+    "correct_target": "Creditors address2 10b",
+    "evidence": "Field index: Creditors address2 10b p5 T49, \"Number Street, 2nd line (unlabeled) - creditor row b (no 'P.O. Box' caption printed)\" (adjudicated). Row 2 of group f107_l10 prints affairs.l10_rows[].street_2 here, only under line 10's Yes (affairs_l10_rows; S:780), and rows past 2 on its sheet (R-7). Debtor 2's boxes, the \"Same as Debtor 1\" boxes, the case number and the amended-filing box stay unbound (P10, R-36). Read by test_form_107_schema.py, test_form_107_prints.py and tier 1."
+  },
+  {
+    "schema": "form_107",
+    "pdf_field": "Creditors City 10b",
+    "producer": "asked:affairs.l10_rows[].city",
+    "original_verdicts": [],
+    "final_verdicts": ["correct"],
+    "status": "confirmed",
+    "correct_target": "Creditors City 10b",
+    "evidence": "Field index: Creditors City 10b p5 T52, 'City' (vision_agreed). Row 2 of group f107_l10 prints affairs.l10_rows[].city here, only under line 10's Yes (affairs_l10_rows; S:780), and rows past 2 on its sheet (R-7). Debtor 2's boxes, the \"Same as Debtor 1\" boxes, the case number and the amended-filing box stay unbound (P10, R-36). Read by test_form_107_schema.py, test_form_107_prints.py and tier 1."
+  },
+  {
+    "schema": "form_107",
+    "pdf_field": "Creditors State 10b",
+    "producer": "asked:affairs.l10_rows[].state",
+    "original_verdicts": [],
+    "final_verdicts": ["correct"],
+    "status": "confirmed",
+    "correct_target": "Creditors State 10b",
+    "evidence": "Field index: Creditors State 10b p5 T53, 'State' (vision_agreed). Row 2 of group f107_l10 prints affairs.l10_rows[].state here, only under line 10's Yes (affairs_l10_rows; S:780), and rows past 2 on its sheet (R-7). Debtor 2's boxes, the \"Same as Debtor 1\" boxes, the case number and the amended-filing box stay unbound (P10, R-36). Read by test_form_107_schema.py, test_form_107_prints.py and tier 1."
+  },
+  {
+    "schema": "form_107",
+    "pdf_field": "Creditors ZIP Code 10b",
+    "producer": "asked:affairs.l10_rows[].zip",
+    "original_verdicts": [],
+    "final_verdicts": ["correct"],
+    "status": "confirmed",
+    "correct_target": "Creditors ZIP Code 10b",
+    "evidence": "Field index: Creditors ZIP Code 10b p5 T54, 'ZIP Code' (vision_agreed). Row 2 of group f107_l10 prints affairs.l10_rows[].zip here, only under line 10's Yes (affairs_l10_rows; S:780), and rows past 2 on its sheet (R-7). Debtor 2's boxes, the \"Same as Debtor 1\" boxes, the case number and the amended-filing box stay unbound (P10, R-36). Read by test_form_107_schema.py, test_form_107_prints.py and tier 1."
+  },
+  {
+    "schema": "form_107",
+    "pdf_field": "Describe property 10b",
+    "producer": "asked:affairs.l10_rows[].property",
+    "original_verdicts": [],
+    "final_verdicts": ["correct"],
+    "status": "confirmed",
+    "correct_target": "Describe property 10b",
+    "evidence": "Field index: Describe property 10b p5 T44, 'Describe the property' (vision_agreed). Row 2 of group f107_l10 prints affairs.l10_rows[].property here, only under line 10's Yes (affairs_l10_rows; S:780), and rows past 2 on its sheet (R-7). Debtor 2's boxes, the \"Same as Debtor 1\" boxes, the case number and the amended-filing box stay unbound (P10, R-36). Read by test_form_107_schema.py, test_form_107_prints.py and tier 1."
+  },
+  {
+    "schema": "form_107",
+    "pdf_field": "Creditor Date3 10b",
+    "producer": "asked:affairs.l10_rows[].date",
+    "original_verdicts": [],
+    "final_verdicts": ["correct"],
+    "status": "confirmed",
+    "correct_target": "Creditor Date3 10b",
+    "evidence": "Field index: Creditor Date3 10b p5 T45, 'Date' (vision_agreed). Row 2 of group f107_l10 prints affairs.l10_rows[].date here, only under line 10's Yes (affairs_l10_rows; S:780), and rows past 2 on its sheet (R-7). Debtor 2's boxes, the \"Same as Debtor 1\" boxes, the case number and the amended-filing box stay unbound (P10, R-36). Read by test_form_107_schema.py, test_form_107_prints.py and tier 1."
+  },
+  {
+    "schema": "form_107",
+    "pdf_field": "Property value 10b",
+    "producer": "asked:affairs.l10_rows[].value",
+    "original_verdicts": [],
+    "final_verdicts": ["correct"],
+    "status": "confirmed",
+    "correct_target": "Property value 10b",
+    "evidence": "Field index: Property value 10b p5 T46, 'Value of the property' (vision_agreed). Row 2 of group f107_l10 prints affairs.l10_rows[].value here, only under line 10's Yes (affairs_l10_rows; S:780), and rows past 2 on its sheet (R-7). Debtor 2's boxes, the \"Same as Debtor 1\" boxes, the case number and the amended-filing box stay unbound (P10, R-36). Read by test_form_107_schema.py, test_form_107_prints.py and tier 1."
+  },
+  {
+    "schema": "form_107",
+    "pdf_field": "check10b1",
+    "producer": "asked:affairs.l10_rows[].repossessed",
+    "original_verdicts": [],
+    "final_verdicts": ["correct"],
+    "status": "confirmed",
+    "correct_target": "check10b1",
+    "evidence": "Field index: check10b1 p5 T50, 'Explain what happened' ('Property was repossessed.', state /yes) (vision_agreed). Row 2 of group f107_l10 prints affairs.l10_rows[].repossessed here, only under line 10's Yes (affairs_l10_rows; S:780), and rows past 2 on its sheet (R-7). Debtor 2's boxes, the \"Same as Debtor 1\" boxes, the case number and the amended-filing box stay unbound (P10, R-36). Read by test_form_107_schema.py, test_form_107_prints.py and tier 1."
+  },
+  {
+    "schema": "form_107",
+    "pdf_field": "check10b2",
+    "producer": "asked:affairs.l10_rows[].foreclosed",
+    "original_verdicts": [],
+    "final_verdicts": ["correct"],
+    "status": "confirmed",
+    "correct_target": "check10b2",
+    "evidence": "Field index: check10b2 p5 T51, 'Explain what happened' ('Property was foreclosed.', state /yes) (vision_agreed). Row 2 of group f107_l10 prints affairs.l10_rows[].foreclosed here, only under line 10's Yes (affairs_l10_rows; S:780), and rows past 2 on its sheet (R-7). Debtor 2's boxes, the \"Same as Debtor 1\" boxes, the case number and the amended-filing box stay unbound (P10, R-36). Read by test_form_107_schema.py, test_form_107_prints.py and tier 1."
+  },
+  {
+    "schema": "form_107",
+    "pdf_field": "check10b3",
+    "producer": "asked:affairs.l10_rows[].garnished",
+    "original_verdicts": [],
+    "final_verdicts": ["correct"],
+    "status": "confirmed",
+    "correct_target": "check10b3",
+    "evidence": "Field index: check10b3 p5 T55, 'Explain what happened' ('Property was garnished.', state /yes) (vision_agreed). Row 2 of group f107_l10 prints affairs.l10_rows[].garnished here, only under line 10's Yes (affairs_l10_rows; S:780), and rows past 2 on its sheet (R-7). Debtor 2's boxes, the \"Same as Debtor 1\" boxes, the case number and the amended-filing box stay unbound (P10, R-36). Read by test_form_107_schema.py, test_form_107_prints.py and tier 1."
+  },
+  {
+    "schema": "form_107",
+    "pdf_field": "check10b4",
+    "producer": "asked:affairs.l10_rows[].attached",
+    "original_verdicts": [],
+    "final_verdicts": ["correct"],
+    "status": "confirmed",
+    "correct_target": "check10b4",
+    "evidence": "Field index: check10b4 p5 T56, 'Explain what happened' ('Property was attached, seized, or levied.', state /yes) (vision_agreed). Row 2 of group f107_l10 prints affairs.l10_rows[].attached here, only under line 10's Yes (affairs_l10_rows; S:780), and rows past 2 on its sheet (R-7). Debtor 2's boxes, the \"Same as Debtor 1\" boxes, the case number and the amended-filing box stay unbound (P10, R-36). Read by test_form_107_schema.py, test_form_107_prints.py and tier 1."
+  },
+  {
+    "schema": "form_107",
+    "pdf_field": "check11",
+    "producer": "asked:affairs.l11_answer",
+    "original_verdicts": [],
+    "final_verdicts": ["correct"],
+    "status": "confirmed",
+    "correct_target": "check11",
+    "evidence": "Field index: check11 p6 T3, 'No' ('No', state /no) (sampled_ok); p6 T4, 'Yes. Fill in the details.' ('Yes. Fill in the details.', state /yes) (sampled_ok). Prints the filer's own answer: neither box while unanswered (S:773). Debtor 2's boxes, the \"Same as Debtor 1\" boxes, the case number and the amended-filing box stay unbound (P10, R-36). Read by test_form_107_schema.py, test_form_107_prints.py and tier 1."
+  },
+  {
+    "schema": "form_107",
+    "pdf_field": "Creditors Name 11",
+    "producer": "asked:affairs.l11_rows[].name",
+    "original_verdicts": [],
+    "final_verdicts": ["correct"],
+    "status": "confirmed",
+    "correct_target": "Creditors Name 11",
+    "evidence": "Field index: Creditors Name 11 p6 T5, 'Creditor’s Name' (vision_agreed). Row 1 of group f107_l11 prints affairs.l11_rows[].name here, only under line 11's Yes (affairs_l11_rows; S:780), and rows past 1 on its sheet (R-7). Debtor 2's boxes, the \"Same as Debtor 1\" boxes, the case number and the amended-filing box stay unbound (P10, R-36). Read by test_form_107_schema.py, test_form_107_prints.py and tier 1."
+  },
+  {
+    "schema": "form_107",
+    "pdf_field": "Creditors address 11",
+    "producer": "asked:affairs.l11_rows[].street",
+    "original_verdicts": [],
+    "final_verdicts": ["correct"],
+    "status": "confirmed",
+    "correct_target": "Creditors address 11",
+    "evidence": "Field index: Creditors address 11 p6 T7, 'Number Street' (vision_agreed). Row 1 of group f107_l11 prints affairs.l11_rows[].street here, only under line 11's Yes (affairs_l11_rows; S:780), and rows past 1 on its sheet (R-7). Debtor 2's boxes, the \"Same as Debtor 1\" boxes, the case number and the amended-filing box stay unbound (P10, R-36). Read by test_form_107_schema.py, test_form_107_prints.py and tier 1."
+  },
+  {
+    "schema": "form_107",
+    "pdf_field": "Creditors address2 11",
+    "producer": "asked:affairs.l11_rows[].street_2",
+    "original_verdicts": [],
+    "final_verdicts": ["correct"],
+    "status": "confirmed",
+    "correct_target": "Creditors address2 11",
+    "evidence": "Field index: Creditors address2 11 p6 T10, 'Number Street, 2nd line (unlabeled) - creditor' (adjudicated). Row 1 of group f107_l11 prints affairs.l11_rows[].street_2 here, only under line 11's Yes (affairs_l11_rows; S:780), and rows past 1 on its sheet (R-7). Debtor 2's boxes, the \"Same as Debtor 1\" boxes, the case number and the amended-filing box stay unbound (P10, R-36). Read by test_form_107_schema.py, test_form_107_prints.py and tier 1."
+  },
+  {
+    "schema": "form_107",
+    "pdf_field": "Creditors City 11",
+    "producer": "asked:affairs.l11_rows[].city",
+    "original_verdicts": [],
+    "final_verdicts": ["correct"],
+    "status": "confirmed",
+    "correct_target": "Creditors City 11",
+    "evidence": "Field index: Creditors City 11 p6 T11, 'City' (vision_agreed). Row 1 of group f107_l11 prints affairs.l11_rows[].city here, only under line 11's Yes (affairs_l11_rows; S:780), and rows past 1 on its sheet (R-7). Debtor 2's boxes, the \"Same as Debtor 1\" boxes, the case number and the amended-filing box stay unbound (P10, R-36). Read by test_form_107_schema.py, test_form_107_prints.py and tier 1."
+  },
+  {
+    "schema": "form_107",
+    "pdf_field": "Creditors State 11",
+    "producer": "asked:affairs.l11_rows[].state",
+    "original_verdicts": [],
+    "final_verdicts": ["correct"],
+    "status": "confirmed",
+    "correct_target": "Creditors State 11",
+    "evidence": "Field index: Creditors State 11 p6 T12, 'State' (vision_agreed). Row 1 of group f107_l11 prints affairs.l11_rows[].state here, only under line 11's Yes (affairs_l11_rows; S:780), and rows past 1 on its sheet (R-7). Debtor 2's boxes, the \"Same as Debtor 1\" boxes, the case number and the amended-filing box stay unbound (P10, R-36). Read by test_form_107_schema.py, test_form_107_prints.py and tier 1."
+  },
+  {
+    "schema": "form_107",
+    "pdf_field": "Creditors ZIP Code 11",
+    "producer": "asked:affairs.l11_rows[].zip",
+    "original_verdicts": [],
+    "final_verdicts": ["correct"],
+    "status": "confirmed",
+    "correct_target": "Creditors ZIP Code 11",
+    "evidence": "Field index: Creditors ZIP Code 11 p6 T13, 'ZIP Code' (vision_agreed). Row 1 of group f107_l11 prints affairs.l11_rows[].zip here, only under line 11's Yes (affairs_l11_rows; S:780), and rows past 1 on its sheet (R-7). Debtor 2's boxes, the \"Same as Debtor 1\" boxes, the case number and the amended-filing box stay unbound (P10, R-36). Read by test_form_107_schema.py, test_form_107_prints.py and tier 1."
+  },
+  {
+    "schema": "form_107",
+    "pdf_field": "Describe action 11",
+    "producer": "asked:affairs.l11_rows[].action",
+    "original_verdicts": [],
+    "final_verdicts": ["correct"],
+    "status": "confirmed",
+    "correct_target": "Describe action 11",
+    "evidence": "Field index: Describe action 11 p6 T6, 'Describe the action the creditor took' (vision_agreed). Row 1 of group f107_l11 prints affairs.l11_rows[].action here, only under line 11's Yes (affairs_l11_rows; S:780), and rows past 1 on its sheet (R-7). Debtor 2's boxes, the \"Same as Debtor 1\" boxes, the case number and the amended-filing box stay unbound (P10, R-36). Read by test_form_107_schema.py, test_form_107_prints.py and tier 1."
+  },
+  {
+    "schema": "form_107",
+    "pdf_field": "Creditor Date 11",
+    "producer": "asked:affairs.l11_rows[].date",
+    "original_verdicts": [],
+    "final_verdicts": ["correct"],
+    "status": "confirmed",
+    "correct_target": "Creditor Date 11",
+    "evidence": "Field index: Creditor Date 11 p6 T8, 'Date action was taken' (vision_agreed). Row 1 of group f107_l11 prints affairs.l11_rows[].date here, only under line 11's Yes (affairs_l11_rows; S:780), and rows past 1 on its sheet (R-7). Debtor 2's boxes, the \"Same as Debtor 1\" boxes, the case number and the amended-filing box stay unbound (P10, R-36). Read by test_form_107_schema.py, test_form_107_prints.py and tier 1."
+  },
+  {
+    "schema": "form_107",
+    "pdf_field": "Amount 11",
+    "producer": "asked:affairs.l11_rows[].amount",
+    "original_verdicts": [],
+    "final_verdicts": ["correct"],
+    "status": "confirmed",
+    "correct_target": "Amount 11",
+    "evidence": "Field index: Amount 11 p6 T9, 'Amount' (vision_agreed). Row 1 of group f107_l11 prints affairs.l11_rows[].amount here, only under line 11's Yes (affairs_l11_rows; S:780), and rows past 1 on its sheet (R-7). Debtor 2's boxes, the \"Same as Debtor 1\" boxes, the case number and the amended-filing box stay unbound (P10, R-36). Read by test_form_107_schema.py, test_form_107_prints.py and tier 1."
+  },
+  {
+    "schema": "form_107",
+    "pdf_field": "account number 11",
+    "producer": "asked:affairs.l11_rows[].last_4",
+    "original_verdicts": [],
+    "final_verdicts": ["correct"],
+    "status": "confirmed",
+    "correct_target": "account number 11",
+    "evidence": "Field index: account number 11 p6 T14, 'Last 4 digits of account number: XXXX–' (sampled_ok). Row 1 of group f107_l11 prints affairs.l11_rows[].last_4 here, only under line 11's Yes (affairs_l11_rows; S:780), and rows past 1 on its sheet (R-7). Debtor 2's boxes, the \"Same as Debtor 1\" boxes, the case number and the amended-filing box stay unbound (P10, R-36). Read by test_form_107_schema.py, test_form_107_prints.py and tier 1."
+  },
+  {
+    "schema": "form_107",
+    "pdf_field": "check12",
+    "producer": "asked:affairs.l12_answer",
+    "original_verdicts": [],
+    "final_verdicts": ["correct"],
+    "status": "confirmed",
+    "correct_target": "check12",
+    "evidence": "Field index: check12 p6 T15, 'Within 1 year before you filed for bankruptcy, was any of your property in the possession of an assignee for the benefit of creditors, a court-appointed receiver, a custodian, or another official?' ('No', state /no) (sampled_ok); p6 T16, 'Within 1 year before you filed for bankruptcy, was any of your property in the possession of an assignee for the benefit of creditors, a court-appointed receiver, a custodian, or another official?' ('Yes', state /yes) (sampled_ok). Prints the filer's own answer: neither box while unanswered (S:773). Debtor 2's boxes, the \"Same as Debtor 1\" boxes, the case number and the amended-filing box stay unbound (P10, R-36). Read by test_form_107_schema.py, test_form_107_prints.py and tier 1."
   },
   {
     "schema": "form_107",
@@ -14568,16 +16758,6 @@
     "status": "confirmed",
     "correct_target": "9g",
     "evidence": "Field index: 9g p2 T14 line 9g, 'Total. Add lines 9a through 9f.', column 'Total claim', adjudicated. total_summary_line_9 adds 9a, 9b, 9c and 9d, which is E/F 6a + 6b + 6c + 6f; 9e and 9f are never asked and count as zero (3d spec §6.3, B14)."
-  },
-  {
-    "schema": "form_107",
-    "pdf_field": "Debtor 1",
-    "producer": "derived:full_name",
-    "original_verdicts": [],
-    "final_verdicts": ["correct"],
-    "status": "confirmed",
-    "correct_target": "Debtor 1",
-    "evidence": "Field index: Debtor 1, 'Debtor 1', one field with a text widget in the header of each of pages 1-12 (basis header, so not a checked basis). Step 2 spec §6.4 and Appendix A.11: the header name prints on every page. The audit's 'Debtor 2' row, confirmed in verification.json, found this key on the spouse's box and names 'Debtor 1' as its correct target, so the moved-here join would assert this box too; the row is kept per Ruling T0-b (A.14 counts it ADD). The audit has no row on this box."
   },
   {
     "schema": "schedule_i",

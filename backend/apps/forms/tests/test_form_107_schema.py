@@ -1,27 +1,33 @@
 """
 What the Statement of Financial Affairs (Form 107) prints from the intake (step 2 spec
-§6.4, Appendix A.11).
+§6.4, Appendix A.11; forms step 4f-ii).
 
 Business intent: the filer's name heads every page, so a page separated from the filing
-still says whose it is. Lines 4-6 stay blank until steps 3-4 ask what each prior-income
-row is and whether a payment fell in the 90 days before filing (DIG-167). An old SOFA
-report, whose tables stay until 4i, changes nothing the form prints.
+still says whose it is. Each of lines 1-12's row boxes prints the cell the form asks for
+there, in the row it sits on, so a creditor's payment never lands beside another's name.
+An old SOFA report, whose tables stay until 4i, and an answer the old questions pages
+stored for lines 1-12, change nothing the form prints.
 """
 
+import json
+import re
 from datetime import date
 from decimal import Decimal
 
 import pytest
+from django.conf import settings
 from django.contrib.auth import get_user_model
 
 from apps.districts.models import District
 from apps.forms.registry import build_field_values
 from apps.forms.schema import load_schema
+from apps.forms.services.answer_records import PAID_FOR_WORDS, WHAT_HAPPENED_WORDS
 from apps.forms.services.fill_resolver import resolve
 from apps.forms.services.pdf_filler import PDFFormFiller
 from apps.forms.tests.pdf_readback import read_drawn
 from apps.intake.models import (
     DebtorInfo,
+    FormAnswer,
     IntakeSession,
     SOFACreditorPayment,
     SOFAPriorIncome,
@@ -76,10 +82,10 @@ def test_the_filers_name_heads_every_page(session):
 
 
 def test_an_old_sofa_report_alone_changes_nothing_form_107_prints(session):
-    # "Alone": this session has no stored answer:form_107 FormAnswer. Under one of the 28 boxes
-    # the two kept predicates (has_prior_income, has_creditor_payments) gate, such a FormAnswer
-    # still prints while an old report says Yes, as at 228371f, until 4f-ii's T-ii.2 rewrites
-    # those bindings (ledger H6, ruling FR-SOFA-TEST).
+    # "Alone": this session has no stored answer:form_107 FormAnswer. Since 4f-ii's T-ii.2 the 28
+    # boxes the old report's two Yes answers once gated print the filer's step 10 answers, and no
+    # binding or predicate reads the report, so nothing old prints; the next test adds the old
+    # answers too (ledger H6, rulings FR-SOFA-TEST and T2-SOFA).
     before = build_field_values("form_107", session)
     report = SOFAReport.objects.create(
         session=session, has_prior_income=True, has_creditor_payments=True, has_business=True
@@ -89,6 +95,22 @@ def test_an_old_sofa_report_alone_changes_nothing_form_107_prints(session):
     )
     SOFACreditorPayment.objects.create(
         report=report, creditor_name="Demo Bank", total_paid=Decimal("700.00")
+    )
+    assert build_field_values("form_107", IntakeSession.objects.get(pk=session.pk)) == before
+
+
+def test_an_old_form_107_answer_and_an_old_report_change_nothing_form_107_prints(session):
+    # An answer the old questions pages stored for a box 228371f gated on the old report's
+    # prior-income Yes (check4a Debtor 1) and one for a box it gated on the creditor-payments Yes
+    # (Other 1): with both rows and a report saying Yes, Form 107 prints only the filer's line 4
+    # and line 6 answers, never these (ledger H6, ruling T2-SOFA).
+    before = build_field_values("form_107", session)
+    SOFAReport.objects.create(session=session, has_prior_income=True, has_creditor_payments=True)
+    FormAnswer.objects.create(
+        session=session, form_type="form_107", field_key="check4a Debtor 1", value="yes"
+    )
+    FormAnswer.objects.create(
+        session=session, form_type="form_107", field_key="Other 1", value="Demo other"
     )
     assert build_field_values("form_107", IntakeSession.objects.get(pk=session.pk)) == before
 
@@ -113,3 +135,120 @@ def test_each_debt_nature_answer_ticks_exactly_one_line_6_box(session, answer):
     assert sorted(w.tag for w in line_6) == ["T3", "T6"]
     ticked = {w.tag: w.state for w in line_6 if w.state not in ("", "/Off")}
     assert ticked == LINE_6_TICKED[answer]
+
+
+def test_line_6s_two_debt_nature_boxes_are_kept_as_4d_built_them():
+    # The pair 4d tagged stays two bindings of one name, one widget each (R-D6, 4d-R7).
+    pair = {f.tag: f for f in load_schema("form_107").fields if f.pdf_field == "check6"}
+    assert {tag: (f.page, f.rule, f.choices, f.legal_review) for tag, f in pair.items()} == {
+        "T6": (3, "debt_nature_consumer", {"true": "/yes"}, True),
+        "T3": (3, "debt_nature_not_consumer", {"true": "/no"}, False),
+    }
+
+
+def _index_rows():
+    path = settings.FORM_INDEX_DIRECTORY / "b_107_0425-form.index.json"
+    return json.loads(path.read_text())
+
+
+def test_the_filers_name_is_bound_once_for_every_page():
+    # One untagged binding fills the header's name on each of the twelve pages.
+    (name,) = [f for f in load_schema("form_107").fields if f.pdf_field == "Debtor 1"]
+    assert (name.tag, name.rule) == (None, "full_name")
+    pages = sorted(r["page"] for r in _index_rows() if r["full_name"] == "Debtor 1")
+    assert pages == list(range(1, 13))
+
+
+def _starts(words):
+    return lambda row: row["label"].startswith(words)
+
+
+def _street(row):
+    return row["label"].startswith("Number Street") and "2nd line" not in row["label"]
+
+
+def _ticks(words):
+    return lambda row: row["option_text"] == words
+
+
+# Each row cell → the index row of the box it fills: its label (a text box) or the words the form
+# prints beside it (a box). Keyed "<list>.<cell>" where two lists' cells of one name differ.
+CELL_ROWS = {
+    "name": lambda row: "Name" in row["label"],
+    "street": _street,
+    "street_2": lambda row: "2nd line" in row["label"],
+    "city": _starts("City"),
+    "state": _starts("State"),
+    "zip": _starts("ZIP Code"),
+    "from": lambda row: row["label"] == "From",
+    "to": lambda row: row["label"] == "To",
+    "date_1": _starts("Dates of payment"),
+    "date_2": _starts("Dates of payment"),
+    "date_3": _starts("Dates of payment"),
+    "paid": _starts("Total amount paid"),
+    "owed": _starts("Amount you still owe"),
+    "other_text": _starts("Other"),
+    "reason": _starts("Reason for this payment"),
+    "source": lambda row: "Sources of income - describe" in row["label"],
+    "case_title_1": lambda row: row["label"] == "Case title",
+    "case_title_2": _starts("Case title (2nd line)"),
+    "case_number": lambda row: row["label"] == "Case number",
+    "nature": lambda row: row["label"] == "Nature of the case",
+    "court_name": lambda row: row["label"] == "Court Name",
+    "court_street": _street,
+    "court_city": _starts("City"),
+    "court_state": _starts("State"),
+    "court_zip": _starts("ZIP Code"),
+    "status": lambda row: row["option_text"] in ("Pending", "On appeal", "Concluded"),
+    "property": _starts("Describe the property"),
+    "value": _starts("Value of the property"),
+    "action": _starts("Describe the action the creditor took"),
+    "last_4": _starts("Last 4 digits of account number"),
+    "l5_current_rows.amount": lambda row: "Gross income from each source" in row["label"],
+    "l5_last_rows.amount": lambda row: "Gross income from each source" in row["label"],
+    "l5_prior_rows.amount": lambda row: "Gross income from each source" in row["label"],
+    "l10_rows.date": lambda row: row["label"] == "Date",
+    "l11_rows.date": lambda row: row["label"] == "Date action was taken",
+    "l11_rows.amount": lambda row: row["label"] == "Amount",
+    **{cell: _ticks(words) for cell, words in {**PAID_FOR_WORDS, **WHAT_HAPPENED_WORDS}.items()},
+}
+SLOT = re.compile(r"affairs\.(l(\d+)_\w+)\[\]\.(\w+)")
+
+
+def test_each_row_box_prints_the_cell_its_index_row_names_on_its_own_line_and_row():
+    # The boxes were placed from the index, which read each one off the page; a binding on the
+    # wrong box would print a payment's date as its amount, or line 8's insider on line 7.
+    rows = _index_rows()
+    slots = [f for f in load_schema("form_107").fields if f.repeat and f.repeat.startswith("f107")]
+    # Lines 2 and 5-11's 190 row boxes: lines 1-12's 218 bindings less each line's answer boxes,
+    # line 3's pair, line 4's grid and line 5's year boxes (28).
+    assert len(slots) == 190
+    wrong = []
+    tops = {}
+    for f in slots:
+        list_name, line, cell = SLOT.fullmatch(f.binding).groups()
+        widgets = [
+            r
+            for r in rows
+            if r["full_name"] == f.pdf_field
+            and (f.tag is None or (r["page"], r["tag"]) == (f.page, f.tag))
+        ]
+        check = CELL_ROWS.get(f"{list_name}.{cell}") or CELL_ROWS[cell]
+        if not widgets or not all(check(r) and r["line"] == line for r in widgets):
+            wrong.append((f.repeat, f.row, f.pdf_field, cell))
+        tops.setdefault((f.repeat, cell), []).append((f.row, min(r["rect"][1] for r in widgets)))
+    assert wrong == []
+    # Row n + 1 sits below row n in every column, so each row's boxes are one row's.
+    for (group, cell), placed in tops.items():
+        placed.sort()
+        assert [top for _, top in placed] == sorted(top for _, top in placed), (group, cell)
+        assert [row for row, _ in placed] == list(range(1, len(placed) + 1)), (group, cell)
+    # A row's three payment dates go down its column in order.
+    dates = {}
+    for f in slots:
+        cell = f.binding.rsplit(".", 1)[1]
+        if cell in ("date_1", "date_2", "date_3"):
+            (top,) = {r["rect"][1] for r in rows if r["full_name"] == f.pdf_field}
+            dates.setdefault((f.repeat, f.row), {})[cell] = top
+    for key, top in dates.items():
+        assert top["date_1"] < top["date_2"] < top["date_3"], key

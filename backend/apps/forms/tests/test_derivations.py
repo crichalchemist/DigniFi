@@ -10,7 +10,7 @@ from django.contrib.auth import get_user_model
 
 from apps.districts.models import District
 from apps.eligibility.cmi import IncomeStepGap
-from apps.forms.services.derivations import DERIVATIONS, PREDICATES, RULE_FIXES
+from apps.forms.services.derivations import DERIVATIONS, RULE_FIXES
 from apps.intake.models import DebtorInfo, IncomeInfo, IntakeSession
 from apps.intake.tests.builders import answer_household
 
@@ -101,14 +101,6 @@ def test_debtor_type_individual(session):
 
 def test_district_name(session):
     assert DERIVATIONS["district_name"](session) == "Northern District of Illinois"
-
-
-def test_has_creditor_payments_predicate_false_without_report(session):
-    assert PREDICATES["has_creditor_payments"](session) is False
-
-
-def test_has_prior_income_predicate_false_without_report(session):
-    assert PREDICATES["has_prior_income"](session) is False
 
 
 # ---------------------------------------------------------------------------
