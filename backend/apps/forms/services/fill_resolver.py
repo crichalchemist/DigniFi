@@ -971,7 +971,8 @@ def resolve_parts(schema: FormSchema, session: IntakeSession) -> dict:
     {"kind": "sheet", "group": <group>, "title": <its title>,
     "columns": [{"label": str, "width": <points>}], "name": <the filer's full name>,
     "rows": [{"line": "3.5", "cells": [<one per column>]}]}, plus "line_width": <points> only
-    when the sheet's isn't 36.
+    when the sheet's isn't 36. A schema's `attached_pages` box takes its `yes` in the form part's
+    values when the parts hold any copy or sheet, else its `no` (4f-ii P6).
     """
     # A/B's rules and bindings each ask for the rows: measured at 0.62 s more with 20 rows, a read
     # per rule. The read stays in this call, never on the session, so a session held across a save
@@ -1117,6 +1118,12 @@ def _resolve_parts(schema: FormSchema, session: IntakeSession) -> dict:
                     **_line_width(group.sheet),
                 }
             )
+    # "Did you attach additional pages?" (4f-ii P6, R-34): Yes for any copy or sheet the parts
+    # print, never for a stored row that prints nowhere. Stored with the parts, so a filed form
+    # keeps its answer.
+    if schema.attached_pages is not None:
+        attached = schema.attached_pages
+        out[attached.box] = attached.yes if copies or sheets else attached.no
     form_part = {"kind": "form", "values": out}
     if form_fixes:
         form_part["fixes"] = dict(sorted(form_fixes.items()))

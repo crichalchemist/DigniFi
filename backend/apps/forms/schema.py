@@ -143,6 +143,18 @@ def total_box_keys(group: GroupSpec) -> set[str]:
 
 
 @dataclass(frozen=True)
+class AttachedPages:
+    """
+    The box a form ticks for "Did you attach additional pages?" (4f-ii P6, R-34): `yes` when its
+    parts hold any copy or attached sheet, else `no`.
+    """
+
+    box: str  # a values key: a full name, or "<name>@<page>:<tag>" for one widget
+    yes: str  # an export state of the box
+    no: str
+
+
+@dataclass(frozen=True)
 class FormSchema:
     """Complete specification for a form, including all fields."""
 
@@ -152,6 +164,7 @@ class FormSchema:
     fields: list[FieldSpec]
     groups: dict[str, GroupSpec] = field(default_factory=dict)
     page_numbers: tuple[PageNumberBoxes, ...] = ()
+    attached_pages: AttachedPages | None = None
 
 
 def is_statement_group(schema: FormSchema, name: str) -> bool:
@@ -227,6 +240,7 @@ def load_schema(form_type: str) -> FormSchema:
             PageNumberBoxes(page=boxes["page"], this=boxes.get("this"), of=boxes.get("of"))
             for boxes in raw.get("page_numbers", [])
         ),
+        attached_pages=AttachedPages(**raw["attached_pages"]) if "attached_pages" in raw else None,
     )
 
 
@@ -404,6 +418,8 @@ def validate_schema(
             _add_writer(writers, ("this", p.page), p.this)
         if p.of:
             _add_writer(writers, ("of", p.of), p.of)
+    if schema.attached_pages is not None:
+        _add_writer(writers, ("attached pages",), schema.attached_pages.box)
     for name, entries in writers.items():
         for widget in drawn.get(name, ()):
             fills = {
@@ -651,6 +667,15 @@ def validate_schema(
                         f"{_pages_drawn(p.this, drawn)}, so it needs a tag",
                     )
                 )
+        attached = schema.attached_pages
+        if attached is not None and not _ticks_both(attached, drawn):
+            errors.append(
+                (
+                    "E003",
+                    f"attached pages: box {attached.box!r} isn't a checkbox with the states "
+                    f"{attached.yes!r} and {attached.no!r}",
+                )
+            )
     for name, group in schema.groups.items():
         if group.totals is not None:
             errors += _totals_errors(name, group, slots.get(name, []))
@@ -850,6 +875,21 @@ def _isnt_text_box(key: str, drawn) -> bool:
     except ValueError:
         return False  # _drawn_on has reported it
     return any(w.kind != "Text" for w in drawn.get(box_name, ()))
+
+
+def _ticks_both(attached: AttachedPages, drawn) -> bool:
+    """Whether the attached-pages key fills drawn checkboxes only, which have both its states."""
+    try:
+        name, at, tag = parse_key(attached.box)
+    except ValueError:
+        return False
+    widgets = [w for w in drawn.get(name, ()) if tag is None or (w.page, w.tag) == (at, tag)]
+    states = {state for w in widgets for state in w.states}
+    return (
+        bool(widgets)
+        and all(w.kind == "CheckBox" for w in widgets)
+        and {attached.yes, attached.no} <= states
+    )
 
 
 _STATEMENT_BINDING = re.compile(

@@ -6,8 +6,10 @@ gave: a line left unanswered ticks neither box, never a No the filer didn't give
 a No, or under a line 6 question the filer no longer sees, print nowhere; a figure prints only to
 the cent and only when typed as one; and the year beside line 4's and line 5's figures is the year
 they were entered for, whatever the date the form is printed. Every row past the form's boxes goes
-on the line's own attached sheet, numbered by the line, so nothing the filer listed is dropped.
-Every session here is synthetic, and every form is drawn with fill() and read back from the page.
+on the line's own attached sheet, numbered by the line, so nothing the filer listed is dropped,
+and the form's own "Did you attach additional pages?" (check29) says Yes exactly when a sheet goes
+with it (Task 3). Every session here is synthetic, and every form is drawn with fill() and read
+back from the page.
 """
 
 import importlib.util
@@ -19,9 +21,12 @@ import fitz
 import pytest
 from django.conf import settings
 from django.contrib.auth import get_user_model
+from django.urls import reverse
+from rest_framework.test import APIClient
 
 from apps.districts.models import District
 from apps.forms.field_index import export_state, load_index, option_text
+from apps.forms.models import GeneratedForm
 from apps.forms.registry import build_parts
 from apps.forms.schema import load_schema
 from apps.forms.services.pdf_filler import PDFFormFiller
@@ -470,6 +475,8 @@ def test_a_row_past_capacity_goes_on_the_lines_own_sheet_numbered_by_the_line(se
     assert sheet["rows"][0]["line"] == first_line
     assert len(sheet["rows"]) == 1
     assert sheet["title"] == load_schema("form_107").groups[group].sheet.title
+    # The form says the sheet is attached (S:785).
+    assert document["parts"][0]["values"]["check29"] == "/yes"
 
 
 def test_line_12s_statement_prints_on_its_own_sheet_only_under_yes(session):
@@ -502,6 +509,75 @@ def test_rows_under_a_no_print_nothing_on_the_page_or_any_sheet(session):
             for w in shown[f.pdf_field]:
                 if f.tag is None or (w.page, w.tag) == (f.page, f.tag):
                     assert (w.value, w.state in ("", "/Off")) == ("", True), (group, f.pdf_field)
+
+
+def _check29(shown):
+    """What the drawn page 12 ticks for "Did you attach additional pages…?"."""
+    return _ticked(shown, "check29", page=12)
+
+
+def test_check29_ticks_yes_only_when_a_sheet_is_attached(session):
+    # The form asks whether pages are attached (P6, R-34): Yes exactly when a row past the form's
+    # boxes, or line 12's statement, prints on an attached sheet, so the court looks for it.
+    shown, _ = _drawn(session)
+    assert _check29(shown) == ["/no"]
+
+    _answer_rows(session, "f107_l7", 3)
+    shown, document = _drawn(session)
+    assert _sheets(document, "f107_l7")
+    assert _check29(shown) == ["/yes"]
+
+    answer_financial_affairs(
+        session,
+        l7_answer=None,
+        l7_rows=None,
+        l12_answer="yes",
+        l12_statement=[{"text": "A Demo receiver held my car."}],
+    )
+    shown, document = _drawn(session)
+    assert [p["group"] for p in document["parts"] if p["kind"] == "sheet"] == ["f107_l12"]
+    assert _check29(shown) == ["/yes"]
+
+
+def test_check29_keeps_what_was_filed(session):
+    # A filed statement prints what was filed (R-34, DIG-155): its stored No stays No, though the
+    # filer has since listed more rows than the form's boxes hold.
+    filed = build_parts("form_107", session)
+    assert filed["parts"][0]["values"]["check29"] == "/no"
+    form = GeneratedForm.objects.create(
+        session=session,
+        form_type="form_107",
+        status="filed",
+        generated_by=session.user,
+        field_values=json.dumps(filed),
+    )
+    _answer_rows(session, "f107_l7", 3)
+    assert build_parts("form_107", session)["parts"][0]["values"]["check29"] == "/yes"
+    client = APIClient()
+    client.force_authenticate(user=session.user)
+
+    response = client.get(reverse("generated-forms-download", kwargs={"pk": form.pk}))
+
+    assert response.status_code == 200
+    drawn = read_drawn("form_107", response.content, filed["parts"])
+    ticked = [w.state for w in drawn if w.full_name == "check29" and w.state not in ("", "/Off")]
+    assert ticked == ["/no"]
+
+
+def test_rows_that_print_nothing_never_tick_check29(session):
+    # Rows kept behind a No, or under a line 6 question the filer no longer sees, go on no sheet,
+    # so they never tick Yes to attached pages (COV-21, Review Focus 2).
+    _answer_rows(session, "f107_l7", 3, answer="no")
+    document = build_parts("form_107", session)
+    assert _sheets(document, "f107_l7") == []
+    assert document["parts"][0]["values"]["check29"] == "/no"
+
+    _answer_rows(session, "f107_l6", 4)
+    assert build_parts("form_107", session)["parts"][0]["values"]["check29"] == "/yes"
+    answer_petition(session, debt_nature="business")  # line 6's other question now shows
+    document = build_parts("form_107", session)
+    assert [p for p in document["parts"] if p["kind"] == "sheet"] == []
+    assert document["parts"][0]["values"]["check29"] == "/no"
 
 
 def test_every_affairs_amount_on_a_sheet_prints_to_the_cent(session):

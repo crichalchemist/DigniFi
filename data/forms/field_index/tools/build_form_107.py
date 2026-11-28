@@ -12,7 +12,13 @@ filler's own text_fit. From `backend/`:
 It puts `backend/` on the path and sets up Django itself (`config.settings.test` unless
 DJANGO_SETTINGS_MODULE names another), so it needs no database. It does need the backend's
 environment (the secret key and the field encryption key the test settings read, as for pytest).
-`build_form_107.py render` is the image check's (Task 3).
+
+`build_form_107.py render <out_dir>` is the image check (Task 3, R-19, S:515): it fills Form 107
+with a marker in every text box lines 1-12 bind (A, B, … Z, AA, AB, … in the schema's order) and,
+pass by pass, each box's export states, then crops each bound widget, outlined in red, with its
+printed label, at 3×. The builder views every crop and writes the words it reads into `SEEN`, and
+each addendum row records the label read, the value placed and the crop's file name. The crops
+and `markers.json` (each marker's binding) are scratch, never committed.
 
 Never hand-edit `form_107.json`, `form_107.limits.json` or its rows: change this tool and run it
 again. test_form_107_generator.py fails on any difference.
@@ -41,7 +47,9 @@ import json
 import math
 import os
 import re
+import string
 import sys
+from collections import namedtuple
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[4]
@@ -497,31 +505,10 @@ YEAR_BOXES = {
     ),
 }
 
-# The rows written before 4f-ii, re-emitted as they were: the header's name, line 6's pair (4d)
-# and page 12's paid-help pair, which the carried bindings keep.
+# The rows written before 4f-ii, re-emitted as they were: the header's name and page 12's paid-help
+# pair, which the carried bindings keep. Line 6's check6 pair (4d) is image-checked with lines
+# 1-12, its basis in BASIS.
 KEPT_EVIDENCE = {
-    ("check6", "derived:debt_nature_consumer"): (
-        "Field index: check6 p3 T6 line 6 'Are either Debtor 1’s or Debtor 2’s debts "
-        "primarily consumer debts?', state /yes ('Yes. Debtor 1 or Debtor 2 or both have "
-        "primarily consumer debts.'), sampled_ok; T3 is the No box. Bound @3:T6, marked for "
-        "legal review, its rule in ANSWER_BOX_RULES. check6a and check6b stay blank. Step 4 "
-        "spec §5.3 (S:176): the box prints Form 101 line 16's answer (debt_nature). Ruling "
-        "R-D6 and 4d-R7: the name is drawn twice, each widget its own box, so each answer has"
-        " its own tagged binding through the line 16a rules' aliases. The consumer box prints"
-        " only for the filer's own `consumer`; the other for `business` or `neither`; an "
-        "unanswered line 16 ticks neither."
-    ),
-    ("check6", "derived:debt_nature_not_consumer"): (
-        "Field index: check6 p3 T3 line 6 'Are either Debtor 1’s or Debtor 2’s debts "
-        "primarily consumer debts?', state /no ('No. Neither Debtor 1 nor Debtor 2 has "
-        "primarily consumer debts.'), sampled_ok; T6 is the Yes box. Bound @3:T3, not marked "
-        "for legal review. check6a and check6b stay blank. Step 4 spec §5.3 (S:176): the box "
-        "prints Form 101 line 16's answer (debt_nature). Ruling R-D6 and 4d-R7: the name is "
-        "drawn twice, each widget its own box, so each answer has its own tagged binding "
-        "through the line 16a rules' aliases. The consumer box prints only for the filer's "
-        "own `consumer`; the other for `business` or `neither`; an unanswered line 16 ticks "
-        "neither."
-    ),
     ("check30", "asked:answer:form_101.paid_non_attorney_preparer"): (
         "Field index: check30 p12 'Did you pay or agree to pay someone who is not an attorney"
         " to help you fill out bankruptcy forms?', states /no ('No') and /yes ('Yes.'), "
@@ -586,7 +573,296 @@ BASIS = {
         "Prints line 6's answer in the $8,575 question's boxes only while Form 101 line 16 is "
         "business or neither and the answer was given under that question (R-5)"
     ),
+    "debt_nature_consumer": (
+        "Bound @3:T6, marked for legal review, its rule in ANSWER_BOX_RULES: the box prints Form "
+        "101 line 16's answer (debt_nature; step 4 spec §5.3, S:176), only for the filer's own "
+        "`consumer`. Ruling R-D6 and 4d-R7: the name is drawn twice, each widget its own box, so "
+        "each answer has its own tagged binding through the line 16a rules' aliases; an "
+        "unanswered line 16 ticks neither"
+    ),
+    "debt_nature_not_consumer": (
+        "Bound @3:T3, not marked for legal review: the box prints Form 101 line 16's answer "
+        "(debt_nature; step 4 spec §5.3, S:176), for `business` or `neither`. Ruling R-D6 and "
+        "4d-R7: the name is drawn twice, each widget its own box, so each answer has its own "
+        "tagged binding through the line 16a rules' aliases; an unanswered line 16 ticks neither"
+    ),
     "answer": "Prints the filer's own answer: neither box while unanswered (S:773)",
+}
+
+# The bindings on every page's header, outside lines 1-12 and so outside the image check.
+HEADER_RULES = ("full_name", "district_name")
+# Page 12's "Did you attach additional pages to Your Statement of Financial Affairs…?" (P6).
+ATTACHED_PAGES_BOX = "check29"
+
+# The image check (R-19): (page, tag) → the words printed beside the widget, as the builder read
+# them off its crop from `render`, never copied from the index; "unreadable" where it couldn't.
+SEEN = {
+    # Page 1: lines 1-3.
+    (1, "T6"): "Married",
+    (1, "T7"): "Not married",
+    (1, "T8"): "No",
+    (1, "T9"): "Yes. List all of the places you lived in the last 3 years.",
+    (1, "T12"): "Number Street",
+    (1, "T13"): "From",
+    (1, "T16"): "To",
+    (1, "T18"): "no words of its own: the second line under 'Number Street'",
+    (1, "T20"): "City",
+    (1, "T21"): "State",
+    (1, "T22"): "ZIP Code",
+    (1, "T28"): "Number Street",
+    (1, "T29"): "From",
+    (1, "T32"): "To",
+    (1, "T34"): "no words of its own: the second line under 'Number Street'",
+    (1, "T36"): "City",
+    (1, "T37"): "State",
+    (1, "T38"): "ZIP Code",
+    (1, "T42"): "No",
+    (1, "T43"): "Yes. Make sure you fill out Schedule H: Your Codebtors",
+    # Page 2: lines 4 and 5.
+    (2, "T3"): "No",
+    (2, "T4"): "Yes. Fill in the details.",
+    (2, "T5"): "Wages, commissions,",
+    (2, "T7"): (
+        "$, under Gross income (before deductions and exclusions), in the row From January 1 of "
+        "current year until the date you filed for bankruptcy:"
+    ),
+    (2, "T9"): "Operating a business",
+    (2, "T11"): "Wages, commissions,",
+    (2, "T13"): "$, in the row For last calendar year: (January 1 to December 31, YYYY)",
+    (2, "T15"): (
+        "For last calendar year: (January 1 to December 31, YYYY), line 4's Wages and Operating "
+        "boxes to its right"
+    ),
+    (2, "T16"): "Operating a business",
+    (2, "T18"): "Wages, commissions,",
+    (2, "T20"): "$, in the row For the calendar year before that:",
+    (2, "T22"): (
+        "For the calendar year before that: (January 1 to December 31, YYYY), line 4's Wages and "
+        "Operating boxes to its right"
+    ),
+    (2, "T23"): "Operating a business",
+    (2, "T25"): "No",
+    (2, "T26"): "Yes. Fill in the details.",
+    (2, "T27"): (
+        "the first source line beside From January 1 of current year until the date you filed "
+        "for bankruptcy:"
+    ),
+    (2, "T28"): "$, under (before deductions and exclusions), beside the first source line",
+    (2, "T31"): "the second source line beside From January 1 of current year until the date you",
+    (2, "T32"): "$, beside the current year's second source line",
+    (2, "T35"): "the third source line beside the date you filed for bankruptcy:",
+    (2, "T36"): "$, beside the current year's third source line",
+    (2, "T39"): "the first source line beside For last calendar year:",
+    (2, "T40"): "$, beside the last calendar year's first source line",
+    (2, "T43"): "the second source line beside For last calendar year:",
+    (2, "T44"): "$, beside the last calendar year's second source line",
+    (2, "T47"): (
+        "For last calendar year: (January 1 to December 31, YYYY), line 5's source lines to its "
+        "right"
+    ),
+    (2, "T48"): "the third source line beside For last calendar year:",
+    (2, "T49"): "$, beside the last calendar year's third source line",
+    (2, "T52"): "the first source line beside For the calendar year before that:",
+    (2, "T53"): "$, beside the calendar year before that's first source line",
+    (2, "T56"): (
+        "For the calendar year before that: (January 1 to December 31, YYYY), line 5's source "
+        "lines to its right"
+    ),
+    (2, "T57"): "the second source line beside For the calendar year before that:",
+    (2, "T58"): "$, beside the calendar year before that's second source line",
+    (2, "T61"): "the third source line beside For the calendar year before that:",
+    (2, "T62"): "$, beside the calendar year before that's third source line",
+    # Page 3: line 6.
+    (3, "T3"): "No. Neither Debtor 1 nor Debtor 2 has primarily con[sumer debts]",
+    (3, "T4"): "No. Go to line 7.",
+    (3, "T5"): "Yes. List below each creditor to whom you paid a total of $8,575* or more",
+    (3, "T6"): "Yes. Debtor 1 or Debtor 2 or both have primarily con[sumer debts]",
+    (3, "T7"): "No. Go to line 7.",
+    (3, "T8"): "Yes. List below each creditor to whom you paid a total of $600 or more",
+    (3, "T9"): "Creditor’s Name",
+    (3, "T10"): "the first line under Dates of payment",
+    (3, "T11"): "$, under Total amount paid",
+    (3, "T12"): "$, under Amount you still owe",
+    (3, "T13"): "Mortgage",
+    (3, "T14"): "Car",
+    (3, "T15"): "Number Street",
+    (3, "T16"): "the second line under Dates of payment",
+    (3, "T17"): "Credit card",
+    (3, "T18"): "Loan repayment",
+    (3, "T19"): "no words of its own: the second line under 'Number Street'",
+    (3, "T20"): "the third line under Dates of payment",
+    (3, "T21"): "Suppliers or vendors",
+    (3, "T22"): "City",
+    (3, "T23"): "State",
+    (3, "T24"): "ZIP Code",
+    (3, "T25"): "Other, the line after it",
+    (3, "T26"): "Other",
+    (3, "T27"): "Creditor’s Name",
+    (3, "T28"): "the first line under Dates of payment, the second creditor's row",
+    (3, "T29"): "$, under Total amount paid, the second creditor's row",
+    (3, "T30"): "$, under Amount you still owe, the second creditor's row",
+    (3, "T31"): "Mortgage",
+    (3, "T32"): "Car",
+    (3, "T33"): "Number Street",
+    (3, "T34"): "the second line under Dates of payment, the second creditor's row",
+    (3, "T35"): "Credit card",
+    (3, "T36"): "Loan repayment",
+    (3, "T37"): "no words of its own: the second line under 'Number Street'",
+    (3, "T38"): "the third line under Dates of payment, the second creditor's row",
+    (3, "T39"): "Suppliers or vendors",
+    (3, "T40"): "City",
+    (3, "T41"): "State",
+    (3, "T42"): "ZIP Code",
+    (3, "T43"): "Other",
+    (3, "T44"): "Other, the line after it",
+    (3, "T45"): "Creditor’s Name",
+    (3, "T46"): "the first line under Dates of payment, the third creditor's row",
+    (3, "T47"): "$, under Total amount paid, the third creditor's row",
+    (3, "T48"): "$, under Amount you still owe, the third creditor's row",
+    (3, "T49"): "Mortgage",
+    (3, "T50"): "Car",
+    (3, "T51"): "Number Street",
+    (3, "T52"): "the second line under Dates of payment, the third creditor's row",
+    (3, "T53"): "Credit card",
+    (3, "T54"): "Loan repayment",
+    (3, "T55"): "no words of its own: the second line under 'Number Street'",
+    (3, "T56"): "the third line under Dates of payment, the third creditor's row",
+    (3, "T57"): "Suppliers or vendors",
+    (3, "T58"): "City",
+    (3, "T59"): "State",
+    (3, "T60"): "ZIP Code",
+    (3, "T61"): "Other, the line after it",
+    (3, "T62"): "Other",
+    # Page 4: lines 7 and 8.
+    (4, "T3"): "No",
+    (4, "T4"): "Yes. List all payments to an insider.",
+    (4, "T5"): "the box under Reason for this payment, the first insider's row",
+    (4, "T6"): "Insider’s Name",
+    (4, "T7"): "the first line under Dates of payment",
+    (4, "T8"): "$, under Total amount paid",
+    (4, "T9"): "$, under Amount you still owe",
+    (4, "T10"): "Number Street",
+    (4, "T11"): "the second line under Dates of payment",
+    (4, "T12"): "no words of its own: the second line under 'Number Street'",
+    (4, "T13"): "the third line under Dates of payment",
+    (4, "T14"): "City",
+    (4, "T15"): "State",
+    (4, "T16"): "ZIP Code",
+    (4, "T17"): "the box under Reason for this payment, the second insider's row",
+    (4, "T18"): "Insider’s Name",
+    (4, "T19"): "the first line under Dates of payment, the second insider's row",
+    (4, "T20"): "$, under Total amount paid, the second insider's row",
+    (4, "T21"): "$, under Amount you still owe, the second insider's row",
+    (4, "T22"): "Number Street",
+    (4, "T23"): "the second line under Dates of payment, the second insider's row",
+    (4, "T24"): "no words of its own: the second line under 'Number Street'",
+    (4, "T25"): "the third line under Dates of payment, the second insider's row",
+    (4, "T26"): "City",
+    (4, "T27"): "State",
+    (4, "T28"): "ZIP Code",
+    (4, "T29"): "No",
+    (4, "T30"): "Yes. List all payments that benefited an insider.",
+    (4, "T31"): (
+        "the box under Reason for this payment / Include creditor’s name, the first insider's row"
+    ),
+    (4, "T32"): "Insider’s Name",
+    (4, "T33"): "the first line under Dates of payment",
+    (4, "T34"): "$, under Total amount paid",
+    (4, "T35"): "$, under Amount you still owe",
+    (4, "T36"): "Number Street",
+    (4, "T37"): "the second line under Dates of payment",
+    (4, "T38"): "no words of its own: the second line under 'Number Street'",
+    (4, "T39"): "the third line under Dates of payment",
+    (4, "T40"): "City",
+    (4, "T41"): "State",
+    (4, "T42"): "ZIP Code",
+    (4, "T43"): (
+        "the box under Reason for this payment / Include creditor’s name, the second insider's row"
+    ),
+    (4, "T44"): "Insider’s Name",
+    (4, "T45"): "the first line under Dates of payment, the second insider's row",
+    (4, "T46"): "$, under Total amount paid, the second insider's row",
+    (4, "T47"): "$, under Amount you still owe, the second insider's row",
+    (4, "T48"): "Number Street",
+    (4, "T49"): "the second line under Dates of payment, the second insider's row",
+    (4, "T50"): "no words of its own: the second line under 'Number Street'",
+    (4, "T51"): "the third line under Dates of payment, the second insider's row",
+    (4, "T52"): "City",
+    (4, "T53"): "State",
+    (4, "T54"): "ZIP Code",
+    # Page 5: lines 9 and 10.
+    (5, "T3"): "No",
+    (5, "T4"): "Yes. Fill in the details.",
+    (5, "T5"): "the box under Nature of the case, the first case's row",
+    (5, "T6"): "Court Name",
+    (5, "T7"): "Case title",
+    (5, "T8"): "Pending",
+    (5, "T9"): "On appeal",
+    (5, "T10"): "no words of its own: the second line under 'Case title'",
+    (5, "T11"): "Number Street",
+    (5, "T12"): "Concluded",
+    (5, "T13"): "Case number",
+    (5, "T14"): "City",
+    (5, "T15"): "State",
+    (5, "T16"): "ZIP Code",
+    (5, "T17"): "the box under Nature of the case, the second case's row",
+    (5, "T18"): "Court Name",
+    (5, "T19"): "Case title",
+    (5, "T20"): "Pending",
+    (5, "T21"): "On appeal",
+    (5, "T22"): "no words of its own: the second line under 'Case title'",
+    (5, "T23"): "Number Street",
+    (5, "T24"): "Concluded",
+    (5, "T25"): "Case number",
+    (5, "T26"): "City",
+    (5, "T27"): "State",
+    (5, "T28"): "ZIP Code",
+    (5, "T29"): "No. Go to line 11.",
+    (5, "T30"): "Yes. Fill in the information below.",
+    (5, "T31"): "the box under Describe the property, the first creditor's row",
+    (5, "T32"): "Creditor’s Name",
+    (5, "T33"): "the line under Date",
+    (5, "T34"): "$, under Value of the property",
+    (5, "T35"): "Number Street",
+    (5, "T36"): "Property was repossessed.",
+    (5, "T37"): "no words of its own: the line under the street line",
+    (5, "T38"): "Property was foreclosed.",
+    (5, "T39"): "Property was garnished.",
+    (5, "T40"): "City",
+    (5, "T41"): "State",
+    (5, "T42"): "ZIP Code",
+    (5, "T43"): "Property was attached, seized, or levied.",
+    (5, "T44"): "the box under Describe the property, the second creditor's row",
+    (5, "T45"): "the line under Date, the second creditor's row",
+    (5, "T46"): "$, under Value of the property, the second creditor's row",
+    (5, "T47"): "Creditor’s Name",
+    (5, "T48"): "Number Street",
+    (5, "T49"): "no words of its own: the line under the street line",
+    (5, "T50"): "Property was repossessed.",
+    (5, "T51"): "Property was foreclosed.",
+    (5, "T52"): "City",
+    (5, "T53"): "State",
+    (5, "T54"): "ZIP Code",
+    (5, "T55"): "Property was garnished.",
+    (5, "T56"): "Property was attached, seized, or levied.",
+    # Page 6: lines 11 and 12.
+    (6, "T3"): "No",
+    (6, "T4"): "Yes. Fill in the details.",
+    (6, "T5"): "Creditor’s Name",
+    (6, "T6"): "the box under Describe the action the creditor took",
+    (6, "T7"): "Number Street",
+    (6, "T8"): "the line under Date action was taken",
+    (6, "T9"): "$, under Amount (the heading's lower half in the crop)",
+    (6, "T10"): "no words of its own: the second line under 'Number Street'",
+    (6, "T11"): "City",
+    (6, "T12"): "State",
+    (6, "T13"): "ZIP Code",
+    (6, "T14"): "Last 4 digits of account number: XXXX–",
+    (6, "T15"): "No",
+    (6, "T16"): "Yes",
+    # Page 12: "Did you attach additional pages…?", the attached-pages box (no binding, no row).
+    (12, "T27"): "No",
+    (12, "T28"): "Yes",
 }
 
 
@@ -903,6 +1179,13 @@ def _placed(index):
     return placed
 
 
+def _attached_pages(index):
+    """Page 12's "Did you attach additional pages?" box, ticked from the parts (P6, R-34): its
+    Yes and No states read off the index (CODE-5)."""
+    states = _choices(_named(index, ATTACHED_PAGES_BOX), YES_NO)
+    return {"box": ATTACHED_PAGES_BOX, "yes": states["yes"], "no": states["no"]}
+
+
 def schema(index, template_sha256, carried):
     """Form 107's schema: the header and lines 1-12, then lines 13-28 and page 12 as carried."""
     return {
@@ -910,8 +1193,142 @@ def schema(index, template_sha256, carried):
         "template_filename": TEMPLATE,
         "template_version": template_sha256,
         "groups": GROUPS,
+        "attached_pages": _attached_pages(index),
         "fields": [*(spec for spec, _ in _placed(index)), *carried],
     }
+
+
+# One widget the image check crops: the binding (None for the attached-pages box), its index row,
+# the values key it is filled by, the value placed, the fill pass it is cropped from, the crop's
+# file name and its clip (x0, y0, x1, y1, from the page's top left, as the index's rects).
+Crop = namedtuple("Crop", "spec widget key value fill_pass file clip")
+
+# How far a crop reaches past its widget, in points (left, top, right, bottom), by where the form
+# prints the widget's words. Most text boxes: under or beside the box.
+TEXT_REACH = (36, 10, 36, 12)
+# A tick box: its words to its right. Line 6's two Yes/No pairs read alike up to their dollar
+# figure, which prints further right.
+BOX_REACH = (4, 3, 200, 3)
+WIDE_BOX_REACH = (4, 3, 330, 3)
+WIDE_BOXES = ("check6a", "check6b")
+# Line 4's totals and year boxes, line 5's cells, line 9's case number and line 11's last 4 digits:
+# a label printed out to the left, as far as the page's margin, 36 pt in.
+MARGIN = 36
+ROW_LABEL_BINDINGS = re.compile(
+    r"affairs\.l5_\w+_rows\[\]\.\w+|affairs\.l9_rows\[\]\.case_number|affairs\.l11_rows\[\]\.last_4"
+)
+# The cells whose words are their column's heading, above the line's first row: the crop runs up
+# to 28 pt above row 1's box.
+HEADING_BINDINGS = re.compile(
+    r"affairs\.l[678]_rows\[\]\.(?:date_[123]|paid|owed|reason)"
+    r"|affairs\.l9_rows\[\]\.nature"
+    r"|affairs\.l10_rows\[\]\.(?:property|date|value)"
+    r"|affairs\.l11_rows\[\]\.(?:action|date|amount)"
+)
+HEADING = 28
+
+
+def _clip(rect, reach):
+    left, top, right, bottom = reach
+    x0, y0, x1, y1 = rect
+    return (x0 - left, y0 - top, x1 + right, y1 + bottom)
+
+
+def _text_reach(spec, widget, first_rows):
+    """A text box's reach: to the margin for a row label, to the heading above row 1 for a column
+    heading, else the words under or beside it."""
+    x0, y0 = widget["rect"][:2]
+    binding = spec["binding"] or ""
+    if (spec["rule"] or "").endswith(("_total", "_year")) or ROW_LABEL_BINDINGS.fullmatch(binding):
+        return (x0 - MARGIN, 30, 36, 30)
+    if HEADING_BINDINGS.fullmatch(binding):
+        # The three dates stack under one heading, above the first.
+        heading_of = re.sub(r"date_[23]$", "date_1", binding)
+        first_row_top = first_rows[(spec["repeat"], heading_of)][1]
+        return (36, y0 - first_row_top + HEADING, 36, 12)
+    return TEXT_REACH
+
+
+def _marker(n):
+    """The nth text marker, from 0: A … Z, then AA, AB, … ZZ."""
+    letters = string.ascii_uppercase
+    if n < len(letters):
+        return letters[n]
+    n -= len(letters)
+    if n >= len(letters) ** 2:
+        sys.exit("more text bindings than two-letter markers")
+    return letters[n // len(letters)] + letters[n % len(letters)]
+
+
+def _values_key(spec):
+    """The key a binding fills, as fill_resolver._key spells it."""
+    if spec.get("tag") is None:
+        return spec["pdf_field"]
+    return f"{spec['pdf_field']}@{spec['page']}:{spec['tag']}"
+
+
+def _box_crops(spec, widgets, key, states):
+    """A box's widgets, each cropped from the pass that ticks its own state: pass n places the
+    nth of the binding's export states."""
+    crops = []
+    for w in widgets:
+        state = export_state(w["on_state"])
+        n = states.index(state) + 1
+        reach = WIDE_BOX_REACH if w["full_name"] in WIDE_BOXES else BOX_REACH
+        file = f"p{w['page']}_{w['tag']}_s{n}.png"
+        crops.append(Crop(spec, w, key, state, n, file, _clip(w["rect"], reach)))
+    return crops
+
+
+def _crops(index):
+    """Every widget the image check crops, in the schema's order: each widget lines 1-12 bind
+    (the header's name and court are not lines 1-12's), then the attached-pages box."""
+    placed = _placed(index)
+    first_rows = {
+        (spec["repeat"], spec["binding"]): widgets[0]["rect"]
+        for spec, widgets in placed
+        if spec["row"] == 1
+    }
+    crops = []
+    codes = 0
+    for spec, widgets in placed:
+        if spec["rule"] in HEADER_RULES:
+            continue
+        key = _values_key(spec)
+        if spec["type"] == "text":
+            code = _marker(codes)
+            codes += 1
+            crops += [
+                Crop(
+                    spec,
+                    w,
+                    key,
+                    code,
+                    1,
+                    f"p{w['page']}_{w['tag']}.png",
+                    _clip(w["rect"], _text_reach(spec, w, first_rows)),
+                )
+                for w in widgets
+            ]
+        else:
+            states = list(dict.fromkeys(spec["choices"].values()))
+            crops += _box_crops(spec, widgets, key, states)
+    attached = _attached_pages(index)
+    crops += _box_crops(
+        None,
+        _named(index, ATTACHED_PAGES_BOX),
+        ATTACHED_PAGES_BOX,
+        [attached["no"], attached["yes"]],
+    )
+    return crops
+
+
+def _seen(crop):
+    """The words the builder read off a crop; a crop not yet viewed stops the tool."""
+    seen = SEEN.get((crop.widget["page"], crop.widget["tag"]))
+    if seen is None:
+        sys.exit(f"crop {crop.file} has no SEEN entry: run render and view it")
+    return seen
 
 
 def _producer(spec):
@@ -939,17 +1356,23 @@ def _basis(spec):
     return BASIS.get(rule or binding, BASIS["answer"])
 
 
-def _evidence(spec, widgets):
-    words = "; ".join(
-        f"p{w['page']} {w['tag']}, {w['label']!r}"
-        + (f" ({w['option_text']!r}, state {export_state(w['on_state'])})" if w["on_state"] else "")
-        + f" ({w['basis']})"
-        for w in widgets
-    )
+def _clause(crop):
+    """One widget's image check, as its addendum row records it (R-19): the index's words, the
+    words read off the crop, the value placed and the crop."""
+    w = crop.widget
+    beside = f" ('{w['option_text']}')" if w["on_state"] else ""
     return (
-        f"Field index: {spec['pdf_field']} {words}. {_basis(spec)}. Debtor 2's boxes, the "
-        "\"Same as Debtor 1\" boxes, the case number and the amended-filing box stay unbound "
-        "(P10, R-36). Read by test_form_107_schema.py, test_form_107_prints.py and tier 1."
+        f"index p{w['page']} {w['tag']} '{w['label']}'{beside}; image check: label read "
+        f"'{_seen(crop)}'; value placed '{crop.value}'; crop {crop.file} (build_form_107.py render)"
+    )
+
+
+def _evidence(spec, crops):
+    clauses = ". ".join(_clause(crop) for crop in crops)
+    return (
+        f"{clauses}. {_basis(spec)}. Debtor 2's boxes, the \"Same as Debtor 1\" boxes, the case "
+        "number and the amended-filing box stay unbound (P10, R-36). Read by "
+        "test_form_107_schema.py, test_form_107_prints.py and tier 1."
     )
 
 
@@ -969,13 +1392,27 @@ def _row(spec, evidence):
 def addendum_rows(index, carried):
     """One confirmed addendum row a binding this tool writes, keyed by (box, the whole binding
     key), in the schema's order; the district keeps its audit row, and of the carried bindings
-    only page 12's paid-help pair has a row of its own."""
+    only page 12's paid-help pair has a row of its own. The attached-pages box is cropped and
+    read, but it is no binding, so it has no row."""
+    crops = _crops(index)
+    for crop in crops:
+        _seen(crop)  # every crop viewed, the attached-pages box's included
+    cropped = {(crop.widget["page"], crop.widget["tag"]) for crop in crops}
+    if set(SEEN) - cropped:
+        sys.exit(f"SEEN names widgets render doesn't crop: {sorted(set(SEEN) - cropped)}")
+    of_binding = {}
+    for crop in crops:
+        if crop.spec is not None:
+            of_binding.setdefault((crop.key, _producer(crop.spec)), []).append(crop)
     rows = []
-    for spec, widgets in _placed(index):
+    for spec, _ in _placed(index):
         if spec["rule"] == "district_name":
             continue
-        kept = KEPT_EVIDENCE.get((spec["pdf_field"], _producer(spec)))
-        rows.append(_row(spec, kept or _evidence(spec, widgets)))
+        producer = _producer(spec)
+        kept = KEPT_EVIDENCE.get((spec["pdf_field"], producer))
+        rows.append(
+            _row(spec, kept or _evidence(spec, of_binding[(_values_key(spec), producer)]))
+        )
     for spec in carried:
         kept = KEPT_EVIDENCE.get((spec["pdf_field"], _producer(spec)))
         if kept:
@@ -1097,14 +1534,58 @@ def _setup_django():
         django.setup()
 
 
-def render():
-    """The image check's crops (R-19), regenerated and never committed: forms step 4f-ii Task 3."""
-    sys.exit("render: the image check is forms step 4f-ii Task 3's")
+def render(out_dir):
+    """
+    The image check's crops (R-19), regenerated and never committed. Each text binding takes its
+    marker and every box its pass's state, through the filler's own check() and fill(); each
+    crop is its widget outlined in red, with its printed words, at 3×, from the pass that fills
+    it. markers.json gives each marker's values key and binding.
+    """
+    import fitz
+
+    _setup_django()
+    from apps.forms.services.pdf_filler import PDFFormFiller
+    from apps.forms.services.widgets import template_widgets
+
+    out = Path(out_dir)
+    out.mkdir(parents=True, exist_ok=True)
+    crops = _crops(_index())
+    boxes = {(w.full_name, w.page, w.tag): w for w in template_widgets(TEMPLATE)}
+    for crop in crops:
+        w = crop.widget
+        if crop.spec is not None and crop.spec["type"] == "text":
+            box = boxes[(w["full_name"], w["page"], w["tag"])]
+            if len(crop.value) > _cap(TEMPLATE, box):
+                sys.exit(f"marker {crop.value!r} is longer than {box.key}'s cap")
+    filled = {}
+    for n in sorted({crop.fill_pass for crop in crops}):
+        values = {crop.key: crop.value for crop in crops if crop.fill_pass == n}
+        filled[n] = PDFFormFiller().fill(FORM_TYPE, values)
+    for crop in crops:
+        w = crop.widget
+        with fitz.open("pdf", filled[crop.fill_pass]) as doc:
+            page = doc[w["page"] - 1]
+            page.draw_rect(fitz.Rect(w["rect"]), color=(1, 0, 0), width=0.6)
+            clip = fitz.Rect(crop.clip) & page.rect
+            page.get_pixmap(matrix=fitz.Matrix(3, 3), clip=clip).save(out / crop.file)
+    markers = {
+        crop.value: {"key": crop.key, "binding": _producer(crop.spec), "crop": crop.file}
+        for crop in crops
+        if crop.spec is not None and crop.spec["type"] == "text"
+    }
+    (out / "markers.json").write_text(dumps(markers))
+    print(f"crops: {len(crops)} in {out}; passes: {len(filled)}; markers: {len(markers)}")
 
 
 def main():
-    if sys.argv[1:] == ["render"]:
-        render()
+    args = sys.argv[1:]
+    if args[:1] == ["render"]:
+        if len(args) != 2:
+            sys.exit("usage: build_form_107.py render <out_dir>")
+        render(args[1])
+        return
+    if args:
+        sys.exit("usage: build_form_107.py [render <out_dir>]")
     built, rows = build()
     (SCHEMAS_DIR / f"{FORM_TYPE}.json").write_text(dumps(built))
     (SCHEMAS_DIR / f"{FORM_TYPE}.limits.json").write_text(dumps(limits()))

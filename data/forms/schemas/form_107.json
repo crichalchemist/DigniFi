@@ -380,6 +380,11 @@
       }
     }
   },
+  "attached_pages": {
+    "box": "check29",
+    "yes": "/yes",
+    "no": "/no"
+  },
   "fields": [
     {
       "pdf_field": "Debtor 1",
