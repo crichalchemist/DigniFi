@@ -13,8 +13,13 @@ interface YesNoThenDetailsProps {
   onChange: (next: YesNo) => void;
   /** Help under the question; several strings are several paragraphs */
   note?: string | readonly string[];
+  /** Drawn after the note and before the answer, for help that is more than paragraphs, such as
+   *  a form's own words set apart as a quotation */
+  beforeAnswer?: ReactNode;
   /** Goes on the fieldset, so a link can name it */
   id?: string;
+  /** Goes on the legend, so a control under the answer can be named by the question */
+  legendId?: string;
   /** With a ref, the legend takes focus (tabIndex -1) so the page can move it there */
   legendRef?: Ref<HTMLLegendElement>;
   /** Says "Not answered yet" under the radios, for a caller that has seen the filer skip it */
@@ -35,7 +40,9 @@ export function YesNoThenDetails({
   value,
   onChange,
   note,
+  beforeAnswer,
   id,
+  legendId,
   legendRef,
   unanswered,
   required = true,
@@ -44,6 +51,7 @@ export function YesNoThenDetails({
   return (
     <fieldset id={id} className="form-field fee-waiver-question">
       <legend
+        id={legendId}
         className="form-label"
         ref={legendRef}
         tabIndex={legendRef === undefined ? undefined : -1}
@@ -56,6 +64,7 @@ export function YesNoThenDetails({
           {paragraph}
         </p>
       ))}
+      {beforeAnswer}
       <div className="ab-yes-no">
         {YES_NO.map((choice) => (
           <label key={choice} className="ab-choice ab-answer">

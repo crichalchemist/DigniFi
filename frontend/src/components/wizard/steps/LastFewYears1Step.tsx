@@ -212,6 +212,24 @@ function hiddenRowsSentence(count: number): string {
   return count === 1 ? HIDDEN_ROWS_ONE : fill(HIDDEN_ROWS_MANY, { count: String(count) });
 }
 
+/** A line's legend id (`l7` → `l7_legend`): its hidden line's Show and Delete are named by it */
+function legendOf(block: string): string {
+  return `${block}_legend`;
+}
+
+/** Lines 7 and 8: the form's sentence about insiders, set apart under DigniFi's lead (R-29) */
+function insiderSentence(include: string): ReactNode {
+  return (
+    <>
+      <p className="form-help-text">{AFFAIRS_FORM_SAYS}</p>
+      <blockquote>
+        <p>{FORM_107_INSIDERS}</p>
+        <p>{include}</p>
+      </blockquote>
+    </>
+  );
+}
+
 /** The question line 6 shows for Form 101 line 16's answer, or null before one is given */
 function lineSixBranch(debtNature: string | null): 'consumer' | 'other' | null {
   if (debtNature === null) return null;
@@ -252,16 +270,19 @@ export function LastFewYears1Step({
     line: Line,
     question: string,
     note: string | readonly string[] | undefined,
-    children: ReactNode
+    children: ReactNode,
+    beforeAnswer?: ReactNode
   ) => {
     const answer = yesNoOf(answers[`l${line}_answer`]);
     return (
       <YesNoThenDetails
         question={question}
         name={`l${line}_answer`}
+        legendId={legendOf(`l${line}`)}
         value={answer}
         onChange={(next) => set({ [`l${line}_answer`]: next })}
         note={note}
+        beforeAnswer={beforeAnswer}
         unanswered={touched && answer === null}
       >
         {children}
@@ -287,6 +308,7 @@ export function LastFewYears1Step({
     return (
       <HiddenLine
         sentence={hiddenRowsSentence(count)}
+        labelledby={legendOf(block)}
         onShow={() => show(block)}
         onDelete={() => set(Object.fromEntries(lists.map((list) => [list, []])))}
       />
@@ -509,6 +531,7 @@ export function LastFewYears1Step({
             a4 === 'no' && l4Kept && (
               <HiddenLine
                 sentence={HIDDEN_ANSWERS}
+                labelledby={legendOf('l4')}
                 onShow={() => show('l4')}
                 onDelete={() => set(Object.fromEntries(L4_AMOUNT_KEYS.map((key) => [key, null])))}
               />
@@ -576,6 +599,7 @@ export function LastFewYears1Step({
           onGoToStep={onGoToStep}
           unanswered={touched && l6Answer === null}
           rowsOpen={l6Answer === 'yes' || shown.l6 === true}
+          legendId={legendOf('l6')}
         >
           {rowsUnder(
             'l6',
@@ -597,9 +621,7 @@ export function LastFewYears1Step({
         {yesNoLine(
           7,
           FORM_107_LINE_7,
-          // The form's own sentence about who is an insider comes before the answer, as on the
-          // form, under the lead that says whose words they are (R-29)
-          [AFFAIRS_FORM_SAYS, FORM_107_INSIDERS, FORM_107_LINE_7_INCLUDE],
+          undefined,
           rowsUnder(
             'l7',
             a7,
@@ -615,12 +637,14 @@ export function LastFewYears1Step({
             >
               {insiderRow('l7_rows')}
             </AffairsRows>
-          )
+          ),
+          // Before the answer, as on the form
+          insiderSentence(FORM_107_LINE_7_INCLUDE)
         )}
         {yesNoLine(
           8,
           FORM_107_LINE_8,
-          [AFFAIRS_FORM_SAYS, FORM_107_INSIDERS, FORM_107_LINE_8_INCLUDE],
+          undefined,
           rowsUnder(
             'l8',
             a8,
@@ -636,7 +660,8 @@ export function LastFewYears1Step({
             >
               {insiderRow('l8_rows')}
             </AffairsRows>
-          )
+          ),
+          insiderSentence(FORM_107_LINE_8_INCLUDE)
         )}
       </section>
 
@@ -864,6 +889,7 @@ export function LastFewYears1Step({
               statementKept && (
                 <HiddenLine
                   sentence={HIDDEN_ANSWERS}
+                  labelledby={legendOf('l12')}
                   onShow={() => show('l12')}
                   onDelete={() => set({ l12_statement: null })}
                 />

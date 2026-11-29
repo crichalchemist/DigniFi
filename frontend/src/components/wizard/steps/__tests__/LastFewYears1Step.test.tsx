@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { axe } from 'vitest-axe';
@@ -51,6 +51,8 @@ interface HarnessProps {
   onAnswersChange?: (next: FinancialAffairs) => void;
   onGoToStep?: (stepNumber: number) => void;
   onValidationChange?: (valid: boolean) => void;
+  /** Called after each render with the answers the wizard holds */
+  onHeld?: (answers: FinancialAffairs) => void;
 }
 
 /** The wizard's part: it holds the answers */
@@ -64,8 +66,10 @@ function Harness({
   onAnswersChange = () => {},
   onGoToStep = () => {},
   onValidationChange = () => {},
+  onHeld,
 }: HarnessProps) {
   const [answers, setAnswers] = useState<FinancialAffairs>(initial);
+  useEffect(() => onHeld?.(answers));
   return (
     <LastFewYears1Step
       answers={answers}
@@ -92,6 +96,10 @@ const radio = (name: string, value: string) =>
 const box = (name: string) => document.querySelector(`[name="${name}"]`) as HTMLInputElement;
 const row = (legend: string) => screen.getByRole('group', { name: legend });
 const lastAnswers = (spy: ReturnType<typeof vi.fn>) => spy.mock.lastCall![0] as FinancialAffairs;
+// A hidden line's buttons: each name ends with the button's own word, after the words naming it
+const SHOW = new RegExp(`${copy.SHOW_HIDDEN}$`);
+const DELETE = new RegExp(`${copy.DELETE_HIDDEN}$`);
+const pickBox = (name: string) => box(name) as unknown as HTMLSelectElement;
 
 const STALE: FinancialAffairs = {
   l6_answer: 'yes',
@@ -139,15 +147,17 @@ describe('The last few years, part 1', () => {
       within(line(7)).getByText(fill(copy.HIDDEN_ROWS_MANY, { count: '2' }))
     ).toBeInTheDocument();
     expect(screen.queryByRole('group', { name: 'Insider payment 1' })).toBeNull();
-    await user.click(within(line(7)).getByRole('button', { name: copy.SHOW_HIDDEN }));
+    await user.click(within(line(7)).getByRole('button', { name: SHOW }));
     expect(row('Insider payment 1')).toBeInTheDocument();
     expect(row('Insider payment 2')).toBeInTheDocument();
     shown.unmount();
 
     const onAnswersChange = vi.fn();
     render(<Harness initial={initial} onAnswersChange={onAnswersChange} />);
-    await user.click(within(line(7)).getByRole('button', { name: copy.DELETE_HIDDEN }));
+    await user.click(within(line(7)).getByRole('button', { name: DELETE }));
     expect(lastAnswers(onAnswersChange).l7_rows).toEqual([]);
+    // A list with no row left goes as null, which the server reads as no rows (as Form 101's lists)
+    expect(affairsBody(lastAnswers(onAnswersChange)).financial_affairs.l7_rows).toBeNull();
     expect(within(line(7)).queryByText(/saved rows are hidden/)).toBeNull();
   });
 
@@ -161,13 +171,13 @@ describe('The last few years, part 1', () => {
     const shown = render(<Harness initial={initial} />);
     expect(within(line(4)).getByText(copy.HIDDEN_ANSWERS)).toBeInTheDocument();
     expect(box('l4_current_wages')).toBeNull();
-    await user.click(within(line(4)).getByRole('button', { name: copy.SHOW_HIDDEN }));
+    await user.click(within(line(4)).getByRole('button', { name: SHOW }));
     expect(box('l4_current_wages').value).toBe('1200');
     shown.unmount();
 
     const onAnswersChange = vi.fn();
     render(<Harness initial={initial} onAnswersChange={onAnswersChange} />);
-    await user.click(within(line(4)).getByRole('button', { name: copy.DELETE_HIDDEN }));
+    await user.click(within(line(4)).getByRole('button', { name: DELETE }));
     expect(lastAnswers(onAnswersChange)).toMatchObject({
       l4_current_wages: null,
       l4_current_business: null,
@@ -187,13 +197,13 @@ describe('The last few years, part 1', () => {
     const shown = render(<Harness initial={initial} />);
     expect(within(line(12)).getByText(copy.HIDDEN_ANSWERS)).toBeInTheDocument();
     expect(box('l12_statement_0_text')).toBeNull();
-    await user.click(within(line(12)).getByRole('button', { name: copy.SHOW_HIDDEN }));
+    await user.click(within(line(12)).getByRole('button', { name: SHOW }));
     expect(box('l12_statement_0_text').value).toBe('A receiver held my car');
     shown.unmount();
 
     const onAnswersChange = vi.fn();
     render(<Harness initial={initial} onAnswersChange={onAnswersChange} />);
-    await user.click(within(line(12)).getByRole('button', { name: copy.DELETE_HIDDEN }));
+    await user.click(within(line(12)).getByRole('button', { name: DELETE }));
     expect(lastAnswers(onAnswersChange).l12_statement).toBeNull();
   });
 
@@ -396,8 +406,26 @@ describe('The last few years, part 1', () => {
     expect(leads).toHaveLength(2);
     expect(line(7)).toContainElement(leads[0]);
     expect(line(8)).toContainElement(leads[1]);
-    for (const lead of leads) {
-      expect(lead.nextElementSibling?.textContent).toBe(formText.FORM_107_INSIDERS);
+  });
+
+  it("lines 7 and 8 set the form's insider sentence apart as a quotation under its lead, before the answer", () => {
+    render(<Harness />);
+    for (const [n, include] of [
+      [7, formText.FORM_107_LINE_7_INCLUDE],
+      [8, formText.FORM_107_LINE_8_INCLUDE],
+    ] as const) {
+      const lead = within(line(n)).getByText(copy.AFFAIRS_FORM_SAYS);
+      // DigniFi's lead sits above the quotation, never inside it (4e-R7)
+      expect(lead.closest('blockquote')).toBeNull();
+      const quote = lead.nextElementSibling as HTMLElement;
+      expect(quote.tagName).toBe('BLOCKQUOTE');
+      expect(Array.from(quote.querySelectorAll('p')).map((p) => p.textContent)).toEqual([
+        formText.FORM_107_INSIDERS,
+        include,
+      ]);
+      // As on the form, the sentence comes before the answer
+      const no = radio(`l${n}_answer`, 'no');
+      expect(quote.compareDocumentPosition(no) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
     }
   });
 
@@ -409,16 +437,33 @@ describe('The last few years, part 1', () => {
     expect(within(line(6)).getByText(copy.NOT_ANSWERED_YET)).toBeInTheDocument();
     expect(within(line(6)).getByText(copy.HIDDEN_ROWS_ONE)).toBeInTheDocument();
     expect(screen.queryByRole('group', { name: 'Creditor 1' })).toBeNull();
+    // The hidden line's buttons are named by the question shown
+    expect(
+      within(line(6)).getByRole('button', {
+        name: (name) =>
+          name.startsWith(formText.FORM_107_LINE_6_OTHER) && name.endsWith(copy.SHOW_HIDDEN),
+      })
+    ).toBeInTheDocument();
   });
 
   it('a visit after the debts answer changed sends nothing', () => {
     const onAnswersChange = vi.fn();
-    render(<Harness initial={STALE} debtNature="business" onAnswersChange={onAnswersChange} />);
+    const held = vi.fn();
+    // A copy, so a change made in place while the step shows can't pass for the load
+    render(
+      <Harness
+        initial={structuredClone(STALE)}
+        debtNature="business"
+        onAnswersChange={onAnswersChange}
+        onHeld={held}
+      />
+    );
     expect(onAnswersChange).not.toHaveBeenCalled();
-    // What the step holds is what was loaded, and it goes as stored: the re-ask stays
-    const body = affairsBody(STALE).financial_affairs;
-    expect(body.l6_answer).toBe('yes');
-    expect(body.l6_branch).toBe('consumer');
+    // What the step holds goes as it was loaded: the re-ask stays, and the save sends nothing new
+    const body = affairsBody(held.mock.lastCall![0] as FinancialAffairs);
+    expect(body).toEqual(affairsBody(STALE));
+    expect(body.financial_affairs.l6_answer).toBe('yes');
+    expect(body.financial_affairs.l6_branch).toBe('consumer');
   });
 
   it('answering line 6 under the new branch sends the answer with the branch shown', async () => {
@@ -498,6 +543,43 @@ describe('The last few years, part 1', () => {
     });
   });
 
+  it("a later pick of a debt with no amount owed never leaves the first creditor's amount beside the second, and keeps an amount the filer typed", async () => {
+    const onAnswersChange = vi.fn();
+    render(
+      <Harness
+        onAnswersChange={onAnswersChange}
+        initial={{
+          l6_answer: 'yes',
+          l6_branch: 'consumer',
+          l6_rows: [{ _key: 'a' }],
+          l7_answer: 'yes',
+          l7_rows: [{ _key: 'b' }],
+        }}
+      />
+    );
+    const user = userEvent.setup();
+    await user.selectOptions(pickBox('l6_rows_0_pick'), '7');
+    expect(lastAnswers(onAnswersChange).l6_rows![0].owed).toBe('9800.00');
+    await user.selectOptions(pickBox('l6_rows_0_pick'), '8');
+    expect(lastAnswers(onAnswersChange).l6_rows![0]).toMatchObject({
+      debt_id: '8',
+      name: 'Demo Clinic',
+      owed: '',
+    });
+    expect(box('l6_rows_0_owed').value).toBe('');
+
+    // An amount typed over the copy is the filer's, so a $0 pick leaves it
+    await user.selectOptions(pickBox('l7_rows_0_pick'), '7');
+    await user.clear(box('l7_rows_0_owed'));
+    await user.type(box('l7_rows_0_owed'), '50');
+    await user.selectOptions(pickBox('l7_rows_0_pick'), '8');
+    expect(lastAnswers(onAnswersChange).l7_rows![0]).toMatchObject({
+      debt_id: '8',
+      name: 'Demo Clinic',
+      owed: '50',
+    });
+  });
+
   it("a pick on line 8 keeps a reason already typed and never fills the insider's boxes or the amount owed", async () => {
     const onAnswersChange = vi.fn();
     const insider = {
@@ -555,7 +637,7 @@ describe('The last few years, part 1', () => {
 
   it("a pick on line 8 never pushes the reason past the record's ceiling and keeps the filer's words", async () => {
     // More than 500 characters in one cell is a 400 for the whole step 10 save, and autosave would
-    // send that same body again, so a pick that would pass it sets only the debt
+    // send that same body again, so a pick that would pass it changes nothing
     const lines = 'Demo Card Bank\n1 Demo Way\nChicago, IL 60601';
     const fits = 'r'.repeat(500 - lines.length - 1);
     const tooLong = `${fits}r`;
@@ -575,11 +657,40 @@ describe('The last few years, part 1', () => {
     const user = userEvent.setup();
     await user.selectOptions(box('l8_rows_0_pick'), '7');
     expect(lastAnswers(onAnswersChange).l8_rows![0].reason).toBe(`${lines}\n${fits}`);
+    const calls = onAnswersChange.mock.calls.length;
     await user.selectOptions(box('l8_rows_1_pick'), '7');
+    // Nothing changes, so the pick still shows no debt beside the reason as typed
+    expect(onAnswersChange).toHaveBeenCalledTimes(calls);
+    expect(pickBox('l8_rows_1_pick').value).toBe('');
+    expect(box('l8_rows_1_reason').value).toBe(tooLong);
     const kept = lastAnswers(onAnswersChange).l8_rows![1];
-    expect(kept.debt_id).toBe('7');
-    expect(kept.reason).toBe(tooLong);
-    expect(kept).not.toHaveProperty('_pickedReason');
+    expect(kept).toEqual({ _key: 'b', reason: tooLong });
+  });
+
+  it('a second pick on line 8 that would pass the ceiling changes nothing, so the pick and the reason name one creditor', async () => {
+    const cardLines = 'Demo Card Bank\n1 Demo Way\nChicago, IL 60601';
+    const clinicLines = 'Demo Clinic\n9 Demo Road\nJoliet, IL 60431';
+    // With the clinic's lines the reason is exactly 500; the card's longer lines would pass it
+    const words = 'w'.repeat(500 - clinicLines.length - 1);
+    expect(cardLines.length + 1 + words.length).toBeGreaterThan(500);
+    const stored = {
+      _key: 'a',
+      debt_id: '8',
+      _pickedReason: clinicLines,
+      reason: `${clinicLines}\n${words}`,
+    };
+    const onAnswersChange = vi.fn();
+    render(
+      <Harness
+        onAnswersChange={onAnswersChange}
+        initial={{ l8_answer: 'yes', l8_rows: [stored] }}
+      />
+    );
+    await userEvent.setup().selectOptions(pickBox('l8_rows_0_pick'), '7');
+    expect(onAnswersChange).not.toHaveBeenCalled();
+    // The pick still shows the clinic, whose lines the reason holds
+    expect(pickBox('l8_rows_0_pick').value).toBe('8');
+    expect(box('l8_rows_0_reason').value).toBe(`${clinicLines}\n${words}`);
   });
 
   it("nothing on line 6 is ticked from the debt's type", async () => {
@@ -669,13 +780,21 @@ describe('The last few years, part 1', () => {
     expect(box('l11_rows_0_amount')).toHaveAccessibleDescription(copy.AMOUNT_DECIMALS);
   });
 
-  it('a blank new row stays out of the save', async () => {
+  it('a blank new row stays out of the save, so Add alone, or Add then Remove, sends nothing', async () => {
+    const initial: FinancialAffairs = { l7_answer: 'yes' };
     const onAnswersChange = vi.fn();
-    render(<Harness onAnswersChange={onAnswersChange} initial={{ l7_answer: 'yes' }} />);
-    await userEvent.setup().click(screen.getByRole('button', { name: copy.AFFAIRS_L7_ADD }));
+    render(<Harness onAnswersChange={onAnswersChange} initial={initial} />);
+    const user = userEvent.setup();
+    await user.click(screen.getByRole('button', { name: copy.AFFAIRS_L7_ADD }));
     expect(row('Insider payment 1')).toBeInTheDocument();
     expect(lastAnswers(onAnswersChange).l7_rows).toHaveLength(1);
-    expect(affairsBody(lastAnswers(onAnswersChange)).financial_affairs.l7_rows).toEqual([]);
+    // The body equals the loaded one, so autosave sends nothing and reopens nothing
+    expect(affairsBody(lastAnswers(onAnswersChange))).toEqual(affairsBody(initial));
+    await user.click(
+      screen.getByRole('button', { name: fill(copy.AFFAIRS_L7_REMOVE, { n: '1' }) })
+    );
+    expect(lastAnswers(onAnswersChange).l7_rows).toEqual([]);
+    expect(affairsBody(lastAnswers(onAnswersChange))).toEqual(affairsBody(initial));
   });
 
   it('a cleared row is left out', async () => {
@@ -687,7 +806,7 @@ describe('The last few years, part 1', () => {
       />
     );
     await userEvent.setup().clear(box('l7_rows_0_name'));
-    expect(affairsBody(lastAnswers(onAnswersChange)).financial_affairs.l7_rows).toEqual([]);
+    expect(affairsBody(lastAnswers(onAnswersChange)).financial_affairs.l7_rows).toBeNull();
   });
 
   it('a box stops at its measured cap', async () => {
@@ -811,6 +930,47 @@ describe('The last few years, part 1', () => {
     await user.click(within(row('Creditor 1')).getByRole('checkbox', { name: 'Other' }));
     expect(lastAnswers(unticked).l6_rows![0].other_text).toBe('Dues');
     expect(within(row('Creditor 1')).getByText(copy.HIDDEN_ANSWERS)).toBeInTheDocument();
+  });
+
+  it("each hidden line's Show and Delete are named by their line, so no two buttons share a name", () => {
+    render(
+      <Harness
+        initial={{
+          l2_answer: 'no',
+          l2_rows: [{ _key: 'a', street: '1 Demo Way' }],
+          l4_answer: 'no',
+          l4_current_wages: '1200',
+          l6_answer: 'yes',
+          l6_branch: 'consumer',
+          l6_rows: [{ _key: 'b', name: 'Demo Union', other_text: 'Demo dues' }],
+          l7_answer: 'no',
+          l7_rows: [{ _key: 'c', name: 'Demo Sister' }],
+          l8_answer: 'no',
+          l8_rows: [{ _key: 'd', name: 'Demo Brother' }],
+          l12_answer: 'no',
+          l12_statement: [{ _key: 'e', text: 'A receiver held my car' }],
+        }}
+      />
+    );
+    const names: string[] = [];
+    screen.getAllByRole('button', {
+      name: (name) => {
+        const hidden = SHOW.test(name) || DELETE.test(name);
+        if (hidden) names.push(name);
+        return hidden;
+      },
+    });
+    // Lines 2, 4, 7, 8 and 12, and line 6's Other words: a Show and a Delete each
+    expect(names).toHaveLength(12);
+    expect(new Set(names).size).toBe(names.length);
+    // One line's names: its question first, then the button's own word
+    for (const word of [copy.SHOW_HIDDEN, copy.DELETE_HIDDEN]) {
+      expect(
+        within(line(7)).getByRole('button', {
+          name: (name) => name.startsWith(formText.FORM_107_LINE_7) && name.endsWith(word),
+        })
+      ).toBeInTheDocument();
+    }
   });
 
   it("the step's open answers show in a polite status region", async () => {

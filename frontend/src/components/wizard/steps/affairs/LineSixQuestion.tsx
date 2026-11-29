@@ -32,6 +32,7 @@ export function LineSixQuestion({
   onGoToStep,
   unanswered,
   rowsOpen,
+  legendId,
   children,
 }: {
   /** The question Form 101 line 16's answer leads to, or null before one is given */
@@ -43,6 +44,8 @@ export function LineSixQuestion({
   unanswered: boolean;
   /** The rows show, so the form's sentence above them shows too */
   rowsOpen: boolean;
+  /** The question's id, which names the rows' hidden line (T5-NAMES) */
+  legendId: string;
   /** The rows, or the line that keeps them */
   children: ReactNode;
 }) {
@@ -68,6 +71,7 @@ export function LineSixQuestion({
       <YesNoThenDetails
         question={consumer ? FORM_107_LINE_6_CONSUMER : FORM_107_LINE_6_OTHER}
         name="l6_answer"
+        legendId={legendId}
         value={answer}
         onChange={onAnswer}
         // The asterisk is in the question, so its footnote shows with it, as on the paper form

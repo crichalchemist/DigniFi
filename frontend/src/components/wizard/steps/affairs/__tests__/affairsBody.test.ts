@@ -59,4 +59,22 @@ describe("step 10's save", () => {
 
     expect(affairsBody(edited)).toEqual(affairsBody(loaded));
   });
+
+  it('a list with no row left goes as null, as Form 101 sends its lists', () => {
+    // Add alone, Add then Remove, and Delete under a No each leave a list with nothing in it,
+    // which goes as the load's own null, so a visit that only did that saves nothing
+    const body = affairsBody({
+      l2_rows: [],
+      l7_rows: [{ _key: 'new-1' }],
+      // Only the browser's own keys: still a blank row
+      l6_rows: [{ _key: 'new-2', _pickedOwed: '9800.00', _pickedReason: 'Demo Card Bank' }],
+      l8_rows: [{ _key: 'new-3', name: ' ', reason: '' }],
+    }).financial_affairs;
+
+    expect(body.l2_rows).toBeNull();
+    expect(body.l7_rows).toBeNull();
+    expect(body.l6_rows).toBeNull();
+    expect(body.l8_rows).toBeNull();
+    expect(affairsBody({ l7_rows: [] })).toEqual(affairsBody({}));
+  });
 });
