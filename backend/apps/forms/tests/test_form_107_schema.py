@@ -187,7 +187,7 @@ CELL_ROWS = {
     "date_3": _starts("Dates of payment"),
     "paid": _starts("Total amount paid"),
     "owed": _starts("Amount you still owe"),
-    "other_text": _starts("Other"),
+    "other_words": _starts("Other"),
     "reason": _starts("Reason for this payment"),
     "source": lambda row: "Sources of income - describe" in row["label"],
     "case_title_1": lambda row: row["label"] == "Case title",

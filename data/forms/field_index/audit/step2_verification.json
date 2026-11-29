@@ -2412,12 +2412,12 @@
   {
     "schema": "form_107",
     "pdf_field": "Other 1",
-    "producer": "asked:affairs.l6_rows[].other_text",
+    "producer": "asked:affairs.l6_rows[].other_words",
     "original_verdicts": [],
     "final_verdicts": ["correct"],
     "status": "confirmed",
     "correct_target": "Other 1",
-    "evidence": "index p3 T25 'Other'; image check: label read 'Other, the line after it'; value placed 'AY'; crop p3_T25.png (build_form_107.py render). Row 1 of group f107_l6 prints affairs.l6_rows[].other_text here, only under line 6's Yes (affairs_l6_rows; S:780), and rows past 3 on its sheet (R-7). Debtor 2's boxes, the \"Same as Debtor 1\" boxes, the case number and the amended-filing box stay unbound (P10, R-36). Read by test_form_107_schema.py, test_form_107_prints.py and tier 1."
+    "evidence": "index p3 T25 'Other'; image check: label read 'Other, the line after it'; value placed 'AY'; crop p3_T25.png (build_form_107.py render). Row 1 of group f107_l6 prints affairs.l6_rows[].other_words here, only under line 6's Yes (affairs_l6_rows; S:780), and rows past 3 on its sheet (R-7). Debtor 2's boxes, the \"Same as Debtor 1\" boxes, the case number and the amended-filing box stay unbound (P10, R-36). Read by test_form_107_schema.py, test_form_107_prints.py and tier 1."
   },
   {
     "schema": "form_107",
@@ -2592,12 +2592,12 @@
   {
     "schema": "form_107",
     "pdf_field": "Other 2",
-    "producer": "asked:affairs.l6_rows[].other_text",
+    "producer": "asked:affairs.l6_rows[].other_words",
     "original_verdicts": [],
     "final_verdicts": ["correct"],
     "status": "confirmed",
     "correct_target": "Other 2",
-    "evidence": "index p3 T44 'Other (describe) - creditor 2'; image check: label read 'Other, the line after it'; value placed 'BK'; crop p3_T44.png (build_form_107.py render). Row 2 of group f107_l6 prints affairs.l6_rows[].other_text here, only under line 6's Yes (affairs_l6_rows; S:780), and rows past 3 on its sheet (R-7). Debtor 2's boxes, the \"Same as Debtor 1\" boxes, the case number and the amended-filing box stay unbound (P10, R-36). Read by test_form_107_schema.py, test_form_107_prints.py and tier 1."
+    "evidence": "index p3 T44 'Other (describe) - creditor 2'; image check: label read 'Other, the line after it'; value placed 'BK'; crop p3_T44.png (build_form_107.py render). Row 2 of group f107_l6 prints affairs.l6_rows[].other_words here, only under line 6's Yes (affairs_l6_rows; S:780), and rows past 3 on its sheet (R-7). Debtor 2's boxes, the \"Same as Debtor 1\" boxes, the case number and the amended-filing box stay unbound (P10, R-36). Read by test_form_107_schema.py, test_form_107_prints.py and tier 1."
   },
   {
     "schema": "form_107",
@@ -2772,12 +2772,12 @@
   {
     "schema": "form_107",
     "pdf_field": "Other 3",
-    "producer": "asked:affairs.l6_rows[].other_text",
+    "producer": "asked:affairs.l6_rows[].other_words",
     "original_verdicts": [],
     "final_verdicts": ["correct"],
     "status": "confirmed",
     "correct_target": "Other 3",
-    "evidence": "index p3 T61 'Other (describe) - creditor 3'; image check: label read 'Other, the line after it'; value placed 'BW'; crop p3_T61.png (build_form_107.py render). Row 3 of group f107_l6 prints affairs.l6_rows[].other_text here, only under line 6's Yes (affairs_l6_rows; S:780), and rows past 3 on its sheet (R-7). Debtor 2's boxes, the \"Same as Debtor 1\" boxes, the case number and the amended-filing box stay unbound (P10, R-36). Read by test_form_107_schema.py, test_form_107_prints.py and tier 1."
+    "evidence": "index p3 T61 'Other (describe) - creditor 3'; image check: label read 'Other, the line after it'; value placed 'BW'; crop p3_T61.png (build_form_107.py render). Row 3 of group f107_l6 prints affairs.l6_rows[].other_words here, only under line 6's Yes (affairs_l6_rows; S:780), and rows past 3 on its sheet (R-7). Debtor 2's boxes, the \"Same as Debtor 1\" boxes, the case number and the amended-filing box stay unbound (P10, R-36). Read by test_form_107_schema.py, test_form_107_prints.py and tier 1."
   },
   {
     "schema": "form_107",

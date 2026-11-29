@@ -168,6 +168,9 @@ CELL_LABELS = {
 }
 # Line 9's case title prints across two boxes, so its cap is both boxes' (4f-ii-R10).
 CASE_TITLE_HALVES = ("affairs.l9_rows[].case_title_1", "affairs.l9_rows[].case_title_2")
+# Line 6's Other words print in their boxes only beside a ticked Other, through their own computed
+# cell, so their cap is that cell's box's (T4-OTHER).
+OTHER_WORDS = ("affairs.l6_rows[].other_words",)
 
 # Measuring letters, as build_form_101a.py: digits for every text.
 TEXT_LETTERS = "0123456789"
@@ -244,7 +247,7 @@ GROUPS = {
                 "l6_rows",
                 AFFAIRS_SHEET_COLUMN_CREDITOR,
                 _column(
-                    "Was this payment for…", "l6_rows", "paid_for", 100, (*_PAID_FOR, "other_text")
+                    "Was this payment for…", "l6_rows", "paid_for", 100, (*_PAID_FOR, "other_words")
                 ),
             ),
         },
@@ -386,7 +389,7 @@ SLOT_GROUPS = [
             "loan": ("check loan {row}", "Was this payment for…: Loan repayment"),
             "vendors": ("check vendors {row}", "Was this payment for…: Suppliers or vendors"),
             "other": ("check other {row}", "Was this payment for…: Other"),
-            "other_text": ("Other {row}", "Was this payment for…: Other, its words"),
+            "other_words": ("Other {row}", "Was this payment for…: Other, its words"),
         },
     ),
     *(
@@ -1499,8 +1502,8 @@ def limits():
     caps = {}
     for key in CELL_LABELS:
         list_name, cell = key.split(".")
-        halves = CASE_TITLE_HALVES if key == "l9_rows.case_title" else ()
-        bindings = halves or (f"affairs.{list_name}[].{cell}",)
+        printed_in = {"l9_rows.case_title": CASE_TITLE_HALVES, "l6_rows.other_text": OTHER_WORDS}
+        bindings = printed_in.get(key) or (f"affairs.{list_name}[].{cell}",)
         if not all(any(s["binding"] == b for s in built["fields"]) for b in bindings):
             sys.exit(f"no box to cap for {key!r}")
         caps[key] = sum(_narrowest(built, b) for b in bindings)

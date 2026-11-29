@@ -408,6 +408,25 @@ def test_line_6_prints_only_the_box_of_the_branch_it_was_given_under(session):
     assert _ticked(shown, "check6b") == []
 
 
+def test_line_6s_other_words_print_only_beside_a_ticked_other(session):
+    # The words beside Other say what the Other payment was for (R-8). Kept after Other is
+    # unticked, they print nowhere, in a row's own box or on the sheet, as no answer a step's
+    # choice hides ever prints (T4-OTHER).
+    rows = [dict(L6_ROW, name=f"Demo Creditor {n}", other_text="Demo storage") for n in range(4)]
+    answer_financial_affairs(session, l6_answer="yes", l6_rows=rows)
+    shown, document = _drawn(session)
+    (sheet,) = _sheets(document, "f107_l6")
+    paid_for = [c["label"] for c in sheet["columns"]].index("Was this payment for…")
+    assert _text(shown, "Other 1") == ""
+    assert sheet["rows"][0]["cells"][paid_for] == "Car"
+
+    answer_financial_affairs(session, l6_rows=[dict(row, other="yes") for row in rows])
+    shown, document = _drawn(session)
+    (sheet,) = _sheets(document, "f107_l6")
+    assert _text(shown, "Other 1") == "Demo storage"
+    assert sheet["rows"][0]["cells"][paid_for] == "Car, Other: Demo storage"
+
+
 def test_line_9s_status_prints_the_forms_own_state(session):
     # The status boxes' states come from the template, never spelt by hand (CODE-5): "on appeal"
     # is written with a space in the PDF and #20 in the index.

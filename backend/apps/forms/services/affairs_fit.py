@@ -29,6 +29,9 @@ FORM_TYPE = "form_107"
 # The sheet's header names the filer; a neutral name here (intention_fit's)
 _SHEET_NAME = "Debtor 1"
 _AFFAIRS_BINDING = re.compile(r"affairs\.(\w+)\[\]\.(\w+)")
+# A stored cell that prints through a computed cell of its own: line 6's Other words print only
+# beside a ticked Other, which `measured_cells` already requires (T4-OTHER).
+_PRINTED_AS = {("l6_rows", "other_text"): "other_words"}
 
 # (list, cell, row): the row its place in its list, counted from 1
 Measured = tuple[str, str, int]
@@ -57,7 +60,8 @@ def _slot_refused(
     """Whether the cell's slot box on its row refuses the text; line 9's case title across its
     two boxes (COV-10)."""
     if cell != "case_title":
-        return _refused({_key(slots[(list_name, cell, row)]): text})
+        printed = _PRINTED_AS.get((list_name, cell), cell)
+        return _refused({_key(slots[(list_name, printed, row)]): text})
     first = slots[(list_name, "case_title_1", row)]
     _, rest = split_at_box(text, schema.template_filename, first.pdf_field)
     return bool(rest) and _refused({_key(slots[(list_name, "case_title_2", row)]): rest})
@@ -66,7 +70,7 @@ def _slot_refused(
 def _sheet_refused(group: GroupSpec, list_name: str, cell: str, row: int, text: str) -> bool:
     """Whether the cell's column on the group's attached sheet refuses the text, alone in its
     row: the column that prints the cell itself, or the one whose words cover it."""
-    binding = f"affairs.{list_name}[].{cell}"
+    binding = f"affairs.{list_name}[].{_PRINTED_AS.get((list_name, cell), cell)}"
     columns = group.sheet.columns
     index = next(
         i for i, c in enumerate(columns) if c.binding == binding or binding in (c.covers or ())

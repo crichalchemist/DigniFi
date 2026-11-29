@@ -136,7 +136,7 @@
               "affairs.l6_rows[].loan",
               "affairs.l6_rows[].vendors",
               "affairs.l6_rows[].other",
-              "affairs.l6_rows[].other_text"
+              "affairs.l6_rows[].other_words"
             ]
           }
         ]
@@ -1757,7 +1757,7 @@
       "value": null,
       "rule": null,
       "ingest_key": null,
-      "binding": "affairs.l6_rows[].other_text",
+      "binding": "affairs.l6_rows[].other_words",
       "repeat": "f107_l6",
       "repeat_capacity": 3,
       "row": 1,
@@ -2081,7 +2081,7 @@
       "value": null,
       "rule": null,
       "ingest_key": null,
-      "binding": "affairs.l6_rows[].other_text",
+      "binding": "affairs.l6_rows[].other_words",
       "repeat": "f107_l6",
       "repeat_capacity": 3,
       "row": 2,
@@ -2405,7 +2405,7 @@
       "value": null,
       "rule": null,
       "ingest_key": null,
-      "binding": "affairs.l6_rows[].other_text",
+      "binding": "affairs.l6_rows[].other_words",
       "repeat": "f107_l6",
       "repeat_capacity": 3,
       "row": 3,
