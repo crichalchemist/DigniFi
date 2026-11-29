@@ -8013,6 +8013,39 @@ describe('IntakeWizard the last few years, part 1', { timeout: 30_000 }, () => {
     expectLabels(2027);
   });
 
+  // R-42: a tab left open across New Year learns this year from the save's reply, so the prompt
+  // names the year the amounts were entered for while the labels keep it
+  it('a reply from a new year shows the prompt beside the year the amounts were entered for', async () => {
+    serveAffairs(
+      10,
+      {
+        ...answeredAffairs,
+        l4_answer: 'yes',
+        l4_current_wages: '100.00',
+        l4_year: 2026,
+        answered_on: '2026-12-31',
+        fill_year: 2026,
+      },
+      2027
+    );
+    renderWizard();
+    await expectStep('The last few years, part 1');
+    expect(screen.queryByText(prompt(2026, 2027))).not.toBeInTheDocument();
+    expectLabels(2026);
+
+    // The save lands after New Year: the server keeps the year label and counts this year as 2027
+    vi.useFakeTimers();
+    try {
+      fireEvent.change(field('l4_current_wages'), { target: { value: '200.00' } });
+      await waitSeconds(3);
+    } finally {
+      vi.useRealTimers();
+    }
+    expect(bodies).toHaveLength(1);
+    expect(await screen.findByText(prompt(2026, 2027))).toBeInTheDocument();
+    expectLabels(2026);
+  });
+
   it('a reply overtaken by a later save does not move the labels', async () => {
     serveAffairs(10, {
       ...answeredAffairs,

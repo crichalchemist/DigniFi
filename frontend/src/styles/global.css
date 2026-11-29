@@ -382,7 +382,9 @@ a {
   background-color: var(--color-gold);
 }
 
-@media (max-width: 1023px) {
+/* The numbered row needs eleven columns as wide as "Complete" (92.52px at the 16px floor), plus
+   the row's and the header's padding and a 17px scrollbar: 1115px. Narrower, the summary shows. */
+@media (max-width: 1114px) {
   .wizard-progress {
     padding: 0 1.5rem;
   }
