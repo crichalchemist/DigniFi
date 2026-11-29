@@ -1238,5 +1238,150 @@
       "l12_statement": [{ "text": "The Demo County sheriff held my car for 30 days." }]
     },
     "gaps": []
+  },
+  {
+    "name": "a line 6 pick whose creditor's name is one letter past its cap is too long (length only: the browser can't run check())",
+    "debt_nature": "consumer",
+    "answers": {
+      "l2_answer": "no",
+      "l4_answer": "no",
+      "l5_answer": "no",
+      "l6_answer": "yes",
+      "l6_branch": "consumer",
+      "l6_rows": [
+        {
+          "name": "Illinois Department of Employment Security",
+          "street": "1 Demo Way",
+          "city": "Springfield",
+          "state": "IL",
+          "zip": "62701",
+          "owed": "1200.00",
+          "date_1": "09/01/2026",
+          "paid": "900"
+        }
+      ],
+      "l7_answer": "no",
+      "l8_answer": "no",
+      "l9_answer": "no",
+      "l10_answer": "no",
+      "l11_answer": "no",
+      "l12_answer": "no"
+    },
+    "gaps": [
+      {
+        "message": "Your answer for line 6's creditor's name, in creditor 1, is too long to fit on Form 107.",
+        "kind": "detail"
+      }
+    ]
+  },
+  {
+    "name": "a line 8 reason a pick pushed past its cap is too long (length only: the browser can't run check())",
+    "debt_nature": "consumer",
+    "answers": {
+      "l2_answer": "no",
+      "l4_answer": "no",
+      "l5_answer": "no",
+      "l6_answer": "no",
+      "l6_branch": "consumer",
+      "l7_answer": "no",
+      "l8_answer": "yes",
+      "l8_rows": [
+        {
+          "name": "Demo Sister",
+          "date_1": "09/01/2026",
+          "paid": "300",
+          "reason": "Demo Card Bank\n1 Demo Way\nChicago, IL 60601\nI paid back money my sister lent me when my hours were cut at work. She covered two months of rent and the electric bill so we could stay in the apartment. I paid her back in three parts once my hours came back, and I still owe her some of it today."
+        }
+      ],
+      "l9_answer": "no",
+      "l10_answer": "no",
+      "l11_answer": "no",
+      "l12_answer": "no"
+    },
+    "gaps": [
+      {
+        "message": "Your answer for line 8's reason for the payment, in payment 1, is too long to fit on Form 107.",
+        "kind": "detail"
+      }
+    ]
+  },
+  {
+    "name": "too-long notes come after every line's other details, by line, then row (length only: the browser can't run check())",
+    "debt_nature": "consumer",
+    "answers": {
+      "l2_answer": "no",
+      "l4_answer": "no",
+      "l5_answer": "no",
+      "l6_answer": "yes",
+      "l6_branch": "consumer",
+      "l6_rows": [
+        { "name": "Demo Bank", "date_1": "09/01/2026", "paid": "900" },
+        { "name": "Illinois Department of Employment Security", "date_1": "08/01/2026" }
+      ],
+      "l7_answer": "no",
+      "l8_answer": "yes",
+      "l8_rows": [
+        {
+          "name": "Demo Sister",
+          "paid": "300",
+          "reason": "Demo Card Bank\n1 Demo Way\nChicago, IL 60601\nI paid back money my sister lent me when my hours were cut at work. She covered two months of rent and the electric bill so we could stay in the apartment. I paid her back in three parts once my hours came back, and I still owe her some of it today."
+        }
+      ],
+      "l9_answer": "no",
+      "l10_answer": "no",
+      "l11_answer": "no",
+      "l12_answer": "no"
+    },
+    "gaps": [
+      {
+        "message": "Each creditor on line 6 needs its name, a date of payment and the total amount paid.",
+        "kind": "detail"
+      },
+      {
+        "message": "Each payment on line 8 needs the insider's name, a date of payment and the total amount paid.",
+        "kind": "detail"
+      },
+      {
+        "message": "Your answer for line 6's creditor's name, in creditor 2, is too long to fit on Form 107.",
+        "kind": "detail"
+      },
+      {
+        "message": "Your answer for line 8's reason for the payment, in payment 1, is too long to fit on Form 107.",
+        "kind": "detail"
+      }
+    ]
+  },
+  {
+    "name": "no too-long note for words behind an unticked Other, or for rows under a No (length only: the browser can't run check())",
+    "debt_nature": "consumer",
+    "answers": {
+      "l2_answer": "no",
+      "l4_answer": "no",
+      "l5_answer": "no",
+      "l6_answer": "yes",
+      "l6_branch": "consumer",
+      "l6_rows": [
+        {
+          "name": "Demo Bank",
+          "date_1": "09/01/2026",
+          "paid": "900",
+          "other_text": "Demo storage unit fees"
+        }
+      ],
+      "l7_answer": "no",
+      "l7_rows": [
+        {
+          "name": "Illinois Department of Employment Security and Demo Partners",
+          "date_1": "09/01/2026",
+          "paid": "300"
+        }
+      ],
+      "l8_answer": "no",
+      "l9_answer": "no",
+      "l10_answer": "no",
+      "l11_answer": "no",
+      "l12_answer": "no"
+    },
+    "gaps": []
   }
 ]

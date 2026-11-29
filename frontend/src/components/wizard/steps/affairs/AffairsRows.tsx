@@ -1,7 +1,8 @@
 /**
  * Step 10's row lists and the boxes inside a row (forms step 4f-ii). Each row is a fieldset named
  * by its row template ("Creditor 1"), with its Remove under it and the list's Add after the rows.
- * Every cell is saved as typed (B47, R-12): a text box stops at its measured cap, a date and a last
+ * Every cell is saved as typed (B47, R-12): typing stops at a text box's measured cap (a pick on
+ * lines 6-8 can write past it, and the step's notes name that text as too long), a date and a last
  * 4 are masked, and an amount the form won't print says why beside its box and is still saved.
  * A row cell's control name is `<list>_<i>_<cell>`, which E2E selects by.
  */
@@ -94,7 +95,7 @@ interface CellProps {
   helpText?: string;
 }
 
-/** A text cell, stopped at its measured cap */
+/** A text cell: typing stops at its measured cap, though a pick can write past it */
 export function AffairsText({ list, index, cell, label, row, change, helpText }: CellProps) {
   return (
     <FormField

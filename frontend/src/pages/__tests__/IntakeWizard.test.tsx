@@ -50,6 +50,7 @@ import {
   OTHER_SSN_SAVED,
   PAYSTUB_EMPLOYER_HINT,
   PETITION_ADD_OTHER_NAME,
+  PETITION_DETAIL_TOO_LONG_ROW,
   PETITION_GATE_EVICTION,
   PLANS_EXEMPT_LATER,
   PLANS_EXEMPT_NOT_NAMED,
@@ -7649,23 +7650,24 @@ describe('IntakeWizard the last few years, part 1', { timeout: 30_000 }, () => {
     | undefined;
 
   /**
-   * A filer on `step` whose session holds the record `affairs` (none when undefined), one stored
-   * debt and line 16 answered for consumer debts. A session PATCH carrying `financial_affairs`
-   * replies as the server does: each answer sent (a null removes one), the year label while a
-   * line 4 or line 5 amount is stored (kept once stamped, removed with the last amount, R-4),
-   * `fillYear` and the day of the change.
+   * A filer on `step` whose session holds the record `affairs` (none when undefined), the stored
+   * debts (one by default) and line 16 answered for consumer debts. A session PATCH carrying
+   * `financial_affairs` replies as the server does: each answer sent (a null removes one), the year
+   * label while a line 4 or line 5 amount is stored (kept once stamped, removed with the last
+   * amount, R-4), `fillYear` and the day of the change.
    */
   function serveAffairs(
     step: number,
     affairs: Record<string, unknown> | undefined,
-    fillYear = 2026
+    fillYear = 2026,
+    debts: Record<string, unknown>[] = [storedDebt]
   ) {
     let held: Record<string, unknown> = { ...(affairs ?? {}) };
     const session = {
       ...sessionAtStep1,
       current_step: step,
       debtor_info: { first_name: 'Jane', last_name: 'Doe' },
-      debts: [storedDebt],
+      debts,
       claim_answers: {
         no_debts: null,
         contracts_answer: 'no',
@@ -7794,6 +7796,43 @@ describe('IntakeWizard the last few years, part 1', { timeout: 30_000 }, () => {
     expect(field('l2_rows_0_from')).toHaveValue('02/30');
     expect(button).toBeEnabled();
 
+    await userEvent.click(button);
+    await expectStep('Review & Results');
+    expect(stepUpdates).toEqual([11]);
+  });
+
+  it("a pick that writes a name past its box's cap is named on step 10 and never holds Continue", async () => {
+    // A too-long text is stored and flagged, never a gate (B47, FR-PICK-CAP)
+    const longName = 'Illinois Department of Employment Security';
+    serveAffairs(
+      10,
+      {
+        ...answeredAffairs,
+        l6_answer: 'yes',
+        l6_rows: [{ date_1: '09/01/2026', paid: '900.00' }],
+      },
+      2026,
+      [{ ...storedDebt, creditor_name: longName }]
+    );
+    renderWizard();
+    await expectStep('The last few years, part 1');
+    const button = screen.getByRole('button', { name: 'Continue' });
+    await waitFor(() => expect(button).toBeEnabled());
+
+    await userEvent.selectOptions(field('l6_rows_0_pick'), '7');
+
+    expect(field('l6_rows_0_name')).toHaveValue(longName);
+    expect(
+      screen.getByText(
+        fill(PETITION_DETAIL_TOO_LONG_ROW, {
+          label: "line 6's creditor's name",
+          noun: 'creditor',
+          n: '1',
+          forms: 'Form 107',
+        })
+      )
+    ).toBeInTheDocument();
+    expect(button).toBeEnabled();
     await userEvent.click(button);
     await expectStep('Review & Results');
     expect(stepUpdates).toEqual([11]);

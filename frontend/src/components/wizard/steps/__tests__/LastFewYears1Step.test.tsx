@@ -710,6 +710,35 @@ describe('The last few years, part 1', () => {
     }
   });
 
+  it("a pick that writes a name past its box's cap is named in the step's status region, as Review names it", async () => {
+    // A typed name stops at its cap, but a pick copies Amounts Owed's name whole (FR-PICK-CAP)
+    const longName = 'Illinois Department of Employment Security';
+    expect(longName.length).toBe(AFFAIRS_TEXT_LIMITS['l6_rows.name'] + 1);
+    render(
+      <Harness
+        debts={[{ ...card, creditor_name: longName }]}
+        initial={{
+          l6_answer: 'yes',
+          l6_branch: 'consumer',
+          l6_rows: [{ _key: 'a', date_1: '09/01/2026', paid: '900.00' }],
+        }}
+      />
+    );
+    const sentence = fill(copy.PETITION_DETAIL_TOO_LONG_ROW, {
+      label: "line 6's creditor's name",
+      noun: 'creditor',
+      n: '1',
+      forms: 'Form 107',
+    });
+    const status = screen.getByRole('status');
+    expect(status).not.toHaveTextContent(sentence);
+
+    await userEvent.setup().selectOptions(pickBox('l6_rows_0_pick'), '7');
+
+    expect(box('l6_rows_0_name').value).toBe(longName);
+    expect(status).toHaveTextContent(sentence);
+  });
+
   it('a row whose picked debt is no longer listed shows nothing copied and no debt chosen', () => {
     const onAnswersChange = vi.fn();
     render(

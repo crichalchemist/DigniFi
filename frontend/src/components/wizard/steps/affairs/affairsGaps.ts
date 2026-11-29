@@ -32,17 +32,20 @@ import {
   AFFAIRS_GATE_L7,
   AFFAIRS_GATE_L8,
   AFFAIRS_GATE_L9,
+  PETITION_DETAIL_TOO_LONG_ROW,
 } from '../../../../constants/copy';
+import { AFFAIRS_CELL_LABELS, AFFAIRS_TEXT_LIMITS } from '../../../../constants/affairsLimits';
 import type { AffairsRow, FinancialAffairs } from '../../../../types/api';
 import { fill } from '../assets/assetGaps';
 import { isBlankPetitionRow } from '../petition/petitionGaps';
 
 /**
  * Step 10's copy of `affairs_step_gaps` (apps/intake/affairs.py, PD §4.1): the gates Continue
- * waits for and the details a Yes leaves open, in Complete's order and words. The too-long details
- * are the server's alone, since each box stops at its cap (`maxLength`).
- * test_affairs_frontend_copy.py pins the tables to the server's, and both sides run
- * affairsGapCases.json.
+ * waits for and the details a Yes leaves open, in Complete's order and words. A typed text stops at
+ * its box's cap (`maxLength`), but a pick on lines 6-8 writes text past it, so the server's length
+ * rule is copied too (FR-PICK-CAP). The browser can't run check(), so a text within its cap that
+ * its box still refuses is named on Review alone. test_affairs_frontend_copy.py pins the tables to
+ * the server's, and both sides run affairsGapCases.json (its too-long cases are length cases only).
  */
 
 /** Every FinancialAffairsAnswers key the step sends, in line order (the server stamps l4_year) */
@@ -402,12 +405,45 @@ function lineDetails(line: Line, answers: FinancialAffairs): string[] {
   return details;
 }
 
-/** The first line Continue waits for, in Complete's words, or null */
+/**
+ * Each text past its box's cap in a row that prints, in the server's words and order: by list in
+ * line order, then row, then cell, each row numbered by its place in its list. Only a labelled cell
+ * is counted, and line 6's Other words only beside a ticked Other (`affairs.measured_cells`). The
+ * server's `len(value) > cap` counts characters, as `Array.from` does, untrimmed.
+ */
+function tooLongDetails(answers: FinancialAffairs, debtNature: string | null): string[] {
+  const details: string[] = [];
+  for (const line of LINES) {
+    if (line === 4 || line === 12 || !lineIsYes(line, answers, debtNature)) continue;
+    for (const list of LISTS_OF_LINE[line]) {
+      (answers[list] ?? []).forEach((row, index) => {
+        for (const cell of AFFAIRS_LIST_CELLS[list]) {
+          const key = `${list}.${cell}`;
+          const value = row[cell];
+          if (!(key in AFFAIRS_CELL_LABELS) || typeof value !== 'string') continue;
+          if (cell === 'other_text' && row.other !== 'yes') continue;
+          if (Array.from(value).length <= AFFAIRS_TEXT_LIMITS[key]) continue;
+          details.push(
+            fill(PETITION_DETAIL_TOO_LONG_ROW, {
+              label: AFFAIRS_CELL_LABELS[key],
+              noun: AFFAIRS_ROW_NOUNS[list],
+              n: String(index + 1),
+              forms: 'Form 107',
+            })
+          );
+        }
+      });
+    }
+  }
+  return details;
+}
+
+/** The first line Continue waits for, in Complete's words, or null (a detail never holds it) */
 export function affairsGate(answers: FinancialAffairs, debtNature: string | null): string | null {
   return gates(answers, debtNature)[0] ?? null;
 }
 
-/** Every gate, then each Yes line's details, in Complete's order (no too-long note) */
+/** Every gate, then each Yes line's details, then each text past its cap, in Complete's order */
 export function openAffairsGaps(
   answers: FinancialAffairs,
   debtNature: string | null
@@ -420,5 +456,6 @@ export function openAffairsGaps(
     if (!lineIsYes(line, answers, debtNature)) continue;
     for (const message of lineDetails(line, answers)) open.push({ message, kind: 'detail' });
   }
+  for (const message of tooLongDetails(answers, debtNature)) open.push({ message, kind: 'detail' });
   return open;
 }
