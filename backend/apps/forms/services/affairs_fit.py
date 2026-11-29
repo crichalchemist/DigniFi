@@ -19,6 +19,7 @@ refusal, as `petition_fit` and `intention_fit` measure only fit.
 import re
 
 from apps.forms.schema import FieldSpec, FormSchema, GroupSpec, load_schema
+from apps.forms.services.answer_records import AFFAIRS_CELLS
 from apps.forms.services.explain_split import split_at_box
 from apps.forms.services.fill_resolver import _key
 from apps.forms.services.pdf_filler import PDFFormFiller, UnprintableLetter, ValueTooLong
@@ -30,11 +31,18 @@ FORM_TYPE = "form_107"
 _SHEET_NAME = "Debtor 1"
 _AFFAIRS_BINDING = re.compile(r"affairs\.(\w+)\[\]\.(\w+)")
 # A stored cell that prints through a computed cell of its own: line 6's Other words print only
-# beside a ticked Other, which `measured_cells` already requires (T4-OTHER).
+# beside a ticked Other, which `measured_cells` already requires (T4-OTHER), and trimmed.
 _PRINTED_AS = {("l6_rows", "other_text"): "other_words"}
 
 # (list, cell, row): the row its place in its list, counted from 1
 Measured = tuple[str, str, int]
+
+
+def _printed(list_name: str, cell: str, cells: dict):
+    """The cell's text as its box and its sheet column print it: a `_PRINTED_AS` cell through its
+    computed cell's printer (line 6's Other words trimmed), any other as stored."""
+    printed = _PRINTED_AS.get((list_name, cell))
+    return cells.get(cell) if printed is None else AFFAIRS_CELLS[list_name][printed](cells)
 
 
 def _refused(values: dict) -> bool:
@@ -121,7 +129,7 @@ def too_long(session) -> list[Measured]:
             if not isinstance(cells, dict):
                 continue
             for cell in measured_cells(list_name, cells):
-                text = cells.get(cell)
+                text = _printed(list_name, cell, cells)
                 if not isinstance(text, str) or not text.strip():
                     continue
                 if row <= capacity[list_name]:

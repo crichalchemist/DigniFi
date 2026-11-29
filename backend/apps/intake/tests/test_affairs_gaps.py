@@ -12,8 +12,10 @@ from decimal import Decimal
 
 import pytest
 
+from apps.forms.schema import load_schema
 from apps.forms.services import affairs_fit
 from apps.forms.services.explain_split import split_at_box
+from apps.forms.services.fill_resolver import _key
 from apps.intake import affairs
 from apps.intake.affairs import CAPS, affairs_step_gaps
 from apps.intake.models import IncomeInfo
@@ -387,6 +389,27 @@ def test_line_6s_other_words_are_measured_only_beside_the_other_tick(session):
     answer_financial_affairs(session, l6_rows=[{**row, "other": None} for row in rows])
     assert _messages(session) == []
     assert affairs_fit.too_long(session) == []
+
+
+def test_line_6s_other_words_are_measured_as_they_print_trimmed(session):
+    # The Other box prints the words trimmed (answer_records._other_words), so spaces typed after
+    # words that fit it never make Review call them too long
+    words = "W" * 9 + " " * 4
+    assert len(words) <= CAPS["l6_rows.other_text"]
+    (other_1,) = [
+        field
+        for field in load_schema("form_107").fields
+        if field.binding == "affairs.l6_rows[].other_words" and field.row == 1
+    ]
+    # The spaces are what the box would refuse, were they printed
+    assert affairs_fit._refused({_key(other_1): words})
+    assert not affairs_fit._refused({_key(other_1): words.strip()})
+
+    row = {**ROWS["l6_rows"], "other": "yes", "other_text": words}
+    answer_financial_affairs(session, **_yes(6, l6_rows=[row]))
+
+    assert affairs_fit.too_long(session) == []
+    assert _messages(session) == []
 
 
 def test_line_9s_case_title_is_measured_across_its_two_boxes(session):
