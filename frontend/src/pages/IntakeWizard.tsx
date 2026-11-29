@@ -240,18 +240,6 @@ function hydrateAffairs(read: FinancialAffairsRead | undefined): FinancialAffair
 }
 
 /**
- * This year as the server counts it: the read's `fill_year` (R-4). A read without it falls back to
- * the year the server's income window gives (the window ends with the month before the fill
- * date's), never the browser clock.
- */
-function fillYearOf(fresh: IntakeSession): number {
-  const fillYear = fresh.financial_affairs?.fill_year;
-  if (typeof fillYear === 'number') return fillYear;
-  const [year, month] = fresh.income_window.end.split('-').map(Number);
-  return month === 12 ? year + 1 : year;
-}
-
-/**
  * Step 2's `schedule_i_answers` (4c-R7): Schedule I lines 1, 11 and 13, every key null when
  * unanswered, built the same way from loaded and edited answers. The nine spouse keys go only for a
  * spouse at home, not filing (`married_together`), as `spouse_income` does, so a hidden block
@@ -634,7 +622,9 @@ export function IntakeWizard() {
         setIntentionExempt(fresh.intention_exempt ?? {});
         setFinancialAffairs(hydrateAffairs(fresh.financial_affairs));
         setAffairsYear(fresh.financial_affairs?.l4_year ?? null);
-        setAffairsFillYear(fillYearOf(fresh));
+        // This year as the server counts it (R-4), never the browser clock: every read carries it
+        const fillYear = fresh.financial_affairs?.fill_year;
+        if (typeof fillYear === 'number') setAffairsFillYear(fillYear);
         setAffairsAnsweredOn(fresh.financial_affairs?.answered_on ?? null);
         setSessionRead('done');
       })
