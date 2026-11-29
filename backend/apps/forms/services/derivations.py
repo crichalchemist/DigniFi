@@ -1449,8 +1449,8 @@ def _affairs_l6_rows(session: IntakeSession, answer_cache=None) -> bool:
     )
 
 
-# Form 107 lines 2 and 5-11's rows print only under their own Yes (4f-i, D§5.3); no schema binds
-# them until 4f-ii.
+# Form 107 lines 2 and 5-11's rows print only under their own Yes (4f-i, D§5.3), and line 6's only
+# for the question they were given under; Form 107's row boxes and sheets name them (4f-ii).
 _AFFAIRS_PREDICATES: dict[str, Callable[..., bool]] = {
     **{f"affairs_l{n}_rows": _affairs_rows_under_yes(n) for n in (2, 5, 7, 8, 9, 10, 11)},
     "affairs_l6_rows": _affairs_l6_rows,

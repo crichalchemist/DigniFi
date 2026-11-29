@@ -4,8 +4,9 @@ things are typed on both sides: the gap sentences Continue and Review show (copy
 affairs.py), the row nouns and the boxes each row needs (affairsGaps.ts), the record's keys and
 cells a save sends (affairsGaps.ts, from FinancialAffairsAnswers), the too-long caps and labels
 (affairsLimits.ts, from form_107.limits.json), and the cases both sides' gap helpers run
-(affairsGapCases.json). A sentence worded differently on one side tells the filer one thing on the
-step and another on Review; a key or cell spelled differently makes every save of the step a 400.
+(affairsGapCases.json; its too-long cases are length cases only, since the browser can't run
+check()). A sentence worded differently on one side tells the filer one thing on the step and
+another on Review; a key or cell spelled differently makes every save of the step a 400.
 """
 
 import json
