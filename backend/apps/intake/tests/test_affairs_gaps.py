@@ -12,6 +12,7 @@ from decimal import Decimal
 
 import pytest
 
+from apps.forms.services import affairs_fit
 from apps.forms.services.explain_split import split_at_box
 from apps.intake import affairs
 from apps.intake.affairs import CAPS, affairs_step_gaps
@@ -283,6 +284,70 @@ def test_a_too_long_text_names_its_row_by_number_where_it_prints(session):
     short_words = ("Ab " * 40)[: CAPS["l7_rows.name"] + 1]
     answer_financial_affairs(session, l7_rows=[a, b, {**c, "name": short_words}])
     assert _too_long(session) == [sentence.format(n=3)]
+
+
+def _wide(key: str) -> str:
+    """Within the cell's cap (a cap counts digit-wide letters), too wide for its slot box."""
+    return ("WW " * 200)[: CAPS[key]].rstrip()
+
+
+def _over_cap(key: str) -> str:
+    """Short words one letter over the cell's cap: listed by length alone, since a sheet's
+    column wraps them."""
+    return ("Ab " * 200)[: CAPS[key] + 1]
+
+
+def test_a_row_under_a_no_is_never_named_too_long(session):
+    # A row behind Show prints nowhere, so Review never asks the filer to shorten it
+    a, b, c = ({**ROWS["l7_rows"], "name": f"Demo Insider {x}"} for x in "ABC")
+    rows = [{**a, "name": _wide("l7_rows.name")}, b, {**c, "name": _over_cap("l7_rows.name")}]
+    sentence = TOO_LONG.format(label="line 7's insider's name", noun="insider payment", n="{n}")
+
+    answer_financial_affairs(session, **_yes(7, l7_rows=rows))
+    assert _too_long(session) == [sentence.format(n=1), sentence.format(n=3)]
+    assert affairs_fit.too_long(session) == [("l7_rows", "name", 1)]
+
+    answer_financial_affairs(session, l7_answer="no")
+    assert _messages(session) == []
+    assert affairs_fit.too_long(session) == []
+
+
+def test_line_6_rows_under_a_stale_branch_are_never_named_too_long(session):
+    # Line 6's rows print only for the question they were given to (R-5); under the other one
+    # the filer is asked line 6 again, and nothing about rows that print nowhere
+    a, b, c = ({**ROWS["l6_rows"], "name": f"Demo Bank {x}"} for x in "ABC")
+    rows = [{**a, "name": _wide("l6_rows.name")}, b, {**c, "name": _over_cap("l6_rows.name")}]
+    sentence = TOO_LONG.format(label="line 6's creditor's name", noun="creditor", n="{n}")
+
+    answer_financial_affairs(session, **_yes(6, l6_rows=rows))
+    assert _too_long(session) == [sentence.format(n=1), sentence.format(n=3)]
+    assert affairs_fit.too_long(session) == [("l6_rows", "name", 1)]
+
+    answer_petition(session, debt_nature="neither")
+    assert _messages(session) == [affairs.AFFAIRS_GATE_L6_STALE]
+    assert affairs_fit.too_long(session) == []
+
+
+def test_line_6s_other_words_are_measured_only_beside_the_other_tick(session):
+    # The sheet prints "Other: <words>" only under the Other tick (answer_records._paid_for), so
+    # words left behind an unticked Other are no box's text and Review names none of them
+    a, b, c = ({**ROWS["l6_rows"], "name": f"Demo Bank {x}"} for x in "ABC")
+    ticked_wide = {"other": "yes", "other_text": _wide("l6_rows.other_text")}
+    ticked_long = {"other": "yes", "other_text": _over_cap("l6_rows.other_text")}
+    sentence = TOO_LONG.format(
+        label="line 6's other reason for the payment", noun="creditor", n="{n}"
+    )
+
+    # Row 1 in the form's first slot, row 4 on the attached sheet
+    rows = [{**a, **ticked_wide}, b, c, {**a, **ticked_long}]
+
+    answer_financial_affairs(session, **_yes(6, l6_rows=rows))
+    assert _too_long(session) == [sentence.format(n=1), sentence.format(n=4)]
+    assert affairs_fit.too_long(session) == [("l6_rows", "other_text", 1)]
+
+    answer_financial_affairs(session, l6_rows=[{**row, "other": None} for row in rows])
+    assert _messages(session) == []
+    assert affairs_fit.too_long(session) == []
 
 
 def test_line_9s_case_title_is_measured_across_its_two_boxes(session):

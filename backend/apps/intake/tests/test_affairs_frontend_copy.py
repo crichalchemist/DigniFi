@@ -104,6 +104,24 @@ def test_the_record_keys_and_cells_are_the_browsers():
     assert cells == FinancialAffairsAnswers.LIST_CELLS
 
 
+def _quoted_strings(name: str) -> list[str]:
+    """The quoted strings of a constant `const NAME = …;` in affairsGaps.ts, in order, however
+    prettier wraps it."""
+    match = re.search(rf"^const {name} = (.*?);$", GAPS_TS.read_text(), re.M | re.S)
+    assert match, f"affairsGaps.ts has no {name}"
+    return re.findall(r"'(\w+)'", match[1])
+
+
+def test_the_boxes_each_detail_reads_are_the_servers():
+    # The step and Review would disagree on line 4 (one says "Enter your income…", the other
+    # nothing) if the browser forgot one of its six amounts, and on a date or an amount line if
+    # it checked a different set of boxes than the server does
+    assert _quoted_strings("L4_AMOUNT_KEYS") == list(FinancialAffairsAnswers.L4_AMOUNT_KEYS)
+    assert len(FinancialAffairsAnswers.L4_AMOUNT_KEYS) == 6
+    assert set(_quoted_strings("DATE_CELLS")) == FinancialAffairsAnswers.DATE_CELLS
+    assert set(_quoted_strings("AMOUNT_CELLS")) == FinancialAffairsAnswers.AMOUNT_CELLS
+
+
 def _quoted_key_record(name: str) -> dict[str, str]:
     """A record of quoted dotted keys in affairsLimits.ts to a number or a string in either quote
     style (prettier writes one holding an apostrophe in double quotes), in order."""

@@ -23,7 +23,7 @@ from apps.forms.services.explain_split import split_at_box
 from apps.forms.services.fill_resolver import _key
 from apps.forms.services.pdf_filler import PDFFormFiller, UnprintableLetter, ValueTooLong
 from apps.forms.services.sheets import plan_sheet, sheet_spec
-from apps.intake.affairs import debt_nature_of, labelled_cells, rows_print
+from apps.intake.affairs import debt_nature_of, measured_cells, rows_print
 
 FORM_TYPE = "form_107"
 # The sheet's header names the filer; a neutral name here (intention_fit's)
@@ -94,7 +94,8 @@ def _sheet_refused(group: GroupSpec, list_name: str, cell: str, row: int, text: 
 def too_long(session) -> list[Measured]:
     """Each labelled cell of a printed row that its box, or its sheet column, refuses as too
     long, as (list, cell, row), in line, row and cell order. Rows under a No, and line 6's under
-    the other question, print nowhere and are not measured."""
+    the other question, print nowhere and are not measured; nor are line 6's other words behind
+    an unticked Other (`affairs.measured_cells`)."""
     record = getattr(session, "financial_affairs", None)
     answers = record.get_answers() if record else {}
     schema = load_schema(FORM_TYPE)
@@ -115,7 +116,7 @@ def too_long(session) -> list[Measured]:
         for row, cells in enumerate(rows if isinstance(rows, list) else [], start=1):
             if not isinstance(cells, dict):
                 continue
-            for cell in labelled_cells(list_name):
+            for cell in measured_cells(list_name, cells):
                 text = cells.get(cell)
                 if not isinstance(text, str) or not text.strip():
                     continue

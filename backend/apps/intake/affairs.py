@@ -309,12 +309,15 @@ def rows_print(answers: Mapping, debt_nature) -> tuple[str, ...]:
     )
 
 
-def labelled_cells(list_name: str) -> list[str]:
-    """A list's cells that a too-long detail can name, in the record's cell order (4f-ii-R9)."""
+def measured_cells(list_name: str, row: Mapping) -> list[str]:
+    """A row's cells that a too-long detail can name, in the record's cell order: the labelled
+    ones (4f-ii-R9), line 6's other reason only beside its Other tick, as the sheet prints it
+    (`answer_records._paid_for`)."""
     return [
         cell
         for cell in FinancialAffairsAnswers.LIST_CELLS[list_name]
         if f"{list_name}.{cell}" in CELL_LABELS
+        and (cell != "other_text" or row.get("other") == "yes")
     ]
 
 
@@ -405,7 +408,7 @@ def affairs_step_gaps(session) -> list:
         for n, row in enumerate(rows if isinstance(rows, list) else [], start=1):
             if not isinstance(row, dict):
                 continue
-            for cell in labelled_cells(list_name):
+            for cell in measured_cells(list_name, row):
                 value, key = row.get(cell), f"{list_name}.{cell}"
                 if not isinstance(value, str):
                     continue
