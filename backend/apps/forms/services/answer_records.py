@@ -23,7 +23,7 @@ RECORD_OF_NAMESPACE = {
 
 # A step the wizard doesn't have yet; each leaves this tuple when its PR adds the step to
 # frontend/src/constants/wizardSteps.ts.
-NEW_STEP_KEYS = ("last_few_years_1", "last_few_years_2")
+NEW_STEP_KEYS = ("last_few_years_2",)
 
 # No leading zero: `l05_` is not how §7.4 spells line 5.
 _AFFAIRS_LINE = re.compile(r"l([1-9]\d*)_")
@@ -260,7 +260,7 @@ AFFAIRS_LIST_CELLS: dict[str, tuple[str, ...]] = {
 # The cells a sheet column prints that no row stores: each is composed from the row's own (D§5.2).
 AFFAIRS_COMPUTED_CELLS: dict[str, tuple[str, ...]] = {
     "l2_rows": ("address",),
-    "l6_rows": ("name_and_address", "dates", "paid_for"),
+    "l6_rows": ("name_and_address", "dates", "paid_for", "other_words"),
     "l7_rows": ("name_and_address", "dates"),
     "l8_rows": ("name_and_address", "dates"),
     "l9_rows": ("court", "case_title_1", "case_title_2"),
@@ -439,9 +439,15 @@ def _paid_for(row: dict) -> str:
     for cell, word in PAID_FOR_WORDS.items():
         if row.get(cell) != "yes":
             continue
-        other_text = _part(row, "other_text") if cell == "other" else ""
+        other_text = _other_words(row) if cell == "other" else ""
         words.append(f"{word}: {other_text}" if other_text else word)
     return ", ".join(words)
+
+
+def _other_words(row: dict) -> str:
+    """The filer's words beside a ticked Other, as `_paid_for` prints them; none beside an
+    unticked one (T4-OTHER)."""
+    return _part(row, "other_text") if row.get("other") == "yes" else ""
 
 
 def _what_happened(row: dict) -> str:
@@ -469,6 +475,7 @@ _COMPUTED_PRINTERS: dict[str, Callable[[dict], str]] = {
     "court": _court,
     "dates": _dates,
     "paid_for": _paid_for,
+    "other_words": _other_words,
     "what_happened": _what_happened,
     "case_title_1": _case_title_half(0),
     "case_title_2": _case_title_half(1),

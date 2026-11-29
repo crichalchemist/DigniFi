@@ -6,8 +6,8 @@ IRS-reserved 900-xx range so they can never collide with real data.
 """
 
 import json
-from collections.abc import Callable
-from datetime import date
+from collections.abc import Callable, Mapping, Sequence
+from datetime import date, timedelta
 from decimal import Decimal
 
 from django.contrib.auth import get_user_model
@@ -20,6 +20,7 @@ from apps.eligibility.cmi import income_window
 from apps.eligibility.models import MEDIAN_TABLE
 from apps.eligibility.services.means_test_calculator import MeansTestCalculator
 from apps.forms.registry import build_field_values, packet
+from apps.forms.services.answer_records import branch_of
 from apps.intake.asset_lines import ordered_assets, rows_on, shown_lines
 from apps.intake.models import (
     AssetInfo,
@@ -33,6 +34,7 @@ from apps.intake.models import (
     ExemptionClaim,
     ExpenseInfo,
     FilingFee,
+    FinancialAffairsAnswers,
     Household,
     IncomeInfo,
     IntakeSession,
@@ -237,6 +239,51 @@ def _intentions(secured: list[tuple[str, str, str | None]], leases: list[tuple[s
     return answers
 
 
+def _affairs(
+    l4_cell: str,
+    monthly: Decimal,
+    l6: Sequence[tuple[str, str, Decimal]] = (),
+    debt_nature: str = "consumer",
+) -> dict:
+    """Step 10's answers, Form 107 lines 2 and 4-12 (4f-ii, R-32, R-33), worked from the fill date.
+
+    Every line No but line 4, Yes with one kind of income (`l4_cell`, "wages" or "business"):
+    `monthly` for each full month of this year so far (none in January, typed as 0.00, B17) and
+    twelve months for each of the two years before. Line 6 is Yes with one row per (creditor,
+    tick, monthly payment), three payments made 14, 44 and 74 days before the fill date
+    (4f-ii-R6), or No with none; its answer travels with the branch of the persona's Form 101
+    line 16 answer (R-47). A row names only its creditor: affairs_picked adds what the step's pick
+    copies from Amounts Owed.
+    """
+    today = fill_date()
+
+    def paid_on(days: int) -> str:
+        return (today - timedelta(days=days)).strftime("%m/%d/%Y")
+
+    answers = {f"l{n}_answer": "no" for n in (2, 5, 7, 8, 9, 10, 11, 12)}
+    answers |= {
+        "l4_answer": "yes",
+        f"l4_current_{l4_cell}": f"{monthly * (today.month - 1):.2f}",
+        f"l4_last_{l4_cell}": f"{monthly * 12:.2f}",
+        f"l4_prior_{l4_cell}": f"{monthly * 12:.2f}",
+        "l6_answer": "yes" if l6 else "no",
+        "l6_branch": branch_of(debt_nature),
+    }
+    if l6:
+        answers["l6_rows"] = [
+            {
+                "name": creditor,
+                "date_1": paid_on(14),
+                "date_2": paid_on(44),
+                "date_3": paid_on(74),
+                "paid": f"{payment * 3:.2f}",
+                tick: "yes",
+            }
+            for creditor, tick, payment in l6
+        ]
+    return answers
+
+
 def claim_links(session, pairs) -> list[dict]:
     """Each ("debt", creditor name) or ("contract", counterparty name) as {"kind", "id"}.
 
@@ -252,6 +299,59 @@ def claim_links(session, pairs) -> list[dict]:
             raise LookupError(f"no {kind} with that name on the session")
         found.append({"kind": kind, "id": match.pk})
     return found
+
+
+def debts_by_name(session) -> dict[str, dict]:
+    """Each confirmed debt of the session by its creditor's name: its id, address and amount owed.
+    Of two debts with one name, the first, as `claim_links` takes it.
+
+    Names are decrypted and compared in Python, never filtered: they are ciphertext in the table.
+    """
+    found: dict[str, dict] = {}
+    for d in session.debts.confirmed():
+        found.setdefault(
+            d.creditor_name,
+            {
+                "pk": d.pk,
+                "street_address": d.street_address,
+                "street_2": d.street_2,
+                "city": d.city,
+                "state": d.state,
+                "zip_code": d.zip_code,
+                "amount_owed": d.amount_owed,
+            },
+        )
+    return found
+
+
+def affairs_picked(answers: dict, debts_by_name: Mapping[str, Mapping]) -> dict:
+    """Step 10's answers with each line 6 row filled from the debt its creditor's name names, as
+    the step's pick copies it: the debt's id and address, and its amount owed when above $0.
+
+    Found by name, never by position (CODE-16). An unknown name raises LookupError (without the
+    name, which is the filer's). The answers given are not changed.
+    """
+    picked = dict(answers)
+    if "l6_rows" in answers:
+        rows = []
+        for row in answers["l6_rows"]:
+            debt = debts_by_name.get(row["name"])
+            if debt is None:
+                raise LookupError("no confirmed debt with that creditor's name on the session")
+            filled = {
+                **row,
+                "debt_id": str(debt["pk"]),
+                "street": debt["street_address"],
+                "street_2": debt["street_2"],
+                "city": debt["city"],
+                "state": debt["state"],
+                "zip": debt["zip_code"],
+            }
+            if debt["amount_owed"] > 0:
+                filled["owed"] = f"{debt['amount_owed']:.2f}"
+            rows.append(filled)
+        picked["l6_rows"] = rows
+    return picked
 
 
 # ── Persona data functions ──────────────────────────────────────────
@@ -419,6 +519,9 @@ def _maria_torres() -> dict:
         "claims": {"contracts_answer": "yes", "codebtors_answer": "no", "community_lived": "no"},
         # Form 101's own questions on steps 1, 5 and 7 (4b-ii): she rents.
         "petition": _petition("yes"),
+        # Step 10 (4f-ii): her wages; no line 6, since her 90-day totals to each creditor ($255,
+        # $360) are under $600 (F1)
+        "affairs": _affairs("wages", Decimal("3200")),
         # Schedule I line 1 and lines 11, 13 and J 24 (4c): the job her brief names, renamed to
         # an invented employer.
         "schedule_i": _schedule_i(
@@ -573,6 +676,15 @@ def _james_washington() -> dict:
         "petition": _petition("yes"),
         # Form 108's choice for his car loan (4e, E5)
         "intentions": _intentions([("Crestway Auto Credit", "retain_reaffirm", None)], []),
+        # Step 10 (4f-ii): his wages, and three monthly payments to his card and his car loan
+        "affairs": _affairs(
+            "wages",
+            Decimal("5833"),
+            [
+                ("Meridale National Bank", "credit_card", Decimal("200")),
+                ("Crestway Auto Credit", "car", Decimal("350")),
+            ],
+        ),
         # Schedule I line 1 and lines 11, 13 and J 24 (4c)
         "schedule_i": _schedule_i(
             _employer(
@@ -815,6 +927,15 @@ def _priya_sharma() -> dict:
         "petition": _petition("yes"),
         # Form 108's choice for her car loan (4e, E5)
         "intentions": _intentions([("Kestrel Auto Finance", "retain_redeem", None)], []),
+        # Step 10 (4f-ii): her wages, and three monthly payments to her car loan and her card
+        "affairs": _affairs(
+            "wages",
+            Decimal("12000"),
+            [
+                ("Kestrel Auto Finance", "car", Decimal("450")),
+                ("Silverpine Card Services", "credit_card", Decimal("500")),
+            ],
+        ),
         # Schedule I line 1, hers and her husband's, and lines 11, 13 and J 24 (4c)
         "schedule_i": _schedule_i(
             _employer(
@@ -1081,6 +1202,11 @@ def _deshawn_mitchell() -> dict:
             ],
             [],
         ),
+        # Step 10 (4f-ii): his Income step wages (4f-ii-R5), and three monthly mortgage payments
+        # (F8)
+        "affairs": _affairs(
+            "wages", Decimal("3500"), [("Harrowgate Home Loans", "mortgage", Decimal("1200"))]
+        ),
         # Schedule I line 1, his and his wife's, and lines 11, 13 and J 24 (4c)
         "schedule_i": _schedule_i(
             _employer(
@@ -1241,6 +1367,8 @@ def _sarah_chen() -> dict:
         "claims": {"contracts_answer": "yes", "codebtors_answer": "no", "community_lived": "no"},
         # Form 101's own questions on steps 1, 5 and 7 (4b-ii): she rents.
         "petition": _petition("yes"),
+        # Step 10 (4f-ii): her wages; no line 6
+        "affairs": _affairs("wages", Decimal("2000")),
         # Schedule I line 1 and lines 11, 13 and J 24 (4c): her roommate pays the landlord
         # directly, so line 11 is No, and line 13's No matches her 103B line 4.
         "schedule_i": _schedule_i(
@@ -1576,6 +1704,8 @@ def _andres_kettleby() -> dict:
             ],
             [("Northlight Auto Leasing", "yes")],
         ),
+        # Step 10 (4f-ii): his driving business; no line 6, since he pays $0 a month on each debt
+        "affairs": _affairs("business", Decimal("4200")),
         # Schedule I line 1 and lines 11, 13 and J 24 (4c): he works for himself, so no employer
         # name (owner ruling P1), which leaves Schedule I's employer box blank, a detail.
         "schedule_i": _schedule_i(
@@ -1793,6 +1923,17 @@ class Command(BaseCommand):
                 answers=json.dumps(stored),
                 answered_on=fill_date().isoformat(),
             )
+
+        # Step 10's answers (4f-ii), after the debts each line 6 row picks by its creditor's name,
+        # stored as a session save stores them: merge keeps only picked ids of confirmed debts and
+        # stamps line 4's year and the answer date (4f-i, R-4).
+        record, _ = FinancialAffairsAnswers.objects.get_or_create(session=session)
+        record.merge(
+            affairs_picked(data["affairs"], debts_by_name(session)),
+            {d.pk for d in session.debts.confirmed()},
+            fill_date().year,
+        )
+        record.save()
 
         # The filing-fee page's answers, which every persona gives after Complete
         FilingFee.objects.create(session=session, **data["filing_fee"])

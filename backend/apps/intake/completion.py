@@ -12,9 +12,9 @@ from .claim_rows import one_read_of_claims
 from .claims import claim_gap_parts
 from .income import deductions_blank, schedule_i_line4
 
-# The wizard's last step is Review, step 10: the length of WIZARD_STEPS in
+# The wizard's last step is Review, step 11: the length of WIZARD_STEPS in
 # frontend/src/constants/wizardSteps.ts, which test_wizard_step_count_is_the_browsers pins.
-WIZARD_STEP_COUNT = 10
+WIZARD_STEP_COUNT = 11
 
 TAKE_HOME_PAY_NOT_ENTERED = (
     "Enter what is taken out of your pay on the Take-home pay step. "
@@ -74,10 +74,14 @@ def completion_gaps(session) -> list[Gap]:
     too-long names and descriptions (claim_text_gaps) after line 16's block on Amounts Owed and
     after the rent gates on Contracts & Leases; Your Plans' open rows (intention_step_gaps) and
     the too-long "[explain]" words after Codebtors' gaps, before the claims tail.
+
+    Step 10's (affairs_step_gaps, 4f-ii): its gates, then its details, after Your Plans' and
+    before the claims tail.
     """
     # Imported here: petition.py imports Gap from this module, so a top-level import is a cycle.
-    # schedule_i.py and intentions.py import Gap inside their functions, and are imported here the
-    # same way (4c-R2).
+    # schedule_i.py, intentions.py and affairs.py import Gap inside their functions, and are
+    # imported here the same way (4c-R2).
+    from .affairs import affairs_step_gaps
     from .intentions import claim_text_gaps, intention_step_gaps
     from .petition import petition_step_gaps
     from .schedule_i import schedule_i_step_gaps
@@ -160,6 +164,8 @@ def completion_gaps(session) -> list[Gap]:
     # Codebtors' gaps and before the claims tail, which stays last (3c4). All details.
     gaps.extend(plans)
     gaps.extend(g for g in texts if g.step == "plans")
+    # Step 10, The last few years, part 1 (4f-ii): after Your Plans, before the claims tail
+    gaps.extend(affairs_step_gaps(session))
     gaps.extend(Gap(str(gap), gap.step, GATE) for gap in tail)
 
     return gaps

@@ -11,7 +11,7 @@ moves.
 
 import json
 import re
-from datetime import date
+from datetime import date, datetime
 from decimal import Decimal
 from io import StringIO
 
@@ -25,10 +25,11 @@ from apps.eligibility.cmi import is_above_median
 from apps.eligibility.means_inputs import read_inputs, read_tables
 from apps.eligibility.means_lines import work_out
 from apps.eligibility.models import MeansTest
-from apps.forms.registry import packet
+from apps.forms.registry import build_parts, packet
 from apps.forms.services.answer_records import PETITION_STEP_OF_KEY
 from apps.forms.services.exemption_items import exemption_items
 from apps.forms.services.pdf_filler import PDFFormFiller
+from apps.intake.affairs import affairs_step_gaps
 from apps.intake.asset_lines import LINE_BY_KEY, ordered_assets, rows_on, shown_lines
 from apps.intake.claim_rows import claim_rows
 from apps.intake.claims import claim_step_gaps, total_monthly_expenses
@@ -37,11 +38,14 @@ from apps.intake.intentions import claim_text_gaps, intention_step_gaps
 from apps.intake.management.commands.seed_demo_data import (
     PERSONAS,
     _andres_kettleby,
+    affairs_picked,
     asset_at,
     claim_links,
+    debts_by_name,
 )
 from apps.intake.models import (
     AssetInfo,
+    DebtInfo,
     FilingFee,
     IncomeInfo,
     IntakeSession,
@@ -1021,3 +1025,207 @@ def test_every_personas_form_108_row_has_a_printed_choice():
         rows_seen += len(rows.secured) + len(rows.leases)
     # Four secured debts and Andrés's vehicle lease, so a reader that found no row can't pass
     assert rows_seen == 5
+
+
+# ── 4f-ii: every persona answers step 10, Form 107 lines 2 and 4-12 ─────────────────────────────
+
+# Worked by hand from the briefs (R-32, R-33, F1, F8, 4f-ii-R5, 4f-ii-R6) with the tests' fill date,
+# 2026-10-16, never read from the seed: line 4 is Yes with this year's nine months and twelve for
+# each year before; line 6 is Yes with three monthly payments to each creditor named, on
+# 10/02/2026, 09/02/2026 and 08/03/2026, or No (Maria's 90-day totals sit under $600, F1, and
+# Andrés pays $0 a month); every other line is No.
+STEP_10_LINE_4 = {
+    "maria": ("wages", "28800.00", "38400.00"),
+    "james": ("wages", "52497.00", "69996.00"),
+    "priya": ("wages", "108000.00", "144000.00"),
+    "deshawn": ("wages", "31500.00", "42000.00"),
+    "sarah": ("wages", "18000.00", "24000.00"),
+    "andres": ("business", "37800.00", "50400.00"),
+}
+# (creditor, tick, paid, owed), owed being the amount owed on Amounts Owed
+STEP_10_LINE_6 = {
+    "maria": [],
+    "james": [
+        ("Meridale National Bank", "credit_card", "600.00", "9800.00"),
+        ("Crestway Auto Credit", "car", "1050.00", "8500.00"),
+    ],
+    "priya": [
+        ("Kestrel Auto Finance", "car", "1350.00", "14900.00"),
+        ("Silverpine Card Services", "credit_card", "1500.00", "22000.00"),
+    ],
+    "deshawn": [("Harrowgate Home Loans", "mortgage", "3600.00", "160000.00")],
+    "sarah": [],
+    "andres": [],
+}
+
+
+def _step_10_expected(session, persona) -> dict:
+    kind, this_year, a_year = STEP_10_LINE_4[persona]
+    expected = {f"l{n}_answer": "no" for n in (2, 5, 7, 8, 9, 10, 11, 12)}
+    expected |= {
+        "l4_answer": "yes",
+        f"l4_current_{kind}": this_year,
+        f"l4_last_{kind}": a_year,
+        f"l4_prior_{kind}": a_year,
+        "l4_year": 2026,
+        "l6_answer": "yes" if STEP_10_LINE_6[persona] else "no",
+        "l6_branch": "consumer",
+    }
+    rows = []
+    for name, tick, paid, owed in STEP_10_LINE_6[persona]:
+        debt = _debt(session, name)
+        rows.append(
+            {
+                # the creditor's own confirmed debt, found by name (CODE-16)
+                "debt_id": str(debt.pk),
+                "name": name,
+                "street": debt.street_address,
+                "street_2": debt.street_2,
+                "city": debt.city,
+                "state": debt.state,
+                "zip": debt.zip_code,
+                "owed": owed,
+                "date_1": "10/02/2026",
+                "date_2": "09/02/2026",
+                "date_3": "08/03/2026",
+                "paid": paid,
+                tick: "yes",
+            }
+        )
+    if rows:
+        expected["l6_rows"] = rows
+    return expected
+
+
+@pytest.mark.django_db
+def test_each_persona_answers_step_10_from_their_brief():
+    call_command("loaddata", "ilnd_2025_data", verbosity=0)
+    call_command("seed_demo_data", stdout=StringIO())
+
+    for persona in PERSONAS:
+        session = IntakeSession.objects.get(user__username=f"demo_{persona}")
+        record = session.financial_affairs
+        stored = record.get_answers()
+        assert stored == _step_10_expected(session, persona), persona
+        for row in stored.get("l6_rows", []):
+            assert row["debt_id"] in {str(d.pk) for d in session.debts.confirmed()}, persona
+        assert record.answered_on == fill_date().isoformat(), persona
+    assert sum(len(rows) for rows in STEP_10_LINE_6.values()) == 5
+
+
+@pytest.mark.django_db
+def test_every_seeded_persona_leaves_no_affairs_detail():
+    # Every seeded row is complete, so step 10 adds nothing to a persona's gap list: Sarah's
+    # dashboard still reads "1 answer is blank" (CR §2.3).
+    call_command("loaddata", "ilnd_2025_data", verbosity=0)
+    call_command("seed_demo_data", stdout=StringIO())
+
+    sessions = list(IntakeSession.objects.filter(status="completed"))
+    assert len(sessions) == len(PERSONAS)
+    for session in sessions:
+        assert hasattr(session, "financial_affairs"), session.user.username
+        assert affairs_step_gaps(session) == [], session.user.username
+        assert [
+            str(g) for g in completion_gaps(session) if g.step == "last_few_years_1"
+        ] == [], session.user.username
+
+
+@pytest.mark.django_db
+@pytest.mark.parametrize("persona", ["james", "priya", "deshawn"])
+@pytest.mark.parametrize(
+    "run_date", [date(2026, 10, 16), date(2027, 1, 5)], ids=["october", "across_the_year"]
+)
+def test_every_seeded_payment_date_falls_within_90_days_of_the_fill_date(
+    persona, run_date, monkeypatch
+):
+    # Line 6 asks about payments in the 90 days before filing (Review Focus 5): a seeded date
+    # outside them would put a payment on the form that the question doesn't ask about, on any
+    # run date, a January one whose payments fall in the year before included.
+    monkeypatch.setattr("apps.districts.dated_tables._today", lambda: run_date)
+    session = _seed(persona)
+
+    rows = session.financial_affairs.get_answers()["l6_rows"]
+    assert rows
+    for row in rows:
+        for cell in ("date_1", "date_2", "date_3"):
+            paid_on = datetime.strptime(row[cell], "%m/%d/%Y").date()
+            assert row[cell] == paid_on.strftime("%m/%d/%Y"), (row["name"], cell)
+            assert 0 < (fill_date() - paid_on).days <= 90, (row["name"], cell)
+
+
+def test_a_line_6_pick_fills_its_row_from_the_creditor_it_names():
+    # CODE-16, PF-3: a row takes the id and address of the debt its creditor's name names,
+    # whatever order the debts come in; an amount owed of $0 is a blank box on Amounts Owed, so
+    # it is never copied as 0.00; and a name that names no debt is refused without repeating the
+    # filer's creditor.
+    debt = {"street_address": "1 Demo Way", "street_2": "", "city": "Chicago", "state": "IL"}
+    debts = {
+        "Demo Card Services": {**debt, "pk": 7, "zip_code": "60601", "amount_owed": Decimal("0")},
+        "Demo Auto Credit": {**debt, "pk": 3, "zip_code": "60602", "amount_owed": Decimal("950")},
+    }
+    rows = [{"name": "Demo Auto Credit", "car": "yes"}, {"name": "Demo Card Services"}]
+    answers = {"l6_answer": "yes", "l6_rows": rows}
+
+    picked = affairs_picked(answers, debts)
+
+    assert picked["l6_rows"] == [
+        {
+            "name": "Demo Auto Credit",
+            "car": "yes",
+            "debt_id": "3",
+            "street": "1 Demo Way",
+            "street_2": "",
+            "city": "Chicago",
+            "state": "IL",
+            "zip": "60602",
+            "owed": "950.00",
+        },
+        {
+            "name": "Demo Card Services",
+            "debt_id": "7",
+            "street": "1 Demo Way",
+            "street_2": "",
+            "city": "Chicago",
+            "state": "IL",
+            "zip": "60601",
+        },
+    ]
+    assert answers["l6_rows"] is rows and "debt_id" not in rows[0]  # the answers given stay
+    with pytest.raises(LookupError) as refused:
+        affairs_picked({"l6_rows": [{"name": "Demo Unlisted Lender"}]}, debts)
+    assert "Demo Unlisted Lender" not in str(refused.value)
+
+
+def test_two_debts_of_one_name_give_the_first_as_the_links_do(filer):
+    # A line 6 row filled by name takes the first confirmed debt of that name, the one a seeded
+    # codebtor's link names (claim_links), so the two never point at different debts
+    _, session = filer
+    first, _second = (
+        DebtInfo.objects.create(
+            session=session, creditor_name="Demo Card Services", amount_owed=Decimal(amount)
+        )
+        for amount in ("100.00", "200.00")
+    )
+
+    assert debts_by_name(session)["Demo Card Services"]["pk"] == first.pk
+    assert claim_links(session, [("debt", "Demo Card Services")]) == [
+        {"kind": "debt", "id": first.pk}
+    ]
+
+
+@pytest.mark.django_db
+def test_a_january_fill_types_zero_for_this_year_and_it_ticks(monkeypatch):
+    # R-33, B17: in January no month of this year has passed, so this year's box holds a typed
+    # $0, which ticks its box and prints 0.00, never blank; the year label is the new year's.
+    monkeypatch.setattr("apps.districts.dated_tables._today", lambda: date(2027, 1, 5))
+    call_command("loaddata", "ilnd_2025_data", verbosity=0)
+    call_command("seed_demo_data", persona="maria", stdout=StringIO())
+    session = IntakeSession.objects.get(user__username="demo_maria")
+
+    stored = session.financial_affairs.get_answers()
+    assert stored["l4_current_wages"] == "0.00"
+    assert stored["l4_year"] == 2027
+
+    values = build_parts("form_107", session)["parts"][0]["values"]
+    assert values["check4a Debtor 1"] == "/no"  # the box's on-state is "no"
+    assert values["Income 4a Debtor 1"] == "0.00"

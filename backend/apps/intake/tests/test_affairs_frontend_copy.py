@@ -1,0 +1,190 @@
+"""
+Step 10 asks Form 107 lines 2 and 4-12 in the browser and the server judges them, so a few
+things are typed on both sides: the gap sentences Continue and Review show (copy.ts, mirrored in
+affairs.py), the row nouns and the boxes each row needs (affairsGaps.ts), the record's keys and
+cells a save sends (affairsGaps.ts, from FinancialAffairsAnswers), the too-long caps and labels
+(affairsLimits.ts, from form_107.limits.json), and the cases both sides' gap helpers run
+(affairsGapCases.json; its too-long cases are length cases only, since the browser can't run
+check()). A sentence worded differently on one side tells the filer one thing on the step and
+another on Review; a key or cell spelled differently makes every save of the step a 400.
+"""
+
+import json
+import re
+import shutil
+from decimal import Decimal
+
+import pytest
+from django.conf import settings
+from django.core.exceptions import ImproperlyConfigured
+
+from apps.intake import affairs
+from apps.intake.models import FinancialAffairsAnswers, IncomeInfo, IntakeSession
+from apps.intake.tests.builders import answer_financial_affairs, answer_household
+from apps.intake.tests.test_petition_frontend_copy import FRONTEND, _copy_sentences, _record_body
+
+AFFAIRS_DIR = FRONTEND / "components" / "wizard" / "steps" / "affairs"
+GAPS_TS = AFFAIRS_DIR / "affairsGaps.ts"
+CASES = AFFAIRS_DIR / "affairsGapCases.json"
+LIMITS_TS = FRONTEND / "constants" / "affairsLimits.ts"
+LIMITS = settings.BASE_DIR.parent / "data" / "forms" / "schemas" / "form_107.limits.json"
+PREFIXES = ("AFFAIRS_GATE_", "AFFAIRS_DETAIL_")
+# One constant each for OC's per-line sentences, compared filled (COV-19)
+PER_LINE = ("AFFAIRS_DETAIL_DATE", "AFFAIRS_DETAIL_AMOUNT")
+
+
+@pytest.fixture(autouse=True)
+def _frontend_is_here():
+    if not FRONTEND.is_dir():
+        pytest.skip("the frontend's source isn't here (compose's backend mounts backend/ only)")
+
+
+def _server_sentences() -> dict[str, str]:
+    return {
+        name: value
+        for name, value in vars(affairs).items()
+        if name.startswith(PREFIXES) and isinstance(value, str)
+    }
+
+
+def test_the_gap_sentences_are_the_browsers():
+    browser = _copy_sentences("AFFAIRS_GATE_") | _copy_sentences("AFFAIRS_DETAIL_")
+    server = _server_sentences()
+    # Both directions, so a sentence one side adds and the other lacks fails
+    assert set(browser) == set(server)
+    for name, words in server.items():
+        if name in PER_LINE:
+            assert browser[name].format(line=6) == words.format(line=6), name
+        else:
+            assert browser[name] == words, name
+    # 11 gates and 22 details, so a reader that matched nothing can't pass
+    assert len(server) == 33
+
+
+def _string_lists(text: str) -> list[list[str]]:
+    """Each innermost `[...]` of single-quoted strings, in order."""
+    return [re.findall(r"'(\w+)'", inner) for inner in re.findall(r"\[([^\[\]]*)\]", text)]
+
+
+def _entries(name: str) -> dict[str, str]:
+    """A record of plain keys in affairsGaps.ts, each key to its value's text, however prettier
+    wraps it."""
+    body = _record_body(GAPS_TS, name)
+    parts = re.split(r"^  (\w+):", body, flags=re.M)
+    return dict(zip(parts[1::2], parts[2::2], strict=True))
+
+
+def test_the_row_nouns_and_required_cells_are_the_browsers():
+    nouns = {
+        key: re.search(r"['\"]([^'\"]+)['\"]", value)[1]
+        for key, value in _entries("AFFAIRS_ROW_NOUNS").items()
+    }
+    assert nouns == affairs.AFFAIRS_ROW_NOUNS
+    assert len(nouns) == 10
+
+    required = {
+        key: tuple(tuple(group) for group in _string_lists(value))
+        for key, value in _entries("AFFAIRS_REQUIRED_CELLS").items()
+    }
+    assert required == affairs.REQUIRED_CELLS
+    assert set(required) == set(nouns)
+
+
+def test_the_record_keys_and_cells_are_the_browsers():
+    source = GAPS_TS.read_text()
+    keys = re.search(r"^export const AFFAIRS_KEYS = \[(.*?)\] as const;", source, re.M | re.S)
+    assert keys, "affairsGaps.ts has no AFFAIRS_KEYS"
+    # In line order; l4_year is the server's stamp, never sent
+    assert re.findall(r"'(\w+)'", keys[1]) == [
+        key for key in FinancialAffairsAnswers.KEYS if key != "l4_year"
+    ]
+
+    cells = {
+        key: tuple(_string_lists(value)[0]) for key, value in _entries("AFFAIRS_LIST_CELLS").items()
+    }
+    assert cells == FinancialAffairsAnswers.LIST_CELLS
+
+
+def _quoted_strings(name: str) -> list[str]:
+    """The quoted strings of a constant `const NAME = …;` in affairsGaps.ts, in order, however
+    prettier wraps it."""
+    match = re.search(rf"^const {name} = (.*?);$", GAPS_TS.read_text(), re.M | re.S)
+    assert match, f"affairsGaps.ts has no {name}"
+    return re.findall(r"'(\w+)'", match[1])
+
+
+def test_the_boxes_each_detail_reads_are_the_servers():
+    # The step and Review would disagree on line 4 (one says "Enter your income…", the other
+    # nothing) if the browser forgot one of its six amounts, and on a date or an amount line if
+    # it checked a different set of boxes than the server does
+    assert _quoted_strings("L4_AMOUNT_KEYS") == list(FinancialAffairsAnswers.L4_AMOUNT_KEYS)
+    assert len(FinancialAffairsAnswers.L4_AMOUNT_KEYS) == 6
+    assert set(_quoted_strings("DATE_CELLS")) == FinancialAffairsAnswers.DATE_CELLS
+    assert set(_quoted_strings("AMOUNT_CELLS")) == FinancialAffairsAnswers.AMOUNT_CELLS
+
+
+def _quoted_key_record(name: str) -> dict[str, str]:
+    """A record of quoted dotted keys in affairsLimits.ts to a number or a string in either quote
+    style (prettier writes one holding an apostrophe in double quotes), in order."""
+    match = re.search(
+        rf"^export const {name}\b[^\n]*= \{{\n(.*?)^\}};", LIMITS_TS.read_text(), re.M | re.S
+    )
+    assert match, f"affairsLimits.ts has no {name}"
+    found = re.findall(r"^  '([\w.]+)':\s*(?:(\d+)|'([^'\n]*)'|\"([^\"\n]*)\"),$", match[1], re.M)
+    return {key: number or single or double for key, number, single, double in found}
+
+
+def test_the_browsers_caps_and_labels_are_the_tools():
+    limits = json.loads(LIMITS.read_text())
+    caps = {key: int(cap) for key, cap in _quoted_key_record("AFFAIRS_TEXT_LIMITS").items()}
+    assert caps == limits["caps"] == affairs.CAPS
+    labels = _quoted_key_record("AFFAIRS_CELL_LABELS")
+    assert labels == limits["cell_labels"] == affairs.CELL_LABELS
+    # 4f-ii-R9: only a labelled cell is capped, measured or named
+    assert set(caps) == set(labels)
+    assert len(caps) == 37
+
+
+def test_a_limits_file_whose_caps_and_labels_differ_is_refused(settings, tmp_path):
+    # A cap with no label would be measured and named by no words; a label with no cap never
+    # measured. Either is the tool's mistake, refused before any filer meets it
+    limits = json.loads(LIMITS.read_text())
+    limits["caps"]["l2_rows.state"] = 2
+    (tmp_path / "form_107.limits.json").write_text(json.dumps(limits))
+    settings.FORM_SCHEMAS_DIRECTORY = str(tmp_path)
+
+    with pytest.raises(ImproperlyConfigured, match=r"l2_rows\.state"):
+        affairs._read_affairs_limits()
+
+    shutil.copy(LIMITS, tmp_path / "form_107.limits.json")
+    assert affairs._read_affairs_limits()["caps"] == affairs.CAPS
+
+
+def _built(user, district, debt_nature: str | None, answers: dict):
+    session = IntakeSession.objects.create(user=user, district=district)
+    IncomeInfo.objects.create(
+        session=session, marital_status="not_married", monthly_gross_wages=Decimal("3000.00")
+    )
+    # No step 10 record but the case's own
+    answer_household(session, debt_nature={"debt_nature": debt_nature}, financial_affairs=None)
+    if answers:
+        answer_financial_affairs(session, **answers)
+    return session
+
+
+def test_the_case_file_is_what_the_server_says(filer):
+    _, first = filer
+    cases = json.loads(CASES.read_text())
+    assert len(cases) >= 30
+    for case in cases:
+        session = _built(first.user, first.district, case["debt_nature"], case["answers"])
+        gaps = [{"message": g.message, "kind": g.kind} for g in affairs.affairs_step_gaps(session)]
+        assert gaps == case["gaps"], case["name"]
+    # Every sentence is pinned by some case on both sides: each gate, and each detail on some line
+    seen = {gap["message"] for case in cases for gap in case["gaps"]}
+    for name, words in _server_sentences().items():
+        if name in PER_LINE:
+            assert any(words.format(line=n) in seen for n in range(2, 13)), name
+        else:
+            assert words in seen, name
+    assert any(case["gaps"] == [] for case in cases)

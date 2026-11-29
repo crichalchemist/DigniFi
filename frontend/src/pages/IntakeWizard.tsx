@@ -42,6 +42,8 @@ import {
 } from '../components/wizard/steps';
 import { PlansStep } from '../components/wizard/steps/PlansStep';
 import { leasePlanRows, plansBody, securedPlanRows } from '../components/wizard/steps/plans';
+import { LastFewYears1Step } from '../components/wizard/steps/LastFewYears1Step';
+import { affairsBody, affairsGate } from '../components/wizard/steps/affairs';
 import type {
   IntakeSession,
   DebtorInfo,
@@ -58,6 +60,8 @@ import type {
   CompletionGap,
   DebtRow,
   ExemptState,
+  FinancialAffairs,
+  FinancialAffairsRead,
   HouseholdMember,
   IncomeEntry,
   IntentionAnswers,
@@ -216,6 +220,25 @@ function hydratePetition(answers: PetitionAnswers | undefined): PetitionAnswers 
   }
   return hydrated;
 }
+
+/**
+ * Step 10's answers as the wizard holds them (R-42): the read's record without the three values the
+ * server owns (`l4_year`, `fill_year`, `answered_on`), and each list's rows with the browser's own
+ * keys, the same keys on every read
+ */
+function hydrateAffairs(read: FinancialAffairsRead | undefined): FinancialAffairs {
+  const answers: Record<string, unknown> = { ...(read ?? {}) };
+  delete answers.l4_year;
+  delete answers.fill_year;
+  delete answers.answered_on;
+  for (const [key, value] of Object.entries(answers)) {
+    if (Array.isArray(value)) {
+      answers[key] = value.map((row, index) => ({ ...row, _key: `loaded-${index}` }));
+    }
+  }
+  return answers as FinancialAffairs;
+}
+
 /**
  * Step 2's `schedule_i_answers` (4c-R7): Schedule I lines 1, 11 and 13, every key null when
  * unanswered, built the same way from loaded and edited answers. The nine spouse keys go only for a
@@ -382,6 +405,7 @@ export function IntakeWizard() {
     spouseEntries: 0,
     contracts: 0,
     codebtors: 0,
+    affairs: 0,
   });
 
   // Initialize session start time after first render
@@ -437,6 +461,14 @@ export function IntakeWizard() {
   // save's reply (F1), since a debt added on Amounts Owed has none in the read. Never sent.
   const [intentionAnswers, setIntentionAnswers] = useState<IntentionAnswers>({});
   const [intentionExempt, setIntentionExempt] = useState<Record<string, ExemptState>>({});
+  // Form 107 lines 2 and 4-12 (4f-ii), and the three values the server owns (R-42): the year lines
+  // 4's and 5's amounts are labelled with (null while none is stored), this year, and the day the
+  // answers last changed. Read with the session and taken again from each step 10 save's reply that
+  // no later step 10 save has overtaken; never sent, and never written into the answers.
+  const [financialAffairs, setFinancialAffairs] = useState<FinancialAffairs>({});
+  const [affairsYear, setAffairsYear] = useState<number | null>(null);
+  const [affairsFillYear, setAffairsFillYear] = useState<number>(0);
+  const [affairsAnsweredOn, setAffairsAnsweredOn] = useState<string | null>(null);
   // What the server says is missing, read when Review shows and again after a refused Complete.
   // The list is the server's; the browser keeps Complete's own reasons only until that read
   // answers, to show them if it fails (`refusalReasons`).
@@ -588,6 +620,12 @@ export function IntakeWizard() {
         setCodebtorsData(codebtors.map((row) => ({ ...row, _key: String(row.id) })));
         setIntentionAnswers(fresh.intention_answers ?? {});
         setIntentionExempt(fresh.intention_exempt ?? {});
+        setFinancialAffairs(hydrateAffairs(fresh.financial_affairs));
+        setAffairsYear(fresh.financial_affairs?.l4_year ?? null);
+        // This year as the server counts it (R-4), never the browser clock: every read carries it
+        const fillYear = fresh.financial_affairs?.fill_year;
+        if (typeof fillYear === 'number') setAffairsFillYear(fillYear);
+        setAffairsAnsweredOn(fresh.financial_affairs?.answered_on ?? null);
         setSessionRead('done');
       })
       .catch(() => {
@@ -795,6 +833,12 @@ export function IntakeWizard() {
         return body === null ? null : ({ intention_answers: body } as Partial<IntakeSession>);
       }
 
+      case 'last_few_years_1':
+        // Every answer the record asks, as held or null, built the same way from loaded and edited
+        // answers, so a visit sends nothing. The rows keep the browser's own keys here;
+        // saveCurrentStepData leaves them out of the request (Ruling PF-1).
+        return affairsBody(financialAffairs) as unknown as Partial<IntakeSession>;
+
       default:
         return null;
     }
@@ -822,6 +866,7 @@ export function IntakeWizard() {
     claimAnswers,
     noDebts,
     intentionAnswers,
+    financialAffairs,
   ]);
 
   // Your Plans with no row to show has nothing to save (its body is null), so it is kept under a
@@ -847,14 +892,16 @@ export function IntakeWizard() {
   });
 
   // What Continue waits for beyond the step's own checks (4c-R4): the Income step's lines 11 and
-  // 13, the Expenses step's line 24. Autosave keeps reading the step's checks alone, so typed
-  // amounts save while it waits.
+  // 13, the Expenses step's line 24, step 10's ten lines (CODE-15). Autosave keeps reading the
+  // step's checks alone, so typed amounts save while it waits.
   const gate =
     currentStepKey === 'income_info'
       ? scheduleIGate(scheduleIAnswers)
       : currentStepKey === 'expense_info'
         ? lineTwentyFourGate(scheduleIAnswers)
-        : null;
+        : currentStepKey === 'last_few_years_1'
+          ? affairsGate(financialAffairs, petitionAnswers.debt_nature ?? null)
+          : null;
 
   // Every way onto a step but the first read. The Assets step opens at the first Part with
   // something left, wherever the filer last was on it.
@@ -1066,6 +1113,17 @@ export function IntakeWizard() {
         ])
       );
     }
+    // Step 10's lists carry the browser's own row cells (`_key`, a pick's `_pickedReason` and
+    // `_pickedOwed`), and the server refuses a whole save holding a cell it doesn't know (PF-1)
+    const affairs = (body as { financial_affairs?: Record<string, unknown> }).financial_affairs;
+    if (affairs) {
+      request.financial_affairs = Object.fromEntries(
+        Object.entries(affairs).map(([key, value]) => [
+          key,
+          Array.isArray(value) ? value.map(withoutKey) : value,
+        ])
+      );
+    }
     if (assets) request.assets = assets.map(withoutKey);
     if (debts) request.debts = debts.map(withoutKey);
     if (members) request.household = { members: members.map(withoutKey) };
@@ -1083,7 +1141,19 @@ export function IntakeWizard() {
     const membersSave = sendsMembers ? ++listSavesRef.current.members : 0;
     const entriesSave = sendsEntries ? ++listSavesRef.current.entries : 0;
     const spouseEntriesSave = sendsSpouseEntries ? ++listSavesRef.current.spouseEntries : 0;
+    const affairsSave = affairs ? ++listSavesRef.current.affairs : 0;
     const saved = await api.intake.updateSession(session.id, request as Partial<IntakeSession>);
+
+    // Step 10's three server values as this save left them (R-42): the year label (a reply without
+    // one has removed it), this year and the day of the change, so the labels and the prompt
+    // always say what the form prints. A reply a later step 10 save has overtaken is not what the
+    // server holds. The answers are never taken from a reply, so typing since the save stays.
+    if (affairs && affairsSave === listSavesRef.current.affairs && saved.financial_affairs) {
+      const read = saved.financial_affairs;
+      setAffairsYear(read.l4_year ?? null);
+      if (typeof read.fill_year === 'number') setAffairsFillYear(read.fill_year);
+      setAffairsAnsweredOn(read.answered_on ?? null);
+    }
 
     // Each secured debt's exempt state as the server worked it out for this save (F1): a debt
     // added since the read has its state only here. A reply a later save of the debts or the
@@ -1384,6 +1454,21 @@ export function IntakeWizard() {
           />
         );
 
+      case 'last_few_years_1':
+        return (
+          <LastFewYears1Step
+            answers={financialAffairs}
+            onAnswersChange={setFinancialAffairs}
+            onGoToStep={moveToStep}
+            debts={debtsData.filter((d) => d.id != null && !d.is_draft)}
+            debtNature={petitionAnswers.debt_nature ?? null}
+            county={county}
+            l4Year={affairsYear}
+            fillYear={affairsFillYear}
+            onValidationChange={setCanProceed}
+          />
+        );
+
       case 'review':
         return (
           <ReviewStep
@@ -1412,6 +1497,7 @@ export function IntakeWizard() {
             }
             gapsStatus={gapsStatus}
             onGoToStep={moveToStep}
+            affairsAnsweredOn={affairsAnsweredOn}
           />
         );
 

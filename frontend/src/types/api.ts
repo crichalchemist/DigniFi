@@ -49,6 +49,8 @@ export interface IntakeSession {
   schedule_i_answers?: ScheduleIAnswers;
   /** Form 108's choices, by debt id and lease id (4e, R-SHAPE) */
   intention_answers?: IntentionAnswers;
+  /** Form 107 lines 1-12's answers, with the server's year label and dates (4f-i, R-42) */
+  financial_affairs?: FinancialAffairsRead;
   /** Read-only: each secured debt's Form 108 exempt state, by debt id (R-EXEMPT, 4e-R6) */
   intention_exempt?: Record<string, ExemptState>;
   /** Read-only: the employer's name a pay stub gave, or "" (4c-R10) */
@@ -829,6 +831,59 @@ export type IntentionAnswers = {
   leases?: Record<string, { assumed?: Assumed }>;
   /** Read-only: the fill date of the last change */
   answered_on?: string | null;
+};
+
+/** A Form 107 line's Yes or No (4f-i) */
+export type AffairsYesNo = 'yes' | 'no';
+
+/**
+ * One row of a Form 107 list, each cell as typed. `_key`, `_pickedReason` and `_pickedOwed` are the
+ * browser's own and never reach the server (Ruling PF-1), so none survives a reload.
+ */
+export interface AffairsRow {
+  _key?: string;
+  _pickedReason?: string;
+  [cell: string]: string | undefined;
+}
+
+/** Form 107 lines 1-12's answers as step 10 holds and sends them (4f-i), all but l4_year */
+export interface FinancialAffairs {
+  l2_answer?: AffairsYesNo | null;
+  l2_rows?: AffairsRow[] | null;
+  l4_answer?: AffairsYesNo | null;
+  l4_current_wages?: string | null;
+  l4_current_business?: string | null;
+  l4_last_wages?: string | null;
+  l4_last_business?: string | null;
+  l4_prior_wages?: string | null;
+  l4_prior_business?: string | null;
+  l5_answer?: AffairsYesNo | null;
+  l5_current_rows?: AffairsRow[] | null;
+  l5_last_rows?: AffairsRow[] | null;
+  l5_prior_rows?: AffairsRow[] | null;
+  l6_answer?: AffairsYesNo | null;
+  /** The question line 6 was answered for, from Form 101 line 16 (R-5) */
+  l6_branch?: 'consumer' | 'other' | null;
+  l6_rows?: AffairsRow[] | null;
+  l7_answer?: AffairsYesNo | null;
+  l7_rows?: AffairsRow[] | null;
+  l8_answer?: AffairsYesNo | null;
+  l8_rows?: AffairsRow[] | null;
+  l9_answer?: AffairsYesNo | null;
+  l9_rows?: AffairsRow[] | null;
+  l10_answer?: AffairsYesNo | null;
+  l10_rows?: AffairsRow[] | null;
+  l11_answer?: AffairsYesNo | null;
+  l11_rows?: AffairsRow[] | null;
+  l12_answer?: AffairsYesNo | null;
+  l12_statement?: AffairsRow[] | null;
+}
+
+/** The session read's Form 107 answers, with the server's year label, year and last change */
+export type FinancialAffairsRead = FinancialAffairs & {
+  l4_year?: number;
+  fill_year: number;
+  answered_on: string | null;
 };
 
 /** A contract or codebtor the wizard holds: every field, and the browser's own key (3c2) */

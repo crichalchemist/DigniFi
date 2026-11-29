@@ -28,7 +28,7 @@ from django.contrib.auth import get_user_model
 from apps.districts.models import District
 from apps.forms.field_index import export_state, index_path
 from apps.forms.registry import get_all_form_types
-from apps.forms.schema import load_schema
+from apps.forms.schema import _affairs_binding_error, load_schema
 from apps.forms.services.answer_records import PETITION_STEP_OF_KEY
 from apps.forms.services.fill_resolver import _key, resolve, resolve_binding, row_fixes
 from apps.forms.services.means_cells import means_value
@@ -48,7 +48,9 @@ from apps.intake.models import (
 )
 from apps.intake.tests.builders import (
     answer_asset_lines,
+    answer_claims,
     answer_exemptions,
+    answer_financial_affairs,
     answer_schedule_i,
     complete_codebtor,
     complete_contract,
@@ -834,6 +836,64 @@ def test_every_schedule_i_binding_names_a_key_the_record_asks():
     }
     assert keys
     assert keys - set(ScheduleIAnswers.KEYS) == set()
+
+
+def test_every_affairs_binding_names_a_key_the_record_asks():
+    # An affairs. key or cell the record neither stores nor composes reads blank or raises, so a
+    # misspelt binding would print nothing on Form 107 (4f-ii, R-11): every field, sheet column
+    # and covered binding names one.
+    schema = load_schema("form_107")
+    bindings = {f.binding for f in schema.fields if f.binding}
+    for group in schema.groups.values():
+        for column in group.sheet.columns if group.sheet is not None else ():
+            bindings.add(column.binding)
+            bindings.update(column.covers or ())
+    affairs = sorted(b for b in bindings if b.startswith("affairs."))
+    assert affairs
+    assert {b: _affairs_binding_error(b) for b in affairs} == dict.fromkeys(affairs)
+
+
+@pytest.fixture
+def affairs_session(db):
+    """A session with nothing answered but what each test gives it."""
+    user = get_user_model().objects.create_user(username="tier1affairs", password="pass")
+    district = District.objects.create(
+        code="ilnd",
+        name="Northern District of Illinois",
+        state="IL",
+        court_name="U.S. Bankruptcy Court",
+        filing_fee_chapter_7=Decimal("338.00"),
+    )
+    return IntakeSession.objects.create(user=user, district=district)
+
+
+@pytest.mark.slow
+@pytest.mark.parametrize(
+    "community,line_5,ticked",
+    [
+        pytest.param(("yes", "yes"), "no", {(1, "T43"): "/yes"}, id="line_3_yes_line_5_no"),
+        pytest.param((None, None), "yes", {(2, "T26"): "/yes"}, id="line_5_yes_line_3_open"),
+        pytest.param(
+            ("no", None), "yes", {(1, "T42"): "/no", (2, "T26"): "/yes"}, id="line_5_yes_line_3_no"
+        ),
+    ],
+)
+def test_line_3_and_line_5_ticks_of_check3_print_apart(affairs_session, community, line_5, ticked):
+    # check3 is drawn three times: line 3's No and Yes on page 1 and line 5's Yes on page 2, both
+    # Yes widgets with the state /yes. Each binding names its one widget, so one line's Yes never
+    # ticks the other line's box (CR §1.4, P9, R-10).
+    lived, spouse = community
+    answer_claims(affairs_session, community_lived=lived, community_spouse_lived_with=spouse)
+    answer_financial_affairs(affairs_session, l5_answer=line_5)
+
+    values = resolve(load_schema("form_107"), affairs_session)
+
+    drawn = {
+        (w.page, w.tag): w.state
+        for w in _drawn("form_107", values)
+        if w.full_name == "check3" and w.state not in ("", "/Off")
+    }
+    assert drawn == ticked
 
 
 # Schedule I's names drawn twice: name → (the index row's attribute that tells the two widgets

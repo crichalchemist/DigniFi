@@ -2027,3 +2027,34 @@ def test_a_page_number_box_that_isnt_a_text_box_is_reported(schedule_g_numbered)
         "forms.E003",
         "schedule_g: page numbers: box 'check1' on page 1 isn't a text box",
     ) in _errors("schedule_g")
+
+
+def _attached_pages(box, yes="/yes", no="/no"):
+    return lambda d: d.update(attached_pages={"box": box, "yes": yes, "no": no})
+
+
+def test_attached_pages_on_a_text_box_is_reported(schema_copy):
+    # The box a form ticks for "Did you attach additional pages?" (4f-ii P6) is a checkbox with
+    # both answers: a text box would print the answer's state as words.
+    _edit(schema_copy, "form_107", _attached_pages("Case number"))
+    assert (
+        "forms.E003",
+        "form_107: attached pages: box 'Case number' isn't a checkbox with the states "
+        "'/yes' and '/no'",
+    ) in _errors("form_107")
+
+
+def test_attached_pages_on_a_box_without_its_no_state_is_reported(schema_copy):
+    # A No the box can't tick would leave the question blank on every form with no sheet.
+    _edit(schema_copy, "form_107", _attached_pages("check29", no="/none"))
+    assert (
+        "forms.E003",
+        "form_107: attached pages: box 'check29' isn't a checkbox with the states "
+        "'/yes' and '/none'",
+    ) in _errors("form_107")
+
+
+def test_attached_pages_on_a_bound_box_is_reported(schema_copy):
+    # The box answers from the attached sheets alone: a binding on it would be a second writer.
+    _edit(schema_copy, "form_107", _attached_pages("check2"))
+    assert ("forms.E006", "form_107: 'check2' is bound 2 times on page 1") in _errors("form_107")

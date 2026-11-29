@@ -90,6 +90,7 @@ test.describe('Eviction statement — Form 101A', () => {
 
     await wizard.walkCodebtors(RENTER);
     await wizard.walkPlans(RENTER);
+    await wizard.walkLastFewYears1(RENTER);
 
     await wizard.fillReview();
     await wizard.completeIntake();

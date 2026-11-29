@@ -8,7 +8,8 @@ fee in full (Form 101 line 8), so a forms test meets no refusal for a missing an
 payment_choice=None leaves the answer as it is. The claim answers default to no debts, and No on
 contracts, codebtors and H line 2. Schedule I's answers default to not employed and No on lines
 11, 13 and Schedule J line 24 (SCHEDULE_I_DEFAULTS). Form 101 line 16 defaults to consumer debts,
-with No to Form 122A-1Supp's two military questions (DEBT_NATURE_DEFAULTS).
+with No to Form 122A-1Supp's two military questions (DEBT_NATURE_DEFAULTS). Step 10's lines
+default to No (FINANCIAL_AFFAIRS_DEFAULTS).
 """
 
 import json
@@ -60,6 +61,13 @@ SCHEDULE_I_DEFAULTS = MappingProxyType(
 # to Form 122A-2 (4d-R22): debts mainly consumer debts, and No to both military questions.
 DEBT_NATURE_DEFAULTS = MappingProxyType(
     {"debt_nature": "consumer", "disabled_veteran": "no", "reservist": "no"}
+)
+
+# Step 10's answers that leave no gap (4f-ii, R-47, CODE-2): every line Form 107 asks on it, 2 and
+# 4-12, answered No. answer_household stores line 6 with the branch of the stored Form 101 line 16
+# answer, and leaves it out while line 16 is unanswered (P2).
+FINANCIAL_AFFAIRS_DEFAULTS = MappingProxyType(
+    {f"l{n}_answer": "no" for n in (2, 4, 5, 6, 7, 8, 9, 10, 11, 12)}
 )
 
 
@@ -116,6 +124,7 @@ def answer_household(
     exemptions: Mapping[str, object] | None = MappingProxyType({}),
     schedule_i: Mapping[str, object] | None = SCHEDULE_I_DEFAULTS,
     debt_nature: Mapping[str, str | None] | None = DEBT_NATURE_DEFAULTS,
+    financial_affairs: Mapping[str, object] | None = FINANCIAL_AFFAIRS_DEFAULTS,
 ) -> Household:
     """Store the marriage answer, the county and the household list, and the spouse's amounts
     when given, through the session's own relations, so a test holding the session reads them.
@@ -150,6 +159,12 @@ def answer_household(
     writes only those keys and gives way to any key already stored; a mapping passed is merged
     whole (a None in it removes the key); None leaves the record alone. It never goes through
     answer_petition, so step 1's gates stay unanswered for a test that asserts them.
+
+    financial_affairs answers step 10, Form 107 lines 2 and 4-12 (4f-ii), after debt_nature, through
+    answer_financial_affairs, which gives line 6 the branch of the stored line 16 answer (R-47).
+    The default, FINANCIAL_AFFAIRS_DEFAULTS, gives way to any key already stored and leaves line 6
+    out while line 16 is unanswered (P2); a mapping passed is applied whole; None leaves the record
+    alone. A test that changes line 16 afterwards answers line 6 again, or meets its stale gate.
     """
     session.income_info.marital_status = marital_status
     session.income_info.save(update_fields=["marital_status"])
@@ -203,6 +218,20 @@ def answer_household(
             sent = {key: value for key, value in sent.items() if key not in stored}
         record.merge(sent)
         record.save()
+    if financial_affairs is FINANCIAL_AFFAIRS_DEFAULTS:
+        record = getattr(session, "financial_affairs", None)
+        stored = record.get_answers() if record else {}
+        petition = getattr(session, "petition_answers", None)
+        asked = (petition.get_answers() if petition else {}).get("debt_nature") is not None
+        defaults = {
+            key: value
+            for key, value in FINANCIAL_AFFAIRS_DEFAULTS.items()
+            if key not in stored and (key != "l6_answer" or asked)
+        }
+        if defaults:
+            answer_financial_affairs(session, **defaults)
+    elif financial_affairs is not None:
+        answer_financial_affairs(session, **financial_affairs)
     return household
 
 

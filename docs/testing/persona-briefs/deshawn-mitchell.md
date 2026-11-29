@@ -117,6 +117,8 @@ Amounts Owed: debts primarily consumer; not a disabled veteran; not a Reservist 
 
 **Your Plans (step 9, Form 108):** For Harrowgate Home Loans (your home), choose "Retain the property and [explain]:" and type "I am current on the mortgage and will keep paying as agreed". This is DeShawn's own choice for the demo, not a recommended one.
 
+**The last few years, part 1 (step 10, Form 107):** Line 4: Yes, wages, $3,500 a month (your Income step wages). This year so far: $3,500 for each full month before this one ($0.00 in January). Last calendar year: $42,000. The calendar year before that: $42,000. Line 6: Yes. Add one creditor, copied from your Amounts Owed step, with one payment about 14, 44 and 74 days ago: Harrowgate Home Loans, $3,600 paid in all ($1,200 a month), "Mortgage". Every other line (2, 5, 7, 8, 9, 10, 11 and 12): No. These are DeShawn's own answers for the demo.
+
 **Form 101 rent question (Contracts & Leases step):** Answer No to "Do you rent your residence?" No eviction question follows.
 
 **Exemptions (Schedule C, on the page after the filing-fee page):** Line 1: You are claiming state and federal nonbankruptcy exemptions. You claim: 7823 S Sangamon St (line 1.1): 735 ILCS 5/12-901, $20,000; Ford F-150 2012 (line 3.1): 735 ILCS 5/12-1001(c), $3,600; Ford F-150 2012 (line 3.1): 735 ILCS 5/12-1001(b), $4,000; Everyday clothes and work boots (line 11): 735 ILCS 5/12-1001(a), 100% of fair market value, up to any applicable statutory limit; Fidelity (line 21): 735 ILCS 5/12-1006, 100% of fair market value, up to any applicable statutory limit. Line 3: No.

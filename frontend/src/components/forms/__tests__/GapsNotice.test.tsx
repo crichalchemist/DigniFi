@@ -3,6 +3,7 @@ import { MemoryRouter } from 'react-router-dom';
 import { axe } from 'vitest-axe';
 import { GapsNotice } from '../GapsNotice';
 import {
+  AFFAIRS_DETAIL_L7_NONE,
   DASHBOARD_GAPS_MANY,
   DASHBOARD_GAPS_ONE,
   DASHBOARD_GATES_MANY,
@@ -191,6 +192,26 @@ describe('GapsNotice', () => {
     expect(within(notice).getByText(tooLong)).toBeInTheDocument();
     expect(within(notice).getByText(open)).toBeInTheDocument();
     expect(within(notice).getByText(DASHBOARD_GAPS_ONE)).toBeInTheDocument();
+  });
+
+  // R-26, K6: a Form 107 row too long for its box reuses Form 101's row sentence, so it is listed
+  // and never counted as blank, while a line with no row is a box that prints blank
+  it('an affairs too-long answer is not counted as a blank answer', () => {
+    const tooLong = PETITION_DETAIL_TOO_LONG_ROW.replace('{label}', "line 7's insider's name")
+      .replace('{noun}', 'insider payment')
+      .replace('{n}', '1')
+      .replace('{forms}', 'Form 107');
+    renderNotice([
+      { ...detail('last_few_years_1', tooLong), forms: ['form_107'] },
+      { ...detail('last_few_years_1', AFFAIRS_DETAIL_L7_NONE), forms: ['form_107'] },
+    ]);
+
+    const notice = screen.getByRole('status');
+    expect(tooLong).toBe(
+      "Your answer for line 7's insider's name, in insider payment 1, is too long to fit on Form 107."
+    );
+    expect(within(notice).getByText(tooLong)).toBeInTheDocument();
+    expect(within(notice).getByText('1 answer is blank on your forms.')).toBeInTheDocument();
   });
 
   // Form 101A is refused whole while its landlord is missing; it never prints a blank box (R12)

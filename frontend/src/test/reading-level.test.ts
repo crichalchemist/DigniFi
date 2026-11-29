@@ -206,6 +206,86 @@ describe('Your Plans sentences as the filer reads them, a name filled in', () =>
   );
 });
 
+describe('Step 10 sentences as the filer reads them, values filled in', () => {
+  // The longest shapes the step shows: a long creditor name, a long date, years and row numbers
+  const fill = (text: string): string =>
+    text
+      .replace(/\{name\}/g, 'Bartholomew Okonkwo-Fitzgerald Regional Medical Center')
+      .replace(/\{date\}/g, 'September 30, 2026')
+      .replace(/\{entered_year\}/g, '2026')
+      .replace(/\{this_year\}/g, '2027')
+      .replace(/\{year\}/g, '2026')
+      .replace(/\{n\}/g, '12')
+      .replace(/\{line\}/g, '10');
+  const sentences = Object.entries(copy).filter(
+    (entry): entry is [string, string] =>
+      /^AFFAIRS_/.test(entry[0]) &&
+      typeof entry[1] === 'string' &&
+      extractWords(fill(entry[1])).length >= 5
+  );
+
+  it('finds the step 10 sentences', () => {
+    expect(sentences.length).toBeGreaterThan(40);
+  });
+
+  it.each(sentences)(`%s is at or below grade ${MAX_GRADE}`, (_name, text) => {
+    expect(fleschKincaidGrade(fill(text))).toBeLessThanOrEqual(MAX_GRADE);
+  });
+
+  // Task 2's cell_labels values, OC section 5's list: line 12's is not shipped (R-21 out)
+  const LABELS = [
+    "line 2's street",
+    "line 2's second street line",
+    "line 2's city",
+    "line 5's source for this year",
+    "line 5's source for last calendar year",
+    "line 5's source for the calendar year before that",
+    "line 6's creditor's name",
+    "line 6's street",
+    "line 6's second street line",
+    "line 6's city",
+    "line 6's other reason for the payment",
+    "line 7's insider's name",
+    "line 7's street",
+    "line 7's second street line",
+    "line 7's city",
+    "line 7's reason for the payment",
+    "line 8's insider's name",
+    "line 8's street",
+    "line 8's second street line",
+    "line 8's city",
+    "line 8's reason for the payment",
+    "line 9's case title",
+    "line 9's case number",
+    "line 9's nature of the case",
+    "line 9's court name",
+    "line 9's court street",
+    "line 9's court city",
+    "line 10's creditor's name",
+    "line 10's street",
+    "line 10's second street line",
+    "line 10's city",
+    "line 10's description of the property",
+    "line 11's creditor's name",
+    "line 11's street",
+    "line 11's second street line",
+    "line 11's city",
+    "line 11's description of the action",
+  ];
+
+  it('lists the 37 labels', () => {
+    expect(LABELS).toHaveLength(37);
+  });
+
+  it.each(LABELS)(`the too-long sentence for %s is at or below grade ${MAX_GRADE}`, (label) => {
+    const sentence = copy.PETITION_DETAIL_TOO_LONG_ROW.replace('{label}', label)
+      .replace(/\{forms\}/g, 'Form 107')
+      .replace('{noun}', 'insider payment')
+      .replace('{n}', '12');
+    expect(fleschKincaidGrade(sentence)).toBeLessThanOrEqual(MAX_GRADE);
+  });
+});
+
 describe('Shared cases with the backend scorer', () => {
   // test_exemption_catalog.py scores the same file with the backend's formula (P9).
   const cases = JSON.parse(rawCases) as { text: string; grade: number }[];

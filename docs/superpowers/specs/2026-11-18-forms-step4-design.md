@@ -1227,4 +1227,37 @@ Corrections to the spec, each with its authority:
 
 Group B (S:187's year-label rule and S:683's journey count and persona content) is recorded once, by 4f-ii's T-ii.7 block (COV-9).
 
+## Spec amendment, 4f-ii (as built)
+
+4f-ii is the second PR of 4f: wizard step 10, "The last few years, part 1" (`last_few_years_1`), asks Form 107 lines 2 and 4-12 in the form's words and saves them through 4f-i's `FinancialAffairsAnswers`; Form 107 lines 1-12 print from the answers on a schema written by `build_form_107.py`, with rows past the form's boxes on attached sheets and `check29` from `attached_pages`; step 10's unanswered lines are gates in Complete's list; Review moves to step 11 (intake `0051`); every persona answers step 10. Corrections to the spec, each with its authority:
+
+- **S:161** (the six-term definition list): two panels only, line 10's Garnishment glossary entry and line 12's § 101(11); lines 7 and 8 show the form's insider sentence with no panel; no panel for the state-law words or line 9's terms (F2, R-29).
+- **S:187** ("re-stamps when the filer saves line 4 again"): the label never moves while any line 4 or line 5 amount is stored; it is removed when none remains (R-4, B44).
+- **S:345, S:896 / B18** (the § 104 figure): $600 and $8,575* are the form's page 3 words in `formText.ts`, pinned; no districts migration (F4, R-37).
+- **S:428** (spellings): the row cells are fixed by `PD` §3 (4f-i's record).
+- **S:343** ("line 5 has no year widgets and reuses the printed labels"), **S:499** ("line 5 has no year widgets") and **S:1025** ("its year boxes ... (line 4 only)"): line 5 has its own two `Year from` widgets (`@2:T47`, `@2:T56`); the four are tagged, each pair under its own line's Yes (R-6, amending P7's "untagged", controller-acknowledged, `PD` §11).
+- **S:503** ("read beside Schedule I 8a as information"): line 4 shows nothing from the Income step (F3, R-45).
+- **S:507** (26 groups, capacities, sheet titles): every row group is a sheet group as written; line 5's three groups are numbered `5.{n}` and told apart by OC's three period titles (R-7); titles take OC's short shape (R-20).
+- **S:672** ("models removed"): the SOFA classes and tables stay, unread, until 4i (P1; recorded in 4f-i's block). The predicates `has_prior_income` and `has_creditor_payments` are gone with the 28 bindings that named them; `has_insider_payments` stays registered and no schema reads it (P11, left to 4j's sweep).
+- **S:683, S:760** ("James's SOFA journey's content ... becomes Maria's and James's step 10 answers"): every persona answers step 10 from their brief; Maria's line 6 is No (F1, R-32).
+- **S:749-754** (the step 10 column): Maria line 6 No; James line 6 Yes with Meridale and Crestway; Priya line 6 Yes with Kestrel and Silverpine; DeShawn line 6 Yes with Harrowgate, "Mortgage", three payments of $1,200 (F8, superseding S:752's "the rest No" for line 6); Sarah and Andrés line 6 No (F1, R-32).
+- **S:812** ("Maria's and James's step 10 data"): all six personas' (CONTRA-5, R-32).
+- **S:813, S:838 / R13** (`check29` in 4g): `check29` lands in 4f-ii through `attached_pages` (P6, R-34); 4g adds its groups to the hook. It prints `/no` on every Form 107 with no sheet or copy and `/yes` with one, stored with the document: DigniFi's statement about the pages it attaches, not the filer's answer (T3-R34); no on-screen sentence says so until 4i (K13).
+- **S:890 / B12** ("the `Year from` boxes derive from" `answered_on`): they read only `l4_year`; `answered_on` feeds only Review's line (CONTRA-17, K10, R-30).
+- **S:785** (capacity): holds, with `check29` asserted in 4f-ii.
+- **4f-i's FR-STATE** (CLAUDE.md's "Form 107's answers (lines 1–12)" gotcha: "4f-ii's gaps will list a state that isn't two letters, or a malformed ZIP"): only a line 2 row's state that isn't two letters counts as missing and raises `AFFAIRS_DETAIL_L2_ROW`; a malformed ZIP on any line and any state on lines 6-11 get no detail, since OC is a closed set with no sentence for them (F7), and print as typed with `ValueTooLong` as the backstop (Ruling PF-2).
+- **Line 6's Other words** (S:507's row shapes): they print only beside a ticked Other, through the computed `affairs.l6_rows[].other_words` in `Other 1`-`3` and on the sheet, and step 10's Other box shows only while Other is ticked, words kept under an unticked Other behind `HIDDEN_ANSWERS` (T4-OTHER, T5-OTHER).
+- **Step 10's save** (S:793's body): every `_`-prefixed cell of a `financial_affairs` list stays out of the request (PF-1), a list with no non-blank row goes as null (T5-EMPTY-LIST), and a pick records `_pickedOwed` beside `_pickedReason` (T5-OWED).
+- **The progress row**: the numbered steps show only where eleven labels fit, with about 3px to spare in each column, so below 1152px (`max-width: 1151px`) the summary and stripe show instead (T6, T6-LAYOUT).
+- **Line 8's pick** (T5-L8-REFUSE): a pick whose reason would pass the record's 500-character ceiling changes nothing, and so does a pick of a debt with no name or address while a last copy stands (the browser's own, or after a reload the lines a pick of the debt the row names would have written, FR-PICK-RELOAD), so the pick and the reason box never name two creditors.
+- **A stale pick** (PF-3): the pick `<select>` shows a row's `debt_id` as chosen only when it names a debt in the step's `debts` list, else `AFFAIRS_PICK_PLACEHOLDER`; no 4f-ii reader trusts a stored `debt_id` alone, and the seed and the readback set it from `debts_by_name`.
+- **Lines 10-12's sheets** (T2-DEV-a): `f107_l10`, `f107_l11` and `f107_l12` take `line_width` 42 (their columns 462, the total 504), since forms.E007 measures row 9999's "10.9999" at 36.14 pt, wider than a 36 pt line column's 32 pt inside; 4g's lines with two-digit numbers need the same.
+- **An all-blank row past a group's capacity** (T4-BLANK-ROW, an API-only residual): it prints a sheet of empty numbered rows and ticks `check29` Yes, with no detail on Review; step 10's save leaves out every all-blank row with no `debt_id`, so only an API client can store one. The fix, left for later: printing, sheets and `check29` read the same counted rows.
+- **DeShawn's line 4** (4f-ii-R5): his Income step wages, $3,500 a month, as the other wage personas' figures are theirs (R-32 names no figure for him).
+- **Counts:** S:793's step range reads 1-11 in 4f-ii; `ASSERTED_CASES` 1935 -> 2079; intake migrations `0050` (4f-i) and `0051`.
+
+### Counsel
+
+- **C-41, the scope as built.** Counsel sees: every sentence step 10 and its gaps add, each marked `DRAFT: counsel C-41`, approved by the owner as written (F7); R-17's separated reading, line 1's box ticking `/married` for every `married_*` answer, as Form 122A-1 does; R-23's required boxes, exactly those OC's "Each ... needs ..." sentences name (a reason, a row's address on lines 6-11 and every amount still owed are not required); R-32's payments-only reading of line 6, which counts only payments on the Amounts Owed rows and not rent or lease payments, under which Maria, Sarah and Andrés answer No; and the two definitions, line 10's Garnishment entry from the national instructions and line 12's 11 U.S.C. § 101(11), each whole and cited.
+
 <!-- prettier-ignore-end -->

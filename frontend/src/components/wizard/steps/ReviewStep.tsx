@@ -10,6 +10,7 @@ import { Button } from '../../common';
 import { UPLDisclaimer } from '../../compliance';
 import { UPL_REVIEW_DISCLAIMER } from '../../../constants/upl';
 import {
+  AFFAIRS_REVIEW_ANSWERED_ON,
   GO_TO_STEP_FOR_ROW,
   NOT_ANSWERED_YET,
   OLD_ASSET_TYPE_WORDS,
@@ -53,7 +54,7 @@ import {
   DEBT_TYPE_WORDS,
 } from '../../../constants/claims';
 import { linkedSums } from './claims/linkedPayments';
-import { isPriorityType } from './claims/claimNames';
+import { fill, isPriorityType } from './claims/claimNames';
 import { WIZARD_STEPS } from '../../../constants/wizardSteps';
 import { AB_PARTS, ASSET_LINES } from '../../../constants/assetLines';
 import { deductionsTotal, takeHomePayNotEntered } from '../../../utils/takeHomePay';
@@ -109,6 +110,32 @@ interface ReviewStepProps {
   gapsStatus: 'loading' | 'done' | 'failed';
   /** Moves to a wizard step, the way Go Back does */
   onGoToStep?: (stepNumber: number) => void;
+  /** The day step 10's answers last changed (an ISO date), or null before they are first given */
+  affairsAnsweredOn?: string | null;
+}
+
+const MONTHS = [
+  'January',
+  'February',
+  'March',
+  'April',
+  'May',
+  'June',
+  'July',
+  'August',
+  'September',
+  'October',
+  'November',
+  'December',
+];
+
+/**
+ * "2026-09-30" as "September 30, 2026", read from the string's own parts: `new Date('2026-09-30')`
+ * is midnight UTC, which is the day before in America/Chicago (R-30)
+ */
+function dateInWords(iso: string): string {
+  const [year, month, day] = iso.split('-').map(Number);
+  return `${MONTHS[month - 1]} ${day}, ${year}`;
 }
 
 export function ReviewStep({
@@ -129,6 +156,7 @@ export function ReviewStep({
   gaps,
   gapsStatus,
   onGoToStep,
+  affairsAnsweredOn = null,
 }: ReviewStepProps) {
   // Invalid only while a list that came back holds a gate. While the check is loading or has
   // failed the server decides: it refuses a gate anyway, and a check that never answers must not
@@ -550,6 +578,13 @@ export function ReviewStep({
           </ul>
         )}
       </section>
+
+      {/* Step 10 has no section of its own: its open answers are in the list above (R-REVIEW-ONCE) */}
+      {affairsAnsweredOn && (
+        <p className="form-help-text">
+          {fill(AFFAIRS_REVIEW_ANSWERED_ON, { date: dateInWords(affairsAnsweredOn) })}
+        </p>
+      )}
 
       <UPLDisclaimer text={UPL_REVIEW_DISCLAIMER} variant="banner" />
     </div>

@@ -35,6 +35,7 @@ from apps.forms.services.answer_records import (
     PETITION_STEP_OF_KEY,
     branch_of,
     is_itin,
+    is_plain_amount,
     record_value,
 )
 from apps.intake.asset_lines import (
@@ -1448,11 +1449,107 @@ def _affairs_l6_rows(session: IntakeSession, answer_cache=None) -> bool:
     )
 
 
-# Form 107 lines 2 and 5-11's rows print only under their own Yes (4f-i, D§5.3); no schema binds
-# them until 4f-ii.
+# Form 107 lines 2 and 5-11's rows print only under their own Yes (4f-i, D§5.3), and line 6's only
+# for the question they were given under; Form 107's row boxes and sheets name them (4f-ii).
 _AFFAIRS_PREDICATES: dict[str, Callable[..., bool]] = {
     **{f"affairs_l{n}_rows": _affairs_rows_under_yes(n) for n in (2, 5, 7, 8, 9, 10, 11)},
     "affairs_l6_rows": _affairs_l6_rows,
+}
+
+# Form 107 line 4's three periods and its two sources a period, as FinancialAffairsAnswers keys
+# them ("l4_<period>_<kind>").
+_L4_PERIODS = ("current", "last", "prior")
+_L4_KINDS = ("wages", "business")
+
+
+def _affairs_l4_tick(key: str) -> Callable[[IntakeSession], str]:
+    """A line 4 source's box, under line 4's Yes, when its figure is typed as one, a $0 included
+    (B17); a blank or malformed figure ticks nothing (4f-ii, D§5.3)."""
+    return lambda s: (
+        "true"
+        if _affairs_answer(s, "l4_answer") == "yes" and is_plain_amount(_affairs_answer(s, key))
+        else ""
+    )
+
+
+def _affairs_l4_total(period: str) -> Callable[[IntakeSession], str]:
+    """A period's gross income under line 4's Yes: its typed figures added, to the cent. Blank
+    with no figure, or while either figure is malformed (B47): never 0.00 for nothing given."""
+
+    def rule(session: IntakeSession) -> str:
+        if _affairs_answer(session, "l4_answer") != "yes":
+            return ""
+        typed = [_affairs_answer(session, f"l4_{period}_{kind}") for kind in _L4_KINDS]
+        typed = [value for value in typed if value.strip()]
+        if not typed or not all(is_plain_amount(value) for value in typed):
+            return ""
+        return _fmt(sum((Decimal(value) for value in typed), _ZERO))
+
+    return rule
+
+
+def _affairs_year(line: int, back: int) -> Callable[[IntakeSession], str]:
+    """A year box beside line 4's or line 5's figures, under its own line's Yes only (R-6): the
+    year `back` years before the label year stored with the figures, never the year the form is
+    printed in (R-4); blank while no figure has stamped one."""
+
+    def rule(session: IntakeSession) -> str:
+        year = _affairs_answer(session, "l4_year")
+        if _affairs_answer(session, f"l{line}_answer") != "yes" or not year.isdigit():
+            return ""
+        return str(int(year) - back)
+
+    return rule
+
+
+def _affairs_l6_answer(branch: str) -> Callable[..., str]:
+    """Line 6's answer, in the boxes of the question it was given under, and only while Form 101
+    line 16 still shows that question (R-5): an answer to the $600 question never prints beside
+    the $8,575 one."""
+
+    def rule(session: IntakeSession) -> str:
+        if (
+            branch_of(_petition(session, "debt_nature")) == branch
+            and _affairs_answer(session, "l6_branch") == branch
+        ):
+            return _affairs_answer(session, "l6_answer")
+        return ""
+
+    return rule
+
+
+def _form_107_line_3(session: IntakeSession) -> str:
+    """Form 107 line 3 from Schedule H line 2's answers on the Codebtors step (P8, R-16): No when
+    the filer lived in no community property state, or lived in one without the spouse; Yes when
+    both answers are Yes; blank otherwise."""
+    answers = community_answers(session)
+    if answers["lived"] == "no" or answers["spouse_lived_with"] == "no":
+        return "no"
+    return "yes" if answers["spouse_lived_with"] == "yes" else ""
+
+
+# Form 107 lines 1-12's rules (4f-ii, D§5.3): line 1 reuses line1_marital_status.
+_AFFAIRS_RULES: dict[str, Callable[[IntakeSession], str]] = {
+    **{
+        f"affairs_l4_{period}_{kind}_tick": _affairs_l4_tick(f"l4_{period}_{kind}")
+        for period in _L4_PERIODS
+        for kind in _L4_KINDS
+    },
+    **{f"affairs_l4_{period}_total": _affairs_l4_total(period) for period in _L4_PERIODS},
+    "affairs_l4_last_year": _affairs_year(4, 1),
+    "affairs_l4_prior_year": _affairs_year(4, 2),
+    "affairs_l5_last_year": _affairs_year(5, 1),
+    "affairs_l5_prior_year": _affairs_year(5, 2),
+    "affairs_line_5_no": lambda s: "true" if _affairs_answer(s, "l5_answer") == "no" else "",
+    "affairs_l6_consumer_answer": _affairs_l6_answer("consumer"),
+    "affairs_l6_other_answer": _affairs_l6_answer("other"),
+    "form_107_line_3_no": lambda s: "true" if _form_107_line_3(s) == "no" else "",
+    "form_107_line_3_yes": lambda s: "true" if _form_107_line_3(s) == "yes" else "",
+}
+# Line 3's answers are Schedule H line 2's, asked on the Codebtors step; every other is step 10's.
+_AFFAIRS_FIXES: dict[str, dict[str, str]] = {
+    name: {"step": "codebtors"} if name.startswith("form_107_") else {"step": "last_few_years_1"}
+    for name in _AFFAIRS_RULES
 }
 
 
@@ -1657,6 +1754,7 @@ DERIVATIONS: dict[str, Callable[[IntakeSession], str]] = {
     "schedule_h_spouse_state": lambda s: community_answers(s)["spouse_state"],
     "schedule_h_spouse_zip": lambda s: community_answers(s)["spouse_zip"],
     **_PETITION_DERIVATIONS,
+    **_AFFAIRS_RULES,
 }
 
 
@@ -1871,22 +1969,13 @@ RULE_FIXES: dict[str, dict[str, str]] = {
     "schedule_h_spouse_state": {"step": "codebtors"},
     "schedule_h_spouse_zip": {"step": "codebtors"},
     **_PETITION_FIXES,
+    **_AFFAIRS_FIXES,
 }
 
 
 # ---------------------------------------------------------------------------
 # PREDICATES — section-applicability checks
 # ---------------------------------------------------------------------------
-
-
-def _has_creditor_payments(session: IntakeSession, answer_cache: dict | None = None) -> bool:
-    report = getattr(session, "sofa_report", None)
-    return bool(report and report.has_creditor_payments)
-
-
-def _has_prior_income(session: IntakeSession, answer_cache: dict | None = None) -> bool:
-    report = getattr(session, "sofa_report", None)
-    return bool(report and report.has_prior_income)
 
 
 def _form_answer_predicate(
@@ -1903,8 +1992,6 @@ def _form_answer_predicate(
 
 
 PREDICATES: dict[str, Callable[[IntakeSession], bool]] = {
-    "has_creditor_payments": _has_creditor_payments,
-    "has_prior_income": _has_prior_income,
     "has_insider_payments": lambda s, answer_cache=None: _form_answer_predicate(
         s, "insider_payments_gate", answer_cache
     ),

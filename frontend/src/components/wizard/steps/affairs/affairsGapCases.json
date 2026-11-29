@@ -1,0 +1,1387 @@
+[
+  {
+    "name": "nothing answered: every line is a gate, in line order",
+    "debt_nature": "consumer",
+    "answers": {},
+    "gaps": [
+      {
+        "message": "Say whether you have lived anywhere else in the last 3 years.",
+        "kind": "gate"
+      },
+      {
+        "message": "Say whether you had income from a job or a business this year or in the two calendar years before.",
+        "kind": "gate"
+      },
+      {
+        "message": "Say whether you had any other income this year or in the two calendar years before.",
+        "kind": "gate"
+      },
+      {
+        "message": "Say whether you made any payments to creditors that line 6 asks about. Line 6 counts back 90 days from the day you file.",
+        "kind": "gate"
+      },
+      {
+        "message": "Say whether you made a payment on a debt you owed an insider. Line 7 says who is an insider and counts back 1 year from the day you file.",
+        "kind": "gate"
+      },
+      {
+        "message": "Say whether you made a payment or transferred property on a debt that benefited an insider. Line 8 says who is an insider and counts back 1 year from the day you file.",
+        "kind": "gate"
+      },
+      {
+        "message": "Say whether you were a party in any lawsuit, court action or administrative proceeding. Line 9 counts back 1 year from the day you file.",
+        "kind": "gate"
+      },
+      {
+        "message": "Say whether any of your property was repossessed, foreclosed, garnished, attached, seized or levied. Line 10 counts back 1 year from the day you file.",
+        "kind": "gate"
+      },
+      {
+        "message": "Say whether a bank or other creditor set off money from your accounts or refused to make a payment because you owed a debt. Line 11 counts back 90 days from the day you file.",
+        "kind": "gate"
+      },
+      {
+        "message": "Say whether any of your property was held by an official that line 12 names. Line 12 counts back 1 year from the day you file.",
+        "kind": "gate"
+      }
+    ]
+  },
+  {
+    "name": "every line answered No",
+    "debt_nature": "consumer",
+    "answers": {
+      "l2_answer": "no",
+      "l4_answer": "no",
+      "l5_answer": "no",
+      "l6_answer": "no",
+      "l6_branch": "consumer",
+      "l7_answer": "no",
+      "l8_answer": "no",
+      "l9_answer": "no",
+      "l10_answer": "no",
+      "l11_answer": "no",
+      "l12_answer": "no"
+    },
+    "gaps": []
+  },
+  {
+    "name": "a null answer is unanswered",
+    "debt_nature": "consumer",
+    "answers": {
+      "l2_answer": null,
+      "l4_answer": "no",
+      "l5_answer": null,
+      "l6_answer": "no",
+      "l6_branch": "consumer",
+      "l7_answer": "no",
+      "l8_answer": "no",
+      "l9_answer": "no",
+      "l10_answer": "no",
+      "l11_answer": "no",
+      "l12_answer": "no"
+    },
+    "gaps": [
+      {
+        "message": "Say whether you have lived anywhere else in the last 3 years.",
+        "kind": "gate"
+      },
+      {
+        "message": "Say whether you had any other income this year or in the two calendar years before.",
+        "kind": "gate"
+      }
+    ]
+  },
+  {
+    "name": "lines 4 and 12 unanswered",
+    "debt_nature": "consumer",
+    "answers": {
+      "l2_answer": "no",
+      "l5_answer": "no",
+      "l6_answer": "no",
+      "l6_branch": "consumer",
+      "l7_answer": "no",
+      "l8_answer": "no",
+      "l9_answer": "no",
+      "l10_answer": "no",
+      "l11_answer": "no"
+    },
+    "gaps": [
+      {
+        "message": "Say whether you had income from a job or a business this year or in the two calendar years before.",
+        "kind": "gate"
+      },
+      {
+        "message": "Say whether any of your property was held by an official that line 12 names. Line 12 counts back 1 year from the day you file.",
+        "kind": "gate"
+      }
+    ]
+  },
+  {
+    "name": "line 6 unanswered",
+    "debt_nature": "consumer",
+    "answers": {
+      "l2_answer": "no",
+      "l4_answer": "no",
+      "l5_answer": "no",
+      "l7_answer": "no",
+      "l8_answer": "no",
+      "l9_answer": "no",
+      "l10_answer": "no",
+      "l11_answer": "no",
+      "l12_answer": "no"
+    },
+    "gaps": [
+      {
+        "message": "Say whether you made any payments to creditors that line 6 asks about. Line 6 counts back 90 days from the day you file.",
+        "kind": "gate"
+      }
+    ]
+  },
+  {
+    "name": "line 6 waits for Form 101 line 16 (P2)",
+    "debt_nature": null,
+    "answers": {
+      "l2_answer": "no",
+      "l4_answer": "no",
+      "l5_answer": "no",
+      "l7_answer": "no",
+      "l8_answer": "no",
+      "l9_answer": "no",
+      "l10_answer": "no",
+      "l11_answer": "no",
+      "l12_answer": "no"
+    },
+    "gaps": []
+  },
+  {
+    "name": "a line 6 answer stands unasked while line 16 is unanswered (P2)",
+    "debt_nature": null,
+    "answers": {
+      "l2_answer": "no",
+      "l4_answer": "no",
+      "l5_answer": "no",
+      "l6_answer": "yes",
+      "l6_branch": "consumer",
+      "l6_rows": [{ "name": "Demo Bank" }],
+      "l7_answer": "no",
+      "l8_answer": "no",
+      "l9_answer": "no",
+      "l10_answer": "no",
+      "l11_answer": "no",
+      "l12_answer": "no"
+    },
+    "gaps": []
+  },
+  {
+    "name": "line 6 answered for consumer debts, now business debts",
+    "debt_nature": "business",
+    "answers": {
+      "l2_answer": "no",
+      "l4_answer": "no",
+      "l5_answer": "no",
+      "l6_answer": "no",
+      "l6_branch": "consumer",
+      "l7_answer": "no",
+      "l8_answer": "no",
+      "l9_answer": "no",
+      "l10_answer": "no",
+      "l11_answer": "no",
+      "l12_answer": "no"
+    },
+    "gaps": [
+      {
+        "message": "You changed your answer about your debts, so Form 107 line 6 asks a different question. Answer it again.",
+        "kind": "gate"
+      }
+    ]
+  },
+  {
+    "name": "line 6 rows given for other debts ask only the gate under consumer debts",
+    "debt_nature": "consumer",
+    "answers": {
+      "l2_answer": "no",
+      "l4_answer": "no",
+      "l5_answer": "no",
+      "l6_answer": "yes",
+      "l6_branch": "other",
+      "l6_rows": [{ "name": "Demo Bank", "date_1": "13/40/2026" }],
+      "l7_answer": "no",
+      "l8_answer": "no",
+      "l9_answer": "no",
+      "l10_answer": "no",
+      "l11_answer": "no",
+      "l12_answer": "no"
+    },
+    "gaps": [
+      {
+        "message": "You changed your answer about your debts, so Form 107 line 6 asks a different question. Answer it again.",
+        "kind": "gate"
+      }
+    ]
+  },
+  {
+    "name": "a line 6 answer with no branch is answered again",
+    "debt_nature": "consumer",
+    "answers": {
+      "l2_answer": "no",
+      "l4_answer": "no",
+      "l5_answer": "no",
+      "l6_answer": "no",
+      "l6_branch": null,
+      "l7_answer": "no",
+      "l8_answer": "no",
+      "l9_answer": "no",
+      "l10_answer": "no",
+      "l11_answer": "no",
+      "l12_answer": "no"
+    },
+    "gaps": [
+      {
+        "message": "You changed your answer about your debts, so Form 107 line 6 asks a different question. Answer it again.",
+        "kind": "gate"
+      }
+    ]
+  },
+  {
+    "name": "line 6 answered for neither, finished",
+    "debt_nature": "neither",
+    "answers": {
+      "l2_answer": "no",
+      "l4_answer": "no",
+      "l5_answer": "no",
+      "l6_answer": "yes",
+      "l6_branch": "other",
+      "l6_rows": [{ "name": "Demo Supply", "date_3": "08/15/2026", "paid": "7000" }],
+      "l7_answer": "no",
+      "l8_answer": "no",
+      "l9_answer": "no",
+      "l10_answer": "no",
+      "l11_answer": "no",
+      "l12_answer": "no"
+    },
+    "gaps": []
+  },
+  {
+    "name": "line 2 Yes with no earlier address",
+    "debt_nature": "consumer",
+    "answers": {
+      "l2_answer": "yes",
+      "l4_answer": "no",
+      "l5_answer": "no",
+      "l6_answer": "no",
+      "l6_branch": "consumer",
+      "l7_answer": "no",
+      "l8_answer": "no",
+      "l9_answer": "no",
+      "l10_answer": "no",
+      "l11_answer": "no",
+      "l12_answer": "no"
+    },
+    "gaps": [{ "message": "Add the earlier address.", "kind": "detail" }]
+  },
+  {
+    "name": "line 2 address with no city",
+    "debt_nature": "consumer",
+    "answers": {
+      "l2_answer": "yes",
+      "l2_rows": [
+        {
+          "street": "1 Demo St",
+          "state": "IL",
+          "zip": "60601",
+          "from": "01/01/2024",
+          "to": "06/30/2025"
+        }
+      ],
+      "l4_answer": "no",
+      "l5_answer": "no",
+      "l6_answer": "no",
+      "l6_branch": "consumer",
+      "l7_answer": "no",
+      "l8_answer": "no",
+      "l9_answer": "no",
+      "l10_answer": "no",
+      "l11_answer": "no",
+      "l12_answer": "no"
+    },
+    "gaps": [
+      {
+        "message": "Each earlier address on line 2 needs its street, city, state and ZIP, and the dates you lived there.",
+        "kind": "detail"
+      }
+    ]
+  },
+  {
+    "name": "line 2 state spelled out is no state (PF-2)",
+    "debt_nature": "consumer",
+    "answers": {
+      "l2_answer": "yes",
+      "l2_rows": [
+        {
+          "street": "1 Demo St",
+          "city": "Chicago",
+          "state": "Illinois",
+          "zip": "60601",
+          "from": "01/01/2024",
+          "to": "06/30/2025"
+        }
+      ],
+      "l4_answer": "no",
+      "l5_answer": "no",
+      "l6_answer": "no",
+      "l6_branch": "consumer",
+      "l7_answer": "no",
+      "l8_answer": "no",
+      "l9_answer": "no",
+      "l10_answer": "no",
+      "l11_answer": "no",
+      "l12_answer": "no"
+    },
+    "gaps": [
+      {
+        "message": "Each earlier address on line 2 needs its street, city, state and ZIP, and the dates you lived there.",
+        "kind": "detail"
+      }
+    ]
+  },
+  {
+    "name": "line 2 date not written as MM/DD/YYYY",
+    "debt_nature": "consumer",
+    "answers": {
+      "l2_answer": "yes",
+      "l2_rows": [
+        {
+          "street": "1 Demo St",
+          "city": "Chicago",
+          "state": "IL",
+          "zip": "60601",
+          "from": "01/01/2024",
+          "to": "2025-06-30"
+        }
+      ],
+      "l4_answer": "no",
+      "l5_answer": "no",
+      "l6_answer": "no",
+      "l6_branch": "consumer",
+      "l7_answer": "no",
+      "l8_answer": "no",
+      "l9_answer": "no",
+      "l10_answer": "no",
+      "l11_answer": "no",
+      "l12_answer": "no"
+    },
+    "gaps": [
+      {
+        "message": "A date is written as MM/DD/YYYY. Check the dates on line 2.",
+        "kind": "detail"
+      }
+    ]
+  },
+  {
+    "name": "line 2 date that no calendar has",
+    "debt_nature": "consumer",
+    "answers": {
+      "l2_answer": "yes",
+      "l2_rows": [
+        {
+          "street": "1 Demo St",
+          "city": "Chicago",
+          "state": "IL",
+          "zip": "60601",
+          "from": "02/30/2024",
+          "to": "06/30/2025"
+        }
+      ],
+      "l4_answer": "no",
+      "l5_answer": "no",
+      "l6_answer": "no",
+      "l6_branch": "consumer",
+      "l7_answer": "no",
+      "l8_answer": "no",
+      "l9_answer": "no",
+      "l10_answer": "no",
+      "l11_answer": "no",
+      "l12_answer": "no"
+    },
+    "gaps": [
+      {
+        "message": "A date is written as MM/DD/YYYY. Check the dates on line 2.",
+        "kind": "detail"
+      }
+    ]
+  },
+  {
+    "name": "line 2 leap day is a date",
+    "debt_nature": "consumer",
+    "answers": {
+      "l2_answer": "yes",
+      "l2_rows": [
+        {
+          "street": "1 Demo St",
+          "city": "Chicago",
+          "state": "IL",
+          "zip": "60601",
+          "from": "02/29/2024",
+          "to": "06/30/2025"
+        }
+      ],
+      "l4_answer": "no",
+      "l5_answer": "no",
+      "l6_answer": "no",
+      "l6_branch": "consumer",
+      "l7_answer": "no",
+      "l8_answer": "no",
+      "l9_answer": "no",
+      "l10_answer": "no",
+      "l11_answer": "no",
+      "l12_answer": "no"
+    },
+    "gaps": []
+  },
+  {
+    "name": "line 4 Yes with nothing typed",
+    "debt_nature": "consumer",
+    "answers": {
+      "l2_answer": "no",
+      "l4_answer": "yes",
+      "l5_answer": "no",
+      "l6_answer": "no",
+      "l6_branch": "consumer",
+      "l7_answer": "no",
+      "l8_answer": "no",
+      "l9_answer": "no",
+      "l10_answer": "no",
+      "l11_answer": "no",
+      "l12_answer": "no"
+    },
+    "gaps": [
+      { "message": "Enter your income for at least one of the three years.", "kind": "detail" }
+    ]
+  },
+  {
+    "name": "line 4 amount with a comma",
+    "debt_nature": "consumer",
+    "answers": {
+      "l2_answer": "no",
+      "l4_answer": "yes",
+      "l4_last_wages": "1,200",
+      "l5_answer": "no",
+      "l6_answer": "no",
+      "l6_branch": "consumer",
+      "l7_answer": "no",
+      "l8_answer": "no",
+      "l9_answer": "no",
+      "l10_answer": "no",
+      "l11_answer": "no",
+      "l12_answer": "no"
+    },
+    "gaps": [{ "message": "Check each amount you entered on line 4.", "kind": "detail" }]
+  },
+  {
+    "name": "line 4 typed 0 is an answer",
+    "debt_nature": "consumer",
+    "answers": {
+      "l2_answer": "no",
+      "l4_answer": "yes",
+      "l4_prior_business": "0",
+      "l5_answer": "no",
+      "l6_answer": "no",
+      "l6_branch": "consumer",
+      "l7_answer": "no",
+      "l8_answer": "no",
+      "l9_answer": "no",
+      "l10_answer": "no",
+      "l11_answer": "no",
+      "l12_answer": "no"
+    },
+    "gaps": []
+  },
+  {
+    "name": "line 5 Yes with no source in any year",
+    "debt_nature": "consumer",
+    "answers": {
+      "l2_answer": "no",
+      "l4_answer": "no",
+      "l5_answer": "yes",
+      "l6_answer": "no",
+      "l6_branch": "consumer",
+      "l7_answer": "no",
+      "l8_answer": "no",
+      "l9_answer": "no",
+      "l10_answer": "no",
+      "l11_answer": "no",
+      "l12_answer": "no"
+    },
+    "gaps": [{ "message": "Add a source of other income.", "kind": "detail" }]
+  },
+  {
+    "name": "line 5 source with no amount",
+    "debt_nature": "consumer",
+    "answers": {
+      "l2_answer": "no",
+      "l4_answer": "no",
+      "l5_answer": "yes",
+      "l5_current_rows": [{ "source": "Demo gift" }],
+      "l6_answer": "no",
+      "l6_branch": "consumer",
+      "l7_answer": "no",
+      "l8_answer": "no",
+      "l9_answer": "no",
+      "l10_answer": "no",
+      "l11_answer": "no",
+      "l12_answer": "no"
+    },
+    "gaps": [
+      {
+        "message": "Each income source on line 5 needs a description and an amount.",
+        "kind": "detail"
+      }
+    ]
+  },
+  {
+    "name": "line 5 source in the year before last only, finished",
+    "debt_nature": "consumer",
+    "answers": {
+      "l2_answer": "no",
+      "l4_answer": "no",
+      "l5_answer": "yes",
+      "l5_prior_rows": [{ "source": "Demo prize", "amount": "250.50" }],
+      "l6_answer": "no",
+      "l6_branch": "consumer",
+      "l7_answer": "no",
+      "l8_answer": "no",
+      "l9_answer": "no",
+      "l10_answer": "no",
+      "l11_answer": "no",
+      "l12_answer": "no"
+    },
+    "gaps": []
+  },
+  {
+    "name": "line 5 amount with three places",
+    "debt_nature": "consumer",
+    "answers": {
+      "l2_answer": "no",
+      "l4_answer": "no",
+      "l5_answer": "yes",
+      "l5_last_rows": [{ "source": "Demo gift", "amount": "200.005" }],
+      "l6_answer": "no",
+      "l6_branch": "consumer",
+      "l7_answer": "no",
+      "l8_answer": "no",
+      "l9_answer": "no",
+      "l10_answer": "no",
+      "l11_answer": "no",
+      "l12_answer": "no"
+    },
+    "gaps": [{ "message": "Check each amount you entered on line 5.", "kind": "detail" }]
+  },
+  {
+    "name": "line 6 Yes with no creditor",
+    "debt_nature": "consumer",
+    "answers": {
+      "l2_answer": "no",
+      "l4_answer": "no",
+      "l5_answer": "no",
+      "l6_answer": "yes",
+      "l6_branch": "consumer",
+      "l7_answer": "no",
+      "l8_answer": "no",
+      "l9_answer": "no",
+      "l10_answer": "no",
+      "l11_answer": "no",
+      "l12_answer": "no"
+    },
+    "gaps": [{ "message": "Add the creditor you paid.", "kind": "detail" }]
+  },
+  {
+    "name": "line 6 creditor with no date of payment",
+    "debt_nature": "consumer",
+    "answers": {
+      "l2_answer": "no",
+      "l4_answer": "no",
+      "l5_answer": "no",
+      "l6_answer": "yes",
+      "l6_branch": "consumer",
+      "l6_rows": [{ "name": "Demo Bank", "paid": "900" }],
+      "l7_answer": "no",
+      "l8_answer": "no",
+      "l9_answer": "no",
+      "l10_answer": "no",
+      "l11_answer": "no",
+      "l12_answer": "no"
+    },
+    "gaps": [
+      {
+        "message": "Each creditor on line 6 needs its name, a date of payment and the total amount paid.",
+        "kind": "detail"
+      }
+    ]
+  },
+  {
+    "name": "line 6 Other ticked with no words",
+    "debt_nature": "consumer",
+    "answers": {
+      "l2_answer": "no",
+      "l4_answer": "no",
+      "l5_answer": "no",
+      "l6_answer": "yes",
+      "l6_branch": "consumer",
+      "l6_rows": [
+        {
+          "name": "Demo Bank",
+          "date_2": "09/01/2026",
+          "paid": "900",
+          "other": "yes",
+          "other_text": " "
+        }
+      ],
+      "l7_answer": "no",
+      "l8_answer": "no",
+      "l9_answer": "no",
+      "l10_answer": "no",
+      "l11_answer": "no",
+      "l12_answer": "no"
+    },
+    "gaps": [{ "message": "Say what each line 6 payment marked Other was for.", "kind": "detail" }]
+  },
+  {
+    "name": "line 6 date and amount the form can't read",
+    "debt_nature": "consumer",
+    "answers": {
+      "l2_answer": "no",
+      "l4_answer": "no",
+      "l5_answer": "no",
+      "l6_answer": "yes",
+      "l6_branch": "consumer",
+      "l6_rows": [{ "name": "Demo Bank", "date_1": "13/40/2026", "paid": "900", "owed": "12.345" }],
+      "l7_answer": "no",
+      "l8_answer": "no",
+      "l9_answer": "no",
+      "l10_answer": "no",
+      "l11_answer": "no",
+      "l12_answer": "no"
+    },
+    "gaps": [
+      {
+        "message": "A date is written as MM/DD/YYYY. Check the dates on line 6.",
+        "kind": "detail"
+      },
+      { "message": "Check each amount you entered on line 6.", "kind": "detail" }
+    ]
+  },
+  {
+    "name": "line 7 Yes with no insider payment",
+    "debt_nature": "consumer",
+    "answers": {
+      "l2_answer": "no",
+      "l4_answer": "no",
+      "l5_answer": "no",
+      "l6_answer": "no",
+      "l6_branch": "consumer",
+      "l7_answer": "yes",
+      "l8_answer": "no",
+      "l9_answer": "no",
+      "l10_answer": "no",
+      "l11_answer": "no",
+      "l12_answer": "no"
+    },
+    "gaps": [{ "message": "Add the insider payment.", "kind": "detail" }]
+  },
+  {
+    "name": "line 7 a row of only spaces is no row",
+    "debt_nature": "consumer",
+    "answers": {
+      "l2_answer": "no",
+      "l4_answer": "no",
+      "l5_answer": "no",
+      "l6_answer": "no",
+      "l6_branch": "consumer",
+      "l7_answer": "yes",
+      "l7_rows": [{ "name": "  ", "reason": " " }],
+      "l8_answer": "no",
+      "l9_answer": "no",
+      "l10_answer": "no",
+      "l11_answer": "no",
+      "l12_answer": "no"
+    },
+    "gaps": [{ "message": "Add the insider payment.", "kind": "detail" }]
+  },
+  {
+    "name": "line 7 payment with no name and an amount the form can't read",
+    "debt_nature": "consumer",
+    "answers": {
+      "l2_answer": "no",
+      "l4_answer": "no",
+      "l5_answer": "no",
+      "l6_answer": "no",
+      "l6_branch": "consumer",
+      "l7_answer": "yes",
+      "l7_rows": [{ "date_1": "09/01/2026", "paid": "abc", "reason": "Demo loan" }],
+      "l8_answer": "no",
+      "l9_answer": "no",
+      "l10_answer": "no",
+      "l11_answer": "no",
+      "l12_answer": "no"
+    },
+    "gaps": [
+      {
+        "message": "Each insider payment on line 7 needs the insider's name, a date of payment and the total amount paid.",
+        "kind": "detail"
+      },
+      { "message": "Check each amount you entered on line 7.", "kind": "detail" }
+    ]
+  },
+  {
+    "name": "line 7 each sentence once, however many rows need it",
+    "debt_nature": "consumer",
+    "answers": {
+      "l2_answer": "no",
+      "l4_answer": "no",
+      "l5_answer": "no",
+      "l6_answer": "no",
+      "l6_branch": "consumer",
+      "l7_answer": "yes",
+      "l7_rows": [
+        { "name": "Demo Relative", "date_1": "9/1/2026" },
+        { "name": "Demo Cousin", "date_3": "2026-09-01" }
+      ],
+      "l8_answer": "no",
+      "l9_answer": "no",
+      "l10_answer": "no",
+      "l11_answer": "no",
+      "l12_answer": "no"
+    },
+    "gaps": [
+      {
+        "message": "Each insider payment on line 7 needs the insider's name, a date of payment and the total amount paid.",
+        "kind": "detail"
+      },
+      {
+        "message": "A date is written as MM/DD/YYYY. Check the dates on line 7.",
+        "kind": "detail"
+      }
+    ]
+  },
+  {
+    "name": "line 8 Yes with no payment",
+    "debt_nature": "consumer",
+    "answers": {
+      "l2_answer": "no",
+      "l4_answer": "no",
+      "l5_answer": "no",
+      "l6_answer": "no",
+      "l6_branch": "consumer",
+      "l7_answer": "no",
+      "l8_answer": "yes",
+      "l9_answer": "no",
+      "l10_answer": "no",
+      "l11_answer": "no",
+      "l12_answer": "no"
+    },
+    "gaps": [{ "message": "Add the payment.", "kind": "detail" }]
+  },
+  {
+    "name": "line 8 payment with no insider's name",
+    "debt_nature": "consumer",
+    "answers": {
+      "l2_answer": "no",
+      "l4_answer": "no",
+      "l5_answer": "no",
+      "l6_answer": "no",
+      "l6_branch": "consumer",
+      "l7_answer": "no",
+      "l8_answer": "yes",
+      "l8_rows": [{ "date_1": "09/01/2026", "paid": "300", "reason": "Demo Bank" }],
+      "l9_answer": "no",
+      "l10_answer": "no",
+      "l11_answer": "no",
+      "l12_answer": "no"
+    },
+    "gaps": [
+      {
+        "message": "Each payment on line 8 needs the insider's name, a date of payment and the total amount paid.",
+        "kind": "detail"
+      }
+    ]
+  },
+  {
+    "name": "line 8 date that no calendar has",
+    "debt_nature": "consumer",
+    "answers": {
+      "l2_answer": "no",
+      "l4_answer": "no",
+      "l5_answer": "no",
+      "l6_answer": "no",
+      "l6_branch": "consumer",
+      "l7_answer": "no",
+      "l8_answer": "yes",
+      "l8_rows": [{ "name": "Demo Partner", "date_2": "04/31/2026", "paid": "300" }],
+      "l9_answer": "no",
+      "l10_answer": "no",
+      "l11_answer": "no",
+      "l12_answer": "no"
+    },
+    "gaps": [
+      {
+        "message": "A date is written as MM/DD/YYYY. Check the dates on line 8.",
+        "kind": "detail"
+      }
+    ]
+  },
+  {
+    "name": "line 9 Yes with no case",
+    "debt_nature": "consumer",
+    "answers": {
+      "l2_answer": "no",
+      "l4_answer": "no",
+      "l5_answer": "no",
+      "l6_answer": "no",
+      "l6_branch": "consumer",
+      "l7_answer": "no",
+      "l8_answer": "no",
+      "l9_answer": "yes",
+      "l10_answer": "no",
+      "l11_answer": "no",
+      "l12_answer": "no"
+    },
+    "gaps": [{ "message": "Add the case.", "kind": "detail" }]
+  },
+  {
+    "name": "line 9 case with no status",
+    "debt_nature": "consumer",
+    "answers": {
+      "l2_answer": "no",
+      "l4_answer": "no",
+      "l5_answer": "no",
+      "l6_answer": "no",
+      "l6_branch": "consumer",
+      "l7_answer": "no",
+      "l8_answer": "no",
+      "l9_answer": "yes",
+      "l9_rows": [{ "case_title": "Demo Collections v. Demo", "case_number": "2026-M1-0001" }],
+      "l10_answer": "no",
+      "l11_answer": "no",
+      "l12_answer": "no"
+    },
+    "gaps": [
+      { "message": "Each case on line 9 needs a case title and a status.", "kind": "detail" }
+    ]
+  },
+  {
+    "name": "line 10 Yes with no property",
+    "debt_nature": "consumer",
+    "answers": {
+      "l2_answer": "no",
+      "l4_answer": "no",
+      "l5_answer": "no",
+      "l6_answer": "no",
+      "l6_branch": "consumer",
+      "l7_answer": "no",
+      "l8_answer": "no",
+      "l9_answer": "no",
+      "l10_answer": "yes",
+      "l11_answer": "no",
+      "l12_answer": "no"
+    },
+    "gaps": [{ "message": "Add the property.", "kind": "detail" }]
+  },
+  {
+    "name": "line 10 a row with only a tick is a row",
+    "debt_nature": "consumer",
+    "answers": {
+      "l2_answer": "no",
+      "l4_answer": "no",
+      "l5_answer": "no",
+      "l6_answer": "no",
+      "l6_branch": "consumer",
+      "l7_answer": "no",
+      "l8_answer": "no",
+      "l9_answer": "no",
+      "l10_answer": "yes",
+      "l10_rows": [{ "repossessed": "yes" }],
+      "l11_answer": "no",
+      "l12_answer": "no"
+    },
+    "gaps": [
+      {
+        "message": "Each property on line 10 needs a description, the creditor's name, a date and a value.",
+        "kind": "detail"
+      }
+    ]
+  },
+  {
+    "name": "line 10 property with no value and a date the form can't read",
+    "debt_nature": "consumer",
+    "answers": {
+      "l2_answer": "no",
+      "l4_answer": "no",
+      "l5_answer": "no",
+      "l6_answer": "no",
+      "l6_branch": "consumer",
+      "l7_answer": "no",
+      "l8_answer": "no",
+      "l9_answer": "no",
+      "l10_answer": "yes",
+      "l10_rows": [{ "property": "Demo car", "name": "Demo Credit", "date": "5/1/2026" }],
+      "l11_answer": "no",
+      "l12_answer": "no"
+    },
+    "gaps": [
+      {
+        "message": "Each property on line 10 needs a description, the creditor's name, a date and a value.",
+        "kind": "detail"
+      },
+      {
+        "message": "A date is written as MM/DD/YYYY. Check the dates on line 10.",
+        "kind": "detail"
+      }
+    ]
+  },
+  {
+    "name": "line 10 value with a dollar sign",
+    "debt_nature": "consumer",
+    "answers": {
+      "l2_answer": "no",
+      "l4_answer": "no",
+      "l5_answer": "no",
+      "l6_answer": "no",
+      "l6_branch": "consumer",
+      "l7_answer": "no",
+      "l8_answer": "no",
+      "l9_answer": "no",
+      "l10_answer": "yes",
+      "l10_rows": [
+        { "property": "Demo car", "name": "Demo Credit", "date": "05/01/2026", "value": "$4000" }
+      ],
+      "l11_answer": "no",
+      "l12_answer": "no"
+    },
+    "gaps": [{ "message": "Check each amount you entered on line 10.", "kind": "detail" }]
+  },
+  {
+    "name": "line 11 Yes with no action",
+    "debt_nature": "consumer",
+    "answers": {
+      "l2_answer": "no",
+      "l4_answer": "no",
+      "l5_answer": "no",
+      "l6_answer": "no",
+      "l6_branch": "consumer",
+      "l7_answer": "no",
+      "l8_answer": "no",
+      "l9_answer": "no",
+      "l10_answer": "no",
+      "l11_answer": "yes",
+      "l12_answer": "no"
+    },
+    "gaps": [{ "message": "Add what the creditor did.", "kind": "detail" }]
+  },
+  {
+    "name": "line 11 action with no amount",
+    "debt_nature": "consumer",
+    "answers": {
+      "l2_answer": "no",
+      "l4_answer": "no",
+      "l5_answer": "no",
+      "l6_answer": "no",
+      "l6_branch": "consumer",
+      "l7_answer": "no",
+      "l8_answer": "no",
+      "l9_answer": "no",
+      "l10_answer": "no",
+      "l11_answer": "yes",
+      "l11_rows": [{ "name": "Demo Bank", "action": "Set off a deposit", "date": "08/01/2026" }],
+      "l12_answer": "no"
+    },
+    "gaps": [
+      {
+        "message": "Each action on line 11 needs the creditor's name, what the creditor did, the date and the amount.",
+        "kind": "detail"
+      }
+    ]
+  },
+  {
+    "name": "line 11 last 4 with five digits",
+    "debt_nature": "consumer",
+    "answers": {
+      "l2_answer": "no",
+      "l4_answer": "no",
+      "l5_answer": "no",
+      "l6_answer": "no",
+      "l6_branch": "consumer",
+      "l7_answer": "no",
+      "l8_answer": "no",
+      "l9_answer": "no",
+      "l10_answer": "no",
+      "l11_answer": "yes",
+      "l11_rows": [
+        {
+          "name": "Demo Bank",
+          "action": "Set off a deposit",
+          "date": "08/01/2026",
+          "amount": "120",
+          "last_4": "12345"
+        }
+      ],
+      "l12_answer": "no"
+    },
+    "gaps": [
+      {
+        "message": "Line 11 asks for only the last 4 digits of the account number. Check what you typed.",
+        "kind": "detail"
+      }
+    ]
+  },
+  {
+    "name": "line 11 date, amount and last 4 the form can't read",
+    "debt_nature": "consumer",
+    "answers": {
+      "l2_answer": "no",
+      "l4_answer": "no",
+      "l5_answer": "no",
+      "l6_answer": "no",
+      "l6_branch": "consumer",
+      "l7_answer": "no",
+      "l8_answer": "no",
+      "l9_answer": "no",
+      "l10_answer": "no",
+      "l11_answer": "yes",
+      "l11_rows": [
+        {
+          "name": "Demo Bank",
+          "action": "Set off a deposit",
+          "date": "13/13/2026",
+          "amount": "1.2.3",
+          "last_4": "12a4"
+        }
+      ],
+      "l12_answer": "no"
+    },
+    "gaps": [
+      {
+        "message": "A date is written as MM/DD/YYYY. Check the dates on line 11.",
+        "kind": "detail"
+      },
+      { "message": "Check each amount you entered on line 11.", "kind": "detail" },
+      {
+        "message": "Line 11 asks for only the last 4 digits of the account number. Check what you typed.",
+        "kind": "detail"
+      }
+    ]
+  },
+  {
+    "name": "line 12 Yes with a statement of only spaces",
+    "debt_nature": "consumer",
+    "answers": {
+      "l2_answer": "no",
+      "l4_answer": "no",
+      "l5_answer": "no",
+      "l6_answer": "no",
+      "l6_branch": "consumer",
+      "l7_answer": "no",
+      "l8_answer": "no",
+      "l9_answer": "no",
+      "l10_answer": "no",
+      "l11_answer": "no",
+      "l12_answer": "yes",
+      "l12_statement": [{ "text": "  " }]
+    },
+    "gaps": [{ "message": "Say what property was held and who held it.", "kind": "detail" }]
+  },
+  {
+    "name": "rows under a No ask nothing",
+    "debt_nature": "consumer",
+    "answers": {
+      "l2_answer": "no",
+      "l2_rows": [{ "street": "1 Demo St" }],
+      "l4_answer": "no",
+      "l4_current_wages": "1,000",
+      "l5_answer": "no",
+      "l5_current_rows": [{ "source": "Demo gift" }],
+      "l6_answer": "no",
+      "l6_branch": "consumer",
+      "l6_rows": [{ "name": "Demo Bank", "other": "yes" }],
+      "l7_answer": "no",
+      "l7_rows": [{ "name": "Demo Relative", "date_1": "13/40/2026" }],
+      "l8_answer": "no",
+      "l9_answer": "no",
+      "l9_rows": [{ "case_title": "Demo v. Demo" }],
+      "l10_answer": "no",
+      "l11_answer": "no",
+      "l11_rows": [{ "last_4": "12345" }],
+      "l12_answer": "no"
+    },
+    "gaps": []
+  },
+  {
+    "name": "a gate comes before every detail",
+    "debt_nature": "consumer",
+    "answers": {
+      "l4_answer": "no",
+      "l5_answer": "no",
+      "l6_answer": "no",
+      "l6_branch": "consumer",
+      "l7_answer": "yes",
+      "l8_answer": "no",
+      "l9_answer": "no",
+      "l10_answer": "no",
+      "l11_answer": "no",
+      "l12_answer": "no"
+    },
+    "gaps": [
+      {
+        "message": "Say whether you have lived anywhere else in the last 3 years.",
+        "kind": "gate"
+      },
+      { "message": "Add the insider payment.", "kind": "detail" }
+    ]
+  },
+  {
+    "name": "details come in line order",
+    "debt_nature": "consumer",
+    "answers": {
+      "l2_answer": "yes",
+      "l4_answer": "no",
+      "l5_answer": "yes",
+      "l5_current_rows": [{ "amount": "40" }],
+      "l6_answer": "no",
+      "l6_branch": "consumer",
+      "l7_answer": "no",
+      "l8_answer": "no",
+      "l9_answer": "no",
+      "l10_answer": "no",
+      "l11_answer": "yes",
+      "l11_rows": [
+        {
+          "name": "Demo Bank",
+          "action": "Refused a payment",
+          "date": "08/01/2026",
+          "amount": "60",
+          "last_4": "123"
+        }
+      ],
+      "l12_answer": "no"
+    },
+    "gaps": [
+      { "message": "Add the earlier address.", "kind": "detail" },
+      {
+        "message": "Each income source on line 5 needs a description and an amount.",
+        "kind": "detail"
+      },
+      {
+        "message": "Line 11 asks for only the last 4 digits of the account number. Check what you typed.",
+        "kind": "detail"
+      }
+    ]
+  },
+  {
+    "name": "every line Yes and finished",
+    "debt_nature": "consumer",
+    "answers": {
+      "l2_answer": "yes",
+      "l2_rows": [
+        {
+          "street": "1 Demo St",
+          "street_2": "Apt 2",
+          "city": "Chicago",
+          "state": "IL",
+          "zip": "60601",
+          "from": "01/01/2024",
+          "to": "06/30/2025"
+        }
+      ],
+      "l4_answer": "yes",
+      "l4_current_wages": "30000",
+      "l4_last_wages": "40000.50",
+      "l5_answer": "yes",
+      "l5_current_rows": [{ "source": "Demo gift", "amount": "200" }],
+      "l6_answer": "yes",
+      "l6_branch": "consumer",
+      "l6_rows": [
+        {
+          "name": "Demo Bank",
+          "date_1": "09/01/2026",
+          "date_2": "08/01/2026",
+          "paid": "900",
+          "owed": "4000",
+          "car": "yes"
+        }
+      ],
+      "l7_answer": "yes",
+      "l7_rows": [{ "name": "Demo Relative", "date_1": "03/01/2026", "paid": "500" }],
+      "l8_answer": "yes",
+      "l8_rows": [{ "name": "Demo Partner", "date_2": "04/01/2026", "paid": "300" }],
+      "l9_answer": "yes",
+      "l9_rows": [{ "case_title": "Demo v. Demo", "status": "concluded" }],
+      "l10_answer": "yes",
+      "l10_rows": [
+        {
+          "property": "Demo car",
+          "name": "Demo Credit",
+          "date": "05/01/2026",
+          "value": "4000",
+          "repossessed": "yes"
+        }
+      ],
+      "l11_answer": "yes",
+      "l11_rows": [
+        {
+          "name": "Demo Bank",
+          "action": "Set off a deposit",
+          "date": "08/01/2026",
+          "amount": "120",
+          "last_4": "0042"
+        }
+      ],
+      "l12_answer": "yes",
+      "l12_statement": [{ "text": "The Demo County sheriff held my car for 30 days." }]
+    },
+    "gaps": []
+  },
+  {
+    "name": "a line 6 pick whose creditor's name is one letter past its cap is too long (length only: the browser can't run check())",
+    "debt_nature": "consumer",
+    "answers": {
+      "l2_answer": "no",
+      "l4_answer": "no",
+      "l5_answer": "no",
+      "l6_answer": "yes",
+      "l6_branch": "consumer",
+      "l6_rows": [
+        {
+          "name": "Illinois Department of Employment Security",
+          "street": "1 Demo Way",
+          "city": "Springfield",
+          "state": "IL",
+          "zip": "62701",
+          "owed": "1200.00",
+          "date_1": "09/01/2026",
+          "paid": "900"
+        }
+      ],
+      "l7_answer": "no",
+      "l8_answer": "no",
+      "l9_answer": "no",
+      "l10_answer": "no",
+      "l11_answer": "no",
+      "l12_answer": "no"
+    },
+    "gaps": [
+      {
+        "message": "Your answer for line 6's creditor's name, in creditor 1, is too long to fit on Form 107.",
+        "kind": "detail"
+      }
+    ]
+  },
+  {
+    "name": "a line 8 reason a pick pushed past its cap is too long (length only: the browser can't run check())",
+    "debt_nature": "consumer",
+    "answers": {
+      "l2_answer": "no",
+      "l4_answer": "no",
+      "l5_answer": "no",
+      "l6_answer": "no",
+      "l6_branch": "consumer",
+      "l7_answer": "no",
+      "l8_answer": "yes",
+      "l8_rows": [
+        {
+          "name": "Demo Sister",
+          "date_1": "09/01/2026",
+          "paid": "300",
+          "reason": "Demo Card Bank\n1 Demo Way\nChicago, IL 60601\nI paid back money my sister lent me when my hours were cut at work. She covered two months of rent and the electric bill so we could stay in the apartment. I paid her back in three parts once my hours came back, and I still owe her some of it today."
+        }
+      ],
+      "l9_answer": "no",
+      "l10_answer": "no",
+      "l11_answer": "no",
+      "l12_answer": "no"
+    },
+    "gaps": [
+      {
+        "message": "Your answer for line 8's reason for the payment, in payment 1, is too long to fit on Form 107.",
+        "kind": "detail"
+      }
+    ]
+  },
+  {
+    "name": "too-long notes come after every line's other details, by line, then row (length only: the browser can't run check())",
+    "debt_nature": "consumer",
+    "answers": {
+      "l2_answer": "no",
+      "l4_answer": "no",
+      "l5_answer": "no",
+      "l6_answer": "yes",
+      "l6_branch": "consumer",
+      "l6_rows": [
+        { "name": "Demo Bank", "date_1": "09/01/2026", "paid": "900" },
+        { "name": "Illinois Department of Employment Security", "date_1": "08/01/2026" }
+      ],
+      "l7_answer": "no",
+      "l8_answer": "yes",
+      "l8_rows": [
+        {
+          "name": "Demo Sister",
+          "paid": "300",
+          "reason": "Demo Card Bank\n1 Demo Way\nChicago, IL 60601\nI paid back money my sister lent me when my hours were cut at work. She covered two months of rent and the electric bill so we could stay in the apartment. I paid her back in three parts once my hours came back, and I still owe her some of it today."
+        }
+      ],
+      "l9_answer": "no",
+      "l10_answer": "no",
+      "l11_answer": "no",
+      "l12_answer": "no"
+    },
+    "gaps": [
+      {
+        "message": "Each creditor on line 6 needs its name, a date of payment and the total amount paid.",
+        "kind": "detail"
+      },
+      {
+        "message": "Each payment on line 8 needs the insider's name, a date of payment and the total amount paid.",
+        "kind": "detail"
+      },
+      {
+        "message": "Your answer for line 6's creditor's name, in creditor 2, is too long to fit on Form 107.",
+        "kind": "detail"
+      },
+      {
+        "message": "Your answer for line 8's reason for the payment, in payment 1, is too long to fit on Form 107.",
+        "kind": "detail"
+      }
+    ]
+  },
+  {
+    "name": "no too-long note for words behind an unticked Other, or for rows under a No (length only: the browser can't run check())",
+    "debt_nature": "consumer",
+    "answers": {
+      "l2_answer": "no",
+      "l4_answer": "no",
+      "l5_answer": "no",
+      "l6_answer": "yes",
+      "l6_branch": "consumer",
+      "l6_rows": [
+        {
+          "name": "Demo Bank",
+          "date_1": "09/01/2026",
+          "paid": "900",
+          "other_text": "Demo storage unit fees"
+        }
+      ],
+      "l7_answer": "no",
+      "l7_rows": [
+        {
+          "name": "Illinois Department of Employment Security and Demo Partners",
+          "date_1": "09/01/2026",
+          "paid": "300"
+        }
+      ],
+      "l8_answer": "no",
+      "l9_answer": "no",
+      "l10_answer": "no",
+      "l11_answer": "no",
+      "l12_answer": "no"
+    },
+    "gaps": []
+  }
+]

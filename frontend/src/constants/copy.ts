@@ -1987,6 +1987,193 @@ export const PLANS_FROM_CONTRACTS = 'From your Contracts & Leases step';
 // DRAFT: counsel C-37
 export const PLANS_DEADLINE_LABEL = 'Form 108 says:';
 
+// Step 10, The last few years, part 1 (forms step 4f-ii): the words the owner approved as
+// written (.superpowers/plan-4f/owner-copy.md, F7). A {name} is a placeholder the step fills in.
+// DRAFT: counsel C-41
+export const AFFAIRS_TITLE = 'The last few years, part 1';
+// DRAFT: counsel C-41
+export const AFFAIRS_INTRO =
+  "These questions are for Form 107, the Statement of Financial Affairs. The court asks them of everyone who files. They cover where you have lived, your income, and some payments, cases and property from the last few years. DigniFi doesn't answer them for you.";
+// DRAFT: counsel C-41
+export const AFFAIRS_COUNT_BACK = 'Count back from the day you file, not from today.';
+// DRAFT: counsel C-41
+export const AFFAIRS_LINE_1_FROM = 'Line 1 prints your answer about marriage from the Income step.';
+// DRAFT: counsel C-41
+export const AFFAIRS_LINE_3_FROM =
+  'Line 3 prints what you said on the Codebtors step about community property.';
+// DRAFT: counsel C-41
+export const AFFAIRS_YEAR_SO_FAR = '{year} so far';
+// DRAFT: counsel C-41
+export const AFFAIRS_YEAR_PROMPT =
+  "These amounts were entered for {entered_year}. Today it is {this_year}. Check each year's amount.";
+// DRAFT: counsel C-41
+export const AFFAIRS_LINE_6_DEBT_NATURE_FIRST =
+  'Answer the question about your debts on the Amounts Owed step first.';
+// DRAFT: counsel C-41
+export const AFFAIRS_LINE_6_FOLLOWS =
+  'The question below follows your answer on the Amounts Owed step.';
+// DRAFT: counsel C-41
+export const AFFAIRS_PICK_LABEL = "Copy a creditor's name and address from your Amounts Owed step";
+// DRAFT: counsel C-41
+export const AFFAIRS_PICK_PLACEHOLDER = 'Nothing copied';
+// DRAFT: counsel C-41
+export const AFFAIRS_PICK_TYPE_OWN =
+  "You can also type a name and address that aren't on your Amounts Owed step.";
+// DRAFT: counsel C-41
+export const AFFAIRS_FORM_SAYS = 'Form 107 says:';
+// DRAFT: counsel C-41
+export const AFFAIRS_PICK_L8_INFO = "Line 8 asks for the insider's name.";
+// DRAFT: counsel C-41
+export const WHAT_DOES_GARNISHED_MEAN = 'What does “garnished” mean on this form?';
+// DRAFT: counsel C-41
+export const AFFAIRS_GARNISHMENT_GLOSSARY_LEAD =
+  "The court forms' instructions define garnishment as:";
+// DRAFT: counsel C-41
+export const WHAT_DOES_CUSTODIAN_MEAN = 'What does “custodian” mean on this form?';
+// DRAFT: counsel C-41
+export const AFFAIRS_L12_STATEMENT_LABEL = 'What property was held, and who held it';
+// DRAFT: counsel C-41
+export const AFFAIRS_L12_SHEET_INFO =
+  'Form 107 has no box for this. Your words print on a page attached to the form.';
+// DRAFT: counsel C-41
+export const AFFAIRS_REVIEW_ANSWERED_ON =
+  'Your answers about the last few years were given on {date}.';
+// DRAFT: counsel C-41
+export const AFFAIRS_PAYMENT_DATE = 'Payment date {n}';
+// DRAFT: counsel C-41
+export const AFFAIRS_L2_ROW = 'Earlier address {n}';
+// DRAFT: counsel C-41
+export const AFFAIRS_L2_ADD = 'Add an earlier address';
+// DRAFT: counsel C-41
+export const AFFAIRS_L2_REMOVE = 'Remove earlier address {n}';
+// DRAFT: counsel C-41
+export const AFFAIRS_L5_ROW = '{year} income source {n}';
+// DRAFT: counsel C-41
+export const AFFAIRS_L5_ADD = 'Add a {year} income source';
+// DRAFT: counsel C-41
+export const AFFAIRS_L5_REMOVE = 'Remove {year} income source {n}';
+// DRAFT: counsel C-41
+export const AFFAIRS_L6_ROW = 'Creditor {n}';
+// DRAFT: counsel C-41
+export const AFFAIRS_L6_ADD = 'Add a creditor';
+// DRAFT: counsel C-41
+export const AFFAIRS_L6_REMOVE = 'Remove creditor {n}';
+// DRAFT: counsel C-41
+export const AFFAIRS_L7_ROW = 'Insider payment {n}';
+// DRAFT: counsel C-41
+export const AFFAIRS_L7_ADD = 'Add an insider payment';
+// DRAFT: counsel C-41
+export const AFFAIRS_L7_REMOVE = 'Remove insider payment {n}';
+// DRAFT: counsel C-41
+export const AFFAIRS_L8_ROW = 'Payment {n}';
+// DRAFT: counsel C-41
+export const AFFAIRS_L8_ADD = 'Add a payment';
+// DRAFT: counsel C-41
+export const AFFAIRS_L8_REMOVE = 'Remove payment {n}';
+// DRAFT: counsel C-41
+export const AFFAIRS_L9_ROW = 'Case {n}';
+// DRAFT: counsel C-41
+export const AFFAIRS_L9_ADD = 'Add a case';
+// DRAFT: counsel C-41
+export const AFFAIRS_L9_REMOVE = 'Remove case {n}';
+// DRAFT: counsel C-41
+export const AFFAIRS_L10_ROW = 'Property {n}';
+// DRAFT: counsel C-41
+export const AFFAIRS_L10_ADD = 'Add property';
+// DRAFT: counsel C-41
+export const AFFAIRS_L10_REMOVE = 'Remove property {n}';
+// DRAFT: counsel C-41
+export const AFFAIRS_L11_ROW = 'Action {n}';
+// DRAFT: counsel C-41
+export const AFFAIRS_L11_ADD = 'Add an action';
+// DRAFT: counsel C-41
+export const AFFAIRS_L11_REMOVE = 'Remove action {n}';
+// DRAFT: counsel C-41
+export const AFFAIRS_GATE_L2 = 'Say whether you have lived anywhere else in the last 3 years.';
+// DRAFT: counsel C-41
+export const AFFAIRS_GATE_L4 =
+  'Say whether you had income from a job or a business this year or in the two calendar years before.';
+// DRAFT: counsel C-41
+export const AFFAIRS_GATE_L5 =
+  'Say whether you had any other income this year or in the two calendar years before.';
+// DRAFT: counsel C-41
+export const AFFAIRS_GATE_L6 =
+  'Say whether you made any payments to creditors that line 6 asks about. Line 6 counts back 90 days from the day you file.';
+// DRAFT: counsel C-41
+export const AFFAIRS_GATE_L7 =
+  'Say whether you made a payment on a debt you owed an insider. Line 7 says who is an insider and counts back 1 year from the day you file.';
+// DRAFT: counsel C-41
+export const AFFAIRS_GATE_L8 =
+  'Say whether you made a payment or transferred property on a debt that benefited an insider. Line 8 says who is an insider and counts back 1 year from the day you file.';
+// DRAFT: counsel C-41
+export const AFFAIRS_GATE_L9 =
+  'Say whether you were a party in any lawsuit, court action or administrative proceeding. Line 9 counts back 1 year from the day you file.';
+// DRAFT: counsel C-41
+export const AFFAIRS_GATE_L10 =
+  'Say whether any of your property was repossessed, foreclosed, garnished, attached, seized or levied. Line 10 counts back 1 year from the day you file.';
+// DRAFT: counsel C-41
+export const AFFAIRS_GATE_L11 =
+  'Say whether a bank or other creditor set off money from your accounts or refused to make a payment because you owed a debt. Line 11 counts back 90 days from the day you file.';
+// DRAFT: counsel C-41
+export const AFFAIRS_GATE_L12 =
+  'Say whether any of your property was held by an official that line 12 names. Line 12 counts back 1 year from the day you file.';
+// DRAFT: counsel C-41
+export const AFFAIRS_GATE_L6_STALE =
+  'You changed your answer about your debts, so Form 107 line 6 asks a different question. Answer it again.';
+// DRAFT: counsel C-41
+export const AFFAIRS_DETAIL_L2_NONE = 'Add the earlier address.';
+// DRAFT: counsel C-41
+export const AFFAIRS_DETAIL_L4_NONE = 'Enter your income for at least one of the three years.';
+// DRAFT: counsel C-41
+export const AFFAIRS_DETAIL_L5_NONE = 'Add a source of other income.';
+// DRAFT: counsel C-41
+export const AFFAIRS_DETAIL_L6_NONE = 'Add the creditor you paid.';
+// DRAFT: counsel C-41
+export const AFFAIRS_DETAIL_L7_NONE = 'Add the insider payment.';
+// DRAFT: counsel C-41
+export const AFFAIRS_DETAIL_L8_NONE = 'Add the payment.';
+// DRAFT: counsel C-41
+export const AFFAIRS_DETAIL_L9_NONE = 'Add the case.';
+// DRAFT: counsel C-41
+export const AFFAIRS_DETAIL_L10_NONE = 'Add the property.';
+// DRAFT: counsel C-41
+export const AFFAIRS_DETAIL_L11_NONE = 'Add what the creditor did.';
+// DRAFT: counsel C-41
+export const AFFAIRS_DETAIL_L12_NONE = 'Say what property was held and who held it.';
+// DRAFT: counsel C-41
+export const AFFAIRS_DETAIL_L2_ROW =
+  'Each earlier address on line 2 needs its street, city, state and ZIP, and the dates you lived there.';
+// DRAFT: counsel C-41
+export const AFFAIRS_DETAIL_L5_ROW =
+  'Each income source on line 5 needs a description and an amount.';
+// DRAFT: counsel C-41
+export const AFFAIRS_DETAIL_L6_ROW =
+  'Each creditor on line 6 needs its name, a date of payment and the total amount paid.';
+// DRAFT: counsel C-41
+export const AFFAIRS_DETAIL_L7_ROW =
+  "Each insider payment on line 7 needs the insider's name, a date of payment and the total amount paid.";
+// DRAFT: counsel C-41
+export const AFFAIRS_DETAIL_L8_ROW =
+  "Each payment on line 8 needs the insider's name, a date of payment and the total amount paid.";
+// DRAFT: counsel C-41
+export const AFFAIRS_DETAIL_L9_ROW = 'Each case on line 9 needs a case title and a status.';
+// DRAFT: counsel C-41
+export const AFFAIRS_DETAIL_L10_ROW =
+  "Each property on line 10 needs a description, the creditor's name, a date and a value.";
+// DRAFT: counsel C-41
+export const AFFAIRS_DETAIL_L11_ROW =
+  "Each action on line 11 needs the creditor's name, what the creditor did, the date and the amount.";
+// DRAFT: counsel C-41
+export const AFFAIRS_DETAIL_L6_OTHER = 'Say what each line 6 payment marked Other was for.';
+// DRAFT: counsel C-41
+export const AFFAIRS_DETAIL_DATE =
+  'A date is written as MM/DD/YYYY. Check the dates on line {line}.';
+// DRAFT: counsel C-41
+export const AFFAIRS_DETAIL_AMOUNT = 'Check each amount you entered on line {line}.';
+// DRAFT: counsel C-41
+export const AFFAIRS_DETAIL_L11_LAST_4 =
+  'Line 11 asks for only the last 4 digits of the account number. Check what you typed.';
+
 // The write-only numbers: the server says only whether one is saved (F-3, owner ruling Q3)
 export const SSN_SAVED = 'Your Social Security number is saved. You can replace it.';
 // DRAFT: counsel C-44

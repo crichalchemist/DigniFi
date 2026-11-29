@@ -23,6 +23,7 @@ from apps.forms.views import MEANS_PAIR_REFUSAL
 from apps.intake.completion import EXPENSES_STEP_NEVER_SAVED
 from apps.intake.models import DebtorInfo, ExpenseInfo, IncomeInfo, IntakeSession
 from apps.intake.tests.builders import (
+    answer_financial_affairs,
     answer_household,
     answer_means_test,
     answer_petition,
@@ -262,6 +263,7 @@ def test_a_stale_122a2_row_under_a_supp_outcome_is_not_in_the_packet(
     row = _generate(api_client, session, "form_122a2")
     stored = row.field_values
     answer_petition(session, debt_nature="business")  # a Supp outcome: 122A-2 leaves the packet
+    answer_financial_affairs(session, l6_answer="no")  # line 6 for the question line 16 now asks
 
     resp = _mark_filed(api_client, row)
 
@@ -507,6 +509,7 @@ def test_marking_122a1_alone_is_refused_while_the_supp_is_unfiled(
     session = session_with_debtor
     _set_wages(session, wages)
     answer_petition(session, debt_nature="business")
+    answer_financial_affairs(session, l6_answer="no")  # line 6 for the question line 16 now asks
     row = _generate(api_client, session, "form_122a1")
     _generate(api_client, session, "form_122a1_supp")
     before = _as_stored(session)
@@ -526,6 +529,7 @@ def test_marking_the_supp_alone_is_refused_while_122a1_is_unfiled(api_client, se
     session = session_with_debtor
     _set_wages(session, "9000.00")
     answer_petition(session, debt_nature="business")
+    answer_financial_affairs(session, l6_answer="no")  # line 6 for the question line 16 now asks
     row = _generate(api_client, session, "form_122a1_supp")
     before = _as_stored(session)
 
@@ -574,6 +578,7 @@ def test_the_supp_is_marked_filed_alone_once_122a1_is_filed(api_client, session_
     session = session_with_debtor
     _set_wages(session, "9000.00")
     answer_petition(session, debt_nature="business")
+    answer_financial_affairs(session, l6_answer="no")  # line 6 for the question line 16 now asks
     GeneratedForm.objects.create(session=session, form_type="form_122a1", status="filed")
     row = _generate(api_client, session, "form_122a1_supp")
 

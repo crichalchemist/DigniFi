@@ -43,12 +43,14 @@ from apps.forms.services.pdf_filler import (
     ValueTooLong,
 )
 from apps.forms.tests.pdf_readback import read_drawn
+from apps.intake.affairs import AFFAIRS_GATE_L2
 from apps.intake.completion import EXPENSES_STEP_NEVER_SAVED, Gap
 from apps.intake.models import (
     AssetInfo,
     DebtorInfo,
     ExpenseInfo,
     FilingFee,
+    FinancialAffairsAnswers,
     IncomeInfo,
     IntakeSession,
 )
@@ -1278,6 +1280,27 @@ class TestCompletionCheck:
 
         assert resp.status_code == status.HTTP_200_OK
         assert len(resp.data["form_types"]) == 15
+
+    def test_an_intake_completed_before_step_10_existed_is_sent_to_step_10(
+        self, api_client, session_with_debtor
+    ):
+        # An intake completed before 4f-ii has no step 10 record. Generate refuses it in step 10's
+        # first gate, with the step the dashboard links to, until the filer answers that step.
+        FinancialAffairsAnswers.objects.filter(session=session_with_debtor).delete()
+
+        resp = api_client.post(
+            "/api/forms/generate/",
+            {"session_id": session_with_debtor.id, "form_type": "form_101"},
+            format="json",
+        )
+
+        assert resp.status_code == status.HTTP_422_UNPROCESSABLE_ENTITY
+        assert resp.data == {
+            "form_type": "form_101",
+            "error": AFFAIRS_GATE_L2,
+            "step": "last_few_years_1",
+        }
+        assert not GeneratedForm.objects.filter(session=session_with_debtor).exists()
 
     def test_filed_form_still_downloads_while_the_intake_is_reopened(
         self, api_client, session_with_debtor, user

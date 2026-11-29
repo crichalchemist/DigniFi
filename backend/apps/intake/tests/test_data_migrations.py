@@ -33,6 +33,8 @@ BEFORE = [("intake", "0027_expenseinfo_schedule_j_lines")]
 SHIFT = [("intake", "0028_shift_current_step")]
 INTENTION_ANSWERS = [("intake", "0048_intention_answers")]
 PLANS_SHIFT = [("intake", "0049_shift_current_step_for_plans")]
+LAST_FEW_YEARS_SHIFT = [("intake", "0051_shift_current_step_for_last_few_years")]
+FINANCIAL_AFFAIRS_ANSWERS = [("intake", "0050_financial_affairs_answers")]
 FILING_FEE = [("intake", "0029_filingfee")]
 WAIVER_CARRIED = [("intake", "0030_fee_waiver_applications_to_filing_fee")]
 APPLICATION_DROPPED = [("intake", "0031_delete_feewaiverapplication")]
@@ -658,6 +660,54 @@ def test_a_session_on_review_before_4e_opens_on_review_after_on_postgres(migrate
     assert after == {1: 1, 7: 7, 8: 8, 9: 10, 0: 0, 12: 12}
     assert undone == {1: 1, 7: 7, 8: 8, 9: 9, 0: 0, 12: 12}
     assert on_plans == 9
+
+
+def _run_the_last_few_years_shift(migrate):
+    """Sessions saved before step 10, read after 0051 and again after undoing it, and a session
+    saved on step 10 (The last few years, part 1) after 0051, read after undoing it."""
+    apps = migrate(FINANCIAL_AFFAIRS_ANSWERS)
+    IntakeSession = apps.get_model("intake", "IntakeSession")
+    first = _session(apps)
+    rows = {
+        step: IntakeSession.objects.create(
+            user_id=first.user_id, district_id=first.district_id, current_step=step
+        )
+        for step in (1, 9, 10, 12)
+    }
+    apps = migrate(LAST_FEW_YEARS_SHIFT)
+    after = {
+        step: apps.get_model("intake", "IntakeSession").objects.get(pk=row.pk).current_step
+        for step, row in rows.items()
+    }
+    on_step_10 = apps.get_model("intake", "IntakeSession").objects.create(
+        user_id=first.user_id, district_id=first.district_id, current_step=10
+    )
+    apps = migrate(FINANCIAL_AFFAIRS_ANSWERS)
+    undone = {
+        step: apps.get_model("intake", "IntakeSession").objects.get(pk=row.pk).current_step
+        for step, row in rows.items()
+    }
+    return (
+        after,
+        undone,
+        apps.get_model("intake", "IntakeSession").objects.get(pk=on_step_10.pk).current_step,
+    )
+
+
+def test_a_session_resting_on_review_opens_on_review_after_the_shift(migrate):
+    after, undone, on_step_10 = _run_the_last_few_years_shift(migrate)
+    assert after == {1: 1, 9: 9, 10: 11, 12: 12}
+    assert undone == {1: 1, 9: 9, 10: 10, 12: 12}
+    assert on_step_10 == 10  # step 10 undone reads as the old Review, the step after Your Plans
+
+
+@pytest.mark.postgres
+@ON_POSTGRES
+def test_a_session_resting_on_review_opens_on_review_after_the_shift_on_postgres(migrate):
+    after, undone, on_step_10 = _run_the_last_few_years_shift(migrate)
+    assert after == {1: 1, 9: 9, 10: 11, 12: 12}
+    assert undone == {1: 1, 9: 9, 10: 10, 12: 12}
+    assert on_step_10 == 10
 
 
 def _filing_fee_round_trip(migrate):

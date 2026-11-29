@@ -188,6 +188,15 @@ def test_the_payment_words_follow_the_ticks_in_the_forms_order():
     )
 
 
+def test_line_6s_other_words_print_only_beside_a_ticked_other():  # T4-OTHER
+    # The words a row's own Other box prints are the ones the sheet prints beside Other: trimmed,
+    # and none once Other is unticked, though they stay stored.
+    other_words = AFFAIRS_CELLS["l6_rows"]["other_words"]
+    assert other_words({"other": "yes", "other_text": " storage unit "}) == "storage unit"
+    assert other_words({"other_text": "storage unit"}) == ""
+    assert other_words({"other": "yes", "other_text": " "}) == ""
+
+
 @pytest.mark.parametrize(
     "cell,box",
     [
