@@ -1097,6 +1097,19 @@ describe('The last few years, part 1', () => {
     }
   });
 
+  it("a line's Show and Delete are named by its question alone, never its required mark", () => {
+    // A screen reader reads the name whole: "required Show" would tell the filer the button is a
+    // required answer
+    render(
+      <Harness initial={{ l7_answer: 'no', l7_rows: [{ _key: 'c', name: 'Demo Sister' }] }} />
+    );
+    for (const word of [copy.SHOW_HIDDEN, copy.DELETE_HIDDEN]) {
+      expect(
+        within(line(7)).getByRole('button', { name: `${formText.FORM_107_LINE_7} ${word}` })
+      ).toBeInTheDocument();
+    }
+  });
+
   it("the step's open answers show in a polite status region", async () => {
     render(<Harness initial={{ l7_answer: 'yes' }} />);
     const status = screen.getByRole('status');

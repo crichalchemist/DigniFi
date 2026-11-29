@@ -18,7 +18,8 @@ interface YesNoThenDetailsProps {
   beforeAnswer?: ReactNode;
   /** Goes on the fieldset, so a link can name it */
   id?: string;
-  /** Goes on the legend, so a control under the answer can be named by the question */
+  /** Goes on the question's own words in the legend, never its required mark, so a control under
+   *  the answer can be named by the question alone */
   legendId?: string;
   /** With a ref, the legend takes focus (tabIndex -1) so the page can move it there */
   legendRef?: Ref<HTMLLegendElement>;
@@ -51,12 +52,11 @@ export function YesNoThenDetails({
   return (
     <fieldset id={id} className="form-field fee-waiver-question">
       <legend
-        id={legendId}
         className="form-label"
         ref={legendRef}
         tabIndex={legendRef === undefined ? undefined : -1}
       >
-        {question}
+        {legendId === undefined ? question : <span id={legendId}>{question}</span>}
         {required && REQUIRED_MARK}
       </legend>
       {(typeof note === 'string' ? [note] : (note ?? [])).map((paragraph) => (
