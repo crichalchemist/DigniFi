@@ -67,7 +67,7 @@ export function ProgressIndicator({ steps, currentStep }: ProgressIndicatorProps
         ))}
       </ol>
 
-      {/* Below 1115px the numbered row is hidden and this summary and stripe show instead
+      {/* Below 1152px the numbered row is hidden and this summary and stripe show instead
           (global.css): eleven labelled steps don't fit a narrower screen at the 16px text floor */}
       <div className="progress-compact">
         <p className="progress-compact-text">
