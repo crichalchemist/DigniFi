@@ -220,6 +220,17 @@ export interface PersonaLeasePlan {
   assumed: 'yes' | 'no';
 }
 
+/**
+ * Step 10, The last few years, part 1 (Form 107 lines 2 and 4-12), the persona's own answers for
+ * the demo (R-32): line 4 Yes with one kind of income, its monthly figure typed for the months so
+ * far, last year and the year before; line 6 Yes with one row a creditor paid in the last 90 days
+ * (found on Amounts Owed by name, three monthly payments), or No with none; every other line No
+ */
+export interface PersonaLastFewYears1 {
+  l4: { kind: 'wages' | 'business'; monthly: number };
+  l6: { creditor: string; tick: 'mortgage' | 'car' | 'credit_card'; payment: number }[];
+}
+
 export interface PersonaCodebtor {
   name: string;
   relationship?: string;
@@ -377,6 +388,7 @@ export interface PersonaData {
   /** Your Plans (Form 108): each secured debt's choice and each lease of personal property's
    * answer, both lists empty when Form 108 doesn't apply */
   plans: { secured: PersonaIntention[]; leases: PersonaLeasePlan[] };
+  lastFewYears1: PersonaLastFewYears1;
   petition: PersonaPetition;
   filing_fee: PersonaFilingFee;
   exemptions: PersonaExemptions;
@@ -617,6 +629,7 @@ export const MARIA: PersonaData = {
   claim_answers: { contracts_answer: 'yes', codebtors_answer: 'no', community_lived: 'no' },
   // No secured debt and only a residential lease: Form 108 doesn't apply
   plans: { secured: [], leases: [] },
+  lastFewYears1: { l4: { kind: 'wages', monthly: 3200 }, l6: [] },
   filing_fee: {
     payment_choice: 'waiver',
     waiver: {
@@ -785,6 +798,13 @@ export const JAMES: PersonaData = {
   plans: {
     secured: [{ creditor: 'Crestway Auto Credit', intention: 'retain_reaffirm' }],
     leases: [],
+  },
+  lastFewYears1: {
+    l4: { kind: 'wages', monthly: 5833 },
+    l6: [
+      { creditor: 'Meridale National Bank', tick: 'credit_card', payment: 200 },
+      { creditor: 'Crestway Auto Credit', tick: 'car', payment: 350 },
+    ],
   },
   filing_fee: { payment_choice: 'pay_in_full' },
   petition: gates('yes'),
@@ -1053,6 +1073,13 @@ export const PRIYA: PersonaData = {
   plans: {
     secured: [{ creditor: 'Kestrel Auto Finance', intention: 'retain_redeem' }],
     leases: [],
+  },
+  lastFewYears1: {
+    l4: { kind: 'wages', monthly: 12000 },
+    l6: [
+      { creditor: 'Kestrel Auto Finance', tick: 'car', payment: 450 },
+      { creditor: 'Silverpine Card Services', tick: 'credit_card', payment: 500 },
+    ],
   },
   filing_fee: { payment_choice: 'pay_in_full' },
   petition: gates('yes'),
@@ -1330,6 +1357,11 @@ export const DESHAWN: PersonaData = {
     ],
     leases: [],
   },
+  // Line 4 is his Income step wages (4f-ii-R5)
+  lastFewYears1: {
+    l4: { kind: 'wages', monthly: 3500 },
+    l6: [{ creditor: 'Harrowgate Home Loans', tick: 'mortgage', payment: 1200 }],
+  },
   filing_fee: { payment_choice: 'installments' },
   petition: gates('no'),
   exemptions: {
@@ -1465,6 +1497,7 @@ export const SARAH: PersonaData = {
   claim_answers: { contracts_answer: 'yes', codebtors_answer: 'no', community_lived: 'no' },
   // No secured debt and only a residential lease: Form 108 doesn't apply
   plans: { secured: [], leases: [] },
+  lastFewYears1: { l4: { kind: 'wages', monthly: 2000 }, l6: [] },
   filing_fee: {
     payment_choice: 'waiver',
     waiver: {
@@ -1797,6 +1830,7 @@ export const ANDRES: PersonaData = {
     ],
     leases: [{ lessor: 'Northlight Auto Leasing', assumed: 'yes' }],
   },
+  lastFewYears1: { l4: { kind: 'business', monthly: 4200 }, l6: [] },
   filing_fee: { payment_choice: 'installments' },
   petition: {
     ...gates('yes'),

@@ -12,5 +12,6 @@ export const WIZARD_STEPS = [
   { number: 7, label: 'Contracts & Leases', key: 'contracts' },
   { number: 8, label: 'Codebtors', key: 'codebtors' },
   { number: 9, label: 'Your Plans', key: 'plans' },
-  { number: 10, label: 'Review & Results', key: 'review' },
+  { number: 10, label: 'The last few years, part 1', key: 'last_few_years_1' },
+  { number: 11, label: 'Review & Results', key: 'review' },
 ];

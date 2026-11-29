@@ -7,6 +7,7 @@
 
 import { test, expect } from '@playwright/test';
 import { MARIA } from '../fixtures/personas';
+import { chicagoToday, daysBefore } from '../fixtures/fillDate';
 import { LandingPage } from '../pages/landing.page';
 import { RegisterPage } from '../pages/register.page';
 import { WizardPage } from '../pages/wizard.page';
@@ -74,7 +75,10 @@ test.describe('Maria Torres — Happy Path', () => {
     // Step 9: Your Plans (Form 108 doesn't apply)
     await wizard.walkPlans(MARIA);
 
-    // Step 10: Review & Complete
+    // Step 10: The last few years, part 1 (Form 107, the persona's answers)
+    await wizard.walkLastFewYears1(MARIA);
+
+    // Step 11: Review & Complete
     await wizard.fillReview();
     await wizard.completeIntake();
 
@@ -116,5 +120,16 @@ test.describe('Maria Torres — Happy Path', () => {
 
     // Post-task survey appears
     expect(await dashboard.isSurveyVisible()).toBe(true);
+  });
+
+  // The journeys type Form 107's dates and months from the fill date the server uses, today in
+  // Chicago, never the UTC day: three hours into January 1 UTC is still December 31 there (R-33)
+  test('chicagoToday reads the day in Chicago', () => {
+    expect(chicagoToday(new Date('2027-01-01T03:00:00Z'))).toEqual({
+      year: 2026,
+      month: 12,
+      day: 31,
+    });
+    expect(daysBefore(14, new Date('2026-10-16T17:00:00Z'))).toBe('10/02/2026');
   });
 });

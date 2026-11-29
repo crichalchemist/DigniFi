@@ -71,7 +71,10 @@ test.describe('Sarah Chen — Simplest Case', () => {
     // Step 9: Your Plans (Form 108 doesn't apply)
     await wizard.walkPlans(SARAH);
 
-    // Step 10: Review & Complete
+    // Step 10: The last few years, part 1 (Form 107, the persona's answers)
+    await wizard.walkLastFewYears1(SARAH);
+
+    // Step 11: Review & Complete
     await wizard.fillReview();
     await wizard.completeIntake();
 

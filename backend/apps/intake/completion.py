@@ -12,9 +12,9 @@ from .claim_rows import one_read_of_claims
 from .claims import claim_gap_parts
 from .income import deductions_blank, schedule_i_line4
 
-# The wizard's last step is Review, step 10: the length of WIZARD_STEPS in
+# The wizard's last step is Review, step 11: the length of WIZARD_STEPS in
 # frontend/src/constants/wizardSteps.ts, which test_wizard_step_count_is_the_browsers pins.
-WIZARD_STEP_COUNT = 10
+WIZARD_STEP_COUNT = 11
 
 TAKE_HOME_PAY_NOT_ENTERED = (
     "Enter what is taken out of your pay on the Take-home pay step. "

@@ -69,7 +69,10 @@ test.describe('James Washington — Borderline', () => {
     // Step 9: Your Plans (Form 108, the persona's choices)
     await wizard.walkPlans(JAMES);
 
-    // Step 10: Review & Complete
+    // Step 10: The last few years, part 1 (Form 107, the persona's answers)
+    await wizard.walkLastFewYears1(JAMES);
+
+    // Step 11: Review & Complete
     await wizard.fillReview();
     await wizard.completeIntake();
 

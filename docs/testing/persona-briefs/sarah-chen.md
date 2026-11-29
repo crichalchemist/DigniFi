@@ -99,6 +99,8 @@ Amounts Owed: debts primarily consumer; not a disabled veteran; not a Reservist 
 
 **Your Plans:** Form 108 doesn't apply.
 
+**The last few years, part 1 (step 10, Form 107):** Line 4: Yes, wages, $2,000 a month. This year so far: $2,000 for each full month before this one ($0.00 in January). Last calendar year: $24,000. The calendar year before that: $24,000. Line 6: No. Every other line (2, 5, 7, 8, 9, 10, 11 and 12): No. These are Sarah's own answers for the demo.
+
 **Exemptions (Schedule C, on the page after the filing-fee page):** You press "I'm not claiming any property as exempt" and claim nothing. Line 1: You are claiming state and federal nonbankruptcy exemptions. Line 3: No.
 
 ## What to Watch For

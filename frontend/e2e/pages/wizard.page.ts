@@ -18,6 +18,7 @@ import type {
   PersonaData,
   PersonaEmployment,
 } from '../fixtures/personas';
+import { chicagoToday, daysBefore } from '../fixtures/fillDate';
 
 export class WizardPage {
   constructor(private page: Page) {}
@@ -783,7 +784,51 @@ export class WizardPage {
     await this.nextStep();
   }
 
-  // ── Step 10: Review ─────────────────────────────────────────────
+  // ── Step 10: The last few years, part 1 ─────────────────────────
+
+  /**
+   * Form 107 lines 2 and 4-12 (4f-ii). Line 4 is Yes with the persona's kind of income: this
+   * year's box holds the months so far (none in January, typed as 0.00), and the two years before
+   * hold twelve months each. Line 6 is Yes with a row a creditor (picked from Amounts Owed by name)
+   * was paid in each of the last three months, or No with none; every other line is No. The days
+   * and months come from the fill date in Chicago (R-33). Each row is a fieldset found by its
+   * legend ("Creditor 1"; e2e imports nothing from src/, so the words are literals, ruling F13).
+   */
+  async walkLastFewYears1(persona: Pick<PersonaData, 'lastFewYears1'>) {
+    const page = this.page;
+    const { l4, l6 } = persona.lastFewYears1;
+    const answer = (line: number, value: 'yes' | 'no') =>
+      page.locator(`input[name="l${line}_answer"][value="${value}"]`).check();
+
+    await answer(2, 'no');
+
+    await answer(4, 'yes');
+    const monthsSoFar = chicagoToday().month - 1;
+    await page
+      .locator(`input[name="l4_current_${l4.kind}"]`)
+      .fill((l4.monthly * monthsSoFar).toFixed(2));
+    await page.locator(`input[name="l4_last_${l4.kind}"]`).fill((l4.monthly * 12).toFixed(2));
+    await page.locator(`input[name="l4_prior_${l4.kind}"]`).fill((l4.monthly * 12).toFixed(2));
+
+    await answer(5, 'no');
+
+    await answer(6, l6.length > 0 ? 'yes' : 'no');
+    for (const [i, payment] of l6.entries()) {
+      await page.getByRole('button', { name: 'Add a creditor', exact: true }).click();
+      const row = page.getByRole('group', { name: `Creditor ${i + 1}`, exact: true });
+      await this.pick(row.locator('select[name$="_pick"]'), payment.creditor);
+      await row.locator('input[name$="_date_1"]').fill(daysBefore(14));
+      await row.locator('input[name$="_date_2"]').fill(daysBefore(44));
+      await row.locator('input[name$="_date_3"]').fill(daysBefore(74));
+      await row.locator('input[name$="_paid"]').fill((payment.payment * 3).toFixed(2));
+      await row.locator(`input[name$="_${payment.tick}"]`).check();
+    }
+
+    for (const line of [7, 8, 9, 10, 11, 12]) await answer(line, 'no');
+    await this.nextStep();
+  }
+
+  // ── Step 11: Review ─────────────────────────────────────────────
 
   async fillReview() {
     // Review step may just need a confirmation/acknowledgment

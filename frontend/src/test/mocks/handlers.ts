@@ -23,6 +23,28 @@ const mockUser = {
   created_at: '2026-01-15T10:00:00Z',
 };
 
+/**
+ * Step 10's ten lines answered No, line 6 for the consumer question, so a walk that doesn't test
+ * step 10 passes its gate (CODE-3). With no line 16 answer line 6 opens no gate (P2), and with
+ * `consumer` answered the stored pair matches. Read as the server sends it: this year and the day
+ * of the last change beside the answers (none here).
+ */
+export const answeredAffairs = {
+  fill_year: 2026,
+  answered_on: null,
+  l2_answer: 'no' as const,
+  l4_answer: 'no' as const,
+  l5_answer: 'no' as const,
+  l6_answer: 'no' as const,
+  l6_branch: 'consumer' as const,
+  l7_answer: 'no' as const,
+  l8_answer: 'no' as const,
+  l9_answer: 'no' as const,
+  l10_answer: 'no' as const,
+  l11_answer: 'no' as const,
+  l12_answer: 'no' as const,
+};
+
 const mockSession = {
   id: 1,
   user: 1,
@@ -38,6 +60,7 @@ const mockSession = {
   expense_info: null,
   assets: [],
   debts: [],
+  financial_affairs: answeredAffairs,
 };
 
 const mockGeneratedForm = {
