@@ -22,10 +22,10 @@ export function GarnishmentDefinition() {
   return (
     <WhatDoesThisMean
       label={WHAT_DOES_GARNISHED_MEAN}
+      lead={AFFAIRS_GARNISHMENT_GLOSSARY_LEAD}
       citation={GARNISHMENT_GLOSSARY_CITATION}
       note={PLANS_EFFECTS_HELP}
     >
-      <p>{AFFAIRS_GARNISHMENT_GLOSSARY_LEAD}</p>
       <p>{GARNISHMENT_GLOSSARY}</p>
     </WhatDoesThisMean>
   );

@@ -4,7 +4,8 @@
  * copies the creditor's name and address, the amount owed when above $0, and the debt's id. On line
  * 8 the name and address boxes are the insider's, so it writes only the debt's id and the reason
  * box: the creditor's lines go before any reason already typed and replace only the lines its
- * last pick put there (`_pickedReason`, the browser's own). No tick is set from a debt's type.
+ * last pick put there (`_pickedReason`, the browser's own), unless the reason would then pass the
+ * record's ceiling, when it sets only the id. No tick is set from a debt's type.
  */
 import { FormSelect } from '../../../common';
 import {
@@ -19,6 +20,11 @@ import type { AffairsRow, DebtRow } from '../../../../types/api';
 import { claimRowName } from '../claims/claimNames';
 
 type PickList = 'l6_rows' | 'l7_rows' | 'l8_rows';
+
+// The record's hard ceiling on a text cell (FinancialAffairsAnswers.TEXT_CEILING, counted in
+// characters; a JS length is never fewer): more is a 400 for the whole step 10 save, and autosave
+// would send that body again, so a line 8 pick that would pass it writes no lines
+const TEXT_CEILING = 500;
 
 /** The debts a pick offers: saved and confirmed (a draft's id is pruned at the next save, R-9) */
 function confirmedDebts(debts: DebtRow[]): DebtRow[] {
@@ -48,6 +54,8 @@ function picked(list: PickList, row: AffairsRow, debt: DebtRow): Partial<Affairs
     else if (last && reason.startsWith(`${last}\n`)) {
       next = `${lines}\n${reason.slice(last.length + 1)}`;
     } else next = `${lines}\n${reason}`;
+    // The filer's words are never cut: past the ceiling the pick sets only the debt
+    if (next.length > TEXT_CEILING) return { debt_id: debtId };
     return { debt_id: debtId, reason: next, _pickedReason: lines };
   }
   // The wizard holds hydrated numbers; a string from elsewhere reads the same

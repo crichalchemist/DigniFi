@@ -553,6 +553,35 @@ describe('The last few years, part 1', () => {
     });
   });
 
+  it("a pick on line 8 never pushes the reason past the record's ceiling and keeps the filer's words", async () => {
+    // More than 500 characters in one cell is a 400 for the whole step 10 save, and autosave would
+    // send that same body again, so a pick that would pass it sets only the debt
+    const lines = 'Demo Card Bank\n1 Demo Way\nChicago, IL 60601';
+    const fits = 'r'.repeat(500 - lines.length - 1);
+    const tooLong = `${fits}r`;
+    const onAnswersChange = vi.fn();
+    render(
+      <Harness
+        onAnswersChange={onAnswersChange}
+        initial={{
+          l8_answer: 'yes',
+          l8_rows: [
+            { _key: 'a', reason: fits },
+            { _key: 'b', reason: tooLong },
+          ],
+        }}
+      />
+    );
+    const user = userEvent.setup();
+    await user.selectOptions(box('l8_rows_0_pick'), '7');
+    expect(lastAnswers(onAnswersChange).l8_rows![0].reason).toBe(`${lines}\n${fits}`);
+    await user.selectOptions(box('l8_rows_1_pick'), '7');
+    const kept = lastAnswers(onAnswersChange).l8_rows![1];
+    expect(kept.debt_id).toBe('7');
+    expect(kept.reason).toBe(tooLong);
+    expect(kept).not.toHaveProperty('_pickedReason');
+  });
+
   it("nothing on line 6 is ticked from the debt's type", async () => {
     const onAnswersChange = vi.fn();
     render(
@@ -720,18 +749,21 @@ describe('The last few years, part 1', () => {
     expect(line(12)).toContainElement(custodian);
     const quoted = (panel: HTMLElement) =>
       Array.from(panel.querySelectorAll('blockquote p')).map((p) => p.textContent);
-    const after = (panel: HTMLElement) =>
+    const outside = (panel: HTMLElement) =>
       Array.from(panel.querySelectorAll(':scope > p')).map((p) => p.textContent);
-    expect(quoted(garnished)).toEqual([
+    // The quotation holds only the instructions' own words; DigniFi's lead sits right above it,
+    // inside the panel and outside the quotation (owner copy, 4e-R7)
+    expect(quoted(garnished)).toEqual([formText.GARNISHMENT_GLOSSARY]);
+    expect(outside(garnished)).toEqual([
       copy.AFFAIRS_GARNISHMENT_GLOSSARY_LEAD,
-      formText.GARNISHMENT_GLOSSARY,
-    ]);
-    expect(after(garnished)).toEqual([
       formText.GARNISHMENT_GLOSSARY_CITATION,
       copy.PLANS_EFFECTS_HELP,
     ]);
+    expect(garnished.querySelector('blockquote')!.previousElementSibling).toHaveTextContent(
+      copy.AFFAIRS_GARNISHMENT_GLOSSARY_LEAD
+    );
     expect(quoted(custodian)).toEqual(formText.STATUTE_101_11.split('\n'));
-    expect(after(custodian)).toEqual([formText.STATUTE_101_11_CITATION, copy.PLANS_EFFECTS_HELP]);
+    expect(outside(custodian)).toEqual([formText.STATUTE_101_11_CITATION, copy.PLANS_EFFECTS_HELP]);
     for (const panel of [garnished, custodian]) expect(panel).not.toHaveAttribute('open');
   });
 

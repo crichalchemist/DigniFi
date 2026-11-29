@@ -291,7 +291,7 @@ function isMmDdYyyy(value: string): boolean {
 }
 
 /** ASCII digits with at most two places, under $10,000,000,000: the server's `is_plain_amount` */
-function isPlainAmount(value: string): boolean {
+export function isPlainAmount(value: string): boolean {
   return /^[0-9]+(\.[0-9]{1,2})?$/.test(value) && Number(value) < 1e10;
 }
 

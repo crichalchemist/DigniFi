@@ -19,7 +19,7 @@ import { AFFAIRS_TEXT_LIMITS } from '../../../../constants/affairsLimits';
 import type { AffairsRow } from '../../../../types/api';
 import { fill } from '../assets/assetGaps';
 import { mmDdYyyy } from '../petition/masks';
-import type { AffairsList } from './affairsGaps';
+import { isPlainAmount, type AffairsList } from './affairsGaps';
 
 // The record's hard ceilings (FinancialAffairsAnswers): more is a 400 for the whole save, so no
 // box takes more. A measured cap (AFFAIRS_TEXT_LIMITS) is smaller wherever there is one.
@@ -41,13 +41,14 @@ function cellName(list: string, index: number, cell: string): string {
 
 /**
  * Why an amount won't print, in the words beside its box, or undefined when it prints or is blank.
- * The form prints only ASCII digits with at most two places under $10,000,000,000 (the server's
- * `is_plain_amount`); one problem at a time: not a number, negative, decimals, too large.
+ * The form prints only ASCII digits with at most two places under $10,000,000,000 (`isPlainAmount`,
+ * the gaps' pinned copy of the server's `is_plain_amount`); one problem at a time: not a number,
+ * negative, decimals, too large.
  */
 function amountError(value: string | null | undefined): string | undefined {
   const text = value ?? '';
   if (text.trim() === '') return undefined;
-  if (/^[0-9]+(\.[0-9]{1,2})?$/.test(text) && Number(text) < 1e10) return undefined;
+  if (isPlainAmount(text)) return undefined;
   const number = Number(text);
   if (Number.isNaN(number) || !/^\s*-?[0-9]*\.?[0-9]*\s*$/.test(text)) return AMOUNT_NOT_A_NUMBER;
   if (number < 0) return AMOUNT_NEGATIVE;
