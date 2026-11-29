@@ -412,6 +412,18 @@ def test_line_9s_case_title_is_measured_across_its_two_boxes(session):
     assert _too_long(session) == []
 
 
+def test_a_third_lawsuits_ordinary_case_number_is_never_called_too_long(session):
+    # FR-L9-WIDTH: rows 1 and 2 print the number in their own boxes and row 3 on the attached
+    # sheet, whose column takes an ordinary court number whole, so Review never asks the filer to
+    # rewrite the number a court gave a case
+    row = {**ROWS["l9_rows"], "case_number": "2024-CH-0012345"}
+    assert len(row["case_number"]) <= CAPS["l9_rows.case_number"]
+
+    answer_financial_affairs(session, **_yes(9, l9_rows=[row, row, row]))
+
+    assert _too_long(session) == []
+
+
 # Every line Yes with nothing given: each line's "add one" detail
 NOTHING_GIVEN = {f"l{n}_answer": "yes" for n in LINES} | {"l6_branch": "consumer"}
 # Every line Yes with rows that leave every other detail open

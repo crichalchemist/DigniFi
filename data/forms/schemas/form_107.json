@@ -242,13 +242,13 @@
           {
             "label": "Case title",
             "binding": "affairs.l9_rows[].case_title",
-            "width": 110,
+            "width": 100,
             "covers": ["affairs.l9_rows[].case_title_1", "affairs.l9_rows[].case_title_2"]
           },
           {
             "label": "Case number",
             "binding": "affairs.l9_rows[].case_number",
-            "width": 84
+            "width": 104
           },
           {
             "label": "Nature of the case",
@@ -258,7 +258,7 @@
           {
             "label": "Court or agency's name and address",
             "binding": "affairs.l9_rows[].court",
-            "width": 122,
+            "width": 112,
             "covers": [
               "affairs.l9_rows[].court_name",
               "affairs.l9_rows[].court_street",

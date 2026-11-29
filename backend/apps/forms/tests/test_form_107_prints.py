@@ -499,6 +499,23 @@ def test_a_row_past_capacity_goes_on_the_lines_own_sheet_numbered_by_the_line(se
     assert document["parts"][0]["values"]["check29"] == "/yes"
 
 
+def test_a_third_lawsuits_case_number_prints_whole_on_line_9s_sheet(session):
+    # A court's case number has no space to wrap at, and a sheet never shrinks its text: line 9's
+    # column takes an ordinary one whole, as rows 1 and 2's boxes do, so a third lawsuit is never
+    # refused at Generate for the number the court gave it (FR-L9-WIDTH).
+    number = "2024-CH-0012345"
+    answer_financial_affairs(
+        session, l9_answer="yes", l9_rows=[dict(L9_ROW, case_number=number) for _ in range(3)]
+    )
+
+    document = build_parts("form_107", session)
+    PDFFormFiller().check("form_107", document)
+
+    (sheet,) = _sheets(document, "f107_l9")
+    column = [c["label"] for c in sheet["columns"]].index("Case number")
+    assert sheet["rows"][0]["cells"][column] == number
+
+
 def test_line_12s_statement_prints_on_its_own_sheet_only_under_yes(session):
     answer_financial_affairs(
         session, l12_answer="yes", l12_statement=[{"text": "A Demo receiver held my car."}]

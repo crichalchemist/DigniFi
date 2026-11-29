@@ -272,11 +272,13 @@ GROUPS = {
             "title": AFFAIRS_SHEET_TITLE.format(n=9),
             "columns": [
                 _column(
-                    "Case title", "l9_rows", "case_title", 110, ("case_title_1", "case_title_2")
+                    "Case title", "l9_rows", "case_title", 100, ("case_title_1", "case_title_2")
                 ),
-                _column("Case number", "l9_rows", "case_number", 84),
+                # A court's case number has no space to wrap at: 104 pt takes about 18 characters
+                # at 10 pt, such as "2024-CH-0012345" (FR-L9-WIDTH)
+                _column("Case number", "l9_rows", "case_number", 104),
                 _column("Nature of the case", "l9_rows", "nature", 84),
-                _column(AFFAIRS_SHEET_COLUMN_COURT, "l9_rows", "court", 122, _COURT),
+                _column(AFFAIRS_SHEET_COLUMN_COURT, "l9_rows", "court", 112, _COURT),
                 _column("Status of the case", "l9_rows", "status", 68),
             ],
         },
