@@ -837,8 +837,8 @@ export type IntentionAnswers = {
 export type AffairsYesNo = 'yes' | 'no';
 
 /**
- * One row of a Form 107 list, each cell as typed. `_key` and `_pickedReason` are the browser's
- * own and never reach the server (Ruling PF-1).
+ * One row of a Form 107 list, each cell as typed. `_key`, `_pickedReason` and `_pickedOwed` are the
+ * browser's own and never reach the server (Ruling PF-1), so none survives a reload.
  */
 export interface AffairsRow {
   _key?: string;

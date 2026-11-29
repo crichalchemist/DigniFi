@@ -6,9 +6,12 @@
  * filer left as it was (`_pickedOwed`, the browser's own), so no creditor's amount stays beside
  * another creditor (T5-OWED). On line 8 the name and address boxes are the insider's, so it writes
  * only the debt's id and the reason box: the creditor's lines go before any reason already typed
- * and replace only the lines its last pick put there (`_pickedReason`, the browser's own). A line 8
- * pick whose reason would pass the record's ceiling changes nothing, so the pick and the reason
- * box never name two creditors (T5-L8-REFUSE). No tick is set from a debt's type.
+ * and replace only the lines its last pick put there (`_pickedReason`, the browser's own). The
+ * browser's own copies never survive a reload, so without one a pick takes the last copy from the
+ * listed debt the row's id names (FR-PICK-RELOAD). A line 8 pick whose reason would pass the
+ * record's ceiling, or of a debt with no name or address while a last copy stands, changes nothing,
+ * so the pick and the reason box never name two creditors (T5-L8-REFUSE). No tick is set from a
+ * debt's type.
  */
 import { FormSelect } from '../../../common';
 import {
@@ -44,14 +47,32 @@ function creditorLines(debt: DebtRow): string {
     .join('\n');
 }
 
-/** What a pick writes into the row, or null when it changes nothing */
-function picked(list: PickList, row: AffairsRow, debt: DebtRow): Partial<AffairsRow> | null {
+/** The amount owed a pick of the debt copies: above $0 only, to the cent */
+function copiedOwed(debt: DebtRow): string | undefined {
+  // The wizard holds hydrated numbers; a string from elsewhere reads the same
+  const owed = Number(debt.amount_owed);
+  return owed > 0 ? owed.toFixed(2) : undefined;
+}
+
+/**
+ * What a pick writes into the row, or null when it changes nothing. `previous` is the listed debt
+ * the row's id names: the browser's own copies never survive a reload, so without one the last
+ * pick's copy is what a pick of that debt would have written (FR-PICK-RELOAD).
+ */
+function picked(
+  list: PickList,
+  row: AffairsRow,
+  debt: DebtRow,
+  previous: DebtRow | undefined
+): Partial<AffairsRow> | null {
   const debtId = String(debt.id);
   if (list === 'l8_rows') {
     const lines = creditorLines(debt);
-    if (lines === '') return { debt_id: debtId };
+    const last = row._pickedReason ?? (previous ? creditorLines(previous) : undefined);
+    // A debt with no name or address has no lines to put in place of the last pick's, so the pick
+    // waits rather than name one creditor beside another's lines (T5-L8-REFUSE)
+    if (lines === '') return last ? null : { debt_id: debtId };
     const reason = row.reason ?? '';
-    const last = row._pickedReason;
     let next: string;
     if (reason.trim() === '' || reason === last) next = lines;
     else if (last && reason.startsWith(`${last}\n`)) {
@@ -61,13 +82,12 @@ function picked(list: PickList, row: AffairsRow, debt: DebtRow): Partial<Affairs
     if (next.length > TEXT_CEILING) return null;
     return { debt_id: debtId, reason: next, _pickedReason: lines };
   }
-  // The wizard holds hydrated numbers; a string from elsewhere reads the same
-  const owed = Number(debt.amount_owed);
   // A stored 0 is a blank box on Amounts Owed, so it is never copied, and an amount the last pick
   // copied goes with that creditor unless the filer has changed it
-  const lastCopy = row._pickedOwed;
+  const owed = copiedOwed(debt);
+  const lastCopy = row._pickedOwed ?? (previous ? copiedOwed(previous) : undefined);
   let amount: Partial<AffairsRow>;
-  if (owed > 0) amount = { owed: owed.toFixed(2), _pickedOwed: owed.toFixed(2) };
+  if (owed !== undefined) amount = { owed, _pickedOwed: owed };
   else if (lastCopy !== undefined && row.owed === lastCopy) {
     amount = { owed: '', _pickedOwed: undefined };
   } else amount = { _pickedOwed: undefined };
@@ -105,7 +125,8 @@ export function CreditorPick({
   }));
   // A stored id that names no listed debt (a debts-only save leaves one until the next step 10
   // save prunes it, PF-3) shows as nothing copied, and stays in the row as it is
-  const chosen = options.some((option) => option.value === row.debt_id) ? row.debt_id : '';
+  const previous = choices.find((debt) => String(debt.id) === row.debt_id);
+  const chosen = previous ? row.debt_id : '';
   return (
     <>
       <FormSelect
@@ -117,7 +138,7 @@ export function CreditorPick({
         value={chosen}
         onChange={(value) => {
           const debt = choices.find((candidate) => String(candidate.id) === value);
-          const changes = debt ? picked(list, row, debt) : { debt_id: '' };
+          const changes = debt ? picked(list, row, debt, previous) : { debt_id: '' };
           if (changes !== null) change(changes);
         }}
       />

@@ -693,6 +693,101 @@ describe('The last few years, part 1', () => {
     expect(box('l8_rows_0_reason').value).toBe(`${clinicLines}\n${words}`);
   });
 
+  // A loaded row never carries the browser's own copies (_pickedReason, _pickedOwed): the server
+  // holds no `_` key, so after any reload a pick reads the last copy from the debt the row names
+  // (FR-PICK-RELOAD)
+  it("after a reload, a second pick on line 8 replaces the first creditor's lines and keeps the filer's words", async () => {
+    const onAnswersChange = vi.fn();
+    render(
+      <Harness
+        onAnswersChange={onAnswersChange}
+        initial={{
+          l8_answer: 'yes',
+          l8_rows: [
+            {
+              _key: 'loaded-0',
+              debt_id: '7',
+              reason: 'Demo Card Bank\n1 Demo Way\nChicago, IL 60601\nRepaid my sister',
+            },
+          ],
+        }}
+      />
+    );
+    await userEvent.setup().selectOptions(pickBox('l8_rows_0_pick'), '8');
+    expect(lastAnswers(onAnswersChange).l8_rows![0]).toMatchObject({
+      debt_id: '8',
+      reason: 'Demo Clinic\n9 Demo Road\nJoliet, IL 60431\nRepaid my sister',
+    });
+  });
+
+  it('after a reload, a pick of a debt with no amount owed clears the amount the last pick copied, and keeps one the filer typed', async () => {
+    const loaded = {
+      debt_id: '7',
+      name: 'Demo Card Bank',
+      street: '1 Demo Way',
+      city: 'Chicago',
+      state: 'IL',
+      zip: '60601',
+      date_1: '09/01/2026',
+      paid: '900.00',
+    };
+    const onAnswersChange = vi.fn();
+    render(
+      <Harness
+        onAnswersChange={onAnswersChange}
+        initial={{
+          l6_answer: 'yes',
+          l6_branch: 'consumer',
+          l6_rows: [{ _key: 'loaded-0', ...loaded, owed: '9800.00' }],
+          l7_answer: 'yes',
+          l7_rows: [{ _key: 'loaded-0', ...loaded, owed: '5000.00' }],
+        }}
+      />
+    );
+    const user = userEvent.setup();
+    await user.selectOptions(pickBox('l6_rows_0_pick'), '8');
+    expect(lastAnswers(onAnswersChange).l6_rows![0]).toMatchObject({
+      debt_id: '8',
+      name: 'Demo Clinic',
+      owed: '',
+    });
+
+    await user.selectOptions(pickBox('l7_rows_0_pick'), '8');
+    expect(lastAnswers(onAnswersChange).l7_rows![0]).toMatchObject({
+      debt_id: '8',
+      name: 'Demo Clinic',
+      owed: '5000.00',
+    });
+  });
+
+  it('a line 8 pick of a debt with no name or address changes nothing while the reason holds the last pick, so the pick and the reason name one creditor', async () => {
+    const blank: DebtRow = {
+      _key: '9',
+      id: 9,
+      creditor_name: '',
+      street_address: '',
+      city: '',
+      state: '',
+      zip_code: '',
+      amount_owed: '0.00' as unknown as number,
+      debt_type: 'other',
+      is_draft: false,
+    };
+    const reason = 'Demo Card Bank\n1 Demo Way\nChicago, IL 60601\nRepaid my sister';
+    const onAnswersChange = vi.fn();
+    render(
+      <Harness
+        onAnswersChange={onAnswersChange}
+        debts={[card, blank]}
+        initial={{ l8_answer: 'yes', l8_rows: [{ _key: 'loaded-0', debt_id: '7', reason }] }}
+      />
+    );
+    await userEvent.setup().selectOptions(pickBox('l8_rows_0_pick'), '9');
+    expect(onAnswersChange).not.toHaveBeenCalled();
+    expect(pickBox('l8_rows_0_pick').value).toBe('7');
+    expect(box('l8_rows_0_reason').value).toBe(reason);
+  });
+
   it("nothing on line 6 is ticked from the debt's type", async () => {
     const onAnswersChange = vi.fn();
     render(
