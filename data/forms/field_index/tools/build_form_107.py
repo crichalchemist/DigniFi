@@ -1373,7 +1373,7 @@ def _clause(crop):
 def _evidence(spec, crops):
     clauses = ". ".join(_clause(crop) for crop in crops)
     return (
-        f"{clauses}. {_basis(spec)}. Debtor 2's boxes, the \"Same as Debtor 1\" boxes, the case "
+        f'{clauses}. {_basis(spec)}. Debtor 2\'s boxes, the "Same as Debtor 1" boxes, the case '
         "number and the amended-filing box stay unbound (P10, R-36). Read by "
         "test_form_107_schema.py, test_form_107_prints.py and tier 1."
     )
@@ -1413,9 +1413,7 @@ def addendum_rows(index, carried):
             continue
         producer = _producer(spec)
         kept = KEPT_EVIDENCE.get((spec["pdf_field"], producer))
-        rows.append(
-            _row(spec, kept or _evidence(spec, of_binding[(_values_key(spec), producer)]))
-        )
+        rows.append(_row(spec, kept or _evidence(spec, of_binding[(_values_key(spec), producer)])))
     for spec in carried:
         kept = KEPT_EVIDENCE.get((spec["pdf_field"], _producer(spec)))
         if kept:
