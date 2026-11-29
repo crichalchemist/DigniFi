@@ -41,9 +41,11 @@ from apps.intake.management.commands.seed_demo_data import (
     affairs_picked,
     asset_at,
     claim_links,
+    debts_by_name,
 )
 from apps.intake.models import (
     AssetInfo,
+    DebtInfo,
     FilingFee,
     IncomeInfo,
     IntakeSession,
@@ -1192,6 +1194,23 @@ def test_a_line_6_pick_fills_its_row_from_the_creditor_it_names():
     with pytest.raises(LookupError) as refused:
         affairs_picked({"l6_rows": [{"name": "Demo Unlisted Lender"}]}, debts)
     assert "Demo Unlisted Lender" not in str(refused.value)
+
+
+def test_two_debts_of_one_name_give_the_first_as_the_links_do(filer):
+    # A line 6 row filled by name takes the first confirmed debt of that name, the one a seeded
+    # codebtor's link names (claim_links), so the two never point at different debts
+    _, session = filer
+    first, _second = (
+        DebtInfo.objects.create(
+            session=session, creditor_name="Demo Card Services", amount_owed=Decimal(amount)
+        )
+        for amount in ("100.00", "200.00")
+    )
+
+    assert debts_by_name(session)["Demo Card Services"]["pk"] == first.pk
+    assert claim_links(session, [("debt", "Demo Card Services")]) == [
+        {"kind": "debt", "id": first.pk}
+    ]
 
 
 @pytest.mark.django_db

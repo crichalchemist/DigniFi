@@ -303,21 +303,25 @@ def claim_links(session, pairs) -> list[dict]:
 
 def debts_by_name(session) -> dict[str, dict]:
     """Each confirmed debt of the session by its creditor's name: its id, address and amount owed.
+    Of two debts with one name, the first, as `claim_links` takes it.
 
     Names are decrypted and compared in Python, never filtered: they are ciphertext in the table.
     """
-    return {
-        d.creditor_name: {
-            "pk": d.pk,
-            "street_address": d.street_address,
-            "street_2": d.street_2,
-            "city": d.city,
-            "state": d.state,
-            "zip_code": d.zip_code,
-            "amount_owed": d.amount_owed,
-        }
-        for d in session.debts.confirmed()
-    }
+    found: dict[str, dict] = {}
+    for d in session.debts.confirmed():
+        found.setdefault(
+            d.creditor_name,
+            {
+                "pk": d.pk,
+                "street_address": d.street_address,
+                "street_2": d.street_2,
+                "city": d.city,
+                "state": d.state,
+                "zip_code": d.zip_code,
+                "amount_owed": d.amount_owed,
+            },
+        )
+    return found
 
 
 def affairs_picked(answers: dict, debts_by_name: Mapping[str, Mapping]) -> dict:
