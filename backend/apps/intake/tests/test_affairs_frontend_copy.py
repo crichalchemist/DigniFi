@@ -164,7 +164,8 @@ def _built(user, district, debt_nature: str | None, answers: dict):
     IncomeInfo.objects.create(
         session=session, marital_status="not_married", monthly_gross_wages=Decimal("3000.00")
     )
-    answer_household(session, debt_nature={"debt_nature": debt_nature})
+    # No step 10 record but the case's own
+    answer_household(session, debt_nature={"debt_nature": debt_nature}, financial_affairs=None)
     if answers:
         answer_financial_affairs(session, **answers)
     return session

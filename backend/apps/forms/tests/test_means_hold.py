@@ -58,6 +58,7 @@ from apps.intake.petition import DETAIL_DUTY_ENDED, DETAIL_DUTY_RELEASED, GATE_D
 from apps.intake.tests import polish_builders
 from apps.intake.tests.builders import (
     answer_asset_lines,
+    answer_financial_affairs,
     answer_household,
     answer_means_test,
     answer_petition,
@@ -333,6 +334,7 @@ def test_an_above_median_filers_122a1_and_122a2_never_print_incomplete(
     # debts not primarily consumer debts (D1): 122A-2 leaves the packet and 122A-1 prints box 1
     # with Parts 1-2 blank, so no box 2 stands without a complete 122A-2
     answer_petition(above, debt_nature="business")
+    answer_financial_affairs(above, l6_answer="no")  # line 6 for the question line 16 now asks
     _not_in_packet(api_client, above, "form_122a2")
     values = _generated_122a1(api_client, above)
     assert values["CheckBox1"] == box_1_state()
@@ -347,6 +349,7 @@ def test_an_above_median_filers_122a1_and_122a2_never_print_incomplete(
         called_to_duty="yes",
         duty_category="3",
     )
+    answer_financial_affairs(above, l6_answer="no")  # line 6 for the question line 16 now asks
     _not_in_packet(api_client, above, "form_122a2")
     values = _generated_122a1(api_client, above)
     assert values["CheckBox1"] == BOX_3
@@ -1500,6 +1503,7 @@ def test_a_supp_outcome_never_ticks_box_2_and_never_holds_for_122a2(
     _set_wages(session, wages)
     answers, box = SUPP_ROUTES[outcome]
     answer_petition(session, **answers)
+    answer_financial_affairs(session, l6_answer="no")  # line 6 for the question line 16 now asks
 
     values = _generated_122a1(api_client, session)
     generated = {f["form_type"] for f in _generate_all(api_client, session)["generated"]}
@@ -1578,6 +1582,7 @@ def test_a_stale_presumption_row_routes_by_the_recalculated_outcome(api_client, 
     _stale_presumption(above)
     # never a session PATCH, which reopens the intake
     answer_petition(above, debt_nature="business")
+    answer_financial_affairs(above, l6_answer="no")  # line 6 for the question line 16 now asks
     assert _fresh(above).status == "completed"
 
     forms = api_client.get("/api/forms/packet/", {"session": above.pk}).data["form_types"]
@@ -1664,6 +1669,7 @@ LINE_2_NO_LINE_3_CLAIMED = {
 @pytest.mark.django_db
 def test_mark_pair_filed_files_122a1_with_the_supp(api_client, above):
     answer_petition(above, debt_nature="business")
+    answer_financial_affairs(above, l6_answer="no")  # line 6 for the question line 16 now asks
 
     marked = _mark_pair_filed(api_client, above)
 

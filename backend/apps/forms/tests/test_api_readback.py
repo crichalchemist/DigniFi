@@ -15,6 +15,7 @@ expects.
 """
 
 import json
+from decimal import Decimal
 
 import pytest
 from django.contrib.auth import get_user_model
@@ -28,8 +29,11 @@ from apps.forms.registry import build_parts, packet
 from apps.forms.schema import load_schema
 from apps.intake.management.commands.seed_demo_data import (
     PERSONAS,
+    _affairs,
+    affairs_picked,
     asset_at,
     claim_links,
+    debts_by_name,
 )
 from apps.intake.models import IncomeInfo, IntakeSession, SpouseIncome
 
@@ -65,6 +69,36 @@ FORM_108_CHOICES = {
         },
         "leases": {"Northlight Auto Leasing": {"assumed": "yes"}},
     },
+}
+
+# What each persona answers on step 10 (R-32, F1, F8), as the seed's _affairs arguments: line 4's
+# kind and monthly figure, then line 6's (creditor, tick, monthly payment) rows. Written out here,
+# not read from the seed, for the reason FORM_108_CHOICES is.
+FORM_107_ANSWERS = {
+    "maria": ("wages", Decimal("3200"), ()),
+    "james": (
+        "wages",
+        Decimal("5833"),
+        (
+            ("Meridale National Bank", "credit_card", Decimal("200")),
+            ("Crestway Auto Credit", "car", Decimal("350")),
+        ),
+    ),
+    "priya": (
+        "wages",
+        Decimal("12000"),
+        (
+            ("Kestrel Auto Finance", "car", Decimal("450")),
+            ("Silverpine Card Services", "credit_card", Decimal("500")),
+        ),
+    ),
+    "deshawn": (
+        "wages",
+        Decimal("3500"),
+        (("Harrowgate Home Loans", "mortgage", Decimal("1200")),),
+    ),
+    "sarah": ("wages", Decimal("2000"), ()),
+    "andres": ("business", Decimal("4200"), ()),
 }
 
 
@@ -227,6 +261,13 @@ def _send_through_the_api(persona):
         }
         response = client.patch(session_url, {"intention_answers": sent}, format="json")
         assert response.status_code == 200, response.data
+
+    # Step 10's answers (Form 107 lines 2 and 4-12), as its body sends them: line 6's answer
+    # with its branch, and each line 6 row picked from Amounts Owed, so it carries that
+    # creditor's id and address on this session, found by name (CODE-16). Before Complete.
+    sent = affairs_picked(_affairs(*FORM_107_ANSWERS[persona]), debts_by_name(session))
+    response = client.patch(session_url, _sent({"financial_affairs": sent}), format="json")
+    assert response.status_code == 200, response.data
 
     # Complete Intake, then the pages that follow it. Their saves keep the intake complete.
     # No means-test call: Generate All works it out from the stored intake (spec §5.6).

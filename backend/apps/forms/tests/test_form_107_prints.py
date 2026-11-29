@@ -148,7 +148,8 @@ def session(db):
         zip_code="60601",
     )
     IncomeInfo.objects.create(session=session)
-    answer_household(session)
+    # No step 10 record: each test stores the answers it prints
+    answer_household(session, financial_affairs=None)
     return session
 
 

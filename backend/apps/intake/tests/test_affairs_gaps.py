@@ -88,7 +88,8 @@ def session(filer):
     IncomeInfo.objects.create(
         session=session, marital_status="not_married", monthly_gross_wages=Decimal("3000.00")
     )
-    answer_household(session)  # Form 101 line 16 answered "consumer"
+    # Form 101 line 16 answered "consumer", and no step 10 record: each test stores its own
+    answer_household(session, financial_affairs=None)
     return session
 
 
@@ -147,6 +148,44 @@ def test_a_line_6_answer_stands_unasked_once_the_debts_question_is_cleared(sessi
     answer_petition(session, debt_nature=None)
 
     assert _messages(session) == []
+
+
+@pytest.mark.parametrize(
+    ("debt_nature", "branch"), [("consumer", "consumer"), ("business", "other"), (None, None)]
+)
+def test_the_default_line_6_answer_follows_the_stored_debts_answer(filer, debt_nature, branch):
+    # CODE-2, R-47: answer_household's step 10 default answers every line No, and line 6 under the
+    # question Form 101 line 16 asks, so a forms test meets no step 10 gate. With line 16
+    # unanswered it leaves line 6 out (P2) rather than guess which question it answers.
+    _, session = filer
+    IncomeInfo.objects.create(
+        session=session, marital_status="not_married", monthly_gross_wages=Decimal("3000.00")
+    )
+
+    answer_household(
+        session, debt_nature=None if debt_nature is None else {"debt_nature": debt_nature}
+    )
+
+    expected = {f"l{n}_answer": "no" for n in LINES if n != 6}
+    if branch is not None:
+        expected |= {"l6_answer": "no", "l6_branch": branch}
+    assert session.financial_affairs.get_answers() == expected
+    assert _messages(session) == []
+
+
+def test_the_step_10_default_gives_way_to_an_answer_already_stored(session):
+    # A second answer_household call keeps what a test stored, and None leaves the record alone.
+    answer_financial_affairs(session, l2_answer="yes", l2_rows=[{"street": "1 Demo St"}])
+
+    answer_household(session)
+    stored = session.financial_affairs.get_answers()
+    assert stored["l2_answer"] == "yes"
+    assert stored["l2_rows"] == [{"street": "1 Demo St"}]
+    assert stored["l4_answer"] == "no"
+
+    answer_financial_affairs(session, l4_answer=None)
+    answer_household(session, financial_affairs=None)
+    assert "l4_answer" not in session.financial_affairs.get_answers()
 
 
 @pytest.mark.parametrize(("line", "list_name", "none", "row_gap"), ROW_LINES)

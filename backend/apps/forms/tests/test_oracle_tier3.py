@@ -230,6 +230,41 @@ ANDRES_BUSINESS = {
 }
 
 
+def _form_107(married, kind, this_year, a_year, line_6=None):
+    """
+    Form 107 lines 1-12 for the step 10 answers every persona is seeded with (4f-ii, R-32): line
+    1 from the Income step, line 3 from Codebtors' H line 2 (No), line 4 Yes with one kind of
+    income, line 6 Yes with the rows given or No (each persona's debts are consumer debts, so
+    only check6b, the consumer question, ticks), every other line No, and no attached pages.
+    The tests' fill date is 2026-10-16: this year's figure is nine months and each year before
+    is twelve, labelled 2025 and 2024. Each No state is the index's own (check2 1:T8, check7
+    4:T3, check8 4:T29, check9 5:T3, check10 5:T29, check11 6:T3, check12 6:T15, check29
+    12:T27, each "no"); a line 4 tick's on-state is "no" too.
+    """
+    ticked = ("a", "c", "e") if kind == "wages" else ("b", "d", "f")
+    boxes = {
+        "check1": "/married" if married else "/yes",
+        "check2": "/no",
+        "check3@1:T42": "/no",
+        "check4": "/yes",
+        **{f"check4{x} Debtor 1": "/no" if x in ticked else "" for x in "abcdef"},
+        "Income 4a Debtor 1": this_year,
+        "Income 4b Debtor 1": a_year,
+        "Income 4c Debtor 1": a_year,
+        "Year from 4b Debtor1@2:T15": "2025",
+        "Year from 4c Debtor1@2:T22": "2024",
+        "Year from 4b Debtor1@2:T47": "",
+        "Year from 4c Debtor1@2:T56": "",
+        "check5": "/no",
+        "check3@2:T26": "",
+        "check6b": "/yes" if line_6 else "/no",
+        "check6a": "",
+        **{f"check{n}": "/no" for n in range(7, 13)},
+        "check29": "/no",
+    }
+    return {**boxes, **(line_6 or {"Creditors Name 1": ""})}
+
+
 # persona → form_type → full name → printed value
 EXPECTED = {
     "maria": {
@@ -458,6 +493,9 @@ EXPECTED = {
             "creditor2.0.0": "Division Demo Properties LLC 30 Demo St Chicago, IL 60622",
             "creditor2.0.1": "",
         },
+        # Form 107 (4f-ii): her wages, $3,200 a month; no line 6, her 90-day totals to each
+        # creditor ($255, $360) being under $600 (F1)
+        "form_107": _form_107(False, "wages", "28800.00", "38400.00"),
     },
     "james": {
         "form_101": {
@@ -646,6 +684,29 @@ EXPECTED = {
             "creditor1.0.2": "Gold Coast Example Residential LLC 850 N State St c/o Management Office Chicago, IL 60610",
             "creditor1.0.3": "",
         },
+        # Form 107 (4f-ii): his wages, $5,833 a month, and line 6's three monthly payments to his
+        # card and his car loan
+        "form_107": _form_107(
+            False,
+            "wages",
+            "52497.00",
+            "69996.00",
+            {
+                "Creditors Name 1": "Meridale National Bank",
+                "Creditors payment Date 1a": "10/02/2026",
+                "Creditors payment Date 1b": "09/02/2026",
+                "Creditors payment Date 1c": "08/03/2026",
+                "Creditors amount paid 1": "600.00",
+                "Creditors amount owe 1": "9800.00",
+                "check credit card 1": "/no",
+                "check car 1": "",
+                "Creditors Name 2": "Crestway Auto Credit",
+                "Creditors amount paid 2": "1050.00",
+                "Creditors amount owe 2": "8500.00",
+                "check car 2": "/yes",
+                "Creditors Name 3": "",
+            },
+        ),
         # Form 108 (4e): his car loan, which he keeps and reaffirms (E5); the Camry's claim on
         # Schedule C ticks the exempt box Yes (R-EXEMPT). His apartment, a residential lease, is
         # not on Form 108.
@@ -1046,6 +1107,25 @@ EXPECTED = {
             "creditor2.0.1": "Rohan Sharma 456 W Fullerton Pkwy Chicago, IL 60614",
             "creditor2.0.2": "",
         },
+        # Form 107 (4f-ii): her wages, $12,000 a month, and line 6's three monthly payments to her
+        # car loan and her card
+        "form_107": _form_107(
+            True,
+            "wages",
+            "108000.00",
+            "144000.00",
+            {
+                "Creditors Name 1": "Kestrel Auto Finance",
+                "Creditors amount paid 1": "1350.00",
+                "Creditors amount owe 1": "14900.00",
+                "check car 1": "/yes",
+                "Creditors Name 2": "Silverpine Card Services",
+                "Creditors amount paid 2": "1500.00",
+                "Creditors amount owe 2": "22000.00",
+                "check credit card 2": "/no",
+                "Creditors Name 3": "",
+            },
+        ),
         # Form 108 (4e): her car loan, which she keeps and redeems (E5); the CR-V's claim on
         # Schedule C ticks the exempt box Yes (R-EXEMPT). Her apartment, a residential lease, is
         # not on Form 108.
@@ -1263,6 +1343,24 @@ EXPECTED = {
             "creditor2.0.0": "Demo Medical Collections PO Box 4406 Chicago, IL 60680",
             "creditor2.0.1": "",
         },
+        # Form 107 (4f-ii): his wages, $3,500 a month (4f-ii-R5), and line 6's three monthly
+        # mortgage payments (F8)
+        "form_107": _form_107(
+            True,
+            "wages",
+            "31500.00",
+            "42000.00",
+            {
+                "Creditors Name 1": "Harrowgate Home Loans",
+                "Creditors payment Date 1a": "10/02/2026",
+                "Creditors payment Date 1b": "09/02/2026",
+                "Creditors payment Date 1c": "08/03/2026",
+                "Creditors amount paid 1": "3600.00",
+                "Creditors amount owe 1": "160000.00",
+                "check mortgage 1": "/no",
+                "Creditors Name 2": "",
+            },
+        ),
         # Form 108 (4e): his mortgage, which he keeps and explains (E5); the home's claim on
         # Schedule C ticks the exempt box Yes (R-EXEMPT). His words, "I am current on the mortgage
         # and will keep paying as agreed", split by hand, never read off split_explain: Explain1
@@ -1434,6 +1532,8 @@ EXPECTED = {
             "creditor1.0.3": "Damen Demo Flats LLC 90 Demo St Chicago, IL 60622",
             "creditor1.0.4": "",
         },
+        # Form 107 (4f-ii): her wages, $2,000 a month; no line 6
+        "form_107": _form_107(False, "wages", "18000.00", "24000.00"),
     },
     # His driving is a business on line 5 and 8a since 3e2 (§11).
     "andres": {
@@ -1720,6 +1820,9 @@ EXPECTED = {
             "creditor1.0.5.4": "Mateo Kettleby 377 Douglas Ave Elgin, IL 60120",
             "creditor1.0.5.5": "",
         },
+        # Form 107 (4f-ii): his driving business, $4,200 a month; no line 6, since he pays $0 a
+        # month
+        "form_107": _form_107(False, "business", "37800.00", "50400.00"),
         # Form 108 (4e): his car loan, which he keeps and explains, and his vehicle lease, which
         # he assumes (E5); the Fit's claim on Schedule C ticks the exempt box Yes (R-EXEMPT). The
         # Fox Run apartment, a residential lease, is not on Form 108. His words, "My brother

@@ -22,6 +22,18 @@ from apps.eligibility.services import MeansTestCalculator
 from apps.forms.models import GeneratedForm
 from apps.forms.schema import load_schema
 from apps.forms.services.fill_resolver import resolve
+from apps.intake.affairs import (
+    AFFAIRS_GATE_L2,
+    AFFAIRS_GATE_L4,
+    AFFAIRS_GATE_L5,
+    AFFAIRS_GATE_L6_STALE,
+    AFFAIRS_GATE_L7,
+    AFFAIRS_GATE_L8,
+    AFFAIRS_GATE_L9,
+    AFFAIRS_GATE_L10,
+    AFFAIRS_GATE_L11,
+    AFFAIRS_GATE_L12,
+)
 from apps.intake.claims import CLAIM_GAP_LEGACY_VEHICLE, CONTRACT_GAP_PAYMENT, CONTRACT_GAP_VEHICLE
 from apps.intake.completion import Gap, completion_gaps
 from apps.intake.intentions import LEASE_GAP_NONE
@@ -50,8 +62,10 @@ from apps.intake.petition import (
 )
 from apps.intake.schedule_i import GATE_J24, GATE_LINE_11, GATE_LINE_13
 from apps.intake.tests.builders import (
+    FINANCIAL_AFFAIRS_DEFAULTS,
     answer_asset_lines,
     answer_claims,
+    answer_financial_affairs,
     answer_household,
     answer_income_detail,
     answer_intentions,
@@ -565,6 +579,17 @@ def test_complete_lists_every_gap_in_wizard_order(filer, district):
         {"step": "contracts", "message": GATE_RENTS},
         {"step": "codebtors", "message": CODEBTOR_GAP_NO_ANSWER},
         {"step": "codebtors", "message": CODEBTOR_GAP_COMMUNITY},
+        # Step 10's lines, after Your Plans (whose gaps are all details) and in the form's order.
+        # Line 6 asks nothing while Form 101 line 16 is unanswered (P2).
+        {"step": "last_few_years_1", "message": AFFAIRS_GATE_L2},
+        {"step": "last_few_years_1", "message": AFFAIRS_GATE_L4},
+        {"step": "last_few_years_1", "message": AFFAIRS_GATE_L5},
+        {"step": "last_few_years_1", "message": AFFAIRS_GATE_L7},
+        {"step": "last_few_years_1", "message": AFFAIRS_GATE_L8},
+        {"step": "last_few_years_1", "message": AFFAIRS_GATE_L9},
+        {"step": "last_few_years_1", "message": AFFAIRS_GATE_L10},
+        {"step": "last_few_years_1", "message": AFFAIRS_GATE_L11},
+        {"step": "last_few_years_1", "message": AFFAIRS_GATE_L12},
     ]
     assert _status(session) == "started"
 
@@ -606,6 +631,20 @@ def test_complete_lists_every_gap_in_wizard_order(filer, district):
             Gap.DETAIL,
             too_long.format(label="the explanation of your plan", form="Form 108"),
         ),
+        *[
+            ("last_few_years_1", Gap.GATE, gate)
+            for gate in (
+                AFFAIRS_GATE_L2,
+                AFFAIRS_GATE_L4,
+                AFFAIRS_GATE_L5,
+                AFFAIRS_GATE_L7,
+                AFFAIRS_GATE_L8,
+                AFFAIRS_GATE_L9,
+                AFFAIRS_GATE_L10,
+                AFFAIRS_GATE_L11,
+                AFFAIRS_GATE_L12,
+            )
+        ],
         (
             "debts",
             Gap.GATE,
@@ -617,6 +656,29 @@ def test_complete_lists_every_gap_in_wizard_order(filer, district):
     assert {e["step"] for e in refused} >= {"debts", "contracts", "codebtors"}
     assert "plans" not in {e["step"] for e in refused}
     assert not any("too long" in e["message"] for e in refused)
+
+    # Step 10 answered while line 16 said consumer debts, then line 16 changed to business debts:
+    # line 6 is a gate to answer again (B51), listed after Your Plans' details and before the
+    # claims tail, which stays last.
+    answer_petition(session, debt_nature="consumer")
+    answer_financial_affairs(session, **FINANCIAL_AFFAIRS_DEFAULTS)
+    answer_petition(session, debt_nature="business")
+    listed = [(g.step, g.kind, str(g)) for g in completion_gaps(session)]
+
+    assert listed[-4:] == [
+        ("plans", Gap.DETAIL, LEASE_GAP_NONE.format(name="Demo Leasing")),
+        (
+            "plans",
+            Gap.DETAIL,
+            too_long.format(label="the explanation of your plan", form="Form 108"),
+        ),
+        ("last_few_years_1", Gap.GATE, AFFAIRS_GATE_L6_STALE),
+        (
+            "debts",
+            Gap.GATE,
+            CLAIM_GAP_LEGACY_VEHICLE.format(typed="500.00", linked="100.00"),
+        ),
+    ]
 
 
 # ── Complete names each 3e2 income, take-home pay and line 3 gap (3e2 spec §8) ──
