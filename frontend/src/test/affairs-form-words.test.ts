@@ -27,9 +27,11 @@ describe('the definitions step 10 shows are the sources’ own words', () => {
     expect(STATUTE_101_11_CITATION).toBe('11 U.S.C. § 101(11)');
   });
 
-  it('shows the instructions’ Garnishment entry as printed', () => {
+  it('shows the instructions’ Garnishment entry whole, as printed', () => {
+    // Both of the entry's sentences (FR-GARNISH): the second is the one that names wages and a
+    // bank account
     expect(GARNISHMENT_GLOSSARY).toBe(
-      'A procedure by which a creditor can reach money of yours that is in the hands of a third party to satisfy a debt.'
+      'A procedure by which a creditor can reach money of yours that is in the hands of a third party to satisfy a debt. Garnishments are sometimes used by creditors to obtain money from your wages or bank account.'
     );
     expect(GARNISHMENT_GLOSSARY_CITATION).toBe(
       'Instructions for Bankruptcy Forms for Individuals, Glossary, page 42'

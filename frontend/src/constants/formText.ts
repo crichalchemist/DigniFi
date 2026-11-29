@@ -1082,11 +1082,11 @@ export const STATUTE_101_11_CITATION = '11 U.S.C. § 101(11)';
 // The Garnishment entry of "Instructions for Bankruptcy Forms for Individuals" (December 2015, Rev.
 // April 2025), https://www.uscourts.gov/sites/default/files/2025-04/instructions-individuals-2025-04v2-instructions.pdf,
 // fetched 2026-11-28, sha256 f1b807320b68382d17eb8f875ad24fd5d71a13764fdf98a85d85d9efe3bacec2,
-// printed page 42 (PDF page 48). The entry's first sentence; its second ("Garnishments are
-// sometimes used …") is left out.
+// printed page 42 (PDF page 48). The whole entry, both its sentences, as owner F2 quotes it
+// (FR-GARNISH), re-read from that file on 2026-11-29.
 // DRAFT: counsel C-41
 export const GARNISHMENT_GLOSSARY =
-  'A procedure by which a creditor can reach money of yours that is in the hands of a third party to satisfy a debt.';
+  'A procedure by which a creditor can reach money of yours that is in the hands of a third party to satisfy a debt. Garnishments are sometimes used by creditors to obtain money from your wages or bank account.';
 // DRAFT: counsel C-41
 export const GARNISHMENT_GLOSSARY_CITATION =
   'Instructions for Bankruptcy Forms for Individuals, Glossary, page 42';
