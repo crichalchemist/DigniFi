@@ -198,6 +198,7 @@ def _answer_rows(session, group, count, answer="yes"):
     answer_financial_affairs(session, **{key: answer, rows: [dict(row) for _ in range(count)]})
 
 
+@pytest.mark.slow
 @pytest.mark.parametrize(
     "answer,ticked",
     [
@@ -220,6 +221,7 @@ def test_line_1_prints_married_for_every_married_answer_and_nothing_unanswered(
     assert _ticked(shown, "check1") == ticked
 
 
+@pytest.mark.slow
 @pytest.mark.parametrize(
     "lived,spouse,ticked",
     [
@@ -241,6 +243,7 @@ def test_line_3_follows_the_codebtors_answers(session, lived, spouse, ticked):
     assert {w.tag: w.state for w in shown["check3"] if w.page == 1 and w.state != "/Off"} == ticked
 
 
+@pytest.mark.slow
 def test_line_4_ticks_follow_the_typed_amounts_and_the_total_is_their_sum(session):
     answer_financial_affairs(session, l4_answer="yes", l4_current_wages="1200")
     shown, _ = _drawn(session)
@@ -296,6 +299,7 @@ def _years(shown):
     }
 
 
+@pytest.mark.slow
 @pytest.mark.parametrize(
     "answers,years",
     [
@@ -329,6 +333,7 @@ def test_each_year_box_prints_only_under_its_own_lines_yes(session, answers, yea
     assert _years(shown) == years
 
 
+@pytest.mark.slow
 def test_the_year_boxes_print_the_stored_label_after_the_year_changes(session, monkeypatch):
     # Figures entered in 2026 are 2025's and 2024's whatever day the form is printed (R-4, S:781):
     # a later save of another answer after January 1 moves nothing.
@@ -356,6 +361,7 @@ ANSWER_BOXES = {
 }
 
 
+@pytest.mark.slow
 @pytest.mark.parametrize("value", [None, "no", "yes"])
 @pytest.mark.parametrize("box", list(ANSWER_BOXES))
 def test_every_line_answer_prints_neither_box_while_unanswered(session, box, value):
@@ -369,6 +375,7 @@ def test_every_line_answer_prints_neither_box_while_unanswered(session, box, val
     assert _ticked(shown, box) == ([] if value is None else [f"/{value}"])
 
 
+@pytest.mark.slow
 @pytest.mark.parametrize(
     "value,check5,yes_box",
     [(None, [], []), ("no", ["/no"], []), ("yes", [], ["/yes"])],
@@ -384,6 +391,7 @@ def test_line_5s_two_boxes_print_neither_while_unanswered(session, value, check5
     assert _ticked(shown, "check3", page=2) == yes_box
 
 
+@pytest.mark.slow
 def test_line_6_prints_only_the_box_of_the_branch_it_was_given_under(session):
     # Line 6 asks about $600 for consumer debts and about $8,575 otherwise (R-5). An answer
     # given under one question never prints under the other: once Form 101 line 16 changes, the
@@ -409,6 +417,7 @@ def test_line_6_prints_only_the_box_of_the_branch_it_was_given_under(session):
     assert _ticked(shown, "check6b") == []
 
 
+@pytest.mark.slow
 def test_line_6s_other_words_print_only_beside_a_ticked_other(session):
     # The words beside Other say what the Other payment was for (R-8). Kept after Other is
     # unticked, they print nowhere, in a row's own box or on the sheet, as no answer a step's
@@ -428,6 +437,7 @@ def test_line_6s_other_words_print_only_beside_a_ticked_other(session):
     assert sheet["rows"][0]["cells"][paid_for] == "Car, Other: Demo storage"
 
 
+@pytest.mark.slow
 def test_line_9s_status_prints_the_forms_own_state(session):
     # The status boxes' states come from the template, never spelt by hand (CODE-5): "on appeal"
     # is written with a space in the PDF and #20 in the index.
@@ -529,6 +539,7 @@ def test_line_12s_statement_prints_on_its_own_sheet_only_under_yes(session):
     assert _sheets(build_parts("form_107", session), "f107_l12") == []
 
 
+@pytest.mark.slow
 def test_rows_under_a_no_print_nothing_on_the_page_or_any_sheet(session):
     # Rows kept behind a No are the filer's to delete or show again, never to print (S:780).
     for group, (_, _, capacity, _, _) in GROUPS.items():
@@ -553,6 +564,7 @@ def _check29(shown):
     return _ticked(shown, "check29", page=12)
 
 
+@pytest.mark.slow
 def test_check29_ticks_yes_only_when_a_sheet_is_attached(session):
     # The form asks whether pages are attached (P6, R-34): Yes exactly when a row past the form's
     # boxes, or line 12's statement, prints on an attached sheet, so the court looks for it.
@@ -576,6 +588,7 @@ def test_check29_ticks_yes_only_when_a_sheet_is_attached(session):
     assert _check29(shown) == ["/yes"]
 
 
+@pytest.mark.slow
 def test_check29_keeps_what_was_filed(session):
     # A filed statement prints what was filed (R-34, DIG-155): its stored No stays No, though the
     # filer has since listed more rows than the form's boxes hold.
