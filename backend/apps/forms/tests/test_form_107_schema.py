@@ -298,10 +298,13 @@ def test_every_labelled_cell_has_a_slot_or_a_covering_column():
         for column in group.sheet.columns if group.sheet is not None else ():
             printed.add(column.binding)
             printed.update(column.covers or ())
+    # Line 20's Other words print through the computed other_words, as line 6's do. The measure of
+    # step 11's gaps adds this entry to affairs_fit's table; until then the test carries it.
+    printed_as = {**_PRINTED_AS, ("l20_rows", "other_text"): "other_words"}
     unprinted = []
     for key in limits["caps"]:
         list_name, cell = key.split(".")
-        cell = _PRINTED_AS.get((list_name, cell), cell)
+        cell = printed_as.get((list_name, cell), cell)
         if f"affairs.{list_name}[].{cell}" not in printed:
             unprinted.append(key)
     assert unprinted == []
