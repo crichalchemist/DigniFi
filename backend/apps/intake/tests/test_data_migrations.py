@@ -35,6 +35,8 @@ INTENTION_ANSWERS = [("intake", "0048_intention_answers")]
 PLANS_SHIFT = [("intake", "0049_shift_current_step_for_plans")]
 LAST_FEW_YEARS_SHIFT = [("intake", "0051_shift_current_step_for_last_few_years")]
 FINANCIAL_AFFAIRS_ANSWERS = [("intake", "0050_financial_affairs_answers")]
+PROPERTY_AFFAIRS_ANSWERS = [("intake", "0052_property_affairs_answers")]
+LAST_FEW_YEARS_2_SHIFT = [("intake", "0053_shift_current_step_for_last_few_years_2")]
 FILING_FEE = [("intake", "0029_filingfee")]
 WAIVER_CARRIED = [("intake", "0030_fee_waiver_applications_to_filing_fee")]
 APPLICATION_DROPPED = [("intake", "0031_delete_feewaiverapplication")]
@@ -708,6 +710,60 @@ def test_a_session_resting_on_review_opens_on_review_after_the_shift_on_postgres
     assert after == {1: 1, 9: 9, 10: 11, 12: 12}
     assert undone == {1: 1, 9: 9, 10: 10, 12: 12}
     assert on_step_10 == 10
+
+
+def _run_the_last_few_years_2_shift(migrate):
+    """Sessions saved before step 11, read after 0053 and again after undoing it, and two sessions
+    saved on the new Review (step 12) after 0053: one read after undoing 0053, the other after
+    undoing 0053 and then 0051."""
+    apps = migrate(PROPERTY_AFFAIRS_ANSWERS)
+    IntakeSession = apps.get_model("intake", "IntakeSession")
+    first = _session(apps)
+    rows = {
+        step: IntakeSession.objects.create(
+            user_id=first.user_id, district_id=first.district_id, current_step=step
+        )
+        for step in (3, 10, 11, 12)
+    }
+    apps = migrate(LAST_FEW_YEARS_2_SHIFT)
+    IntakeSession = apps.get_model("intake", "IntakeSession")
+    after = {step: IntakeSession.objects.get(pk=row.pk).current_step for step, row in rows.items()}
+    on_review = [
+        IntakeSession.objects.create(
+            user_id=first.user_id, district_id=first.district_id, current_step=12
+        )
+        for _ in range(2)
+    ]
+    apps = migrate(PROPERTY_AFFAIRS_ANSWERS)
+    IntakeSession = apps.get_model("intake", "IntakeSession")
+    undone = {step: IntakeSession.objects.get(pk=row.pk).current_step for step, row in rows.items()}
+    review_undone = IntakeSession.objects.get(pk=on_review[0].pk).current_step
+    apps = migrate(FINANCIAL_AFFAIRS_ANSWERS)
+    review_undone_twice = (
+        apps.get_model("intake", "IntakeSession").objects.get(pk=on_review[1].pk).current_step
+    )
+    return after, undone, review_undone, review_undone_twice
+
+
+def test_a_session_on_review_moves_to_the_new_review_step(migrate):
+    after, undone, review_undone, review_undone_twice = _run_the_last_few_years_2_shift(migrate)
+    # A 12 stored before 0053 (outside 1-11, none should exist) is left as is, and reads as Review;
+    # undoing 0053 moves every 12 to 11
+    assert after == {3: 3, 10: 10, 11: 12, 12: 12}
+    assert undone == {3: 3, 10: 10, 11: 11, 12: 11}
+    assert review_undone == 11  # Review undone reads as the old Review, the step after step 10
+    # Undoing 0053 and then 0051 lands it on 10, the Review before step 10 joined (R-40)
+    assert review_undone_twice == 10
+
+
+@pytest.mark.postgres
+@ON_POSTGRES
+def test_a_session_on_review_moves_to_the_new_review_step_on_postgres(migrate):
+    after, undone, review_undone, review_undone_twice = _run_the_last_few_years_2_shift(migrate)
+    assert after == {3: 3, 10: 10, 11: 12, 12: 12}
+    assert undone == {3: 3, 10: 10, 11: 11, 12: 11}
+    assert review_undone == 11
+    assert review_undone_twice == 10
 
 
 def _filing_fee_round_trip(migrate):

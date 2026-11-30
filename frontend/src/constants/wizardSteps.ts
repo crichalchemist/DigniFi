@@ -13,5 +13,6 @@ export const WIZARD_STEPS = [
   { number: 8, label: 'Codebtors', key: 'codebtors' },
   { number: 9, label: 'Your Plans', key: 'plans' },
   { number: 10, label: 'The last few years, part 1', key: 'last_few_years_1' },
-  { number: 11, label: 'Review & Results', key: 'review' },
+  { number: 11, label: 'The last few years, part 2', key: 'last_few_years_2' },
+  { number: 12, label: 'Review & Results', key: 'review' },
 ];

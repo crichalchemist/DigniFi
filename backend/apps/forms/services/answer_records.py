@@ -21,10 +21,6 @@ RECORD_OF_NAMESPACE = {
     "schedule_i.": "schedule_i_answers",
 }
 
-# A step the wizard doesn't have yet; each leaves this tuple when its PR adds the step to
-# frontend/src/constants/wizardSteps.ts.
-NEW_STEP_KEYS = ("last_few_years_2",)
-
 # No leading zero: `l05_` is not how §7.4 spells line 5.
 _AFFAIRS_LINE = re.compile(r"l([1-9]\d*)_")
 
@@ -888,7 +884,7 @@ def record_value(session, binding: str) -> str | list[str]:
 
 
 def record_step(binding: str) -> str:
-    """The wizard step that asks a binding's key (a WIZARD_STEPS key or one of NEW_STEP_KEYS)."""
+    """The wizard step that asks a binding's key (a WIZARD_STEPS key)."""
     namespace = _namespace(binding)
     key = binding[len(namespace) :].partition("[].")[0]
     if namespace == "petition.":

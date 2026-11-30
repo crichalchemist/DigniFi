@@ -518,18 +518,18 @@ def test_update_step_bound_follows_the_wizards_step_count(filer, completed, monk
     # The refusal above would pass with the constant's value written in as a literal; moving the
     # constant is what proves the view reads it. The patch target is the name views.py imports.
     client, _ = filer
-    monkeypatch.setattr("apps.intake.views.WIZARD_STEP_COUNT", 12)
+    monkeypatch.setattr("apps.intake.views.WIZARD_STEP_COUNT", 13)
 
     accepted = client.post(
-        _session_url(completed, "update_step/"), {"current_step": 12}, format="json"
+        _session_url(completed, "update_step/"), {"current_step": 13}, format="json"
     )
     refused = client.post(
-        _session_url(completed, "update_step/"), {"current_step": 13}, format="json"
+        _session_url(completed, "update_step/"), {"current_step": 14}, format="json"
     )
 
     assert accepted.status_code == 200
     assert refused.status_code == 400
-    assert refused.data == {"current_step": ["Must be a whole number from 1 to 12."]}
+    assert refused.data == {"current_step": ["Must be a whole number from 1 to 13."]}
 
 
 @pytest.fixture

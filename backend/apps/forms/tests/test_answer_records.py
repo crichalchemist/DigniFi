@@ -23,7 +23,6 @@ from apps.forms.services.answer_records import (
     AFFAIRS_CELLS,
     KIND_WORDS,
     LANDLORD_KEYS,
-    NEW_STEP_KEYS,
     PETITION_STEP_OF_KEY,
     STATUS_WORDS,
     _secret_numbers,
@@ -274,10 +273,10 @@ def test_a_form_107_line_reads_the_record_that_asks_it(line, record, other, rows
         "affairs.l28_answer",
     ],
 )
-def test_every_step_a_namespace_names_is_a_wizard_step_or_a_reserved_key(binding):
+def test_every_step_a_namespace_names_is_a_wizard_step(binding):
     wizard_keys = _wizard_steps()  # skips when FRONTEND is not a dir
-    assert record_step(binding) in wizard_keys | set(NEW_STEP_KEYS)
-    assert set(PETITION_STEP_OF_KEY.values()) <= wizard_keys | set(NEW_STEP_KEYS)
+    assert record_step(binding) in wizard_keys
+    assert set(PETITION_STEP_OF_KEY.values()) <= wizard_keys
 
 
 @pytest.mark.parametrize(

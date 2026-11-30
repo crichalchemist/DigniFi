@@ -45,6 +45,30 @@ export const answeredAffairs = {
   l12_answer: 'no' as const,
 };
 
+/**
+ * Step 11's sixteen lines (Form 107 lines 13-28) answered No, so a walk that doesn't test step 11
+ * passes its gate. Read as the server sends it, with the day of the last change (none here).
+ */
+export const answeredProperty = {
+  answered_on: null,
+  l13_answer: 'no' as const,
+  l14_answer: 'no' as const,
+  l15_answer: 'no' as const,
+  l16_answer: 'no' as const,
+  l17_answer: 'no' as const,
+  l18_answer: 'no' as const,
+  l19_answer: 'no' as const,
+  l20_answer: 'no' as const,
+  l21_answer: 'no' as const,
+  l22_answer: 'no' as const,
+  l23_answer: 'no' as const,
+  l24_answer: 'no' as const,
+  l25_answer: 'no' as const,
+  l26_answer: 'no' as const,
+  l27_answer: 'no' as const,
+  l28_answer: 'no' as const,
+};
+
 const mockSession = {
   id: 1,
   user: 1,
@@ -61,6 +85,7 @@ const mockSession = {
   assets: [],
   debts: [],
   financial_affairs: answeredAffairs,
+  property_affairs: answeredProperty,
 };
 
 const mockGeneratedForm = {

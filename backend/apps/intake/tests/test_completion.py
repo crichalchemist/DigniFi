@@ -174,8 +174,8 @@ _MISSING = object()
 
 @pytest.mark.parametrize(
     "step",
-    [0, 12, -1, "3", 3.0, 2.5, True, None, _MISSING],
-    ids=["0", "12", "-1", "string", "float", "fraction", "bool", "null", "missing"],
+    [0, 13, -1, "3", 3.0, 2.5, True, None, _MISSING],
+    ids=["0", "13", "-1", "string", "float", "fraction", "bool", "null", "missing"],
 )
 def test_wizard_step_must_be_one_of_the_wizard_steps(filer, completed, step):
     # A step the wizard doesn't have is a client fault, not something the filer can fix.
@@ -190,24 +190,24 @@ def test_wizard_step_must_be_one_of_the_wizard_steps(filer, completed, step):
     assert (completed.status, completed.current_step) == ("completed", 9)
 
 
-def test_update_step_accepts_1_to_11_and_refuses_12(filer, completed):
-    # Review is step 11 since step 10 (The last few years, part 1) joined the wizard: Continue
-    # from step 10 must land on Review, and nothing past it is a step
+def test_update_step_accepts_1_to_12_and_refuses_13(filer, completed):
+    # Review is step 12 since step 11 (The last few years, part 2) joined the wizard: Continue
+    # from step 11 must land on Review, and nothing past it is a step
     client, _ = filer
 
     accepted = client.post(
-        _session_url(completed, "update_step/"), {"current_step": 11}, format="json"
-    )
-    completed.refresh_from_db()
-    assert accepted.status_code == 200
-    assert completed.current_step == 11
-
-    refused = client.post(
         _session_url(completed, "update_step/"), {"current_step": 12}, format="json"
     )
     completed.refresh_from_db()
+    assert accepted.status_code == 200
+    assert completed.current_step == 12
+
+    refused = client.post(
+        _session_url(completed, "update_step/"), {"current_step": 13}, format="json"
+    )
+    completed.refresh_from_db()
     assert refused.status_code == 400
-    assert completed.current_step == 11
+    assert completed.current_step == 12
 
 
 def test_filer_who_leaves_every_expense_blank_can_complete(filer, district):
@@ -1105,9 +1105,9 @@ def test_a_refused_save_leaves_a_completed_intake_complete(filer, completed):
     assert _status(completed) == "completed"
 
 
-@pytest.mark.parametrize("step", [5, 11])
+@pytest.mark.parametrize("step", [5, 12])
 def test_moving_between_wizard_steps_after_complete_reopens_it(filer, completed, step):
-    # The last few years made the wizard eleven steps long: Review, the last, is step 11
+    # The last few years made the wizard twelve steps long: Review, the last, is step 12
     client, _ = filer
 
     response = client.post(

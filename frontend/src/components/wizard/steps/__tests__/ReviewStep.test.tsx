@@ -305,7 +305,7 @@ describe('ReviewStep null-safe rendering', () => {
           gaps={[
             {
               message: 'Tell us about the last few years.',
-              step: 'last_few_years_2',
+              step: 'not_a_step',
               kind: 'detail',
             },
           ]}
