@@ -563,6 +563,25 @@ describe('FormDashboard', () => {
     });
   });
 
+  // Form 107's questions are on steps 10 and 11, and `/ask/form_107` serves none since 4g-ii
+  // (R-33), so its pending card's one way forward is the wizard's first step of the two
+  it('Form 107’s pending card answers at step 10', async () => {
+    localStorage.setItem('current_session_id', '1');
+    render(
+      <MemoryRouter>
+        <IntakeProvider>
+          <FormDashboard />
+          <WhereNow />
+        </IntakeProvider>
+      </MemoryRouter>
+    );
+
+    const card = await screen.findByRole('article', { name: 'Form 107 - Financial Affairs' });
+    await userEvent.click(within(card).getByRole('button', { name: 'Answer Questions' }));
+
+    expect(screen.getByTestId('where-now')).toHaveTextContent('/intake?step=last_few_years_1');
+  });
+
   describe('the median table notice', () => {
     const aprilTable = {
       name: 'Census median income',
