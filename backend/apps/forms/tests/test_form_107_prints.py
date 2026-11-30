@@ -1332,17 +1332,44 @@ def _ticked_tags(shown, name):
 
 
 @pytest.mark.slow
-@pytest.mark.parametrize("answer,ticked", [("yes", ["T19", "T23"]), ("no", ["T18"]), (None, [])])
-def test_line_26s_boxes_tick_what_the_filer_gave(session, answer, ticked):
+@pytest.mark.parametrize(
+    "answer,status,ticked",
+    [
+        ("yes", "pending", ["T19", "T23"]),
+        ("yes", "on_appeal", ["T19", "T25"]),
+        ("yes", "concluded", ["T19", "T27"]),
+        ("no", "pending", ["T18"]),
+        (None, "pending", []),
+    ],
+)
+def test_line_26s_boxes_tick_what_the_filer_gave(session, answer, status, ticked):
     # Line 26's Yes, No and three statuses are five widgets of one name (R-15): Yes ticks its own
-    # box and the row's status, No ticks only its own box, and an unanswered line ticks none, never
-    # a No the filer didn't give. A row kept under a No or no answer ticks no status.
-    states = {w.tag: export_state(w.on_state) for w in load_index(TEMPLATE)["check26"]}
-    answer_property_affairs(session, l26_answer=answer, l26_rows=[dict(L26_ROW)])
+    # box and the box beside the row's own status (each status drawn, so two swapped tags can't
+    # pass), No ticks only its own box, and an unanswered line ticks none, never a No the filer
+    # didn't give. A row kept under a No or no answer ticks no status.
+    words = {"T23": "Pending", "T25": "On appeal", "T27": "Concluded"}
+    widgets = {w.tag: w for w in load_index(TEMPLATE)["check26"]}
+    for tag, word in words.items():
+        assert widgets[tag].option_text == word
+    states = {tag: export_state(w.on_state) for tag, w in widgets.items()}
+    answer_property_affairs(session, l26_answer=answer, l26_rows=[dict(L26_ROW, status=status)])
 
     shown, _ = _drawn(session)
 
     assert _ticked_tags(shown, "check26") == [(11, tag, states[tag]) for tag in ticked]
+
+
+@pytest.mark.slow
+def test_line_26s_long_case_title_prints_across_both_boxes(session):
+    # A title past the first box prints its rest in "Case title2 26", so no words are lost.
+    title = "Demo County Board of Review and Assessment of Demo Township v. Demo Filer et al"
+    answer_property_affairs(session, l26_answer="yes", l26_rows=[dict(L26_ROW, case_title=title)])
+
+    shown, _ = _drawn(session)
+
+    first, second = _text(shown, "Case title1 26"), _text(shown, "Case title2 26")
+    assert (bool(first), bool(second)) == (True, True)
+    assert " ".join(f"{first} {second}".split()) == title
 
 
 # Line 27's five connection boxes (R-19, R2-4): each key, the box the form prints its words beside,
