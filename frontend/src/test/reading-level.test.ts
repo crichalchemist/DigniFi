@@ -8,6 +8,8 @@
 
 import * as copy from '../constants/copy';
 import * as upl from '../constants/upl';
+import { AFFAIRS_CELL_LABELS } from '../constants/affairsLimits';
+import { AFFAIRS_ROW_NOUNS } from '../components/wizard/steps/affairs/affairsGaps';
 import rawCases from './readingLevelCases.json?raw';
 
 // ============================================================================
@@ -302,6 +304,30 @@ describe('Step 11 sentences as the filer reads them, the step name filled in', (
   it.each(sentences)(`%s is at or below grade ${MAX_GRADE}`, (_name, text) => {
     expect(fleschKincaidGrade(fillStep(text))).toBeLessThanOrEqual(MAX_GRADE);
   });
+
+  // Ruling 4gii-17: each line 13-28 label as the too-long sentence names it, with its row's noun,
+  // a three-digit row number and the form
+  const nouns = AFFAIRS_ROW_NOUNS as Record<string, string | undefined>;
+  const labels = Object.entries(AFFAIRS_CELL_LABELS).flatMap(([key, label]) => {
+    const list = key.split('.')[0];
+    const noun = nouns[list];
+    return /^l(1[3-9]|2[0-8])_rows$/.test(list) && noun ? [[key, label, noun]] : [];
+  });
+
+  it('finds the 95 step 11 labels', () => {
+    expect(labels).toHaveLength(95);
+  });
+
+  it.each(labels)(
+    `the too-long sentence for %s is at or below grade ${MAX_GRADE}`,
+    (_key, label, noun) => {
+      const sentence = copy.PETITION_DETAIL_TOO_LONG_ROW.replace('{label}', label)
+        .replace('{noun}', noun)
+        .replace('{n}', '100')
+        .replace(/\{forms\}/g, 'Form 107');
+      expect(fleschKincaidGrade(sentence)).toBeLessThanOrEqual(MAX_GRADE);
+    }
+  );
 });
 
 describe('Shared cases with the backend scorer', () => {

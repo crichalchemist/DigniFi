@@ -35,6 +35,7 @@ from apps.forms.services.fill_resolver import _key
 from apps.forms.services.pdf_filler import PDFFormFiller
 from apps.forms.services.sheets import plan_sheet, sheet_spec
 from apps.forms.tests.pdf_readback import read_drawn
+from apps.intake.affairs import REQUIRED_CELLS
 from apps.intake.models import (
     AFFAIRS_TICK_CELLS,
     DebtorInfo,
@@ -388,6 +389,15 @@ def test_a_blank_row_stored_past_the_boxes_makes_no_sheet(session, group):
     PDFFormFiller().check("form_107", document)
     assert _sheets(document, group) == []
     assert document["parts"][0]["values"]["check29"] == "/no"
+
+
+@pytest.mark.parametrize("group", PART_2_GROUPS)
+def test_each_part_2_row_holds_every_box_step_11_requires(group):
+    # PF-7: each GROUPS row stands for a finished row, so it gives one box of each group step 11
+    # requires (G8, D§5.2); one that didn't would print here while Review asked for more
+    _, list_name, _, row, _ = GROUPS[group]
+    for cells in REQUIRED_CELLS[list_name]:
+        assert any(isinstance(row.get(c), str) and row[c].strip() for c in cells), (group, cells)
 
 
 @pytest.mark.slow

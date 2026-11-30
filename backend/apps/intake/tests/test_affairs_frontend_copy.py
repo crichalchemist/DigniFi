@@ -1,12 +1,13 @@
 """
-Step 10 asks Form 107 lines 2 and 4-12 in the browser and the server judges them, so a few
-things are typed on both sides: the gap sentences Continue and Review show (copy.ts, mirrored in
-affairs.py), the row nouns and the boxes each row needs (affairsGaps.ts), the record's keys and
+Steps 10 and 11 ask Form 107 lines 2 and 4-28 in the browser and the server judges them, so a
+few things are typed on both sides: the gap sentences Continue and Review show (copy.ts, mirrored
+in affairs.py), the row nouns and the boxes each row needs (affairsGaps.ts), the record's keys and
 cells a save sends (affairsGaps.ts, from FinancialAffairsAnswers), the too-long caps and labels
 (affairsLimits.ts, from form_107.limits.json), and the cases both sides' gap helpers run
-(affairsGapCases.json; its too-long cases are length cases only, since the browser can't run
-check()). A sentence worded differently on one side tells the filer one thing on the step and
-another on Review; a key or cell spelled differently makes every save of the step a 400.
+(affairsGapCases.json for step 10, propertyGapCases.json for step 11; their too-long cases are
+length cases only, since the browser can't run check()). A sentence worded differently on one side
+tells the filer one thing on the step and another on Review; a key or cell spelled differently
+makes every save of the step a 400.
 """
 
 import json
@@ -20,17 +21,25 @@ from django.core.exceptions import ImproperlyConfigured
 
 from apps.intake import affairs
 from apps.intake.models import FinancialAffairsAnswers, IncomeInfo, IntakeSession
-from apps.intake.tests.builders import answer_financial_affairs, answer_household
+from apps.intake.tests.builders import (
+    answer_financial_affairs,
+    answer_household,
+    answer_property_affairs,
+)
 from apps.intake.tests.test_petition_frontend_copy import FRONTEND, _copy_sentences, _record_body
 
 AFFAIRS_DIR = FRONTEND / "components" / "wizard" / "steps" / "affairs"
 GAPS_TS = AFFAIRS_DIR / "affairsGaps.ts"
 CASES = AFFAIRS_DIR / "affairsGapCases.json"
+PROPERTY_CASES = AFFAIRS_DIR / "propertyGapCases.json"
 LIMITS_TS = FRONTEND / "constants" / "affairsLimits.ts"
 LIMITS = settings.BASE_DIR.parent / "data" / "forms" / "schemas" / "form_107.limits.json"
 PREFIXES = ("AFFAIRS_GATE_", "AFFAIRS_DETAIL_")
 # One constant each for OC's per-line sentences, compared filled (COV-19)
 PER_LINE = ("AFFAIRS_DETAIL_DATE", "AFFAIRS_DETAIL_AMOUNT")
+# A sentence in copy.ts that the browser never shows, so no case holds it: the browser never sees
+# the filer's stored SSN or ITIN, so only the server can tell an EIN equals one (G14, 4gii-2)
+SERVER_ONLY_SENTENCES = frozenset({"AFFAIRS_DETAIL_L27_EIN_SAME"})
 
 
 @pytest.fixture(autouse=True)
@@ -57,8 +66,9 @@ def test_the_gap_sentences_are_the_browsers():
             assert browser[name].format(line=6) == words.format(line=6), name
         else:
             assert browser[name] == words, name
-    # 11 gates and 22 details, so a reader that matched nothing can't pass
-    assert len(server) == 33
+    # Step 10's 11 gates and 22 details, and step 11's 16 gates and 37 details, so a reader that
+    # matched nothing can't pass
+    assert len(server) == 86
 
 
 def _string_lists(text: str) -> list[list[str]]:
@@ -80,7 +90,8 @@ def test_the_row_nouns_and_required_cells_are_the_browsers():
         for key, value in _entries("AFFAIRS_ROW_NOUNS").items()
     }
     assert nouns == affairs.AFFAIRS_ROW_NOUNS
-    assert len(nouns) == 10
+    # Step 10's 10 lists and step 11's 16
+    assert len(nouns) == 26
 
     required = {
         key: tuple(tuple(group) for group in _string_lists(value))
@@ -182,11 +193,43 @@ def test_the_case_file_is_what_the_server_says(filer):
         session = _built(first.user, first.district, case["debt_nature"], case["answers"])
         gaps = [{"message": g.message, "kind": g.kind} for g in affairs.affairs_step_gaps(session)]
         assert gaps == case["gaps"], case["name"]
-    # Every sentence is pinned by some case on both sides: each gate, and each detail on some line
-    seen = {gap["message"] for case in cases for gap in case["gaps"]}
+    # Every sentence is pinned by some case on both sides, in one of the two steps' files: each
+    # gate, and each detail on some line
+    both = cases + json.loads(PROPERTY_CASES.read_text())
+    seen = {gap["message"] for case in both for gap in case["gaps"]}
     for name, words in _server_sentences().items():
+        if name in SERVER_ONLY_SENTENCES:
+            continue
         if name in PER_LINE:
-            assert any(words.format(line=n) in seen for n in range(2, 13)), name
+            assert any(words.format(line=n) in seen for n in range(2, 29)), name
         else:
             assert words in seen, name
+    assert any(case["gaps"] == [] for case in cases)
+
+
+def _built_part_2(user, district, answers: dict):
+    session = IntakeSession.objects.create(user=user, district=district)
+    IncomeInfo.objects.create(
+        session=session, marital_status="not_married", monthly_gross_wages=Decimal("3000.00")
+    )
+    # No step 10 record, and no step 11 record but the case's own
+    answer_household(session, financial_affairs=None)
+    if answers:
+        answer_property_affairs(session, **answers)
+    return session
+
+
+def test_the_part_2_case_file_is_what_the_server_says(filer):
+    _, first = filer
+    cases = json.loads(PROPERTY_CASES.read_text())
+    assert len(cases) >= 40
+    for case in cases:
+        session = _built_part_2(first.user, first.district, case["answers"])
+        found = affairs.property_affairs_step_gaps(session)
+        gaps = [{"message": g.message, "kind": g.kind} for g in found]
+        assert gaps == case["gaps"], case["name"]
+        # R2-7: every gap is step 11's; a gate shows on no form's card, a detail on Form 107's
+        for gap in found:
+            assert gap.step == "last_few_years_2", case["name"]
+            assert gap.forms == (() if gap.kind == "gate" else ("form_107",)), case["name"]
     assert any(case["gaps"] == [] for case in cases)

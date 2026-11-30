@@ -1,11 +1,12 @@
 /**
- * UPL check on step 10's sentences (forms step 4f-ii)
+ * UPL check on steps 10's and 11's sentences (forms steps 4f-ii and 4g-ii)
  *
  * DigniFi gives legal information, never advice. Form 107 is sworn, so no DigniFi sentence on
- * "The last few years, part 1" may tell the filer what to answer or what an answer will bring. The
+ * "The last few years" may tell the filer what to answer or what an answer will bring. The
  * form's, the instructions' and the statute's own words live in formText.ts and are not checked
- * here. The ADVICE list is copied whole from upl-plans-copy.test.ts, with no carve-out. The words
- * are the owner's, approved as written (.superpowers/plan-4f/owner-copy.md, F7).
+ * here. The ADVICE list is copied whole from upl-plans-copy.test.ts; its one carve-out is the
+ * form's own threshold, quoted by two gates (FORM_THRESHOLD_SENTENCES). The words are the owner's,
+ * approved as written (.superpowers/plan-4f/owner-copy.md, F7; .superpowers/plan-4g/owner-copy.md).
  */
 
 import { describe, expect, it } from 'vitest';
@@ -37,6 +38,23 @@ const ADVICE: RegExp[] = [
 ];
 
 const strings = copy as Record<string, unknown>;
+
+// The form's own threshold, quoted (PF-80): Form 107 lines 13 and 14 ask about gifts "with a total
+// value of more than $600", and these two gates repeat the form's words so the filer knows which
+// gifts the line means. It is not an amount to enter or a judgement about the filer, so only the
+// quoted words are taken out before the two dollar checks read the sentence; the rest of each
+// sentence, and every other AFFAIRS_ string, is checked whole.
+const FORM_THRESHOLD_SENTENCES: Record<string, string> = {
+  AFFAIRS_GATE_L13: 'more than $600',
+  AFFAIRS_GATE_L14: 'more than $600',
+};
+
+/** The words the advice checks read: a threshold sentence without the words it quotes */
+const checked = (name: string): string => {
+  const quoted = FORM_THRESHOLD_SENTENCES[name];
+  const text = strings[name] as string;
+  return quoted === undefined ? text : text.replace(quoted, '');
+};
 
 // The two placeholder rows are listed filled with line 6 (COV-19: OC's AFFAIRS_DETAIL_L{N}_DATE and
 // _AMOUNT are one constant each, with {line})
@@ -197,6 +215,90 @@ const APPROVED: Record<string, string> = {
   AFFAIRS_L28_ROW: 'Financial statement {n}',
   AFFAIRS_L28_ADD: 'Add a financial statement',
   AFFAIRS_L28_REMOVE: 'Remove financial statement {n}',
+  AFFAIRS_GATE_L13:
+    'Say whether you gave gifts with a total value of more than $600 per person. Line 13 counts back 2 years from the day you file.',
+  AFFAIRS_GATE_L14:
+    'Say whether you gave gifts or contributions with a total value of more than $600 to any charity. Line 14 counts back 2 years from the day you file.',
+  AFFAIRS_GATE_L15:
+    'Say whether you lost anything because of theft, fire, other disaster or gambling. Line 15 counts back 1 year from the day you file. It also covers the time since you filed.',
+  AFFAIRS_GATE_L16:
+    'Say whether you, or anyone acting for you, paid or transferred property to anyone you consulted. The form means anyone you consulted about seeking bankruptcy or preparing a bankruptcy petition. Line 16 counts back 1 year from the day you file.',
+  AFFAIRS_GATE_L17:
+    'Say whether you, or anyone acting for you, paid or transferred property to anyone who promised to help you deal with your creditors or to make payments to your creditors. Line 17 counts back 1 year from the day you file.',
+  AFFAIRS_GATE_L18:
+    'Say whether you sold, traded or transferred property to anyone. This does not include property transferred in the ordinary course of your business or financial affairs. Line 18 counts back 2 years from the day you file.',
+  AFFAIRS_GATE_L19:
+    'Say whether you transferred property to a self-settled trust or similar device of which you are a beneficiary. Line 19 counts back 10 years from the day you file.',
+  AFFAIRS_GATE_L20:
+    'Say whether any financial account or instrument held in your name or for your benefit was closed, sold, moved or transferred. Line 20 counts back 1 year from the day you file.',
+  AFFAIRS_GATE_L21:
+    'Say whether you now have a safe deposit box or other depository. It covers securities, cash or other valuables. Also say whether you had one within 1 year before you file.',
+  AFFAIRS_GATE_L22:
+    'Say whether you stored property in a storage unit or a place other than your home. Line 22 counts back 1 year from the day you file.',
+  AFFAIRS_GATE_L23:
+    'Say whether you hold or control property that someone else owns. This includes property you borrowed, are storing or hold in trust for someone.',
+  AFFAIRS_GATE_L24:
+    'Say whether a governmental unit has told you that you may be liable or potentially liable under an environmental law. This includes a notice that you are in violation of one. Line 24 covers a notice no matter when it happened.',
+  AFFAIRS_GATE_L25:
+    'Say whether you have told a governmental unit about a release of hazardous material. Line 25 covers a release no matter when it happened.',
+  AFFAIRS_GATE_L26:
+    'Say whether you have been a party in a judicial or administrative proceeding. It must be under an environmental law. This includes settlements and orders. Line 26 covers a proceeding no matter when it happened.',
+  AFFAIRS_GATE_L27:
+    'Say whether you owned a business or had any of the connections to a business that line 27 lists. Line 27 counts back 4 years from the day you file.',
+  AFFAIRS_GATE_L28:
+    'Say whether you gave a financial statement about your business to anyone. This includes financial institutions, creditors and other parties. Line 28 counts back 2 years from the day you file.',
+  AFFAIRS_DETAIL_L13_NONE: 'Add the gift.',
+  AFFAIRS_DETAIL_L14_NONE: 'Add the gift or contribution.',
+  AFFAIRS_DETAIL_L15_NONE: 'Add the loss.',
+  AFFAIRS_DETAIL_L16_NONE: 'Add the payment or transfer to the person you consulted.',
+  AFFAIRS_DETAIL_L17_NONE: 'Add the payment or transfer.',
+  AFFAIRS_DETAIL_L18_NONE: 'Add the transfer.',
+  AFFAIRS_DETAIL_L19_NONE: 'Add the transfer to the trust.',
+  AFFAIRS_DETAIL_L20_NONE: 'Add the account.',
+  AFFAIRS_DETAIL_L21_NONE: 'Add the safe deposit box.',
+  AFFAIRS_DETAIL_L22_NONE: 'Add the storage unit.',
+  AFFAIRS_DETAIL_L23_NONE: 'Add the property you hold for someone else.',
+  AFFAIRS_DETAIL_L24_NONE: 'Add the site you were notified about.',
+  AFFAIRS_DETAIL_L25_NONE: 'Add the site of the release.',
+  AFFAIRS_DETAIL_L26_NONE: 'Add the environmental case.',
+  AFFAIRS_DETAIL_L27_NONE: 'Add the business.',
+  AFFAIRS_DETAIL_L28_NONE: 'Add the financial statement.',
+  AFFAIRS_DETAIL_L13_ROW:
+    "Each gift on line 13 needs a description, the person's name, a date and a value.",
+  AFFAIRS_DETAIL_L14_ROW:
+    "Each gift on line 14 needs a description, the charity's name, a date and a value.",
+  AFFAIRS_DETAIL_L15_ROW: 'Each loss on line 15 needs a description, a date and a value.',
+  AFFAIRS_DETAIL_L16_ROW:
+    'Each payment on line 16 needs the name of the person paid, a date and an amount.',
+  AFFAIRS_DETAIL_L17_ROW:
+    'Each payment on line 17 needs the name of the person paid, a date and an amount.',
+  AFFAIRS_DETAIL_L18_ROW:
+    'Each transfer on line 18 needs the name of the person who received it, a description and a date.',
+  AFFAIRS_DETAIL_L19_ROW:
+    "Each transfer on line 19 needs the trust's name, a description and a date.",
+  AFFAIRS_DETAIL_L20_ROW:
+    "Each account on line 20 needs the institution's name, the date it was closed, sold, moved or transferred. It also needs the last balance.",
+  AFFAIRS_DETAIL_L21_ROW:
+    "Each safe deposit box on line 21 needs the institution's name and a description of the contents.",
+  AFFAIRS_DETAIL_L22_ROW:
+    "Each storage unit on line 22 needs the facility's name and a description of the contents.",
+  AFFAIRS_DETAIL_L23_ROW:
+    "Each property on line 23 needs the owner's name, a description and a value.",
+  AFFAIRS_DETAIL_L24_ROW:
+    "Each site on line 24 needs the site's name, the governmental unit's name and the date of notice.",
+  AFFAIRS_DETAIL_L25_ROW:
+    "Each site on line 25 needs the site's name, the governmental unit's name and the date of notice.",
+  AFFAIRS_DETAIL_L26_ROW: 'Each case on line 26 needs a case title and a status.',
+  AFFAIRS_DETAIL_L27_ROW: 'Each business on line 27 needs a business name and a From date.',
+  AFFAIRS_DETAIL_L28_ROW:
+    'Each statement on line 28 needs the name of who received it and the date issued.',
+  AFFAIRS_DETAIL_L27_BOXES: 'Check each kind of connection to a business that applies on line 27.',
+  AFFAIRS_DETAIL_L20_LAST_4:
+    'Line 20 asks for only the last 4 digits of the account number. Check what you typed.',
+  AFFAIRS_DETAIL_L27_EIN: 'An EIN has 9 digits. Check the EIN on line 27.',
+  AFFAIRS_DETAIL_L20_OTHER: 'Say what each line 20 account marked Other was.',
+  AFFAIRS_DETAIL_L27_EIN_SAME:
+    'The EIN on line 27 is the same as a Social Security number or ITIN you gave. Check the EIN on line 27.',
 };
 
 const filled = (name: string): string => (strings[name] as string).replace('{line}', '6');
@@ -237,13 +339,20 @@ describe("Step 10's sentences are the owner's approved words", () => {
 describe("Step 10's sentences are information, never advice", () => {
   it.each(Object.keys(APPROVED))('%s matches no advice pattern', (name) => {
     for (const pattern of ADVICE) {
-      expect(strings[name] as string, `${name} matched ${pattern}`).not.toMatch(pattern);
+      expect(checked(name), `${name} matched ${pattern}`).not.toMatch(pattern);
     }
   });
 
   it('carries no dollar figure in any AFFAIRS_ string', () => {
     for (const name of Object.keys(APPROVED)) {
-      expect(strings[name] as string, name).not.toMatch(/\$[1-9]/);
+      expect(checked(name), name).not.toMatch(/\$[1-9]/);
+    }
+  });
+
+  it("quotes the form's own threshold, and no other figure, in the two gates that carry it", () => {
+    for (const [name, quoted] of Object.entries(FORM_THRESHOLD_SENTENCES)) {
+      expect(strings[name] as string, name).toContain(quoted);
+      expect(checked(name), name).not.toMatch(/\$/);
     }
   });
 });

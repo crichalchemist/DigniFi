@@ -8,6 +8,7 @@ names its row by its number where it prints, so a filer who deletes a row is tol
 shorten now (Review Focus 3).
 """
 
+import re
 from decimal import Decimal
 
 import pytest
@@ -509,12 +510,12 @@ def test_no_affairs_detail_ever_holds_complete(session):
     gaps = _every_detail(session)
 
     assert all(gap.kind == "detail" for gap in gaps)
-    # Every detail sentence is among them, so a reader that listed nothing can't pass
+    # Every step 10 detail sentence is among them, so a reader that listed nothing can't pass;
+    # step 11's (lines 13-28) are its own gap function's
     expected = {
         value
         for name, value in vars(affairs).items()
-        if name.startswith("AFFAIRS_DETAIL_")
-        and name not in ("AFFAIRS_DETAIL_DATE", "AFFAIRS_DETAIL_AMOUNT")
+        if (line := re.fullmatch(r"AFFAIRS_DETAIL_L(\d+)_\w+", name)) and int(line[1]) <= 12
     }
     expected |= {affairs.AFFAIRS_DETAIL_DATE.format(line=n) for n in (2, 6, 7, 8, 10, 11)}
     expected |= {affairs.AFFAIRS_DETAIL_AMOUNT.format(line=n) for n in (4, 5, 6, 7, 8, 10, 11)}

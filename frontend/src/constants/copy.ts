@@ -2175,6 +2175,150 @@ export const AFFAIRS_DETAIL_AMOUNT = 'Check each amount you entered on line {lin
 export const AFFAIRS_DETAIL_L11_LAST_4 =
   'Line 11 asks for only the last 4 digits of the account number. Check what you typed.';
 
+// Step 11's gaps, Form 107 lines 13-28 (4g-ii); the server's copies are in apps/intake/affairs.py
+// DRAFT: counsel C-41
+export const AFFAIRS_GATE_L13 =
+  'Say whether you gave gifts with a total value of more than $600 per person. Line 13 counts back 2 years from the day you file.';
+// DRAFT: counsel C-41
+export const AFFAIRS_GATE_L14 =
+  'Say whether you gave gifts or contributions with a total value of more than $600 to any charity. Line 14 counts back 2 years from the day you file.';
+// DRAFT: counsel C-41
+export const AFFAIRS_GATE_L15 =
+  'Say whether you lost anything because of theft, fire, other disaster or gambling. Line 15 counts back 1 year from the day you file. It also covers the time since you filed.';
+// DRAFT: counsel C-41
+export const AFFAIRS_GATE_L16 =
+  'Say whether you, or anyone acting for you, paid or transferred property to anyone you consulted. The form means anyone you consulted about seeking bankruptcy or preparing a bankruptcy petition. Line 16 counts back 1 year from the day you file.';
+// DRAFT: counsel C-41
+export const AFFAIRS_GATE_L17 =
+  'Say whether you, or anyone acting for you, paid or transferred property to anyone who promised to help you deal with your creditors or to make payments to your creditors. Line 17 counts back 1 year from the day you file.';
+// DRAFT: counsel C-41
+export const AFFAIRS_GATE_L18 =
+  'Say whether you sold, traded or transferred property to anyone. This does not include property transferred in the ordinary course of your business or financial affairs. Line 18 counts back 2 years from the day you file.';
+// DRAFT: counsel C-41
+export const AFFAIRS_GATE_L19 =
+  'Say whether you transferred property to a self-settled trust or similar device of which you are a beneficiary. Line 19 counts back 10 years from the day you file.';
+// DRAFT: counsel C-41
+export const AFFAIRS_GATE_L20 =
+  'Say whether any financial account or instrument held in your name or for your benefit was closed, sold, moved or transferred. Line 20 counts back 1 year from the day you file.';
+// DRAFT: counsel C-41
+export const AFFAIRS_GATE_L21 =
+  'Say whether you now have a safe deposit box or other depository. It covers securities, cash or other valuables. Also say whether you had one within 1 year before you file.';
+// DRAFT: counsel C-41
+export const AFFAIRS_GATE_L22 =
+  'Say whether you stored property in a storage unit or a place other than your home. Line 22 counts back 1 year from the day you file.';
+// DRAFT: counsel C-41
+export const AFFAIRS_GATE_L23 =
+  'Say whether you hold or control property that someone else owns. This includes property you borrowed, are storing or hold in trust for someone.';
+// DRAFT: counsel C-41
+export const AFFAIRS_GATE_L24 =
+  'Say whether a governmental unit has told you that you may be liable or potentially liable under an environmental law. This includes a notice that you are in violation of one. Line 24 covers a notice no matter when it happened.';
+// DRAFT: counsel C-41
+export const AFFAIRS_GATE_L25 =
+  'Say whether you have told a governmental unit about a release of hazardous material. Line 25 covers a release no matter when it happened.';
+// DRAFT: counsel C-41
+export const AFFAIRS_GATE_L26 =
+  'Say whether you have been a party in a judicial or administrative proceeding. It must be under an environmental law. This includes settlements and orders. Line 26 covers a proceeding no matter when it happened.';
+// DRAFT: counsel C-41
+export const AFFAIRS_GATE_L27 =
+  'Say whether you owned a business or had any of the connections to a business that line 27 lists. Line 27 counts back 4 years from the day you file.';
+// DRAFT: counsel C-41
+export const AFFAIRS_GATE_L28 =
+  'Say whether you gave a financial statement about your business to anyone. This includes financial institutions, creditors and other parties. Line 28 counts back 2 years from the day you file.';
+// DRAFT: counsel C-41
+export const AFFAIRS_DETAIL_L13_NONE = 'Add the gift.';
+// DRAFT: counsel C-41
+export const AFFAIRS_DETAIL_L14_NONE = 'Add the gift or contribution.';
+// DRAFT: counsel C-41
+export const AFFAIRS_DETAIL_L15_NONE = 'Add the loss.';
+// DRAFT: counsel C-41
+export const AFFAIRS_DETAIL_L16_NONE = 'Add the payment or transfer to the person you consulted.';
+// DRAFT: counsel C-41
+export const AFFAIRS_DETAIL_L17_NONE = 'Add the payment or transfer.';
+// DRAFT: counsel C-41
+export const AFFAIRS_DETAIL_L18_NONE = 'Add the transfer.';
+// DRAFT: counsel C-41
+export const AFFAIRS_DETAIL_L19_NONE = 'Add the transfer to the trust.';
+// DRAFT: counsel C-41
+export const AFFAIRS_DETAIL_L20_NONE = 'Add the account.';
+// DRAFT: counsel C-41
+export const AFFAIRS_DETAIL_L21_NONE = 'Add the safe deposit box.';
+// DRAFT: counsel C-41
+export const AFFAIRS_DETAIL_L22_NONE = 'Add the storage unit.';
+// DRAFT: counsel C-41
+export const AFFAIRS_DETAIL_L23_NONE = 'Add the property you hold for someone else.';
+// DRAFT: counsel C-41
+export const AFFAIRS_DETAIL_L24_NONE = 'Add the site you were notified about.';
+// DRAFT: counsel C-41
+export const AFFAIRS_DETAIL_L25_NONE = 'Add the site of the release.';
+// DRAFT: counsel C-41
+export const AFFAIRS_DETAIL_L26_NONE = 'Add the environmental case.';
+// DRAFT: counsel C-41
+export const AFFAIRS_DETAIL_L27_NONE = 'Add the business.';
+// DRAFT: counsel C-41
+export const AFFAIRS_DETAIL_L28_NONE = 'Add the financial statement.';
+// DRAFT: counsel C-41
+export const AFFAIRS_DETAIL_L13_ROW =
+  "Each gift on line 13 needs a description, the person's name, a date and a value.";
+// DRAFT: counsel C-41
+export const AFFAIRS_DETAIL_L14_ROW =
+  "Each gift on line 14 needs a description, the charity's name, a date and a value.";
+// DRAFT: counsel C-41
+export const AFFAIRS_DETAIL_L15_ROW =
+  'Each loss on line 15 needs a description, a date and a value.';
+// DRAFT: counsel C-41
+export const AFFAIRS_DETAIL_L16_ROW =
+  'Each payment on line 16 needs the name of the person paid, a date and an amount.';
+// DRAFT: counsel C-41
+export const AFFAIRS_DETAIL_L17_ROW =
+  'Each payment on line 17 needs the name of the person paid, a date and an amount.';
+// DRAFT: counsel C-41
+export const AFFAIRS_DETAIL_L18_ROW =
+  'Each transfer on line 18 needs the name of the person who received it, a description and a date.';
+// DRAFT: counsel C-41
+export const AFFAIRS_DETAIL_L19_ROW =
+  "Each transfer on line 19 needs the trust's name, a description and a date.";
+// DRAFT: counsel C-41
+export const AFFAIRS_DETAIL_L20_ROW =
+  "Each account on line 20 needs the institution's name, the date it was closed, sold, moved or transferred. It also needs the last balance.";
+// DRAFT: counsel C-41
+export const AFFAIRS_DETAIL_L21_ROW =
+  "Each safe deposit box on line 21 needs the institution's name and a description of the contents.";
+// DRAFT: counsel C-41
+export const AFFAIRS_DETAIL_L22_ROW =
+  "Each storage unit on line 22 needs the facility's name and a description of the contents.";
+// DRAFT: counsel C-41
+export const AFFAIRS_DETAIL_L23_ROW =
+  "Each property on line 23 needs the owner's name, a description and a value.";
+// DRAFT: counsel C-41
+export const AFFAIRS_DETAIL_L24_ROW =
+  "Each site on line 24 needs the site's name, the governmental unit's name and the date of notice.";
+// DRAFT: counsel C-41
+export const AFFAIRS_DETAIL_L25_ROW =
+  "Each site on line 25 needs the site's name, the governmental unit's name and the date of notice.";
+// DRAFT: counsel C-41
+export const AFFAIRS_DETAIL_L26_ROW = 'Each case on line 26 needs a case title and a status.';
+// DRAFT: counsel C-41
+export const AFFAIRS_DETAIL_L27_ROW =
+  'Each business on line 27 needs a business name and a From date.';
+// DRAFT: counsel C-41
+export const AFFAIRS_DETAIL_L28_ROW =
+  'Each statement on line 28 needs the name of who received it and the date issued.';
+// DRAFT: counsel C-41
+export const AFFAIRS_DETAIL_L27_BOXES =
+  'Check each kind of connection to a business that applies on line 27.';
+// DRAFT: counsel C-41
+export const AFFAIRS_DETAIL_L20_LAST_4 =
+  'Line 20 asks for only the last 4 digits of the account number. Check what you typed.';
+// DRAFT: counsel C-41
+export const AFFAIRS_DETAIL_L27_EIN = 'An EIN has 9 digits. Check the EIN on line 27.';
+// DRAFT: counsel C-41
+export const AFFAIRS_DETAIL_L20_OTHER = 'Say what each line 20 account marked Other was.';
+// Server-only: the browser never sees the filer's stored SSN or ITIN (G14), so only the server's
+// gap list (Review, the dashboard) names it
+// DRAFT: counsel C-41
+export const AFFAIRS_DETAIL_L27_EIN_SAME =
+  'The EIN on line 27 is the same as a Social Security number or ITIN you gave. Check the EIN on line 27.';
+
 // Step 11, The last few years, part 2: Form 107 lines 13-28 (4g-ii); {n} counts from 1
 // DRAFT: counsel C-41
 export const AFFAIRS2_TITLE = 'The last few years, part 2';
