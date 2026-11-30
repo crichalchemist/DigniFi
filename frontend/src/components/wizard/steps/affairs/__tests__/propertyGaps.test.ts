@@ -61,6 +61,31 @@ describe('propertyGate', () => {
   });
 });
 
+describe('openPropertyGaps', () => {
+  it("never calls line 20's Other words too long while Other isn't ticked, since they never print (Ruling 4gii-9)", () => {
+    // Review reads the server's measured_cells, which skips them too: the step and Review say one thing
+    const row = {
+      name: 'Demo Bank',
+      other_text: 'Health savings account',
+      date: '07/08/2026',
+      balance: '12.50',
+    };
+    const tooLong = fill(PETITION_DETAIL_TOO_LONG_ROW, {
+      label: AFFAIRS_CELL_LABELS['l20_rows.other_text'],
+      noun: AFFAIRS_ROW_NOUNS.l20_rows,
+      n: '1',
+      forms: 'Form 107',
+    });
+    // Ticked, the same words are past the cap, so the unticked row below proves the tick decides
+    expect(
+      openPropertyGaps({ ...allNo, l20_answer: 'yes', l20_rows: [{ ...row, other: 'yes' }] })
+    ).toEqual([tooLong]);
+    expect(
+      openPropertyGaps({ ...allNo, l20_answer: 'yes', l20_rows: [{ ...row, savings: 'yes' }] })
+    ).toEqual([]);
+  });
+});
+
 describe('isEinShaped', () => {
   it("checks an EIN's shape as the server does", () => {
     // The server's is_ein_shaped: nine ASCII digits, bare or as the step's NN-NNNNNNN (R-21)
