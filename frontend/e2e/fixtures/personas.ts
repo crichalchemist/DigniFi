@@ -661,8 +661,8 @@ export const MARIA: PersonaData = {
   claim_answers: { contracts_answer: 'yes', codebtors_answer: 'no', community_lived: 'no' },
   // No secured debt and only a residential lease: Form 108 doesn't apply
   plans: { secured: [], leases: [] },
-  lastFewYears2: { counselingFeePaid: false, business: null },
   lastFewYears1: { l4: { kind: 'wages', monthly: 3200 }, l6: [] },
+  lastFewYears2: { counselingFeePaid: false, business: null },
   filing_fee: {
     payment_choice: 'waiver',
     waiver: {
@@ -832,7 +832,6 @@ export const JAMES: PersonaData = {
     secured: [{ creditor: 'Crestway Auto Credit', intention: 'retain_reaffirm' }],
     leases: [],
   },
-  lastFewYears2: { counselingFeePaid: true, business: null },
   lastFewYears1: {
     l4: { kind: 'wages', monthly: 5833 },
     l6: [
@@ -840,6 +839,7 @@ export const JAMES: PersonaData = {
       { creditor: 'Crestway Auto Credit', tick: 'car', payment: 350 },
     ],
   },
+  lastFewYears2: { counselingFeePaid: true, business: null },
   filing_fee: { payment_choice: 'pay_in_full' },
   petition: gates('yes'),
   exemptions: {
@@ -1108,7 +1108,6 @@ export const PRIYA: PersonaData = {
     secured: [{ creditor: 'Kestrel Auto Finance', intention: 'retain_redeem' }],
     leases: [],
   },
-  lastFewYears2: { counselingFeePaid: true, business: null },
   lastFewYears1: {
     l4: { kind: 'wages', monthly: 12000 },
     l6: [
@@ -1116,6 +1115,7 @@ export const PRIYA: PersonaData = {
       { creditor: 'Silverpine Card Services', tick: 'credit_card', payment: 500 },
     ],
   },
+  lastFewYears2: { counselingFeePaid: true, business: null },
   filing_fee: { payment_choice: 'pay_in_full' },
   petition: gates('yes'),
   exemptions: {
@@ -1393,11 +1393,11 @@ export const DESHAWN: PersonaData = {
     leases: [],
   },
   // Line 4 is his Income step wages (4f-ii-R5)
-  lastFewYears2: { counselingFeePaid: true, business: null },
   lastFewYears1: {
     l4: { kind: 'wages', monthly: 3500 },
     l6: [{ creditor: 'Harrowgate Home Loans', tick: 'mortgage', payment: 1200 }],
   },
+  lastFewYears2: { counselingFeePaid: true, business: null },
   filing_fee: { payment_choice: 'installments' },
   petition: gates('no'),
   exemptions: {
@@ -1533,8 +1533,8 @@ export const SARAH: PersonaData = {
   claim_answers: { contracts_answer: 'yes', codebtors_answer: 'no', community_lived: 'no' },
   // No secured debt and only a residential lease: Form 108 doesn't apply
   plans: { secured: [], leases: [] },
-  lastFewYears2: { counselingFeePaid: false, business: null },
   lastFewYears1: { l4: { kind: 'wages', monthly: 2000 }, l6: [] },
+  lastFewYears2: { counselingFeePaid: false, business: null },
   filing_fee: {
     payment_choice: 'waiver',
     waiver: {
@@ -1867,6 +1867,7 @@ export const ANDRES: PersonaData = {
     ],
     leases: [{ lessor: 'Northlight Auto Leasing', assumed: 'yes' }],
   },
+  lastFewYears1: { l4: { kind: 'business', monthly: 4200 }, l6: [] },
   lastFewYears2: {
     counselingFeePaid: true,
     business: {
@@ -1878,7 +1879,6 @@ export const ANDRES: PersonaData = {
       nature: 'Rideshare and delivery driving',
     },
   },
-  lastFewYears1: { l4: { kind: 'business', monthly: 4200 }, l6: [] },
   filing_fee: { payment_choice: 'installments' },
   petition: {
     ...gates('yes'),

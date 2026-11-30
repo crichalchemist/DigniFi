@@ -775,7 +775,7 @@ export class WizardPage {
       const row = page.getByRole('group', { name: plan.creditor, exact: true });
       await row.locator(`input[name$="_intention"][value="${plan.intention}"]`).check();
       if (plan.explain !== undefined) {
-        await box('explain').fill(plan.explain);
+        await row.locator('textarea[name$="_explain"]').fill(plan.explain);
       }
     }
     for (const plan of leases) {
@@ -818,10 +818,10 @@ export class WizardPage {
       await page.getByRole('button', { name: 'Add a creditor', exact: true }).click();
       const row = page.getByRole('group', { name: `Creditor ${i + 1}`, exact: true });
       await this.pick(row.locator('select[name$="_pick"]'), payment.creditor);
-      await box('date_1').fill(daysBefore(14));
-      await box('date_2').fill(daysBefore(44));
-      await box('date_3').fill(daysBefore(74));
-      await box('paid').fill((payment.payment * 3).toFixed(2));
+      await row.locator('input[name$="_date_1"]').fill(daysBefore(14));
+      await row.locator('input[name$="_date_2"]').fill(daysBefore(44));
+      await row.locator('input[name$="_date_3"]').fill(daysBefore(74));
+      await row.locator('input[name$="_paid"]').fill((payment.payment * 3).toFixed(2));
       await row.locator(`input[name$="_${payment.tick}"]`).check();
     }
 
@@ -855,10 +855,7 @@ export class WizardPage {
       await box('name').fill(fee.name);
       await box('street').fill(fee.street);
       await box('city').fill(fee.city);
-      const state = box('state');
-      const tag = await state.evaluate((el) => el.tagName.toLowerCase());
-      if (tag === 'select') await state.selectOption(fee.state);
-      else await state.fill(fee.state);
+      await page.locator('select[name="l16_rows_0_state"]').selectOption(fee.state);
       await box('zip').fill(fee.zip);
       await box('email').fill(fee.email);
       await box('description').fill(fee.description);
@@ -881,10 +878,7 @@ export class WizardPage {
       await box('name').fill(business.name);
       await box('street').fill(business.street);
       await box('city').fill(business.city);
-      const state = box('state');
-      const tag = await state.evaluate((el) => el.tagName.toLowerCase());
-      if (tag === 'select') await state.selectOption(business.state);
-      else await state.fill(business.state);
+      await page.locator('select[name="l27_rows_0_state"]').selectOption(business.state);
       await box('zip').fill(business.zip);
       await box('nature').fill(business.nature);
       await box('from').fill(daysBefore(1095));
