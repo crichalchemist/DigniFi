@@ -142,7 +142,8 @@ def test_the_browsers_caps_and_labels_are_the_tools():
     assert labels == limits["cell_labels"] == affairs.CELL_LABELS
     # 4f-ii-R9: only a labelled cell is capped, measured or named
     assert set(caps) == set(labels)
-    assert len(caps) == 37
+    # Lines 1-12's 37 and lines 13-19's 34 (4g-ii Task 3)
+    assert len(caps) == 71
 
 
 def test_a_limits_file_whose_caps_and_labels_differ_is_refused(settings, tmp_path):

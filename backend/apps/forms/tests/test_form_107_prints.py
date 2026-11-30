@@ -14,6 +14,7 @@ back from the page.
 
 import importlib.util
 import json
+import re
 from datetime import date
 from decimal import Decimal
 
@@ -30,14 +31,17 @@ from apps.forms.models import GeneratedForm
 from apps.forms.registry import build_parts
 from apps.forms.schema import load_schema
 from apps.forms.services.answer_records import record_value
+from apps.forms.services.fill_resolver import _key
 from apps.forms.services.pdf_filler import PDFFormFiller
+from apps.forms.services.sheets import plan_sheet, sheet_spec
 from apps.forms.tests.pdf_readback import read_drawn
-from apps.intake.models import DebtorInfo, IncomeInfo, IntakeSession
+from apps.intake.models import DebtorInfo, IncomeInfo, IntakeSession, PropertyAffairsAnswers
 from apps.intake.tests.builders import (
     answer_claims,
     answer_financial_affairs,
     answer_household,
     answer_petition,
+    answer_property_affairs,
 )
 
 User = get_user_model()
@@ -72,6 +76,25 @@ L11_ROW = {
     "amount": "100",
     "last_4": "1234",
 }
+# Lines 13-19: each row fills every required group of its line (D§5.2), a text cell first.
+L13_ROW = {
+    "description": "Demo bicycle",
+    "name": "Demo Friend",
+    "relationship": "Friend",
+    "date_1": "03/04/2025",
+    "value_1": "700",
+}
+L14_ROW = {
+    "description": "Demo clothes",
+    "name": "Demo Shelter",
+    "date_1": "05/06/2025",
+    "value_1": "650",
+}
+L15_ROW = {"description": "Demo laptop stolen from car", "date": "02/03/2026", "value": "800"}
+L16_ROW = {"name": "Demo Credit Counseling", "date_1": "09/25/2026", "amount_1": "25"}
+L17_ROW = {"name": "Demo Debt Help", "date_1": "01/02/2026", "amount_1": "40"}
+L18_ROW = {"name": "Demo Buyer", "description": "Demo truck, $2,000", "date": "04/05/2025"}
+L19_ROW = {"trust": "Demo Family Trust", "description": "Demo cabin", "date": "06/07/2020"}
 
 # group → (its line's answer key, its list, its capacity on the form, a row, the line of its
 # first sheet row: the form's line, then the row's place in the line's list).
@@ -86,6 +109,58 @@ GROUPS = {
     "f107_l9": ("l9_answer", "l9_rows", 2, L9_ROW, "9.3"),
     "f107_l10": ("l10_answer", "l10_rows", 2, L10_ROW, "10.3"),
     "f107_l11": ("l11_answer", "l11_rows", 1, L11_ROW, "11.2"),
+    "f107_l13": ("l13_answer", "l13_rows", 2, L13_ROW, "13.3"),
+    "f107_l14": ("l14_answer", "l14_rows", 1, L14_ROW, "14.2"),
+    "f107_l15": ("l15_answer", "l15_rows", 1, L15_ROW, "15.2"),
+    "f107_l16": ("l16_answer", "l16_rows", 2, L16_ROW, "16.3"),
+    "f107_l17": ("l17_answer", "l17_rows", 1, L17_ROW, "17.2"),
+    "f107_l18": ("l18_answer", "l18_rows", 2, L18_ROW, "18.3"),
+    "f107_l19": ("l19_answer", "l19_rows", 1, L19_ROW, "19.2"),
+}
+# The groups of lines 13-28 placed so far, each saved through PropertyAffairsAnswers (4g-ii Task 3;
+# Tasks 4 and 5 add theirs). A literal list, so a group missing from the schema fails its tests.
+PART_2_GROUPS = ["f107_l13", "f107_l14", "f107_l15", "f107_l16", "f107_l17", "f107_l18", "f107_l19"]
+
+# R-35's ordinary values: what a filer ordinarily types in each cell, so every sheet column is
+# wide enough for a row of them. A prefixed cell (access_street) takes the name after its first _.
+ORDINARY_CELLS = {
+    "name": "Demo Credit Counseling",
+    "trust": "Demo Family Trust",
+    "street": "1418 Marquette Ave Apt 2",
+    "street_2": "Suite 200",
+    "city": "Aurora",
+    "state": "IL",
+    "zip": "60505",
+    "email": "www.democreditcounseling.example",
+    "description": "Credit counseling course fee",
+    "insurance": "Credit counseling course fee",
+    "exchange": "Credit counseling course fee",
+    "contents": "Credit counseling course fee",
+    "relationship": "Friend",
+    "payer": "Demo Friend",
+    "nature": "Rideshare and delivery driving",
+    "law": "Clean Water Act",
+    "case_title": "Demo County v. Demo Filer",
+    "case_number": "2026-CH-012345",
+    "accountant": "Demo Bookkeeping",
+    "ein": "12-3456789",
+    "last_4": "1234",
+    "date": "09/25/2026",
+    "date_1": "09/25/2026",
+    "date_2": "09/25/2026",
+    "from": "09/25/2026",
+    "to": "09/25/2026",
+    "value": "12345.67",
+    "value_1": "12345.67",
+    "value_2": "12345.67",
+    "amount_1": "12345.67",
+    "amount_2": "12345.67",
+    "balance": "12345.67",
+    "checking": "yes",
+    "other": "yes",
+    "other_text": "Demo trust account",
+    "still_have": "yes",
+    "status": "on_appeal",
 }
 
 # OC §7, copied: the only DigniFi words Form 107's sheets print (R-20, R-44).
@@ -120,6 +195,13 @@ SHEET_PAGES = {
     "f107_l10": 5,
     "f107_l11": 6,
     "f107_l12": 6,
+    "f107_l13": 6,
+    "f107_l14": 7,
+    "f107_l15": 7,
+    "f107_l16": 7,
+    "f107_l17": 8,
+    "f107_l18": 8,
+    "f107_l19": 9,
 }
 
 
@@ -195,9 +277,36 @@ def _sheets(document, group):
 
 
 def _answer_rows(session, group, count, answer="yes", tail=()):
+    """Store `count` copies of the group's row, then `tail`, under its line's answer, through the
+    record that holds the line: lines 13-28 PropertyAffairsAnswers, the rest
+    FinancialAffairsAnswers (R-3)."""
     key, rows, _, row, _ = GROUPS[group]
     stored = [dict(row) for _ in range(count)] + [dict(extra) for extra in tail]
-    answer_financial_affairs(session, **{key: answer, rows: stored})
+    line = int(key[1:].split("_")[0])
+    write = answer_property_affairs if line >= 13 else answer_financial_affairs
+    write(session, **{key: answer, rows: stored})
+
+
+def _ordinary(list_name):
+    """A row of ORDINARY_CELLS filling every cell of a lines 13-28 list that has one."""
+    row = {}
+    for cell in PropertyAffairsAnswers.LIST_CELLS[list_name]:
+        name = cell if cell in ORDINARY_CELLS else cell.partition("_")[2]
+        if name in ORDINARY_CELLS:
+            row[cell] = ORDINARY_CELLS[name]
+    return row
+
+
+def _caps():
+    limits = settings.FORM_SCHEMAS_DIRECTORY / "form_107.limits.json"
+    return json.loads(limits.read_text())["caps"]
+
+
+def _at_cap(length):
+    """Short words of narrow letters, exactly `length` long, ending on a letter: a value a sheet
+    column wraps at its spaces."""
+    text = ("abc " * length)[:length]
+    return text[:-1] + "d" if text.endswith(" ") else text
 
 
 def _capacity(group):
@@ -522,9 +631,26 @@ def _page_words(number):
         return " ".join(doc[number - 1].get_text().split())
 
 
+def _whole_word(label: str, text: str) -> bool:
+    """Whether the text holds the label whole, case and all: no letter or digit on either side,
+    an underscore counting as a boundary (page 5 prints "Case title____")."""
+    pattern = r"(?<![^\W_])" + re.escape(label) + r"(?![^\W_])"
+    return re.search(pattern, " ".join(text.split())) is not None
+
+
+def test_the_column_word_match_is_whole_word():
+    # "To" is in "Total" and "Date" in "Dates" on nearly every page: only a whole-word match
+    # shows a column's words are the form's own (DIG-562 #7, Ruling 4gii-19).
+    assert _whole_word("To", "From To")
+    assert _whole_word("Case title", "Case title____")
+    assert not _whole_word("To", "Total")
+    assert not _whole_word("Date", "Dates")
+    assert not _whole_word("Value", "Values")
+
+
 def test_every_sheet_column_word_is_the_forms_own_or_approved():
     # A sheet prints only the form's own column words or the owner's approved ones (R-44):
-    # each other label is found on the page its line is printed on.
+    # each other label is found whole-word on the page its line is printed on.
     groups = {
         name: group
         for name, group in load_schema("form_107").groups.items()
@@ -535,7 +661,7 @@ def test_every_sheet_column_word_is_the_forms_own_or_approved():
     for name, group in groups.items():
         page = _page_words(SHEET_PAGES[name])
         for column in group.sheet.columns:
-            assert column.label in approved or column.label in page, (name, column.label)
+            assert column.label in approved or _whole_word(column.label, page), (name, column.label)
 
 
 def test_the_printed_sheet_words_are_the_approved_ones():
@@ -544,7 +670,10 @@ def test_the_printed_sheet_words_are_the_approved_ones():
     titles = {name: group.sheet.title for name, group in load_schema("form_107").groups.items()}
     line_title = APPROVED_SHEET_WORDS["AFFAIRS_SHEET_TITLE"]
     assert titles == {
-        **{f"f107_l{n}": line_title.format(n=n) for n in (2, 6, 7, 8, 9, 10, 11, 12)},
+        **{
+            f"f107_l{n}": line_title.format(n=n)
+            for n in (2, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19)
+        },
         "f107_l5_current": APPROVED_SHEET_WORDS["AFFAIRS_SHEET_TITLE_L5_CURRENT"],
         "f107_l5_last": APPROVED_SHEET_WORDS["AFFAIRS_SHEET_TITLE_L5_LAST"],
         "f107_l5_prior": APPROVED_SHEET_WORDS["AFFAIRS_SHEET_TITLE_L5_PRIOR"],
@@ -725,8 +854,7 @@ def test_the_debtor_2_and_same_as_debtor_1_boxes_stay_unbound():
 
 
 def test_page_12_keeps_its_signature_lines_and_the_paid_help_pair():
-    # Lines 13-28 have no binding until 4g-ii's later tasks place them (H4); page 12's four boxes
-    # stay as they were, written by the tool's PAGE_12_KEPT (R-2, R2-12).
+    # Page 12's four boxes stay as they were, written by the tool's PAGE_12_KEPT (R-2, R2-12).
     tool = _tool()
     schema = json.loads((settings.FORM_SCHEMAS_DIRECTORY / "form_107.json").read_text())
     by_name = {f["pdf_field"]: f for f in schema["fields"]}
@@ -739,3 +867,177 @@ def test_page_12_keeps_its_signature_lines_and_the_paid_help_pair():
     cropped = {crop.widget["full_name"] for crop in tool._crops(tool._index())}
     assert {f["pdf_field"] for f in tool.PAGE_12_KEPT} & cropped == set()
     assert [f for f in schema["fields"] if str(f["binding"]).startswith("answer:form_107.")] == []
+
+
+def _blank(value) -> bool:
+    return value in (None, "", "/Off")
+
+
+@pytest.mark.parametrize("group", PART_2_GROUPS)
+def test_each_sheet_prints_an_ordinary_row_whole(session, group):
+    # A third gift, payment or transfer is what filers ordinarily type, and a sheet never shrinks
+    # its text: each column takes an ordinary value whole, so Generate never refuses a row past
+    # the form's boxes for a website, a date or an amount (R-35, FR-L9-WIDTH, Ruling 4gii-20).
+    key, list_name, capacity, _, _ = GROUPS[group]
+    row = _ordinary(list_name)
+    caps = _caps()
+    for cell, value in row.items():
+        cap = caps.get(f"{list_name}.{cell}")
+        assert cap is None or len(value) <= cap, (cell, value, cap)
+    stored = [dict(row) for _ in range(capacity + 1)]
+    answer_property_affairs(session, **{key: "yes", list_name: stored})
+
+    (sheet,) = _sheets(build_parts("form_107", session), group)
+
+    assert len(sheet["rows"]) == 1
+    assert all(cell.strip() for cell in sheet["rows"][0]["cells"]), sheet["rows"][0]
+    plan_sheet("form_107", sheet_spec(sheet), sheet)
+
+
+@pytest.mark.parametrize(
+    "group", ["f107_l13", "f107_l14", "f107_l16", "f107_l17", "f107_l18", "f107_l19"]
+)
+def test_a_covered_row_at_every_cap_fits_its_sheet(session, group):
+    # A column that composes several cells (a name and address, a trust's name split over two
+    # boxes) holds each at its cap, together: the caps keep the row on one page, so Generate never
+    # refuses a row every box of which the step let through (R-30, R1-11).
+    key, list_name, capacity, row, _ = GROUPS[group]
+    caps = _caps()
+    stored_cells = PropertyAffairsAnswers.LIST_CELLS[list_name]
+    at_cap = dict(row)
+    capped = []
+    for column in load_schema("form_107").groups[group].sheet.columns:
+        if not column.covers:
+            continue
+        printed = [column.binding, *column.covers]
+        for cell in (b.rsplit(".", 1)[1] for b in printed):
+            if cell not in stored_cells:
+                continue
+            cap = caps.get(f"{list_name}.{cell}")
+            at_cap[cell] = ORDINARY_CELLS[cell] if cap is None else _at_cap(cap)
+            if cap is not None:
+                capped.append(cell)
+                assert len(at_cap[cell]) == cap, (cell, cap)
+    assert capped
+    stored = [dict(row) for _ in range(capacity)] + [at_cap]
+    answer_property_affairs(session, **{key: "yes", list_name: stored})
+
+    document = build_parts("form_107", session)
+
+    (sheet,) = _sheets(document, group)
+    assert len(sheet["rows"]) == 1
+    PDFFormFiller().check("form_107", document)
+
+
+@pytest.mark.parametrize("group", PART_2_GROUPS)
+def test_check29_follows_each_part_2_group(session, group):
+    # The form asks whether pages are attached (P6, R-34): No while every row fits the line's
+    # boxes, Yes once a row goes on its sheet, and No for an all-blank row stored past the boxes,
+    # which is no row (DIG-560).
+    capacity = _capacity(group)
+    _answer_rows(session, group, capacity)
+    document = build_parts("form_107", session)
+    assert _sheets(document, group) == []
+    assert document["parts"][0]["values"]["check29"] == "/no"
+
+    _answer_rows(session, group, capacity + 1)
+    document = build_parts("form_107", session)
+    assert len(_sheets(document, group)) == 1
+    assert document["parts"][0]["values"]["check29"] == "/yes"
+
+    blank = {next(iter(GROUPS[group][3])): "   "}
+    _answer_rows(session, group, capacity, tail=[blank])
+    document = build_parts("form_107", session)
+    assert _sheets(document, group) == []
+    assert document["parts"][0]["values"]["check29"] == "/no"
+
+
+@pytest.mark.parametrize("group", PART_2_GROUPS)
+def test_a_yes_prints_only_its_own_lines_boxes(session, group):
+    # Sixteen groups of near-identical boxes (R2-3): a box wired to another line's Yes would print
+    # a gift or a transfer in a line the filer never answered.
+    key, _, _, row, _ = GROUPS[group]
+    line = int(key[1:].split("_")[0])
+    _answer_rows(session, group, 1)
+
+    document = build_parts("form_107", session)
+
+    values = document["parts"][0]["values"]
+    fields = load_schema("form_107").fields
+    others = [
+        f
+        for f in fields
+        if (gate := re.fullmatch(r"affairs_l(\d+)_rows", f.conditional_on or ""))
+        and int(gate[1]) != line
+    ]
+    assert others
+    assert [_key(f) for f in others if not _blank(values.get(_key(f)))] == []
+    own = [
+        f for f in fields if f.repeat == group and f.row == 1 and f.binding.rsplit(".", 1)[1] in row
+    ]
+    assert own
+    assert [_key(f) for f in own if _blank(values.get(_key(f)))] == []
+    assert [p for p in document["parts"] if p["kind"] == "sheet"] == []
+
+
+@pytest.mark.slow
+def test_rows_under_an_unanswered_line_print_nothing(session):
+    # Rows an API client stored with no answer print nowhere: the filer has said neither Yes nor
+    # No, so nothing they listed is sworn to yet (S:773, R2-3).
+    for group, (_, _, capacity, _, _) in GROUPS.items():
+        _answer_rows(session, group, capacity + 1, answer=None)
+    answer_financial_affairs(session, l12_statement=[{"text": "Demo words"}])
+
+    shown, document = _drawn(session)
+
+    assert [p for p in document["parts"] if p["kind"] == "sheet"] == []
+    fields = load_schema("form_107").fields
+    for group in GROUPS:
+        slots = [f for f in fields if f.repeat == group]
+        assert slots, group
+        for f in slots:
+            for w in shown[f.pdf_field]:
+                if f.tag is None or (w.page, w.tag) == (f.page, f.tag):
+                    assert (w.value, w.state in ("", "/Off")) == ("", True), (group, f.pdf_field)
+    assert _check29(shown) == ["/no"]
+
+
+# (list, row, street box, second street box, city box, ZIP box), typed from the placement table,
+# never read from the schema: the upper street box takes the street on every line (R-18, R-20),
+# though lines 13 and 14 caption only the lower one "Number Street".
+ADDRESS_BLOCKS = [
+    ("l13_rows", 1, "address 13a", "Address2 13a", "City 13a", "ZIP Code 13a"),
+    ("l13_rows", 2, "address 13b", "Address2 13b", "City 13b", "ZIP Code 13b"),
+    ("l14_rows", 1, "address 14", "Address2 14", "City 14", "ZIP Code 14"),
+    ("l16_rows", 1, "address 16a", "Address2 16a", "City 16a", "ZIP Code 16a"),
+    ("l16_rows", 2, "address 16b", "Address2 16b", "City 16b", "ZIP Code 16b"),
+    ("l17_rows", 1, "address 17", "Address2 17", "City 17", "ZIP Code 17"),
+    ("l18_rows", 1, "address 18a", "Address2 18a", "City 18a", "ZIP Code 18a"),
+    ("l18_rows", 2, "address 18b", "Address2 18b", "City 18b", "ZIP Code 18b"),
+]
+
+
+@pytest.mark.slow
+@pytest.mark.parametrize("list_name", ["l13_rows", "l14_rows", "l16_rows", "l17_rows", "l18_rows"])
+def test_each_address_block_reads_top_to_bottom(session, list_name):
+    # An address read bottom to top, or a second row's city in the first row's box, sends the
+    # court's notice nowhere: each box prints its own row's own part.
+    blocks = [block for block in ADDRESS_BLOCKS if block[0] == list_name]
+    key, _, _, row, _ = GROUPS[f"f107_{list_name.removesuffix('_rows')}"]
+    rows = [
+        dict(
+            row,
+            street=f"1 Upper St {letter}",
+            street_2=f"Lower Unit {letter}",
+            city=f"Demo City {letter}",
+            zip=f"6060{n}",
+        )
+        for (_, n, *_), letter in zip(blocks, "ab", strict=False)
+    ]
+    answer_property_affairs(session, **{key: "yes", list_name: rows})
+
+    shown, _ = _drawn(session)
+
+    for (_, _, *boxes), stored in zip(blocks, rows, strict=True):
+        printed = [_text(shown, box) for box in boxes]
+        assert printed == [stored[c] for c in ("street", "street_2", "city", "zip")], boxes

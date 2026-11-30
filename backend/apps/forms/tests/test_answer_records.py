@@ -385,14 +385,6 @@ def test_a_blank_part_2_row_takes_no_slot_and_a_malformed_date_prints_blank(sess
     assert record_value(session, "affairs.l13_rows[].name") == ["Demo"]
 
 
-def test_no_form_107_binding_reads_lines_13_to_28_yet():
-    # R1-22: 4g-i prints lines 13-28 through their carried answer: bindings, so no field, sheet
-    # column or covers entry reads them and the new raise can't reach a filer. [ii.2b] deletes
-    # this test in the commit that adds the first part 2 binding.
-    schema = settings.BASE_DIR.parent / "data" / "forms" / "schemas" / "form_107.json"
-    assert re.search(r"affairs\.l(?:1[3-9]|2[0-8])_", schema.read_text()) is None
-
-
 def test_line_26_status_ticks_only_its_own_box():
     # Each of line 26's three status boxes ticks only for its own answer; a status the form
     # doesn't offer ticks none.

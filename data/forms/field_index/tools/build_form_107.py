@@ -1,7 +1,8 @@
 """
 Writes Form 107 (Statement of Financial Affairs for Individuals Filing for Bankruptcy)'s schema,
 its addendum rows in `step2_verification.json` and `form_107.limits.json`, the caps on the texts
-lines 1-12 print and the words naming each in a too-long detail (forms step 4f-ii, Task 2).
+its rows print and the words naming each in a too-long detail (forms step 4f-ii, Task 2; lines
+13-19, 4g-ii Task 3).
 
 Run it with the backend's Python, the one with the backend's requirements installed, since the
 choices come from the field index through `export_state()` and the caps are measured with the
@@ -14,29 +15,34 @@ DJANGO_SETTINGS_MODULE names another), so it needs no database. It does need the
 environment (the secret key and the field encryption key the test settings read, as for pytest).
 
 `build_form_107.py render <out_dir>` is the image check (Task 3, R-19, S:515): it fills Form 107
-with a marker in every text box lines 1-12 bind (A, B, … Z, AA, AB, … in the schema's order) and,
+with a marker in every text box its lines bind (A, B, … Z, AA, AB, … in the schema's order) and,
 pass by pass, each box's export states, then crops each bound widget, outlined in red, with its
 printed label, at 3×. The builder views every crop and writes the words it reads into `SEEN`, and
-each addendum row records the label read, the value placed and the crop's file name. The crops
-and `markers.json` (each marker's binding) are scratch, never committed.
+each addendum row records the label read, the value placed and the crop's file name. With
+`--unseen` it writes only the crops whose widget has no `SEEN` entry yet, after the same fill
+passes, so a new line's crops sit alone in the folder (R2-13). The crops and `markers.json` (each
+marker's binding) are scratch, never committed.
 
 Never hand-edit `form_107.json`, `form_107.limits.json` or its rows: change this tool and run it
 again. test_form_107_generator.py fails on any difference.
 
-Lines 1-12 are written from the tables below. Each box is found in the committed index
+Lines 1-19 are written from the tables below. Each box is found in the committed index
 (`b_107_0425-form.index.json`) by full name, a shared name's widget by its tag, and each box's
 export state is read from its index on-state, never spelt by hand (CODE-5); a Yes/No pair's
-answers are told apart by the words the form prints beside each box. Lines 2 and 5-11 print
-`affairs.<list>[]` rows in the form's boxes, then on an attached sheet numbered by the line
-(R-7); line 12's statement prints on a sheet alone. The tool writes lines 1-12 and page 12
-(`PAGE_12_KEPT`: the two signature lines and the paid-help pair, as they were before 4g), and
-lines 13-28 as Tasks 3-5 of 4g-ii add them. Debtor 2's 41 boxes on lines 1-12, the four "Same as Debtor 1" boxes, Debtor 2's
-name, the case number and the amended-filing box stay unbound (P10, R-36).
+answers are told apart by the words the form prints beside each box. Lines 2, 5-11 and 13-19
+print `affairs.<list>[]` rows in the form's boxes, then on an attached sheet numbered by the line
+(R-7); line 12's statement prints on a sheet alone. Lines 13-19's boxes were placed by name and
+rect from the index, never by its labels, which are wrong in places (Ruling 4gii-18), and each was
+checked against its crop. The tool writes lines 1-19 and page 12 (`PAGE_12_KEPT`: the two
+signature lines and the paid-help pair, as they were before 4g), and lines 20-28 as Tasks 4 and 5
+of 4g-ii add them. Debtor 2's 41 boxes on lines 1-12, the four "Same as Debtor 1" boxes, Debtor
+2's name, the case number and the amended-filing box stay unbound (P10, R-36).
 
 The caps (4f-ii-R9) are one per labelled row cell, keyed "<list>.<cell>", each measured on every
 slot box its binding fills and the narrowest kept: a one-line box by `build_form_101a.py`'s
 formula, a multi-line box by half its lines' worth, as `build_form_108.py` measures them. Line
-9's case title is its two boxes' caps added (4f-ii-R10, R-EXPLAIN's precedent).
+9's case title and line 19's trust are each their two boxes' caps added (4f-ii-R10, R-EXPLAIN's
+precedent, R-11).
 
 Like the other schema tools it copies `field()`, `dumps()`, `_cap()` and `_narrowest()`
 (`build_form_108.py`) rather than importing them: the tools folder isn't a package.
@@ -164,9 +170,80 @@ CELL_LABELS = {
     "l11_rows.city": "line 11's city",
     # DRAFT: counsel C-41
     "l11_rows.action": "line 11's description of the action",
+    # Lines 13-19 (OC §2.7, 4g-ii Task 3).
+    # DRAFT: counsel C-41
+    "l13_rows.description": "line 13's description of the gifts",
+    # DRAFT: counsel C-41
+    "l13_rows.name": "line 13's name of the person who got the gift",
+    # DRAFT: counsel C-41
+    "l13_rows.street": "line 13's street",
+    # DRAFT: counsel C-41
+    "l13_rows.street_2": "line 13's second street line",
+    # DRAFT: counsel C-41
+    "l13_rows.city": "line 13's city",
+    # DRAFT: counsel C-41
+    "l13_rows.relationship": "line 13's relationship to you",
+    # DRAFT: counsel C-41
+    "l14_rows.description": "line 14's description of what you contributed",
+    # DRAFT: counsel C-41
+    "l14_rows.name": "line 14's charity's name",
+    # DRAFT: counsel C-41
+    "l14_rows.street": "line 14's street",
+    # DRAFT: counsel C-41
+    "l14_rows.street_2": "line 14's second street line",
+    # DRAFT: counsel C-41
+    "l14_rows.city": "line 14's city",
+    # DRAFT: counsel C-41
+    "l15_rows.description": "line 15's description of the property and the loss",
+    # DRAFT: counsel C-41
+    "l15_rows.insurance": "line 15's description of the insurance coverage",
+    # DRAFT: counsel C-41
+    "l16_rows.name": "line 16's name of the person paid",
+    # DRAFT: counsel C-41
+    "l16_rows.street": "line 16's street",
+    # DRAFT: counsel C-41
+    "l16_rows.street_2": "line 16's second street line",
+    # DRAFT: counsel C-41
+    "l16_rows.city": "line 16's city",
+    # DRAFT: counsel C-41
+    "l16_rows.email": "line 16's email or website address",
+    # DRAFT: counsel C-41
+    "l16_rows.description": "line 16's description of the property transferred",
+    # DRAFT: counsel C-41
+    "l16_rows.payer": "line 16's person who made the payment",
+    # DRAFT: counsel C-41
+    "l17_rows.name": "line 17's name of the person paid",
+    # DRAFT: counsel C-41
+    "l17_rows.street": "line 17's street",
+    # DRAFT: counsel C-41
+    "l17_rows.street_2": "line 17's second street line",
+    # DRAFT: counsel C-41
+    "l17_rows.city": "line 17's city",
+    # DRAFT: counsel C-41
+    "l17_rows.description": "line 17's description of the property transferred",
+    # DRAFT: counsel C-41
+    "l18_rows.name": "line 18's name of the person who got the transfer",
+    # DRAFT: counsel C-41
+    "l18_rows.street": "line 18's street",
+    # DRAFT: counsel C-41
+    "l18_rows.street_2": "line 18's second street line",
+    # DRAFT: counsel C-41
+    "l18_rows.city": "line 18's city",
+    # DRAFT: counsel C-41
+    "l18_rows.relationship": "line 18's relationship to you",
+    # DRAFT: counsel C-41
+    "l18_rows.description": "line 18's description of the property",
+    # DRAFT: counsel C-41
+    "l18_rows.exchange": "line 18's property or payments received in exchange",
+    # DRAFT: counsel C-41
+    "l19_rows.trust": "line 19's name of the trust",
+    # DRAFT: counsel C-41
+    "l19_rows.description": "line 19's description of the property transferred",
 }
 # Line 9's case title prints across two boxes, so its cap is both boxes' (4f-ii-R10).
 CASE_TITLE_HALVES = ("affairs.l9_rows[].case_title_1", "affairs.l9_rows[].case_title_2")
+# So does line 19's trust's name, split at its own first box (R-11).
+TRUST_HALVES = ("affairs.l19_rows[].trust_1", "affairs.l19_rows[].trust_2")
 # Line 6's Other words print in their boxes only beside a ticked Other, through their own computed
 # cell, so their cap is that cell's box's (T4-OTHER).
 OTHER_WORDS = ("affairs.l6_rows[].other_words",)
@@ -330,6 +407,165 @@ GROUPS = {
             "columns": [_column(AFFAIRS_L12_SHEET_COLUMN, "l12_statement", "text", 462)],
         },
     },
+    # Lines 13-19 (D§4.4): each column in the form's own words, the widths sized by a row of
+    # ordinary values (R-35, Ruling 4gii-20).
+    "f107_l13": {
+        "number": "13.{n}",
+        "sheet": {
+            "title": AFFAIRS_SHEET_TITLE.format(n=13),
+            "line_width": 42,
+            "columns": [
+                _column("Describe the gifts", "l13_rows", "description", 130),
+                _column(
+                    "Person to Whom You Gave the Gift",
+                    "l13_rows",
+                    "name_and_address",
+                    150,
+                    ("name", *_ADDRESS),
+                ),
+                _column("Person’s relationship to you", "l13_rows", "relationship", 62),
+                _column("Dates you gave the gifts", "l13_rows", "dates", 60, ("date_1", "date_2")),
+                _column("Value", "l13_rows", "values", 60, ("value_1", "value_2")),
+            ],
+        },
+    },
+    "f107_l14": {
+        "number": "14.{n}",
+        "sheet": {
+            "title": AFFAIRS_SHEET_TITLE.format(n=14),
+            "line_width": 42,
+            "columns": [
+                _column("Describe what you contributed", "l14_rows", "description", 150),
+                _column("Charity’s Name", "l14_rows", "name_and_address", 172, ("name", *_ADDRESS)),
+                _column("Date you contributed", "l14_rows", "dates", 70, ("date_1", "date_2")),
+                _column("Value", "l14_rows", "values", 70, ("value_1", "value_2")),
+            ],
+        },
+    },
+    "f107_l15": {
+        "number": "15.{n}",
+        "sheet": {
+            "title": AFFAIRS_SHEET_TITLE.format(n=15),
+            "line_width": 42,
+            "columns": [
+                _column(
+                    "Describe the property you lost and how the loss occurred",
+                    "l15_rows",
+                    "description",
+                    160,
+                ),
+                _column(
+                    "Describe any insurance coverage for the loss", "l15_rows", "insurance", 172
+                ),
+                _column("Date of your loss", "l15_rows", "date", 60),
+                _column("Value of property lost", "l15_rows", "value", 70),
+            ],
+        },
+    },
+    "f107_l16": {
+        "number": "16.{n}",
+        "sheet": {
+            "title": AFFAIRS_SHEET_TITLE.format(n=16),
+            "line_width": 42,
+            # A website has no space to wrap at: 168 pt takes an ordinary one whole at 10 pt, such
+            # as "www.democreditcounseling.example" (162.3 pt), its width taken from the name and
+            # address, which wraps, and the amounts and payer columns (Ruling 4gii-20)
+            "columns": [
+                _column(
+                    "Person Who Was Paid", "l16_rows", "name_and_address", 74, ("name", *_ADDRESS)
+                ),
+                _column("Email or website address", "l16_rows", "email", 168),
+                _column(
+                    "Description and value of any property transferred",
+                    "l16_rows",
+                    "description",
+                    62,
+                ),
+                _column(
+                    "Date payment or transfer was made",
+                    "l16_rows",
+                    "dates",
+                    58,
+                    ("date_1", "date_2"),
+                ),
+                _column("Amount of payment", "l16_rows", "amounts", 50, ("amount_1", "amount_2")),
+                _column("Person Who Made the Payment, if Not You", "l16_rows", "payer", 50),
+            ],
+        },
+    },
+    "f107_l17": {
+        "number": "17.{n}",
+        "sheet": {
+            "title": AFFAIRS_SHEET_TITLE.format(n=17),
+            "line_width": 42,
+            "columns": [
+                _column(
+                    "Person Who Was Paid", "l17_rows", "name_and_address", 150, ("name", *_ADDRESS)
+                ),
+                _column(
+                    "Description and value of any property transferred",
+                    "l17_rows",
+                    "description",
+                    150,
+                ),
+                _column(
+                    "Date payment or transfer was made",
+                    "l17_rows",
+                    "dates",
+                    80,
+                    ("date_1", "date_2"),
+                ),
+                _column("Amount of payment", "l17_rows", "amounts", 82, ("amount_1", "amount_2")),
+            ],
+        },
+    },
+    "f107_l18": {
+        "number": "18.{n}",
+        "sheet": {
+            "title": AFFAIRS_SHEET_TITLE.format(n=18),
+            "line_width": 42,
+            "columns": [
+                _column(
+                    "Person Who Received Transfer",
+                    "l18_rows",
+                    "name_and_address",
+                    120,
+                    ("name", *_ADDRESS),
+                ),
+                _column("Person’s relationship to you", "l18_rows", "relationship", 62),
+                _column(
+                    "Description and value of property transferred",
+                    "l18_rows",
+                    "description",
+                    110,
+                ),
+                _column(
+                    "Describe any property or payments received or debts paid in exchange",
+                    "l18_rows",
+                    "exchange",
+                    110,
+                ),
+                _column("Date transfer was made", "l18_rows", "date", 60),
+            ],
+        },
+    },
+    "f107_l19": {
+        "number": "19.{n}",
+        "sheet": {
+            "title": AFFAIRS_SHEET_TITLE.format(n=19),
+            "line_width": 42,
+            "columns": [
+                _column("Name of trust", "l19_rows", "trust", 140, ("trust_1", "trust_2")),
+                _column(
+                    "Description and value of the property transferred",
+                    "l19_rows",
+                    "description",
+                    250,
+                ),
+                _column("Date transfer was made", "l19_rows", "date", 72),
+            ],
+        },
+    },
 }
 
 # Each row group's slots: (group, the form's line, its list, the rows' letters as the box names
@@ -473,12 +709,152 @@ SLOT_GROUPS = [
             "last_4": ("account number 11", "Last 4 digits of account number"),
         },
     ),
+    # Lines 13-19 (4g-ii Task 3), by name and rect from the index (Ruling 4gii-18). On every line
+    # the upper street box takes `street` and the lower `street_2`, so an address reads top to
+    # bottom (R-20); on lines 13 and 14 the page captions the lower box, Address2, "Number Street"
+    # and leaves the upper, "address", uncaptioned.
+    (
+        "f107_l13",
+        13,
+        "l13_rows",
+        "ab",
+        {
+            "description": ("Describe 13{row}", "Describe the gifts"),
+            "name": ("Name to who you gave gift 13{row}", "Person to Whom You Gave the Gift"),
+            "street": ("address 13{row}", "Number Street"),
+            "street_2": ("Address2 13{row}", "Number Street, second line"),
+            "city": ("City 13{row}", "City"),
+            "state": ("State 13{row}", "State"),
+            "zip": ("ZIP Code 13{row}", "ZIP Code"),
+            "relationship": ("Relation 13{row}", "Person’s relationship to you"),
+            "date_1": ("Date1 13{row}", "Dates you gave the gifts, first"),
+            "date_2": ("Date2 13{row}", "Dates you gave the gifts, second"),
+            "value_1": ("Amount1 13{row}", "Value, first"),
+            "value_2": ("Amount2 13{row}", "Value, second"),
+        },
+    ),
+    (
+        "f107_l14",
+        14,
+        "l14_rows",
+        "1",
+        {
+            "description": ("Describe 14", "Describe what you contributed"),
+            "name": ("Charitys Name 14", "Charity’s Name"),
+            "street": ("address 14", "Number Street"),
+            "street_2": ("Address2 14", "Number Street, second line"),
+            "city": ("City 14", "City"),
+            "state": ("State 14", "State"),
+            "zip": ("ZIP Code 14", "ZIP Code"),
+            "date_1": ("Date1 14", "Date you contributed, first"),
+            "date_2": ("Date2 14", "Date you contributed, second"),
+            "value_1": ("Amount1 14", "Value, first"),
+            "value_2": ("Amount2 14", "Value, second"),
+        },
+    ),
+    (
+        "f107_l15",
+        15,
+        "l15_rows",
+        "1",
+        {
+            "description": (
+                "Describe1 15",
+                "Describe the property you lost and how the loss occurred",
+            ),
+            "insurance": ("Describe2 15", "Describe any insurance coverage for the loss"),
+            "date": ("Date1 15", "Date of your loss"),
+            "value": ("Amount1 15", "Value of property lost"),
+        },
+    ),
+    (
+        "f107_l16",
+        16,
+        "l16_rows",
+        "ab",
+        {
+            "name": ("Name to who you was paid 16{row}", "Person Who Was Paid"),
+            "street": ("address 16{row}", "Number Street"),
+            "street_2": ("Address2 16{row}", "Number Street, second line"),
+            "city": ("City 16{row}", "City"),
+            "state": ("State 16{row}", "State"),
+            "zip": ("ZIP Code 16{row}", "ZIP Code"),
+            "email": ("Email 16{row}", "Email or website address"),
+            "description": (
+                "Describe 16{row}",
+                "Description and value of any property transferred",
+            ),
+            "date_1": ("Date1 16{row}", "Date payment or transfer was made, first"),
+            "date_2": ("Date2 16{row}", "Date payment or transfer was made, second"),
+            "amount_1": ("Amount1 16{row}", "Amount of payment, first"),
+            "amount_2": ("Amount2 16{row}", "Amount of payment, second"),
+            "payer": ("Person who paid 16{row}", "Person Who Made the Payment, if Not You"),
+        },
+    ),
+    (
+        "f107_l17",
+        17,
+        "l17_rows",
+        "1",
+        {
+            "name": ("Name to who you was paid 17", "Person Who Was Paid"),
+            "street": ("address 17", "Number Street"),
+            "street_2": ("Address2 17", "Number Street, second line"),
+            "city": ("City 17", "City"),
+            "state": ("State 17", "State"),
+            "zip": ("ZIP Code 17", "ZIP Code"),
+            "description": ("Describe 17", "Description and value of any property transferred"),
+            "date_1": ("Date1 17", "Date payment or transfer was made, first"),
+            "date_2": ("Date2 17", "Date payment or transfer was made, second"),
+            "amount_1": ("Amount1 17", "Amount of payment, first"),
+            "amount_2": ("Amount2 17", "Amount of payment, second"),
+        },
+    ),
+    (
+        "f107_l18",
+        18,
+        "l18_rows",
+        "ab",
+        {
+            "name": ("Name to who you received transfer 18{row}", "Person Who Received Transfer"),
+            "street": ("address 18{row}", "Number Street"),
+            "street_2": ("Address2 18{row}", "Number Street, second line"),
+            "city": ("City 18{row}", "City"),
+            "state": ("State 18{row}", "State"),
+            "zip": ("ZIP Code 18{row}", "ZIP Code"),
+            "relationship": ("Relation 18{row}", "Person’s relationship to you"),
+            "description": ("Describe1 18{row}", "Description and value of property transferred"),
+            "exchange": (
+                "Describe2 18{row}",
+                "Describe any property or payments received or debts paid in exchange",
+            ),
+            "date": ("Date1 18{row}", "Date transfer was made"),
+        },
+    ),
+    (
+        "f107_l19",
+        19,
+        "l19_rows",
+        "1",
+        {
+            "trust_1": ("Name of trust1 19", "Name of trust, first line"),
+            "trust_2": ("Name of trust2 19", "Name of trust, second line"),
+            "description": (
+                "Describe 19",
+                "Description and value of the property transferred",
+            ),
+            "date": ("Date1 18b", "Date transfer was made"),
+        },
+    ),
 ]
-# Row b's ZIP box is one name drawn on line 7 and again on line 8 (P9, R-10): (group, row, cell)
-# → (the name, its widget's tag).
+# Row b's ZIP box is one name drawn on line 7 and again on line 8 (P9, R-10), and line 18 row b's
+# date box one name drawn again as line 19's date (R-18): (group, row, cell) → (the name, its
+# widget's tag).
 SLOT_BOXES = {
     ("f107_l7", 2, "zip"): ("Insiders ZIP Code 7b", "T28"),
     ("f107_l8", 2, "zip"): ("Insiders ZIP Code 7b", "T54"),
+    ("f107_l18", 2, "date"): ("Date1 18b", "T44"),
+    ("f107_l19", 1, "date"): ("Date1 18b", "T6"),
 }
 STATUS_WORDS = {"pending": "Pending", "on_appeal": "On appeal", "concluded": "Concluded"}
 
@@ -942,6 +1318,164 @@ SEEN = {
     (6, "T14"): "Last 4 digits of account number: XXXX–",
     (6, "T15"): "No",
     (6, "T16"): "Yes",
+    # Page 6: line 13 (4g-ii Task 3).
+    (6, "T17"): "No",
+    (6, "T18"): "Yes. Fill in the details for each gift.",
+    (6, "T19"): "the box under Describe the gifts, the first gift's row",
+    (6, "T20"): "Person to Whom You Gave the Gift",
+    (6, "T21"): "the first line under Dates you gave the gifts",
+    (6, "T22"): "$, under Value",
+    (6, "T23"): (
+        "no words of its own: the line under 'Person to Whom You Gave the Gift', above the line "
+        "captioned 'Number Street'"
+    ),
+    (6, "T24"): "the second line under Dates you gave the gifts",
+    (6, "T25"): "$, the second line under Value",
+    (6, "T26"): "Number Street",
+    (6, "T27"): "City",
+    (6, "T28"): "State",
+    (6, "T29"): "ZIP Code",
+    (6, "T30"): "Person’s relationship to you",
+    (6, "T31"): "the box under Describe the gifts, the second gift's row",
+    (6, "T32"): "Person to Whom You Gave the Gift, the second gift's row",
+    (6, "T33"): "the first line under Dates you gave the gifts, the second gift's row",
+    (6, "T34"): "$, under Value, the second gift's row",
+    (6, "T35"): (
+        "no words of its own: the line under 'Person to Whom You Gave the Gift', above the line "
+        "captioned 'Number Street', the second gift's row"
+    ),
+    (6, "T36"): "the second line under Dates you gave the gifts, the second gift's row",
+    (6, "T37"): "$, the second line under Value, the second gift's row",
+    (6, "T38"): "Number Street, the second gift's row",
+    (6, "T39"): "City, the second gift's row",
+    (6, "T40"): "State, the second gift's row",
+    (6, "T41"): "ZIP Code, the second gift's row",
+    (6, "T42"): "Person’s relationship to you, the second gift's row",
+    # Page 7: lines 14 and 15.
+    (7, "T3"): "No",
+    (7, "T4"): "Yes. Fill in the details for each gift or contribution.",
+    (7, "T5"): "the box under Describe what you contributed",
+    (7, "T6"): "Charity’s Name",
+    (7, "T7"): "the first line under Date you contributed",
+    (7, "T8"): "$, under Value",
+    (7, "T9"): (
+        "no words of its own: the line under 'Charity’s Name', above the line captioned "
+        "'Number Street'"
+    ),
+    (7, "T10"): "the second line under Date you contributed",
+    (7, "T11"): "$, the second line under Value",
+    (7, "T12"): "Number Street",
+    (7, "T13"): (
+        "City (the page prints City, State and ZIP Code close together under this box's left "
+        "part)"
+    ),
+    (7, "T14"): (
+        "the box between the city box and the ZIP box on the one address line; the page prints "
+        "'ZIP Code' starting just left of it, its captions bunched left of the boxes"
+    ),
+    (7, "T15"): (
+        "the rightmost box on the address line, right of every caption ('ZIP Code' ends under the "
+        "box to its left)"
+    ),
+    (7, "T16"): "No",
+    (7, "T17"): "Yes. Fill in the details.",
+    (7, "T18"): "the box under Describe the property you lost and how the loss occurred",
+    (7, "T19"): "the box under Describe any insurance coverage for the loss",
+    (7, "T20"): "the line under Date of your loss",
+    (7, "T21"): "$, under Value of property lost",
+    # Page 7: line 16, the first payment's row.
+    (7, "T22"): "No",
+    (7, "T23"): "Yes. Fill in the details.",
+    (7, "T24"): "Person Who Was Paid",
+    (7, "T25"): "the box under Description and value of any property transferred",
+    (7, "T26"): "Number Street",
+    (7, "T27"): "the first line under Date payment or transfer was made",
+    (7, "T28"): "$, under Amount of payment",
+    (7, "T29"): "no words of its own: the second line under 'Number Street'",
+    (7, "T30"): "the second line under Date payment or transfer was made",
+    (7, "T31"): "$, the second line under Amount of payment",
+    (7, "T32"): "City",
+    (7, "T33"): "State",
+    (7, "T34"): "ZIP Code",
+    (7, "T35"): "Email or website address",
+    (7, "T36"): (
+        "Person Who Made the Payment, if Not You (the box's top edge runs over the 'Email or "
+        "website address' caption above it)"
+    ),
+    # Page 8: line 16, the second payment's row, under the headings page 8 prints again.
+    (8, "T3"): "Person Who Was Paid",
+    (8, "T4"): "the box under Description and value of any property transferred, top of page 8",
+    (8, "T5"): "the first line under Date payment or transfer was made, top of page 8",
+    (8, "T6"): "$, under Amount of payment, top of page 8",
+    (8, "T7"): "Number Street",
+    (8, "T8"): "the second line under Date payment or transfer was made, top of page 8",
+    (8, "T9"): "$, the second line under Amount of payment, top of page 8",
+    (8, "T10"): "no words of its own: the second line under 'Number Street'",
+    (8, "T11"): "City",
+    (8, "T12"): "State",
+    (8, "T13"): "ZIP Code",
+    (8, "T14"): "Email or website address",
+    (8, "T15"): "Person Who Made the Payment, if Not You",
+    # Page 8: line 17.
+    (8, "T16"): "No",
+    (8, "T17"): "Yes. Fill in the details.",
+    (8, "T18"): "Person Who Was Paid",
+    (8, "T19"): "the box under Description and value of any property transferred",
+    (8, "T20"): "Number Street",
+    (8, "T21"): "the first line under Date payment or transfer was made",
+    (8, "T22"): "$, under Amount of payment",
+    (8, "T23"): "no words of its own: the second line under 'Number Street'",
+    (8, "T24"): "the second line under Date payment or transfer was made",
+    (8, "T25"): "$, the second line under Amount of payment",
+    (8, "T26"): "City",
+    (8, "T27"): "State",
+    (8, "T28"): "ZIP Code",
+    # Page 8: line 18.
+    (8, "T29"): "No",
+    (8, "T30"): "Yes. Fill in the details.",
+    (8, "T31"): "Person Who Received Transfer",
+    (8, "T32"): "the box under Description and value of property transferred",
+    (8, "T33"): (
+        "the box under Describe any property or payments received or debts paid in exchange"
+    ),
+    (8, "T34"): "Number Street",
+    (8, "T35"): "the line under Date transfer was made",
+    (8, "T36"): "no words of its own: the second line under 'Number Street'",
+    (8, "T37"): "City",
+    (8, "T38"): "State",
+    (8, "T39"): "ZIP Code",
+    (8, "T40"): "Person’s relationship to you (the box's left edge runs over 'you')",
+    (8, "T41"): "Person Who Received Transfer, the second transfer's row",
+    (8, "T42"): (
+        "the box under Description and value of property transferred, the second transfer's row "
+        "(the heading prints above the first row alone)"
+    ),
+    (8, "T43"): (
+        "the box under Describe any property or payments received or debts paid in exchange, the "
+        "second transfer's row (the heading prints above the first row alone)"
+    ),
+    (8, "T44"): (
+        "the line under Date transfer was made, the second transfer's row (the heading prints "
+        "above the first row alone); the name's other widget is line 19's date, page 9"
+    ),
+    (8, "T45"): "Number Street, the second transfer's row",
+    (8, "T46"): (
+        "no words of its own: the second line under 'Number Street', the second transfer's row"
+    ),
+    (8, "T47"): "City, the second transfer's row",
+    (8, "T48"): "State, the second transfer's row",
+    (8, "T49"): "ZIP Code, the second transfer's row",
+    (8, "T50"): "Person’s relationship to you, the second transfer's row",
+    # Page 9: line 19.
+    (9, "T3"): "No",
+    (9, "T4"): "Yes. Fill in the details.",
+    (9, "T5"): "the box under Description and value of the property transferred",
+    (9, "T6"): (
+        "the line under Date transfer was made, line 19's row; the name's other widget is line "
+        "18's second row, page 8"
+    ),
+    (9, "T7"): "Name of trust",
+    (9, "T8"): "no words of its own: the second line under 'Name of trust'",
     # Page 12: "Did you attach additional pages…?", the attached-pages box (no binding, no row).
     (12, "T27"): "No",
     (12, "T28"): "Yes",
@@ -1258,7 +1792,24 @@ def _placed(index):
         placed.append(_answer(index, f"check{line}", line, binding=f"affairs.l{line}_answer"))
         placed += _rows_of(index, line)
     placed.append(_answer(index, "check12", 12, binding="affairs.l12_answer"))
+    # Lines 13-19 (4g-ii Task 3), after lines 1-12 so their markers and rows stay as they were.
+    for line in range(13, 20):
+        placed.append(_answer(index, f"check{line}", line, binding=f"affairs.l{line}_answer"))
+        placed += _rows_of(index, line)
+    _all_placed(index, placed, range(13, 20))
     return placed
+
+
+def _all_placed(index, placed, lines):
+    """Stops the tool if a widget the index puts on one of the lines is left unplaced."""
+    bound = {(w["page"], w["tag"]) for _, widgets in placed for w in widgets}
+    left = sorted(
+        (r["line"], r["page"], r["tag"], r["full_name"])
+        for r in index
+        if r["line"].isdigit() and int(r["line"]) in lines and (r["page"], r["tag"]) not in bound
+    )
+    if left:
+        sys.exit(f"index widgets on lines {lines} left unplaced: {left}")
 
 
 def _attached_pages(index):
@@ -1269,7 +1820,7 @@ def _attached_pages(index):
 
 
 def schema(index, template_sha256):
-    """Form 107's schema: the header and lines 1-12, then page 12's kept boxes."""
+    """Form 107's schema: the header and lines 1-19, then page 12's kept boxes."""
     return {
         "form_type": FORM_TYPE,
         "template_filename": TEMPLATE,
@@ -1298,6 +1849,7 @@ WIDE_BOXES = ("check6a", "check6b")
 MARGIN = 36
 ROW_LABEL_BINDINGS = re.compile(
     r"affairs\.l5_\w+_rows\[\]\.\w+|affairs\.l9_rows\[\]\.case_number|affairs\.l11_rows\[\]\.last_4"
+    r"|affairs\.l1[38]_rows\[\]\.relationship|affairs\.l19_rows\[\]\.trust_1"
 )
 # The cells whose words are their column's heading, above the line's first row: the crop runs up
 # to 28 pt above row 1's box.
@@ -1308,6 +1860,18 @@ HEADING_BINDINGS = re.compile(
     r"|affairs\.l11_rows\[\]\.(?:action|date|amount)"
 )
 HEADING = 28
+# Lines 13-19's column headings sit above each row's first box, and a row's second date, value or
+# amount box a line lower: the crop runs 72 pt up. Line 18 prints its headings above row a alone,
+# so row b's crops run up to them, 140 pt.
+PART_2_HEADING_BINDINGS = re.compile(
+    r"affairs\.l1[34]_rows\[\]\.(?:description|date_[12]|value_[12])"
+    r"|affairs\.l15_rows\[\]\.(?:description|insurance|date|value)"
+    r"|affairs\.l1[67]_rows\[\]\.(?:description|date_[12]|amount_[12])"
+    r"|affairs\.l18_rows\[\]\.(?:description|exchange|date)"
+    r"|affairs\.l19_rows\[\]\.(?:description|date)"
+)
+PART_2_HEADING = (36, 72, 36, 12)
+PART_2_HEADING_FAR = (36, 140, 36, 12)
 
 
 def _clip(rect, reach):
@@ -1328,6 +1892,9 @@ def _text_reach(spec, widget, first_rows):
         heading_of = re.sub(r"date_[23]$", "date_1", binding)
         first_row_top = first_rows[(spec["repeat"], heading_of)][1]
         return (36, y0 - first_row_top + HEADING, 36, 12)
+    if PART_2_HEADING_BINDINGS.fullmatch(binding):
+        far = (spec["repeat"], spec["row"]) == ("f107_l18", 2)
+        return PART_2_HEADING_FAR if far else PART_2_HEADING
     return TEXT_REACH
 
 
@@ -1363,8 +1930,8 @@ def _box_crops(spec, widgets, key, states):
 
 
 def _crops(index):
-    """Every widget the image check crops, in the schema's order: each widget lines 1-12 bind
-    (the header's name and court are not lines 1-12's), then the attached-pages box."""
+    """Every widget the image check crops, in the schema's order: each widget the form's lines
+    bind (the header's name and court are no line's), then the attached-pages box."""
     placed = _placed(index)
     first_rows = {
         (spec["repeat"], spec["binding"]): widgets[0]["rect"]
@@ -1578,7 +2145,11 @@ def limits():
     caps = {}
     for key in CELL_LABELS:
         list_name, cell = key.split(".")
-        printed_in = {"l9_rows.case_title": CASE_TITLE_HALVES, "l6_rows.other_text": OTHER_WORDS}
+        printed_in = {
+            "l9_rows.case_title": CASE_TITLE_HALVES,
+            "l19_rows.trust": TRUST_HALVES,
+            "l6_rows.other_text": OTHER_WORDS,
+        }
         bindings = printed_in.get(key) or (f"affairs.{list_name}[].{cell}",)
         if not all(any(s["binding"] == b for s in built["fields"]) for b in bindings):
             sys.exit(f"no box to cap for {key!r}")
@@ -1613,12 +2184,13 @@ def _setup_django():
         django.setup()
 
 
-def render(out_dir):
+def render(out_dir, unseen=False):
     """
     The image check's crops (R-19), regenerated and never committed. Each text binding takes its
     marker and every box its pass's state, through the filler's own check() and fill(); each
     crop is its widget outlined in red, with its printed words, at 3×, from the pass that fills
-    it. markers.json gives each marker's values key and binding.
+    it. markers.json gives each marker's values key and binding. `unseen` writes only the crops
+    whose (page, tag) has no SEEN entry, from the same fill passes and markers (R2-13).
     """
     import fitz
 
@@ -1640,7 +2212,12 @@ def render(out_dir):
     for n in sorted({crop.fill_pass for crop in crops}):
         values = {crop.key: crop.value for crop in crops if crop.fill_pass == n}
         filled[n] = PDFFormFiller().fill(FORM_TYPE, values)
-    for crop in crops:
+    written = [
+        crop
+        for crop in crops
+        if not unseen or (crop.widget["page"], crop.widget["tag"]) not in SEEN
+    ]
+    for crop in written:
         w = crop.widget
         with fitz.open("pdf", filled[crop.fill_pass]) as doc:
             page = doc[w["page"] - 1]
@@ -1649,22 +2226,25 @@ def render(out_dir):
             page.get_pixmap(matrix=fitz.Matrix(3, 3), clip=clip).save(out / crop.file)
     markers = {
         crop.value: {"key": crop.key, "binding": _producer(crop.spec), "crop": crop.file}
-        for crop in crops
+        for crop in written
         if crop.spec is not None and crop.spec["type"] == "text"
     }
     (out / "markers.json").write_text(dumps(markers))
-    print(f"crops: {len(crops)} in {out}; passes: {len(filled)}; markers: {len(markers)}")
+    print(f"crops: {len(written)} in {out}; passes: {len(filled)}; markers: {len(markers)}")
+
+
+USAGE = "usage: build_form_107.py [render <out_dir> [--unseen]]"
 
 
 def main():
     args = sys.argv[1:]
     if args[:1] == ["render"]:
-        if len(args) != 2:
-            sys.exit("usage: build_form_107.py render <out_dir>")
-        render(args[1])
+        if len(args) not in (2, 3) or args[2:] not in ([], ["--unseen"]):
+            sys.exit(USAGE)
+        render(args[1], unseen=args[2:] == ["--unseen"])
         return
     if args:
-        sys.exit("usage: build_form_107.py [render <out_dir>]")
+        sys.exit(USAGE)
     built, rows = build()
     (SCHEMAS_DIR / f"{FORM_TYPE}.json").write_text(dumps(built))
     (SCHEMAS_DIR / f"{FORM_TYPE}.limits.json").write_text(dumps(limits()))
