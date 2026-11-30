@@ -1069,7 +1069,9 @@ export function LastFewYears2Step({
                   onDelete={() =>
                     set({
                       l27_rows: null,
-                      ...Object.fromEntries(L27_TICKS.map(([key]) => [key, null])),
+                      ...(ticksKept
+                        ? Object.fromEntries(L27_TICKS.map(([key]) => [key, null]))
+                        : {}),
                     })
                   }
                 />

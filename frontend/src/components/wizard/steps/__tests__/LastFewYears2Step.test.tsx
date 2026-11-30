@@ -7,6 +7,7 @@ import { propertyBody } from '../affairs/propertyBody';
 import { propertyGate } from '../affairs/propertyGaps';
 import type { PropertyList } from '../affairs/affairsGaps';
 import { fill } from '../assets/assetGaps';
+import { hiddenRowsSentence } from '../affairs/stepHelpers';
 import * as copy from '../../../../constants/copy';
 import * as formText from '../../../../constants/formText';
 import { AFFAIRS_CELL_LABELS, AFFAIRS_TEXT_LIMITS } from '../../../../constants/affairsLimits';
@@ -255,6 +256,49 @@ describe('The last few years, part 2', () => {
     expect(
       within(line(27)).getByRole('button', { name: `${QUESTIONS[27]} ${copy.SHOW_HIDDEN}` })
     ).toBeInTheDocument();
+  });
+
+  it("line 27's kept rows under a No say how many, Show opens them and Delete leaves the boxes as held", async () => {
+    const user = userEvent.setup();
+    const rowsOnly: PropertyAffairs = {
+      l27_answer: 'no',
+      l27_rows: [{ _key: 'a', ...ROWS.l27_rows }],
+    };
+    const first = render(<Harness initial={rowsOnly} />);
+    expect(within(line(27)).getByText(hiddenRowsSentence(1))).toBeInTheDocument();
+    expect(within(line(27)).queryByText(copy.HIDDEN_ANSWERS)).toBeNull();
+    await user.click(within(line(27)).getByRole('button', { name: SHOW }));
+    expect(row(27, 'Business 1')).toBeInTheDocument();
+    first.unmount();
+
+    const held = vi.fn();
+    render(<Harness initial={rowsOnly} onAnswersChange={held} />);
+    await user.click(within(line(27)).getByRole('button', { name: DELETE }));
+    expect(lastAnswers(held).l27_rows).toBeNull();
+    for (const key of TICK_KEYS) expect(lastAnswers(held)[key]).toBeUndefined();
+  });
+
+  it("line 27's ticks and rows under a No share one hidden line, and Delete clears both", async () => {
+    const user = userEvent.setup();
+    const held = vi.fn();
+    render(
+      <Harness
+        initial={{
+          l27_answer: 'no',
+          l27_llc: 'yes',
+          l27_rows: [{ _key: 'a', ...ROWS.l27_rows }],
+        }}
+        onAnswersChange={held}
+      />
+    );
+    expect(within(line(27)).getByText(copy.HIDDEN_ANSWERS)).toBeInTheDocument();
+    await user.click(within(line(27)).getByRole('button', { name: DELETE }));
+    const sent = propertyBody(lastAnswers(held)).property_affairs;
+    expect(sent.l27_rows).toBeNull();
+    for (const key of TICK_KEYS) {
+      expect(lastAnswers(held)[key]).toBeNull();
+      expect(sent[key]).toBeNull();
+    }
   });
 
   it('Delete clears what sits behind a No, and the next body sends the nulls', async () => {

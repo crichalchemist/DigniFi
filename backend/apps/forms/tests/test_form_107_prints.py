@@ -55,6 +55,9 @@ from apps.intake.tests.builders import (
 User = get_user_model()
 
 TEMPLATE = "b_107_0425-form.pdf"
+FRONTEND = settings.BASE_DIR.parent / "frontend" / "src"
+# Step 11's save as the browser builds it, which propertyBody.test.ts pins (R2-9).
+PROPERTY_BODY_CASE = FRONTEND / "components/wizard/steps/affairs/propertyBodyCase.json"
 
 # A row of each list that prints in every one of its group's boxes.
 L2_ROW = {
@@ -1472,11 +1475,6 @@ def test_an_ein_equal_to_the_filers_ssn_prints_on_no_sheet(session):
     ]
 
 
-FRONTEND = settings.BASE_DIR.parent / "frontend" / "src"
-# Step 11's save as the browser builds it, which propertyBody.test.ts pins (R2-9).
-PROPERTY_BODY_CASE = FRONTEND / "components/wizard/steps/affairs/propertyBodyCase.json"
-
-
 def _printed(field, row):
     """What a first-row box prints for a row of step 11's body, worked out from the row alone: a
     tick in its box's own state, an amount to the cent, a date or a text as typed, line 20's Other
@@ -1484,7 +1482,10 @@ def _printed(field, row):
     cell = field.binding.rsplit(".", 1)[1]
     if cell in row:
         if field.choices:
-            return field.choices["true"] if row[cell] == "yes" else ""
+            if "true" in field.choices:
+                return field.choices["true"] if row[cell] == "yes" else ""
+            # A two-answer box (lines 21 and 22's still-have) prints the state of the answer given
+            return field.choices[row[cell]]
         if cell in AFFAIRS_AMOUNT_CELLS:
             return f"{Decimal(row[cell]):.2f}"
         return row[cell]

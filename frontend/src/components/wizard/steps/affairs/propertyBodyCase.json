@@ -75,9 +75,18 @@
       }
     ],
     "l21_answer": "yes",
-    "l21_rows": [{ "_key": "loaded-0", "name": "Demo Bank", "contents": "Demo papers" }],
+    "l21_rows": [
+      { "_key": "loaded-0", "name": "Demo Bank", "contents": "Demo papers", "still_have": "yes" }
+    ],
     "l22_answer": "yes",
-    "l22_rows": [{ "_key": "loaded-0", "name": "Demo Storage", "contents": "Demo furniture" }],
+    "l22_rows": [
+      {
+        "_key": "loaded-0",
+        "name": "Demo Storage",
+        "contents": "Demo furniture",
+        "still_have": "no"
+      }
+    ],
     "l23_answer": "yes",
     "l23_rows": [
       {
@@ -191,9 +200,18 @@
         }
       ],
       "l21_answer": "yes",
-      "l21_rows": [{ "_key": "loaded-0", "name": "Demo Bank", "contents": "Demo papers" }],
+      "l21_rows": [
+        { "_key": "loaded-0", "name": "Demo Bank", "contents": "Demo papers", "still_have": "yes" }
+      ],
       "l22_answer": "yes",
-      "l22_rows": [{ "_key": "loaded-0", "name": "Demo Storage", "contents": "Demo furniture" }],
+      "l22_rows": [
+        {
+          "_key": "loaded-0",
+          "name": "Demo Storage",
+          "contents": "Demo furniture",
+          "still_have": "no"
+        }
+      ],
       "l23_answer": "yes",
       "l23_rows": [
         {
