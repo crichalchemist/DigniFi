@@ -17,6 +17,7 @@ from django.contrib.auth import get_user_model
 from apps.districts.models import District
 from apps.forms.field_index import export_state, load_index, option_text
 from apps.forms.schema import _LIST_BINDING
+from apps.forms.services import sheets
 from apps.forms.services.answer_records import (
     AFFAIRS_CELLS,
     KIND_WORDS,
@@ -335,6 +336,32 @@ def test_a_joined_cell_leaves_out_what_prints_blank():
         AFFAIRS_CELLS["l27_rows"]["dates_existed"]({"from": "13/40/2026", "to": "03/04/2026"})
         == "To 03/04/2026"
     )
+
+
+@pytest.mark.parametrize(
+    "list_name,amount",
+    [("l13_rows", "value"), ("l14_rows", "value"), ("l16_rows", "amount"), ("l17_rows", "amount")],
+)
+def test_a_date_on_a_sheet_stays_beside_its_own_amount(list_name, amount):
+    # Lines 13, 14, 16 and 17 give each date beside its own value or amount, and a sheet prints
+    # the dates and the amounts in two columns. Here the one date is the second gift's: it must
+    # not read as the first's, so each pair takes one line in both columns, a blank half a
+    # blank line, and the sheet keeps that blank line.
+    column = "values" if amount == "value" else "amounts"
+    printers = AFFAIRS_CELLS[list_name]
+    row = {f"{amount}_1": "500", "date_2": "03/04/2026", f"{amount}_2": "700"}
+    dates, amounts = printers["dates"](row), printers[column](row)
+    assert (dates, amounts) == ("\n03/04/2026", "500.00\n700.00")
+    width = sheets.inner_width(100)
+    assert sheets._lines(dates, width) == ["", "03/04/2026"]
+    assert sheets._lines(amounts, width) == ["500.00", "700.00"]
+
+    whole = {**row, "date_1": "01/02/2026"}
+    assert printers["dates"](whole) == "01/02/2026\n03/04/2026"
+    # A missing last half leaves nothing after it to line up with.
+    first_dated = {"date_1": "01/02/2026", f"{amount}_1": "500", f"{amount}_2": "700"}
+    assert printers["dates"](first_dated) == "01/02/2026"
+    assert printers[column](first_dated) == "500.00\n700.00"
 
 
 def test_an_unknown_part_2_cell_raises():

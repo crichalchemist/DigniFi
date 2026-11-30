@@ -503,6 +503,15 @@ _SPLIT_BOX: dict[str, tuple[str, str]] = {
     "l19_rows": ("trust", "Name of trust1 19"),
     "l26_rows": ("case_title", "Case title1 26"),
 }
+# Each list that gives each date beside its own value or amount. A sheet prints its dates and its
+# amounts in two columns, so each pair takes one line in both, a blank half a blank line, and a
+# date never reads as another pair's.
+_PAIRS: dict[str, tuple[tuple[str, str], ...]] = {
+    "l13_rows": (("date_1", "value_1"), ("date_2", "value_2")),
+    "l14_rows": (("date_1", "value_1"), ("date_2", "value_2")),
+    "l16_rows": (("date_1", "amount_1"), ("date_2", "amount_2")),
+    "l17_rows": (("date_1", "amount_1"), ("date_2", "amount_2")),
+}
 
 
 # The petition record's row lists whose `filed_on` prints only as a real MM/DD/YYYY date (PF2-2).
@@ -672,15 +681,17 @@ def _dates(row: dict) -> str:
     return _joined(*(_date(cell)(row) for cell in ("date_1", "date_2", "date_3")))
 
 
-def _amounts_in(*cells: str) -> Callable[[dict], str]:
-    """Each cell's amount the form can read, to the cent, joined; a malformed or blank one is
-    left out."""
-    printers = [_amount(cell) for cell in cells]
-    return lambda row: _joined(*(printer(row) for printer in printers))
+def _paired(list_name: str, half: int) -> Callable[[dict], str]:
+    """One column of a list's date and amount pairs (_PAIRS), the dates' (0) or the amounts' (1):
+    a line for each pair either of whose halves prints, holding this half as it prints, blank
+    included. A pair that prints nothing takes no line, and a blank last line is dropped."""
+    pairs = [(_date(date), _amount(amount)) for date, amount in _PAIRS[list_name]]
 
+    def printer(row: dict) -> str:
+        printed = [(date(row), amount(row)) for date, amount in pairs]
+        return "\n".join(pair[half] for pair in printed if any(pair)).rstrip("\n")
 
-_values = _amounts_in("value_1", "value_2")
-_amounts = _amounts_in("amount_1", "amount_2")
+    return printer
 
 
 def _ticked_words(words: dict[str, str]) -> Callable[[dict], str]:
@@ -753,8 +764,6 @@ _COMPUTED_PRINTERS: dict[str, Callable[[dict], str]] = {
     "paid_for": _paid_for,
     "other_words": _other_words,
     "what_happened": _what_happened,
-    "values": _values,
-    "amounts": _amounts,
     "kinds": _kinds,
     "access_name_and_address": _party("access_name", "access_"),
     "where_address": _party(None, "where_"),
@@ -769,12 +778,15 @@ _COMPUTED_PRINTERS: dict[str, Callable[[dict], str]] = {
 
 
 def _computed(list_name: str, cell: str) -> Callable[[dict], str]:
-    """A computed cell's printer: a list's split halves measure at its own box, and every other
-    composed cell prints the same on every list."""
+    """A computed cell's printer: a list's split halves measure at its own box, a paired list's
+    dates and amounts print a pair a line (_PAIRS), and every other composed cell prints the same
+    on every list."""
     if list_name in _SPLIT_BOX:
         split = _SPLIT_BOX[list_name][0]
         if cell in (f"{split}_1", f"{split}_2"):
             return _split_half(list_name, int(cell[-1]) - 1)
+    if list_name in _PAIRS and cell in ("dates", "values", "amounts"):
+        return _paired(list_name, 0 if cell == "dates" else 1)
     return _COMPUTED_PRINTERS[cell]
 
 
