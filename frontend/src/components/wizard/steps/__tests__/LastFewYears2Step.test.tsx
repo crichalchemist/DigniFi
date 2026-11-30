@@ -141,12 +141,21 @@ const statusSentences = () =>
   Array.from(screen.getByRole('status').querySelectorAll('p')).map((p) => p.textContent);
 const follows = (earlier: Node, later: Node) =>
   Boolean(earlier.compareDocumentPosition(later) & Node.DOCUMENT_POSITION_FOLLOWING);
-/** The `copy` exports a filer reads as a sentence: five words or more, no placeholder */
+/** Step 1's label, which the sole proprietor note names (4gii-7) */
+const STEP_1 = WIZARD_STEPS.find((s) => s.key === 'debtor_info')!.label;
+/**
+ * The `copy` exports a filer reads as a sentence: five words or more, no placeholder, and the sole
+ * proprietor note as the step fills it, with step 1's label
+ */
 const copySentences = () =>
-  Object.entries(copy).filter(
-    (entry): entry is [string, string] =>
-      typeof entry[1] === 'string' && !entry[1].includes('{') && entry[1].split(/\s+/).length >= 5
-  );
+  Object.entries(copy)
+    .map(([name, words]): [string, unknown] =>
+      name === 'AFFAIRS2_L27_SOLE' ? [name, fill(words as string, { step: STEP_1 })] : [name, words]
+    )
+    .filter(
+      (entry): entry is [string, string] =>
+        typeof entry[1] === 'string' && !entry[1].includes('{') && entry[1].split(/\s+/).length >= 5
+    );
 const TICK_KEYS = [
   'l27_sole_proprietor',
   'l27_llc',
@@ -347,6 +356,8 @@ describe('The last few years, part 2', () => {
   it("never pre-ticks a line 27 box, and shows the sole proprietor note only under Form 101 line 12's Yes", () => {
     const step = WIZARD_STEPS.find((s) => s.key === 'debtor_info')!.label;
     const note = fill(copy.AFFAIRS2_L27_SOLE, { step });
+    // The note shown is built from the label, never the constant as written (4gii-7)
+    expect(note).not.toBe(copy.AFFAIRS2_L27_SOLE);
     const yes = render(<Harness soleProprietor="yes" />);
     expect(within(line(27)).getByText(note)).toBeInTheDocument();
     const boxes = screen.getAllByRole('checkbox');

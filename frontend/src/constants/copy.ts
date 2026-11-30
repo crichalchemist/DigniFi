@@ -2329,7 +2329,7 @@ export const AFFAIRS2_INTRO =
 export const AFFAIRS2_SHEET_INFO =
   'If you add more rows than the form has boxes, the extra rows print on a page attached to the form.';
 // DRAFT: counsel C-41
-export const AFFAIRS2_L27_SOLE = 'On the Your Information step you said you are a sole proprietor.';
+export const AFFAIRS2_L27_SOLE = 'On the {step} step you said you are a sole proprietor.';
 // DRAFT: counsel C-41
 export const AFFAIRS2_L15_FRAMING = 'The form asks everyone this question.';
 // DRAFT: counsel C-41

@@ -301,7 +301,10 @@ const APPROVED: Record<string, string> = {
     'The EIN on line 27 is the same as a Social Security number or ITIN you gave. Check the EIN on line 27.',
 };
 
-const filled = (name: string): string => (strings[name] as string).replace('{line}', '6');
+// The sole proprietor note names step 1 by its own label (4gii-7), so its row is listed filled too
+const STEP_1 = WIZARD_STEPS.find((s) => s.key === 'debtor_info')!.label;
+const filled = (name: string): string =>
+  (strings[name] as string).replace('{line}', '6').replace('{step}', STEP_1);
 
 describe("Step 10's and step 11's sentences are the owner's approved words", () => {
   it.each(Object.entries(APPROVED))('%s is the owner words', (name, words) => {
@@ -326,6 +329,12 @@ describe("Step 10's and step 11's sentences are the owner's approved words", () 
     const step = WIZARD_STEPS.find((s) => s.key === 'debtor_info')!.label;
     expect(fill(copy.AFFAIRS2_L27_SOLE, { step })).toBe(
       'On the Your Information step you said you are a sole proprietor.'
+    );
+    // The step's name is never typed into the sentence (4gii-7): a renamed step 1 renames the note
+    expect(copy.AFFAIRS2_L27_SOLE).toContain('{step}');
+    expect(copy.AFFAIRS2_L27_SOLE).not.toContain(step);
+    expect(fill(copy.AFFAIRS2_L27_SOLE, { step: 'Demo Renamed' })).toBe(
+      'On the Demo Renamed step you said you are a sole proprietor.'
     );
   });
 
