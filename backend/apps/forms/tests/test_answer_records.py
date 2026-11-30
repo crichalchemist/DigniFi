@@ -501,6 +501,34 @@ def test_an_ein_equal_to_the_filers_ssn_or_itin_prints_blank(session, source, ty
     assert record_value(session, "affairs.l27_rows[].ein") == ["", "987654321"]
 
 
+def test_only_record_value_reads_the_ein_printer():
+    # G14 is applied in record_value, after AFFAIRS_CELLS["l27_rows"]["ein"] has run, so a reader
+    # that called the table's printers itself would print the filer's own SSN as a business's EIN
+    # with every print test green (FR-MINORS M0). The table is read by record_value and by
+    # affairs_fit._printed, which reads only the computed cells _PRINTED_AS names, never the EIN.
+    import ast
+
+    from apps.forms.services.affairs_fit import _PRINTED_AS
+
+    apps = settings.BASE_DIR / "apps"
+    readers = set()
+    for path in apps.rglob("*.py"):
+        if "tests" in path.relative_to(apps).parts:
+            continue
+        tree = ast.parse(path.read_text())
+        for function in ast.walk(tree):
+            if not isinstance(function, ast.FunctionDef | ast.AsyncFunctionDef):
+                continue
+            for node in ast.walk(function):
+                if isinstance(node, ast.Name) and node.id == "AFFAIRS_CELLS":
+                    readers.add((path.relative_to(apps).as_posix(), function.name))
+    assert readers == {
+        ("forms/services/answer_records.py", "record_value"),
+        ("forms/services/affairs_fit.py", "_printed"),
+    }
+    assert "ein" not in set(_PRINTED_AS.values())
+
+
 def test_a_session_with_no_debtor_row_matches_no_ein(session):
     # With no SSN, ITIN or other SSN stored, no EIN is the filer's own: it prints as typed.
     answer_property_affairs(

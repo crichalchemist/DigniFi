@@ -830,6 +830,32 @@
     ]
   },
   {
+    "name": "line 8 amount still owed with a comma",
+    "debt_nature": "consumer",
+    "answers": {
+      "l2_answer": "no",
+      "l4_answer": "no",
+      "l5_answer": "no",
+      "l6_answer": "no",
+      "l6_branch": "consumer",
+      "l7_answer": "no",
+      "l8_answer": "yes",
+      "l8_rows": [
+        { "name": "Demo Partner", "date_1": "04/01/2026", "paid": "300", "owed": "1,000" }
+      ],
+      "l9_answer": "no",
+      "l10_answer": "no",
+      "l11_answer": "no",
+      "l12_answer": "no"
+    },
+    "gaps": [
+      {
+        "message": "Check each amount you entered on line 8.",
+        "kind": "detail"
+      }
+    ]
+  },
+  {
     "name": "line 9 Yes with no case",
     "debt_nature": "consumer",
     "answers": {

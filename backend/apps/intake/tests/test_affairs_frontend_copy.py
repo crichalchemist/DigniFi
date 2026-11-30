@@ -22,6 +22,8 @@ from django.core.exceptions import ImproperlyConfigured
 
 from apps.intake import affairs
 from apps.intake.models import (
+    AFFAIRS_AMOUNT_CELLS,
+    AFFAIRS_DATE_CELLS,
     FinancialAffairsAnswers,
     IncomeInfo,
     IntakeSession,
@@ -143,11 +145,11 @@ def test_the_part_2_keys_and_cells_are_the_browsers():
     assert len(cells) == 16
 
 
-def _quoted_strings(name: str) -> list[str]:
-    """The quoted strings of a constant `const NAME = …;` in affairsGaps.ts, exported or not, in
-    order, however prettier wraps it."""
-    match = re.search(rf"^(?:export )?const {name} = (.*?);$", GAPS_TS.read_text(), re.M | re.S)
-    assert match, f"affairsGaps.ts has no {name}"
+def _quoted_strings(name: str, path: Path = GAPS_TS) -> list[str]:
+    """The quoted strings of a constant `const NAME = …;` in affairsGaps.ts (or `path`), exported
+    or not, in order, however prettier wraps it."""
+    match = re.search(rf"^(?:export )?const {name} = (.*?);$", path.read_text(), re.M | re.S)
+    assert match, f"{path.name} has no {name}"
     return re.findall(r"'(\w+)'", match[1])
 
 
@@ -159,6 +161,14 @@ def test_the_boxes_each_detail_reads_are_the_servers():
     assert len(FinancialAffairsAnswers.L4_AMOUNT_KEYS) == 6
     assert set(_quoted_strings("DATE_CELLS")) == FinancialAffairsAnswers.DATE_CELLS
     assert set(_quoted_strings("AMOUNT_CELLS")) == FinancialAffairsAnswers.AMOUNT_CELLS
+
+
+def test_the_line_27_boxes_the_step_counts_are_the_servers():
+    # A box left off the browser's list would show "Check each kind of connection…" on step 11
+    # to a filer who ticked only that box, while Review listed nothing (FR-MINORS M4)
+    keys = _quoted_strings("L27_TICK_KEYS", PROPERTY_GAPS_TS)
+    assert keys == list(PropertyAffairsAnswers.TICK_KEYS)
+    assert len(keys) == 5
 
 
 def _quoted_key_record(name: str) -> dict[str, str]:
@@ -221,16 +231,31 @@ def test_the_case_file_is_what_the_server_says(filer):
         gaps = [{"message": g.message, "kind": g.kind} for g in affairs.affairs_step_gaps(session)]
         assert gaps == case["gaps"], case["name"]
     # Every sentence is pinned by some case on both sides, in one of the two steps' files: each
-    # gate, and each detail on some line
+    # gate, each detail, and the date and amount sentences on every line that asks a date or an
+    # amount (FR-MINORS M7)
     both = cases + json.loads(PROPERTY_CASES.read_text())
     seen = {gap["message"] for case in both for gap in case["gaps"]}
     for name, words in _server_sentences().items():
-        if name in SERVER_ONLY_SENTENCES:
+        if name in SERVER_ONLY_SENTENCES or name in PER_LINE:
             continue
-        if name in PER_LINE:
-            assert any(words.format(line=n) in seen for n in range(2, 29)), name
-        else:
-            assert words in seen, name
+        assert words in seen, name
+    lists = {**FinancialAffairsAnswers.LIST_CELLS, **PropertyAffairsAnswers.LIST_CELLS}
+    lines_with = {
+        sentence: {
+            int(re.match(r"l(\d+)_", list_name)[1])
+            for list_name, cells in lists.items()
+            if set(cells) & kind
+        }
+        for sentence, kind in (
+            (affairs.AFFAIRS_DETAIL_DATE, AFFAIRS_DATE_CELLS),
+            (affairs.AFFAIRS_DETAIL_AMOUNT, AFFAIRS_AMOUNT_CELLS),
+        )
+    }
+    lines_with[affairs.AFFAIRS_DETAIL_AMOUNT].add(4)  # line 4's six amounts are the record's own
+    assert len(lines_with[affairs.AFFAIRS_DETAIL_DATE]) > 10
+    for sentence, lines in lines_with.items():
+        missing = [n for n in sorted(lines) if sentence.format(line=n) not in seen]
+        assert missing == [], sentence
     assert any(case["gaps"] == [] for case in cases)
 
 

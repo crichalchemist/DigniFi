@@ -863,7 +863,9 @@ def record_value(session, binding: str) -> str | list[str]:
         printed = [printer(row) for row in rows if is_counted_row(row)]
         if (key, attr) == ("l27_rows", "ein"):
             # The filer's own SSN or ITIN never prints as a business's EIN, on a slot or a
-            # sheet; the stored value stays as typed (G14, R-49).
+            # sheet; the stored value stays as typed (G14, R-49). The table's EIN printer knows
+            # no session, so this is the only reader allowed to call it
+            # (test_only_record_value_reads_the_ein_printer).
             secrets = _secret_numbers(session)
             printed = [printed_ein(value, secrets) for value in printed]
         return printed
