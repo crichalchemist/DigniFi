@@ -4,7 +4,7 @@ import userEvent from '@testing-library/user-event';
 import { MemoryRouter, Routes, Route, useLocation, useNavigate } from 'react-router-dom';
 import { http, HttpResponse, delay } from 'msw';
 import { server } from '../../test/mocks/server';
-import { answeredAffairs } from '../../test/mocks/handlers';
+import { answeredAffairs, answeredProperty } from '../../test/mocks/handlers';
 import { IntakeProvider, useIntake } from '../../context/IntakeContext';
 import IntakeWizard from '../IntakeWizard';
 import {
@@ -23,11 +23,34 @@ import {
   SCHEDULE_G_NAME_LABEL,
 } from '../../constants/formText';
 import { ASSET_LINES } from '../../constants/assetLines';
+import { WIZARD_STEPS } from '../../constants/wizardSteps';
 import { fill } from '../../components/wizard/steps/claims/claimNames';
 import {
+  AFFAIRS2_L27_SOLE,
+  AFFAIRS_DETAIL_L13_NONE,
+  AFFAIRS_DETAIL_L27_BOXES,
+  AFFAIRS_GATE_L13,
+  AFFAIRS_GATE_L14,
+  AFFAIRS_GATE_L28,
   AFFAIRS_L2_ADD,
   AFFAIRS_L6_ADD,
   AFFAIRS_L8_ADD,
+  AFFAIRS_L13_ADD,
+  AFFAIRS_L14_ADD,
+  AFFAIRS_L15_ADD,
+  AFFAIRS_L16_ADD,
+  AFFAIRS_L17_ADD,
+  AFFAIRS_L18_ADD,
+  AFFAIRS_L19_ADD,
+  AFFAIRS_L20_ADD,
+  AFFAIRS_L21_ADD,
+  AFFAIRS_L22_ADD,
+  AFFAIRS_L23_ADD,
+  AFFAIRS_L24_ADD,
+  AFFAIRS_L25_ADD,
+  AFFAIRS_L26_ADD,
+  AFFAIRS_L27_ADD,
+  AFFAIRS_L28_ADD,
   AFFAIRS_REVIEW_ANSWERED_ON,
   AFFAIRS_YEAR_PROMPT,
   AFFAIRS_YEAR_SO_FAR,
@@ -99,7 +122,7 @@ const sessionOnReview = {
   id: 1,
   user: 1,
   district: 1,
-  current_step: 11,
+  current_step: 12,
   status: 'in_progress' as const,
   created_at: '2026-01-20T10:00:00Z',
   updated_at: '2026-01-20T10:00:00Z',
@@ -112,6 +135,7 @@ const sessionOnReview = {
   debts: [],
   petition_answers: LATER_PETITION_GATES,
   financial_affairs: answeredAffairs,
+  property_affairs: answeredProperty,
 };
 
 /** Session sitting on step 1 with no pre-filled data (autosave tests). */
@@ -131,6 +155,7 @@ const sessionAtStep1 = {
   assets: [],
   debts: [],
   financial_affairs: answeredAffairs,
+  property_affairs: answeredProperty,
 };
 
 function renderWizard(entry = '/intake') {
@@ -275,7 +300,7 @@ const STEP_1_PETITION_KEYS = [
 
 describe('IntakeWizard handleComplete routing', { timeout: 30_000 }, () => {
   beforeEach(() => {
-    // POST (createSession) return step 11 (Review & Results — the last step)
+    // POST (createSession) return step 12 (Review & Results — the last step)
     server.use(
       http.get('http://localhost:8000/api/intake/sessions/:id/', () =>
         HttpResponse.json(sessionOnReview)
@@ -569,6 +594,7 @@ describe("IntakeWizard Complete's reasons", { timeout: 30_000 }, () => {
       'Codebtors',
       'Your Plans',
       'The last few years, part 1',
+      'The last few years, part 2',
       'Review & Results',
     ]) {
       const continueBtn = screen.getByRole('button', { name: 'Continue' });
@@ -600,7 +626,9 @@ describe("IntakeWizard Complete's reasons", { timeout: 30_000 }, () => {
     await pressComplete();
     await screen.findByText(NO_EXPENSES.message);
 
-    // Back past step 10 and Your Plans to Codebtors
+    // Back past steps 11 and 10 and Your Plans to Codebtors
+    await userEvent.click(screen.getByRole('button', { name: 'Go Back' }));
+    await expectStep('The last few years, part 2');
     await userEvent.click(screen.getByRole('button', { name: 'Go Back' }));
     await expectStep('The last few years, part 1');
     await userEvent.click(screen.getByRole('button', { name: 'Go Back' }));
@@ -613,8 +641,13 @@ describe("IntakeWizard Complete's reasons", { timeout: 30_000 }, () => {
         HttpResponse.json({ gaps: [] })
       )
     );
-    // Continue from Codebtors to Your Plans and step 10, then on to Review
-    for (const next of ['Your Plans', 'The last few years, part 1', 'Review & Results']) {
+    // Continue from Codebtors to Your Plans and steps 10 and 11, then on to Review
+    for (const next of [
+      'Your Plans',
+      'The last few years, part 1',
+      'The last few years, part 2',
+      'Review & Results',
+    ]) {
       const continueBtn = await screen.findByRole('button', { name: 'Continue' });
       await waitFor(() => expect(continueBtn).toBeEnabled());
       await userEvent.click(continueBtn);
@@ -622,7 +655,12 @@ describe("IntakeWizard Complete's reasons", { timeout: 30_000 }, () => {
     }
 
     await screen.findByRole('heading', { name: /review & results/i, level: 2 });
-    expect(stepUpdates).toEqual([{ current_step: 9 }, { current_step: 10 }, { current_step: 11 }]);
+    expect(stepUpdates).toEqual([
+      { current_step: 9 },
+      { current_step: 10 },
+      { current_step: 11 },
+      { current_step: 12 },
+    ]);
     expect(await screen.findByText(REVIEW_NOTHING_MISSING)).toBeInTheDocument();
     expect(screen.queryByText(NO_EXPENSES.message)).not.toBeInTheDocument();
   });
@@ -647,7 +685,9 @@ describe("IntakeWizard Complete's reasons", { timeout: 30_000 }, () => {
     await pressComplete();
     await screen.findByText(NO_EXPENSES.message);
 
-    // Back past step 10 and Your Plans to Codebtors
+    // Back past steps 11 and 10 and Your Plans to Codebtors
+    await userEvent.click(screen.getByRole('button', { name: 'Go Back' }));
+    await expectStep('The last few years, part 2');
     await userEvent.click(screen.getByRole('button', { name: 'Go Back' }));
     await expectStep('The last few years, part 1');
     await userEvent.click(screen.getByRole('button', { name: 'Go Back' }));
@@ -672,8 +712,13 @@ describe("IntakeWizard Complete's reasons", { timeout: 30_000 }, () => {
         )
       )
     );
-    // Continue from Codebtors to Your Plans and step 10, then on to Review
-    for (const next of ['Your Plans', 'The last few years, part 1', 'Review & Results']) {
+    // Continue from Codebtors to Your Plans and steps 10 and 11, then on to Review
+    for (const next of [
+      'Your Plans',
+      'The last few years, part 1',
+      'The last few years, part 2',
+      'Review & Results',
+    ]) {
       const continueBtn = await screen.findByRole('button', { name: 'Continue' });
       await waitFor(() => expect(continueBtn).toBeEnabled());
       await userEvent.click(continueBtn);
@@ -923,6 +968,7 @@ describe('IntakeWizard stepping back', { timeout: 30_000 }, () => {
     vi.useFakeTimers();
     try {
       for (const step of [
+        'The last few years, part 2',
         'The last few years, part 1',
         'Your Plans',
         'Codebtors',
@@ -2660,6 +2706,7 @@ describe('IntakeWizard a new debt after Complete', { timeout: 30_000 }, () => {
       'Codebtors',
       'Your Plans',
       'The last few years, part 1',
+      'The last few years, part 2',
       'Review & Results',
     ]) {
       const continueBtn = screen.getByRole('button', { name: 'Continue' });
@@ -2676,6 +2723,7 @@ describe('IntakeWizard a new debt after Complete', { timeout: 30_000 }, () => {
     vi.useFakeTimers();
     try {
       for (const step of [
+        'The last few years, part 2',
         'The last few years, part 1',
         'Your Plans',
         'Codebtors',
@@ -5316,10 +5364,12 @@ describe('IntakeWizard contracts and codebtors', { timeout: 15_000 }, () => {
       vi.useRealTimers();
     }
     await expectStep('Your Plans');
-    // Your Plans asks nothing here (the one lease is residential, the debt unsecured), and step 10
-    // holds its answers: on to Review
+    // Your Plans asks nothing here (the one lease is residential, the debt unsecured), and steps 10
+    // and 11 hold their answers: on to Review
     await userEvent.click(screen.getByRole('button', { name: /continue/i }));
     await expectStep('The last few years, part 1');
+    await userEvent.click(screen.getByRole('button', { name: /continue/i }));
+    await expectStep('The last few years, part 2');
     await userEvent.click(screen.getByRole('button', { name: /continue/i }));
     await expectStep('Review & Results');
 
@@ -5347,7 +5397,7 @@ describe('IntakeWizard contracts and codebtors', { timeout: 15_000 }, () => {
   });
 
   it('shows the saved contracts and codebtors on Review to a filer who resumes there', async () => {
-    serveFiler(11, [storedLease], [storedCodebtor]);
+    serveFiler(12, [storedLease], [storedCodebtor]);
     renderWizard();
     await expectStep('Review & Results');
 
@@ -5451,6 +5501,7 @@ describe('IntakeWizard contracts and codebtors', { timeout: 15_000 }, () => {
       'Codebtors',
       'Your Plans',
       'The last few years, part 1',
+      'The last few years, part 2',
       'Review & Results',
     ]) {
       const next = await screen.findByRole('button', { name: 'Continue' });
@@ -7508,23 +7559,23 @@ describe('IntakeWizard Your Plans', { timeout: 30_000 }, () => {
     expect(stepUpdates).toEqual([]);
   });
 
-  it('Go Back from Review lands on step 10 and Continue sends 11', async () => {
-    serveFiler(11, {});
+  it('Go Back from Review lands on step 11 and Continue sends 12', async () => {
+    serveFiler(12, {});
     renderWizard();
     await expectStep('Review & Results');
 
     await userEvent.click(screen.getByRole('button', { name: 'Go Back' }));
-    await expectStep('The last few years, part 1');
+    await expectStep('The last few years, part 2');
     expect(stepUpdates).toEqual([]);
 
     await pressContinue();
     await expectStep('Review & Results');
-    expect(stepUpdates).toEqual([11]);
+    expect(stepUpdates).toEqual([12]);
   });
 
   it('a refusal naming plans opens Your Plans', async () => {
     // The forms dashboard links a refusal's step as ?step=<key>; the intake is complete, on Review
-    serveFiler(11, { status: 'completed', debts: [carLoan] });
+    serveFiler(12, { status: 'completed', debts: [carLoan] });
     renderWizard('/intake?step=plans');
 
     await expectStep('Your Plans');
@@ -7733,6 +7784,12 @@ describe('IntakeWizard the last few years, part 1', { timeout: 30_000 }, () => {
   const radio = (name: string, value: string) =>
     document.querySelector(`input[name="${name}"][value="${value}"]`) as HTMLElement;
 
+  async function pressContinue() {
+    const button = await screen.findByRole('button', { name: 'Continue' });
+    await waitFor(() => expect(button).toBeEnabled());
+    await userEvent.click(button);
+  }
+
   /** The three period groups of line 4, by the year each is labelled with */
   const expectLabels = (year: number) => {
     expect(
@@ -7797,8 +7854,10 @@ describe('IntakeWizard the last few years, part 1', { timeout: 30_000 }, () => {
     expect(button).toBeEnabled();
 
     await userEvent.click(button);
+    await expectStep('The last few years, part 2');
+    await pressContinue();
     await expectStep('Review & Results');
-    expect(stepUpdates).toEqual([11]);
+    expect(stepUpdates).toEqual([11, 12]);
   });
 
   it("a pick that writes a name past its box's cap is named on step 10 and never holds Continue", async () => {
@@ -7834,12 +7893,14 @@ describe('IntakeWizard the last few years, part 1', { timeout: 30_000 }, () => {
     ).toBeInTheDocument();
     expect(button).toBeEnabled();
     await userEvent.click(button);
+    await expectStep('The last few years, part 2');
+    await pressContinue();
     await expectStep('Review & Results');
-    expect(stepUpdates).toEqual([11]);
+    expect(stepUpdates).toEqual([11, 12]);
   });
 
   it('a visit to step 10 sends nothing', async () => {
-    serveAffairs(11, {
+    serveAffairs(12, {
       ...answeredAffairs,
       l2_answer: 'yes',
       l2_rows: [
@@ -7973,7 +8034,7 @@ describe('IntakeWizard the last few years, part 1', { timeout: 30_000 }, () => {
   });
 
   it("Review shows the day the answers were given, in the filer's own date", async () => {
-    serveAffairs(11, { ...answeredAffairs, answered_on: '2026-09-30' });
+    serveAffairs(12, { ...answeredAffairs, answered_on: '2026-09-30' });
     renderWizard();
     await expectStep('Review & Results');
 
@@ -7983,7 +8044,7 @@ describe('IntakeWizard the last few years, part 1', { timeout: 30_000 }, () => {
   });
 
   it('Review shows no date while step 10 was never answered', async () => {
-    serveAffairs(11, { answered_on: null, fill_year: 2026 });
+    serveAffairs(12, { answered_on: null, fill_year: 2026 });
     renderWizard();
     await expectStep('Review & Results');
 
@@ -8001,6 +8062,8 @@ describe('IntakeWizard the last few years, part 1', { timeout: 30_000 }, () => {
     const button = screen.getByRole('button', { name: 'Continue' });
     await waitFor(() => expect(button).toBeEnabled());
     await userEvent.click(button);
+    await expectStep('The last few years, part 2');
+    await pressContinue();
     await expectStep('Review & Results');
 
     expect(
@@ -8129,5 +8192,428 @@ describe('IntakeWizard the last few years, part 1', { timeout: 30_000 }, () => {
     });
     expectLabels(2026);
     expect(screen.queryByText(/These amounts were entered for/)).not.toBeInTheDocument();
+  });
+});
+
+// ===========================================================================
+// Step 11, The last few years, part 2 (forms step 4g-ii)
+// ===========================================================================
+
+describe('IntakeWizard the last few years, part 2', { timeout: 30_000 }, () => {
+  const LINES = Array.from({ length: 16 }, (_, i) => 13 + i);
+  const ADD: Record<number, string> = {
+    13: AFFAIRS_L13_ADD,
+    14: AFFAIRS_L14_ADD,
+    15: AFFAIRS_L15_ADD,
+    16: AFFAIRS_L16_ADD,
+    17: AFFAIRS_L17_ADD,
+    18: AFFAIRS_L18_ADD,
+    19: AFFAIRS_L19_ADD,
+    20: AFFAIRS_L20_ADD,
+    21: AFFAIRS_L21_ADD,
+    22: AFFAIRS_L22_ADD,
+    23: AFFAIRS_L23_ADD,
+    24: AFFAIRS_L24_ADD,
+    25: AFFAIRS_L25_ADD,
+    26: AFFAIRS_L26_ADD,
+    27: AFFAIRS_L27_ADD,
+    28: AFFAIRS_L28_ADD,
+  };
+  // The box a row of each list is typed into: its name, or the first box of a row with none
+  const typedCell = (line: number) =>
+    ({ 15: 'description', 19: 'trust', 24: 'site_name', 25: 'site_name', 26: 'case_title' })[
+      line
+    ] ?? 'name';
+  const allNo = Object.fromEntries(LINES.map((line) => [`l${line}_answer`, 'no']));
+  /** Step 1's label, which line 27's sole proprietor note names (4gii-7) */
+  const STEP_1 = WIZARD_STEPS.find((step) => step.key === 'debtor_info')!.label;
+
+  let bodies: Record<string, unknown>[];
+  let stepUpdates: number[];
+  /** Given a PATCH body, a promise of the fields its reply carries instead, to keep it back */
+  let holdReply:
+    | ((body: Record<string, unknown>) => Promise<Record<string, unknown>> | undefined)
+    | undefined;
+
+  /**
+   * A filer on `step` whose session holds Form 107 lines 13-28's record `property` and lines 1-12's
+   * record `affairs`, Form 101's later gates answered with `petition` laid over them. A session
+   * PATCH carrying either record replies as the server does: each answer sent (a null removes
+   * one), and the day of the change, which moves only when an answer changes.
+   */
+  function serveProperty(
+    step: number,
+    property: Record<string, unknown>,
+    affairs: Record<string, unknown> = answeredAffairs,
+    petition: Record<string, unknown> = {}
+  ) {
+    const held: Record<string, Record<string, unknown>> = {
+      financial_affairs: { ...affairs },
+      property_affairs: { ...property },
+    };
+    const session = {
+      ...sessionAtStep1,
+      current_step: step,
+      debtor_info: { first_name: 'Jane', last_name: 'Doe' },
+      debts: [storedDebt],
+      claim_answers: {
+        no_debts: null,
+        contracts_answer: 'no',
+        codebtors_answer: 'no',
+        community_lived: 'no',
+      },
+      petition_answers: { ...LATER_PETITION_GATES, ...petition },
+      financial_affairs: affairs,
+      property_affairs: property,
+    };
+    server.use(
+      http.get('http://localhost:8000/api/intake/sessions/:id/', () => HttpResponse.json(session)),
+      http.patch('http://localhost:8000/api/intake/sessions/:id/', async ({ request }) => {
+        const body = (await request.json()) as Record<string, unknown>;
+        bodies.push(body);
+        for (const record of ['financial_affairs', 'property_affairs']) {
+          const sent = body[record] as Record<string, unknown> | undefined;
+          if (!sent) continue;
+          const { answered_on: answeredOn, ...before } = held[record];
+          const answers = { ...before };
+          for (const [key, value] of Object.entries(sent)) {
+            if (value === null) delete answers[key];
+            else answers[key] = value;
+          }
+          const changed = JSON.stringify(answers) !== JSON.stringify(before);
+          held[record] = { ...answers, answered_on: changed ? '2026-10-16' : answeredOn };
+        }
+        const reply = { ...session, ...held };
+        const keptBack = holdReply?.(body);
+        return HttpResponse.json(keptBack ? { ...reply, ...(await keptBack) } : reply);
+      }),
+      http.get('http://localhost:8000/api/intake/sessions/:id/contracts/', () =>
+        HttpResponse.json([])
+      ),
+      http.get('http://localhost:8000/api/intake/sessions/:id/codebtors/', () =>
+        HttpResponse.json([])
+      ),
+      http.post(
+        'http://localhost:8000/api/intake/sessions/:id/update_step/',
+        async ({ request }) => {
+          const { current_step } = (await request.json()) as { current_step: number };
+          stepUpdates.push(current_step);
+          return HttpResponse.json({
+            session: { ...session, current_step },
+            message: 'Step updated.',
+          });
+        }
+      )
+    );
+  }
+
+  /** Keeps the next PATCH's reply back until the returned function releases it */
+  function holdNextReply() {
+    let release: (fields: Record<string, unknown>) => void = () => {};
+    holdReply = () => {
+      holdReply = undefined;
+      return new Promise((resolve) => (release = resolve));
+    };
+    return (fields: Record<string, unknown>) => release(fields);
+  }
+
+  const radio = (name: string, value: string) =>
+    document.querySelector(`input[name="${name}"][value="${value}"]`) as HTMLElement;
+  /** A line's fieldset, which holds its question, its answer and its rows */
+  const lineOf = (line: number) =>
+    radio(`l${line}_answer`, 'yes').closest('fieldset') as HTMLElement;
+  /**
+   * A button by its words, for a page holding every list's rows: working out each button's role
+   * and name there, as a role query does, takes longer than the test may run
+   */
+  const buttonNamed = (container: HTMLElement, words: string) =>
+    Array.from(container.querySelectorAll('button')).find(
+      (button) => button.textContent?.trim() === words
+    )!;
+
+  async function pressContinue() {
+    const button = await screen.findByRole('button', { name: 'Continue' });
+    await waitFor(() => expect(button).toBeEnabled());
+    await userEvent.click(button);
+  }
+
+  const reviewDate = (date: string) => fill(AFFAIRS_REVIEW_ANSWERED_ON, { date });
+
+  beforeEach(() => {
+    bodies = [];
+    stepUpdates = [];
+    holdReply = undefined;
+    server.use(
+      http.post(
+        'http://localhost:8000/api/audit/logs/',
+        () => new HttpResponse(null, { status: 201 })
+      )
+    );
+  });
+
+  // P3, R-4: each step's body carries its own record, so neither save overwrites the other's
+  it('step 11 saves only its own record', async () => {
+    serveProperty(10, answeredProperty);
+    renderWizard();
+    await expectStep('The last few years, part 1');
+
+    await pressContinue();
+    await expectStep('The last few years, part 2');
+    await pressContinue();
+    await expectStep('Review & Results');
+
+    expect(bodies.map((body) => Object.keys(body))).toEqual([
+      ['financial_affairs'],
+      ['property_affairs'],
+    ]);
+    expect(stepUpdates).toEqual([11, 12]);
+  });
+
+  // Any property_affairs save reopens a completed intake, so showing step 11 from loaded rows
+  // sends nothing; one edit saves once, and the server's own date never goes back (FR-MINORS M13)
+  it('a visit to step 11 sends nothing', async () => {
+    const payment = { name: 'Demo Credit Counseling', date_1: '09/25/2026', amount_1: '25.00' };
+    const business = { name: 'Demo Shop', from: '01/02/2020' };
+    serveProperty(12, {
+      ...answeredProperty,
+      l16_answer: 'yes',
+      l16_rows: [payment],
+      l27_answer: 'yes',
+      l27_sole_proprietor: 'yes',
+      l27_rows: [business],
+      answered_on: '2026-10-01',
+    });
+    renderWizard('/intake?step=last_few_years_2');
+    await expectStep('The last few years, part 2');
+
+    vi.useFakeTimers();
+    try {
+      await waitSeconds(3);
+      expect(bodies).toEqual([]);
+
+      // An edit saves once, and the server's copy in its reply brings no second save
+      fireEvent.change(field('l16_rows_0_description'), {
+        target: { value: 'Credit counseling course' },
+      });
+      await waitSeconds(3);
+      await waitSeconds(3);
+    } finally {
+      vi.useRealTimers();
+    }
+    expect(bodies).toHaveLength(1);
+    expect(Object.keys(bodies[0])).toEqual(['property_affairs']);
+    const sent = bodies[0].property_affairs as Record<string, unknown>;
+    expect(sent.l16_rows).toEqual([{ ...payment, description: 'Credit counseling course' }]);
+    expect(sent.l27_rows).toEqual([business]);
+    expect(sent).not.toHaveProperty('answered_on');
+  });
+
+  // Ruling PF-1: the server refuses a whole save holding a row cell it doesn't know, and the
+  // wizard keys every row it holds, a loaded one and an added one alike
+  it('every part 2 list reaches the server without _key', async () => {
+    serveProperty(11, {
+      answered_on: null,
+      ...Object.fromEntries(
+        LINES.flatMap((line) => [
+          [`l${line}_answer`, 'yes'],
+          [`l${line}_rows`, [{ [typedCell(line)]: `Stored ${line}` }]],
+        ])
+      ),
+    });
+    renderWizard();
+    await expectStep('The last few years, part 2');
+
+    for (const line of LINES) {
+      fireEvent.click(buttonNamed(lineOf(line), ADD[line]));
+      fireEvent.change(field(`l${line}_rows_1_${typedCell(line)}`), {
+        target: { value: `Demo ${line}` },
+      });
+    }
+    const next = buttonNamed(document.body, 'Continue');
+    await waitFor(() => expect(next).toBeEnabled());
+    fireEvent.click(next);
+    await expectStep('Review & Results');
+
+    const sent = bodies.at(-1)!.property_affairs as Record<string, unknown>;
+    for (const line of LINES) {
+      expect(sent[`l${line}_rows`]).toEqual([
+        { [typedCell(line)]: `Stored ${line}` },
+        { [typedCell(line)]: `Demo ${line}` },
+      ]);
+    }
+  });
+
+  // G7: an unanswered line is a gate in Complete's words
+  it("Continue waits for line 13's answer on step 11", async () => {
+    serveProperty(11, { answered_on: null });
+    renderWizard();
+    await expectStep('The last few years, part 2');
+    const button = screen.getByRole('button', { name: 'Continue' });
+
+    for (const line of LINES.slice(1)) fireEvent.click(radio(`l${line}_answer`, 'no'));
+    expect(screen.getByText(AFFAIRS_GATE_L13)).toBeInTheDocument();
+    expect(screen.queryByText(AFFAIRS_GATE_L14)).not.toBeInTheDocument();
+    expect(button).toBeDisabled();
+
+    fireEvent.click(radio('l13_answer', 'no'));
+    await waitFor(() => expect(button).toBeEnabled());
+    expect(screen.queryByText(AFFAIRS_GATE_L13)).not.toBeInTheDocument();
+    await userEvent.click(button);
+    await expectStep('Review & Results');
+    expect(stepUpdates).toEqual([12]);
+  });
+
+  // R1-9: the last line is a gate too; the handler refuses as well as the button (4c-R4)
+  it('Continue waits for line 28 when lines 13-27 are answered', async () => {
+    const thirteenToTwentySeven = Object.fromEntries(
+      LINES.slice(0, -1).map((line) => [`l${line}_answer`, 'no'])
+    );
+    serveProperty(11, { answered_on: null, ...thirteenToTwentySeven });
+    layoutOverride.forceContinue = true;
+    try {
+      renderWizard();
+      await expectStep('The last few years, part 2');
+      expect(screen.getByText(AFFAIRS_GATE_L28)).toBeInTheDocument();
+
+      await userEvent.click(screen.getByRole('button', { name: 'Continue' }));
+      await act(() => new Promise((resolve) => setTimeout(resolve, 300)));
+      expect(bodies).toEqual([]);
+      expect(stepUpdates).toEqual([]);
+      await expectStep('The last few years, part 2');
+    } finally {
+      layoutOverride.forceContinue = false;
+    }
+
+    const button = screen.getByRole('button', { name: 'Continue' });
+    fireEvent.click(radio('l28_answer', 'no'));
+    await waitFor(() => expect(button).toBeEnabled());
+    expect(screen.queryByText(AFFAIRS_GATE_L28)).not.toBeInTheDocument();
+    await userEvent.click(button);
+    await expectStep('Review & Results');
+    expect(stepUpdates).toEqual([12]);
+  });
+
+  // G7, R-50: a detail (a Yes with no row, line 27's boxes left unticked) prints blank, and only
+  // an unanswered line holds Continue
+  it('details never hold Continue on step 11', async () => {
+    serveProperty(11, {
+      answered_on: null,
+      ...allNo,
+      l13_answer: 'yes',
+      l27_answer: 'yes',
+      l27_rows: [{ name: 'Demo Shop', from: '01/02/2020' }],
+    });
+    renderWizard();
+    await expectStep('The last few years, part 2');
+
+    expect(screen.getByText(AFFAIRS_DETAIL_L13_NONE)).toBeInTheDocument();
+    expect(screen.getByText(AFFAIRS_DETAIL_L27_BOXES)).toBeInTheDocument();
+    await pressContinue();
+    await expectStep('Review & Results');
+    expect(stepUpdates).toEqual([12]);
+  });
+
+  // R1-35: the note shows only under Form 101 line 12's Yes, read with the session
+  it('shows the sole proprietor note when Form 101 line 12 says Yes', async () => {
+    const note = fill(AFFAIRS2_L27_SOLE, { step: STEP_1 });
+    serveProperty(11, { answered_on: null }, answeredAffairs, { sole_proprietor_answer: 'yes' });
+    const shown = renderWizard();
+    await expectStep('The last few years, part 2');
+    expect(within(lineOf(27)).getByText(note)).toBeInTheDocument();
+    shown.unmount();
+
+    serveProperty(11, { answered_on: null }, answeredAffairs, { sole_proprietor_answer: 'no' });
+    renderWizard();
+    await expectStep('The last few years, part 2');
+    expect(radio('l27_answer', 'yes')).toBeInTheDocument();
+    expect(screen.queryByText(note)).not.toBeInTheDocument();
+  });
+
+  // R-32: a reply a later step 11 save has overtaken is not what the server holds
+  it("an overtaken step 11 reply never moves Review's date", async () => {
+    serveProperty(
+      11,
+      { ...answeredProperty, answered_on: '2026-09-01' },
+      { ...answeredAffairs, answered_on: null }
+    );
+    const release = holdNextReply();
+    renderWizard();
+    await expectStep('The last few years, part 2');
+
+    // Two saves go out; the first one's reply is kept back
+    vi.useFakeTimers();
+    try {
+      fireEvent.click(radio('l13_answer', 'yes'));
+      await waitSeconds(3);
+      fireEvent.click(radio('l14_answer', 'yes'));
+      await waitSeconds(3);
+    } finally {
+      vi.useRealTimers();
+    }
+    expect(bodies).toHaveLength(2);
+    await pressContinue();
+    await expectStep('Review & Results');
+    expect(screen.getByText(reviewDate('October 16, 2026'))).toBeInTheDocument();
+
+    // The kept-back reply lands last, with an earlier day: Review keeps the newer reply's
+    await act(async () => {
+      release({
+        property_affairs: { ...answeredProperty, l13_answer: 'yes', answered_on: '2026-10-01' },
+      });
+      await new Promise((resolve) => setTimeout(resolve, 200));
+    });
+    expect(screen.getByText(reviewDate('October 16, 2026'))).toBeInTheDocument();
+    expect(screen.queryByText(reviewDate('October 1, 2026'))).not.toBeInTheDocument();
+  });
+
+  // G6, R-32, R1-28: Review names the later day either record's answers changed
+  it.each([
+    ['the part 2 answers changed later', '2026-09-30', '2026-10-05', 'October 5, 2026'],
+    ['the part 1 answers changed later', '2026-10-05', '2026-09-30', 'October 5, 2026'],
+    ['only the part 1 answers are dated', '2026-09-30', null, 'September 30, 2026'],
+  ])('Review shows the later of the two answered dates: %s', async (_, partOne, partTwo, shown) => {
+    serveProperty(
+      12,
+      { ...answeredProperty, answered_on: partTwo },
+      { ...answeredAffairs, answered_on: partOne }
+    );
+    renderWizard();
+    await expectStep('Review & Results');
+
+    expect(screen.getByText(reviewDate(shown))).toBeInTheDocument();
+  });
+
+  it('Review shows the later of the two answered dates after an overtaken step 10 reply', async () => {
+    serveProperty(10, answeredProperty, { ...answeredAffairs, answered_on: '2026-09-01' });
+    const release = holdNextReply();
+    renderWizard();
+    await expectStep('The last few years, part 1');
+
+    // Two step 10 saves go out; the first one's reply is kept back
+    vi.useFakeTimers();
+    try {
+      fireEvent.click(radio('l2_answer', 'yes'));
+      await waitSeconds(3);
+      fireEvent.click(radio('l7_answer', 'yes'));
+      await waitSeconds(3);
+    } finally {
+      vi.useRealTimers();
+    }
+    expect(bodies).toHaveLength(2);
+    // Step 11's save changes no answer, so its reply leaves part 2 undated
+    await pressContinue();
+    await expectStep('The last few years, part 2');
+    await pressContinue();
+    await expectStep('Review & Results');
+    expect(screen.getByText(reviewDate('October 16, 2026'))).toBeInTheDocument();
+
+    await act(async () => {
+      release({
+        financial_affairs: { ...answeredAffairs, l2_answer: 'yes', answered_on: '2026-10-01' },
+      });
+      await new Promise((resolve) => setTimeout(resolve, 200));
+    });
+    expect(screen.getByText(reviewDate('October 16, 2026'))).toBeInTheDocument();
+    expect(screen.queryByText(reviewDate('October 1, 2026'))).not.toBeInTheDocument();
   });
 });

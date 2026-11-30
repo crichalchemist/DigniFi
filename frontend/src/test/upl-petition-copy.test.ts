@@ -128,6 +128,12 @@ describe("step 1's Form 101 sentences are information, never advice", () => {
     expect(PREFIXED_NAMES).toContain('PETITION_REMOVE_PENDING_CASE');
   });
 
+  it("says LINE_12_FEEDS_107 in the owner's approved words (G15)", () => {
+    expect(copy.LINE_12_FEEDS_107).toBe(
+      'Form 107 line 27 asks about this business again, on a later step.'
+    );
+  });
+
   it.each(PETITION_NAMES)('%s exists in copy', (name) => {
     expect(typeof strings[name]).toBe('string');
   });

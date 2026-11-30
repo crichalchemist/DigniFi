@@ -11,7 +11,7 @@ moves.
 
 import json
 import re
-from datetime import date, datetime
+from datetime import date, datetime, timedelta
 from decimal import Decimal
 from io import StringIO
 
@@ -29,13 +29,15 @@ from apps.forms.registry import build_parts, packet
 from apps.forms.services.answer_records import PETITION_STEP_OF_KEY
 from apps.forms.services.exemption_items import exemption_items
 from apps.forms.services.pdf_filler import PDFFormFiller
-from apps.intake.affairs import affairs_step_gaps
+from apps.intake.affairs import affairs_step_gaps, property_affairs_step_gaps
 from apps.intake.asset_lines import LINE_BY_KEY, ordered_assets, rows_on, shown_lines
 from apps.intake.claim_rows import claim_rows
 from apps.intake.claims import claim_step_gaps, total_monthly_expenses
 from apps.intake.completion import Gap, completion_gaps
 from apps.intake.intentions import claim_text_gaps, intention_step_gaps
 from apps.intake.management.commands.seed_demo_data import (
+    BUSINESS_DAYS_BEFORE,
+    COUNSELING_DAYS_BEFORE,
     PERSONAS,
     _andres_kettleby,
     affairs_picked,
@@ -1128,6 +1130,142 @@ def test_every_seeded_persona_leaves_no_affairs_detail():
         assert [
             str(g) for g in completion_gaps(session) if g.step == "last_few_years_1"
         ] == [], session.user.username
+
+
+# ── 4g-ii: step 11, Form 107 lines 13-28 (G1) ───────────────────────────────────────────────
+
+# The four personas who paid the credit counseling course's fee (line 16); Demo Credit Counseling
+# waived Maria's and Sarah's
+PAID_FOR_COUNSELING = ("james", "priya", "deshawn", "andres")
+REPO = settings.BASE_DIR.parent
+PERSONAS_TS = REPO / "frontend" / "e2e" / "fixtures" / "personas.ts"
+WIZARD_PAGE_TS = REPO / "frontend" / "e2e" / "pages" / "wizard.page.ts"
+BRIEFS = REPO / "docs" / "testing" / "persona-briefs"
+
+
+def _seed_all():
+    call_command("loaddata", "ilnd_2025_data", verbosity=0)
+    call_command("seed_demo_data", stdout=StringIO())
+    return {
+        persona: IntakeSession.objects.get(user__username=f"demo_{persona}") for persona in PERSONAS
+    }
+
+
+@pytest.mark.django_db
+def test_no_seeded_persona_has_a_step_11_detail():
+    # Every seeded line 16 and line 27 row holds each box step 11 asks, so step 11 adds nothing to
+    # a persona's gap list: Sarah's dashboard still reads "1 answer is blank" (CR §2.3).
+    sessions = _seed_all()
+
+    for persona, session in sessions.items():
+        assert hasattr(session, "property_affairs"), persona
+        assert property_affairs_step_gaps(session) == [], persona
+        assert [
+            str(g) for g in completion_gaps(session) if g.step == "last_few_years_2"
+        ] == [], persona
+
+
+@pytest.mark.django_db
+def test_the_counseling_payment_is_three_weeks_before_the_fill_date():
+    # Line 16 asks about payments in the year before filing: the course is taken shortly before,
+    # so a seeded date three weeks back stays inside that year on any run date.
+    sessions = _seed_all()
+    assert COUNSELING_DAYS_BEFORE == 21
+
+    for persona in PAID_FOR_COUNSELING:
+        stored = sessions[persona].property_affairs.get_answers()
+        assert stored["l16_answer"] == "yes", persona
+        (row,) = stored["l16_rows"]
+        assert row["date_1"] == (fill_date() - timedelta(days=21)).strftime("%m/%d/%Y"), persona
+        assert row["date_1"] == "09/25/2026", persona  # the tests' fill date is 2026-10-16
+        assert row["amount_1"] == "25", persona
+
+
+@pytest.mark.django_db
+def test_maria_and_sarah_paid_nothing_for_counseling():
+    # Their course fee was waived, so line 16 is No: a $25 row would swear to a payment never made.
+    sessions = _seed_all()
+
+    for persona in ("maria", "sarah"):
+        stored = sessions[persona].property_affairs.get_answers()
+        assert stored["l16_answer"] == "no", persona
+        assert "l16_rows" not in stored, persona
+
+
+@pytest.mark.django_db
+def test_andres_has_owned_his_business_for_three_years():
+    # His sole proprietorship (Form 101 line 12) is line 27's one business, still running: no end
+    # date, and no EIN or accountant he never gave. 1095 days, so February 29 makes no bad date.
+    stored = _seed_all()["andres"].property_affairs.get_answers()
+    assert BUSINESS_DAYS_BEFORE == 1095
+
+    assert stored["l27_answer"] == "yes"
+    assert stored["l27_sole_proprietor"] == "yes"
+    for box in ("l27_llc", "l27_partner", "l27_officer", "l27_owner"):
+        assert box not in stored, box
+    (row,) = stored["l27_rows"]
+    assert row["from"] == (fill_date() - timedelta(days=1095)).strftime("%m/%d/%Y")
+    assert row["from"] == "10/17/2023"
+    assert {"to", "ein", "accountant"} & set(row) == set()
+
+
+def _ts_strings(text: str) -> dict[str, str]:
+    """Each `<field>: '<value>'` of a TypeScript object literal."""
+    return dict(re.findall(r"(\w+): '([^']*)'", text))
+
+
+@pytest.mark.django_db
+def test_each_personas_step_11_agrees_with_its_journey_and_brief():
+    # R-34, R2-24: the seed, the persona's journey and the brief the AI persona reads give one set
+    # of step 11 answers, so a persona's journey types what the seeded persona's forms print.
+    if not all(path.exists() for path in (PERSONAS_TS, WIZARD_PAGE_TS, BRIEFS)):
+        pytest.skip("the frontend or the docs aren't here (compose's backend mounts backend/ only)")
+    personas_ts = PERSONAS_TS.read_text()
+    fee = re.search(r"export const LINE_16_COUNSELING_FEE = \{(.*?)\n\};", personas_ts, re.S)
+    fee = _ts_strings(fee[1])
+    sessions = _seed_all()
+
+    for persona, session in sessions.items():
+        # the persona's own object literal, then its lastFewYears2 block up to the next key or the
+        # literal's end, failing with the persona's name when either is missing (FR-MINORS M20)
+        start = rf"^export const {persona.upper()}: PersonaData = \{{\n"
+        literal = re.search(start + r"(.*?)^\};", personas_ts, re.S | re.M)
+        assert literal, f"personas.ts has no {persona.upper()} literal"
+        block = re.search(r"^  lastFewYears2: (.*?)(?=^  \w+:|\Z)", literal[1], re.S | re.M)
+        assert block, f"{persona.upper()} in personas.ts has no lastFewYears2 block"
+        block = block[1]
+        paid = re.search(r"counselingFeePaid: (true|false)", block)[1] == "true"
+        assert paid is (persona in PAID_FOR_COUNSELING), persona
+        expected = {f"l{n}_answer": "no" for n in range(13, 29)}
+        if paid:
+            row = {key: value for key, value in fee.items() if key != "amount"}
+            expected["l16_answer"] = "yes"
+            expected["l16_rows"] = [{**row, "amount_1": fee["amount"], "date_1": "09/25/2026"}]
+        business = re.search(r"business: \{(.*?)\}", block, re.S)
+        if persona == "andres":
+            expected["l27_answer"] = "yes"
+            expected["l27_sole_proprietor"] = "yes"
+            expected["l27_rows"] = [{**_ts_strings(business[1]), "from": "10/17/2023"}]
+        else:
+            assert business is None and "business: null" in block, persona
+        assert session.property_affairs.get_answers() == expected, persona
+
+        brief = next(BRIEFS.glob(f"{persona}-*.md")).read_text()
+        (part_2,) = re.findall(r"^\*\*The last few years, part 2 .*$", brief, re.M)
+        if paid:
+            assert "$25 fee" in brief, persona
+            for key in ("name", "street", "city", "zip", "email", "description"):
+                assert fee[key] in part_2, (persona, key)
+        else:
+            assert "waived its fee" in brief, persona
+            assert "$25 fee" not in brief and "$25" not in part_2, persona
+        if persona == "andres":
+            for value in _ts_strings(business[1]).values():
+                assert value in part_2, value
+
+    walk = re.search(r"async walkLastFewYears2\(.*?\n  \}\n", WIZARD_PAGE_TS.read_text(), re.S)[0]
+    days = {int(n) for n in re.findall(r"daysBefore\((\d+)\)", walk)}
+    assert days == {COUNSELING_DAYS_BEFORE, BUSINESS_DAYS_BEFORE}
 
 
 @pytest.mark.django_db

@@ -9,7 +9,7 @@ payment_choice=None leaves the answer as it is. The claim answers default to no 
 contracts, codebtors and H line 2. Schedule I's answers default to not employed and No on lines
 11, 13 and Schedule J line 24 (SCHEDULE_I_DEFAULTS). Form 101 line 16 defaults to consumer debts,
 with No to Form 122A-1Supp's two military questions (DEBT_NATURE_DEFAULTS). Step 10's lines
-default to No (FINANCIAL_AFFAIRS_DEFAULTS).
+default to No (FINANCIAL_AFFAIRS_DEFAULTS), and so do step 11's (PROPERTY_AFFAIRS_DEFAULTS).
 """
 
 import json
@@ -71,6 +71,10 @@ FINANCIAL_AFFAIRS_DEFAULTS = MappingProxyType(
     {f"l{n}_answer": "no" for n in (2, 4, 5, 6, 7, 8, 9, 10, 11, 12)}
 )
 
+# Step 11's answers that leave no gap (4g-ii, H6): every line Form 107 asks on it, 13-28, answered
+# No.
+PROPERTY_AFFAIRS_DEFAULTS = MappingProxyType({f"l{n}_answer": "no" for n in range(13, 29)})
+
 
 def answer_income_detail(
     row,
@@ -126,6 +130,7 @@ def answer_household(
     schedule_i: Mapping[str, object] | None = SCHEDULE_I_DEFAULTS,
     debt_nature: Mapping[str, str | None] | None = DEBT_NATURE_DEFAULTS,
     financial_affairs: Mapping[str, object] | None = FINANCIAL_AFFAIRS_DEFAULTS,
+    property_affairs: Mapping[str, object] | None = PROPERTY_AFFAIRS_DEFAULTS,
 ) -> Household:
     """Store the marriage answer, the county and the household list, and the spouse's amounts
     when given, through the session's own relations, so a test holding the session reads them.
@@ -166,6 +171,10 @@ def answer_household(
     The default, FINANCIAL_AFFAIRS_DEFAULTS, gives way to any key already stored and leaves line 6
     out while line 16 is unanswered (P2); a mapping passed is applied whole; None leaves the record
     alone. A test that changes line 16 afterwards answers line 6 again, or meets its stale gate.
+
+    property_affairs answers step 11, Form 107 lines 13-28 (4g-ii), through answer_property_affairs.
+    The default, PROPERTY_AFFAIRS_DEFAULTS, gives way to any key already stored; a mapping passed
+    is applied whole; None leaves the record alone.
     """
     session.income_info.marital_status = marital_status
     session.income_info.save(update_fields=["marital_status"])
@@ -233,6 +242,14 @@ def answer_household(
             answer_financial_affairs(session, **defaults)
     elif financial_affairs is not None:
         answer_financial_affairs(session, **financial_affairs)
+    if property_affairs is PROPERTY_AFFAIRS_DEFAULTS:
+        record = getattr(session, "property_affairs", None)
+        stored = record.get_answers() if record else {}
+        defaults = {k: v for k, v in PROPERTY_AFFAIRS_DEFAULTS.items() if k not in stored}
+        if defaults:
+            answer_property_affairs(session, **defaults)
+    elif property_affairs is not None:
+        answer_property_affairs(session, **property_affairs)
     return household
 
 

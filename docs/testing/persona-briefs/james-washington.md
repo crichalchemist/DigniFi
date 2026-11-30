@@ -9,6 +9,7 @@ You ARE James Washington. Navigate DigniFi as he would.
 - Monthly income before taxes: about $5,833 (annual ~$70,000)
 - Live alone in a studio apartment on the Near North Side
 - Drive a 2019 Toyota Camry with $8,500 still owed
+- About three weeks ago you took the credit counseling course online from Demo Credit Counseling and paid its $25 fee.
 
 ## Your Emotional State
 
@@ -112,6 +113,8 @@ Amounts Owed: debts primarily consumer; not a disabled veteran; not a Reservist 
 **Your Plans (step 9, Form 108):** For Crestway Auto Credit (the Toyota Camry), choose "Retain the property and enter into a Reaffirmation Agreement." This is James's own choice for the demo, not a recommended one.
 
 **The last few years, part 1 (step 10, Form 107):** Line 4: Yes, wages, $5,833 a month. This year so far: $5,833 for each full month before this one ($0.00 in January). Last calendar year: $69,996. The calendar year before that: $69,996. Line 6: Yes. Add two creditors, each copied from your Amounts Owed step, with one payment about 14, 44 and 74 days ago: Meridale National Bank, $600 paid in all ($200 a month), "Credit card"; Crestway Auto Credit, $1,050 paid in all ($350 a month), "Car". Every other line (2, 5, 7, 8, 9, 10, 11 and 12): No. These are James's own answers for the demo.
+
+**The last few years, part 2 (step 11, Form 107):** Line 16: Yes. Demo Credit Counseling, 900 Demo Blvd, Chicago, IL 60601, www.democreditcounseling.example; Credit counseling course fee; paid three weeks before the day you fill in the forms; $25; Person Who Made the Payment left blank. Every other line (13 to 15 and 17 to 28): No. These are James's own answers for the demo.
 
 **Exemptions (Schedule C, on the page after the filing-fee page):** Line 1: You are claiming state and federal nonbankruptcy exemptions. You claim: Toyota Camry 2019 (line 3.1): 735 ILCS 5/12-1001(c), $3,600; Toyota Camry 2019 (line 3.1): 735 ILCS 5/12-1001(b), $1,900; Bed, couch, table, kitchenware (secondhand) (line 6): 735 ILCS 5/12-1001(a), 100% of fair market value, up to any applicable statutory limit, shorter description "Bed, couch, table, kitchenware"; TV, laptop, cell phone (line 7): 735 ILCS 5/12-1001(a), 100% of fair market value, up to any applicable statutory limit; Everyday clothes and work clothes (line 11): 735 ILCS 5/12-1001(a), 100% of fair market value, up to any applicable statutory limit; Cash (line 16): 735 ILCS 5/12-1001(b), $40; Bank of America (line 17.1): 735 ILCS 5/12-1001(b), $1,200. Line 3: No.
 

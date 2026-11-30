@@ -17,7 +17,9 @@ from django.test.utils import CaptureQueriesContext
 from rest_framework.test import APIClient
 
 from apps.districts.models import District
+from apps.intake import affairs
 from apps.intake.affairs import (
+    AFFAIRS_DETAIL_L2_NONE,
     AFFAIRS_GATE_L2,
     AFFAIRS_GATE_L4,
     AFFAIRS_GATE_L5,
@@ -30,7 +32,7 @@ from apps.intake.affairs import (
     AFFAIRS_GATE_L12,
 )
 from apps.intake.asset_lines import asset_step_gaps
-from apps.intake.claims import claim_step_gaps
+from apps.intake.claims import CLAIM_GAP_LEGACY_VEHICLE, claim_step_gaps
 from apps.intake.completion import WIZARD_STEP_COUNT, Gap, completion_gaps
 from apps.intake.models import (
     DebtorInfo,
@@ -38,6 +40,7 @@ from apps.intake.models import (
     FinancialAffairsAnswers,
     IncomeInfo,
     IntakeSession,
+    PropertyAffairsAnswers,
 )
 from apps.intake.petition import (
     DETAIL_DEBTS_ON_DUTY,
@@ -56,6 +59,7 @@ from apps.intake.petition import (
 from apps.intake.schedule_i import DETAIL_EMPLOYMENT
 from apps.intake.tests.builders import (
     answer_asset_lines,
+    answer_financial_affairs,
     answer_household,
     answer_petition,
     complete_debt,
@@ -74,6 +78,9 @@ STEP_1_GATE_SENTENCES = [
 ]
 
 FRONTEND = settings.BASE_DIR.parent / "frontend" / "src"
+
+# Step 11's lines, 13-28, each a gate while unanswered, in the form's order (4g-ii)
+STEP_11_GATES = [getattr(affairs, f"AFFAIRS_GATE_L{n}") for n in range(13, 29)]
 
 
 @pytest.fixture
@@ -469,6 +476,53 @@ def test_the_gaps_endpoint_lists_step_10s_gaps_and_writes_nothing(filer, distric
     assert not FinancialAffairsAnswers.objects.filter(session=session).exists()
 
 
+def test_step_11s_gaps_come_after_step_10s(filer, unfinished):
+    # Review lists the gaps in the wizard's order (4g-ii): step 11 comes after step 10, its
+    # details included, and the claims tail (a typed payment no link covers) stays last, out of
+    # wizard order on purpose (3c4).
+    ExpenseInfo.objects.create(session=unfinished, vehicle_payment=Decimal("500.00"))
+    answer_financial_affairs(unfinished, l2_answer="yes")  # a Yes with no row: a detail
+
+    listed = [(g.step, str(g)) for g in completion_gaps(unfinished)]
+
+    steps = [step for step, _ in listed]
+    step_10 = [i for i, step in enumerate(steps) if step == "last_few_years_1"]
+    step_11 = [i for i, step in enumerate(steps) if step == "last_few_years_2"]
+    assert step_10 and step_11
+    assert max(step_10) < min(step_11)
+    # Step 10's detail comes after its own gates and before step 11's first gate (FR-MINORS M5)
+    assert listed[min(step_11) - 1] == ("last_few_years_1", AFFAIRS_DETAIL_L2_NONE)
+    assert [listed[i][1] for i in step_11] == STEP_11_GATES
+    assert step_11 == list(range(min(step_11), max(step_11) + 1))
+    legacy = CLAIM_GAP_LEGACY_VEHICLE.format(typed="500.00", linked="0.00")
+    assert listed[max(step_11) + 1 :] == [("debts", legacy)]
+
+
+def test_the_gaps_endpoint_lists_step_11s_gaps_and_writes_nothing(filer, district):
+    # R2-27: Review reads step 11's unanswered lines from the gaps endpoint, each a gate on its own
+    # step that names no form, and reading them never makes the record a save would.
+    client, user = filer
+    session = IntakeSession.objects.create(user=user, district=district, current_step=11)
+    IncomeInfo.objects.create(
+        session=session, marital_status="not_married", monthly_gross_wages=Decimal("3000.00")
+    )
+    answer_household(session, property_affairs=None)
+    count = PropertyAffairsAnswers.objects.count()
+
+    with CaptureQueriesContext(connection) as queries:
+        response = client.get(_session_url(session, "gaps/"))
+
+    assert response.status_code == 200
+    step_11 = [e for e in response.data["gaps"] if e["step"] == "last_few_years_2"]
+    assert step_11 == [
+        {"message": gate, "step": "last_few_years_2", "kind": "gate", "forms": []}
+        for gate in STEP_11_GATES
+    ]
+    assert not _writes(queries)
+    assert PropertyAffairsAnswers.objects.count() == count
+    assert not PropertyAffairsAnswers.objects.filter(session=session).exists()
+
+
 def test_the_gaps_endpoint_is_the_filers_own(filer, district):
     client, _ = filer
     other = User.objects.create_user(
@@ -518,18 +572,18 @@ def test_update_step_bound_follows_the_wizards_step_count(filer, completed, monk
     # The refusal above would pass with the constant's value written in as a literal; moving the
     # constant is what proves the view reads it. The patch target is the name views.py imports.
     client, _ = filer
-    monkeypatch.setattr("apps.intake.views.WIZARD_STEP_COUNT", 12)
+    monkeypatch.setattr("apps.intake.views.WIZARD_STEP_COUNT", 13)
 
     accepted = client.post(
-        _session_url(completed, "update_step/"), {"current_step": 12}, format="json"
+        _session_url(completed, "update_step/"), {"current_step": 13}, format="json"
     )
     refused = client.post(
-        _session_url(completed, "update_step/"), {"current_step": 13}, format="json"
+        _session_url(completed, "update_step/"), {"current_step": 14}, format="json"
     )
 
     assert accepted.status_code == 200
     assert refused.status_code == 400
-    assert refused.data == {"current_step": ["Must be a whole number from 1 to 12."]}
+    assert refused.data == {"current_step": ["Must be a whole number from 1 to 13."]}
 
 
 @pytest.fixture

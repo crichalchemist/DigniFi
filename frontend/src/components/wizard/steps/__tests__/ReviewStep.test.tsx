@@ -1,6 +1,6 @@
 import { fireEvent, render, screen, within } from '@testing-library/react';
 import { vi } from 'vitest';
-import { ReviewStep } from '../ReviewStep';
+import { ReviewStep, laterIsoDate } from '../ReviewStep';
 import { fill } from '../claims/claimNames';
 import {
   INTENTION_GAP_NONE,
@@ -305,7 +305,7 @@ describe('ReviewStep null-safe rendering', () => {
           gaps={[
             {
               message: 'Tell us about the last few years.',
-              step: 'last_few_years_2',
+              step: 'not_a_step',
               kind: 'detail',
             },
           ]}
@@ -896,4 +896,16 @@ describe('ReviewStep expense lines', () => {
     );
     expect(screen.getByText(`${PRIORITY_TYPE_WORDS.other}: Demo deposit`)).toBeInTheDocument();
   });
+});
+
+it('Review names the later day either of Form 107’s records changed', () => {
+  // G6, R-32: the date beside steps 10 and 11's answers is the last day either record changed,
+  // or the one day only one record holds; the wizard tests show the words Review prints
+  expect(laterIsoDate('2026-10-02', '2026-10-15')).toBe('2026-10-15');
+  expect(laterIsoDate('2026-10-15', '2026-10-02')).toBe('2026-10-15');
+  expect(laterIsoDate('2026-10-15', '2026-10-15')).toBe('2026-10-15');
+  expect(laterIsoDate('2026-09-30', '2026-10-01')).toBe('2026-10-01');
+  expect(laterIsoDate('2026-10-02', null)).toBe('2026-10-02');
+  expect(laterIsoDate(null, '2026-10-15')).toBe('2026-10-15');
+  expect(laterIsoDate(null, null)).toBeNull();
 });

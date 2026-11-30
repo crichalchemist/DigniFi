@@ -22,6 +22,7 @@ from apps.eligibility.services import MeansTestCalculator
 from apps.forms.models import GeneratedForm
 from apps.forms.schema import load_schema
 from apps.forms.services.fill_resolver import resolve
+from apps.intake import affairs
 from apps.intake.affairs import (
     AFFAIRS_GATE_L2,
     AFFAIRS_GATE_L4,
@@ -33,6 +34,7 @@ from apps.intake.affairs import (
     AFFAIRS_GATE_L10,
     AFFAIRS_GATE_L11,
     AFFAIRS_GATE_L12,
+    AFFAIRS_GATE_L13,
 )
 from apps.intake.claims import CLAIM_GAP_LEGACY_VEHICLE, CONTRACT_GAP_PAYMENT, CONTRACT_GAP_VEHICLE
 from apps.intake.completion import Gap, completion_gaps
@@ -44,6 +46,7 @@ from apps.intake.models import (
     ExpenseInfo,
     IncomeInfo,
     IntakeSession,
+    PropertyAffairsAnswers,
     SOFACreditorPayment,
     SOFAReport,
     SpouseIncome,
@@ -78,6 +81,9 @@ from apps.intake.tests.builders import (
 from apps.users.models import User
 
 FINISH = "Finish your intake before preparing your forms."
+
+# Step 11's lines, 13-28, each a gate while unanswered, in the form's order (4g-ii)
+STEP_11_GATES = [getattr(affairs, f"AFFAIRS_GATE_L{n}") for n in range(13, 29)]
 
 
 @pytest.fixture
@@ -174,8 +180,8 @@ _MISSING = object()
 
 @pytest.mark.parametrize(
     "step",
-    [0, 12, -1, "3", 3.0, 2.5, True, None, _MISSING],
-    ids=["0", "12", "-1", "string", "float", "fraction", "bool", "null", "missing"],
+    [0, 13, -1, "3", 3.0, 2.5, True, None, _MISSING],
+    ids=["0", "13", "-1", "string", "float", "fraction", "bool", "null", "missing"],
 )
 def test_wizard_step_must_be_one_of_the_wizard_steps(filer, completed, step):
     # A step the wizard doesn't have is a client fault, not something the filer can fix.
@@ -190,24 +196,24 @@ def test_wizard_step_must_be_one_of_the_wizard_steps(filer, completed, step):
     assert (completed.status, completed.current_step) == ("completed", 9)
 
 
-def test_update_step_accepts_1_to_11_and_refuses_12(filer, completed):
-    # Review is step 11 since step 10 (The last few years, part 1) joined the wizard: Continue
-    # from step 10 must land on Review, and nothing past it is a step
+def test_update_step_accepts_1_to_12_and_refuses_13(filer, completed):
+    # Review is step 12 since step 11 (The last few years, part 2) joined the wizard: Continue
+    # from step 11 must land on Review, and nothing past it is a step
     client, _ = filer
 
     accepted = client.post(
-        _session_url(completed, "update_step/"), {"current_step": 11}, format="json"
-    )
-    completed.refresh_from_db()
-    assert accepted.status_code == 200
-    assert completed.current_step == 11
-
-    refused = client.post(
         _session_url(completed, "update_step/"), {"current_step": 12}, format="json"
     )
     completed.refresh_from_db()
+    assert accepted.status_code == 200
+    assert completed.current_step == 12
+
+    refused = client.post(
+        _session_url(completed, "update_step/"), {"current_step": 13}, format="json"
+    )
+    completed.refresh_from_db()
     assert refused.status_code == 400
-    assert completed.current_step == 11
+    assert completed.current_step == 12
 
 
 def test_filer_who_leaves_every_expense_blank_can_complete(filer, district):
@@ -590,6 +596,8 @@ def test_complete_lists_every_gap_in_wizard_order(filer, district):
         {"step": "last_few_years_1", "message": AFFAIRS_GATE_L10},
         {"step": "last_few_years_1", "message": AFFAIRS_GATE_L11},
         {"step": "last_few_years_1", "message": AFFAIRS_GATE_L12},
+        # Step 11's lines, after step 10's and in the form's order (4g-ii).
+        *[{"step": "last_few_years_2", "message": gate} for gate in STEP_11_GATES],
     ]
     assert _status(session) == "started"
 
@@ -645,6 +653,7 @@ def test_complete_lists_every_gap_in_wizard_order(filer, district):
                 AFFAIRS_GATE_L12,
             )
         ],
+        *[("last_few_years_2", Gap.GATE, gate) for gate in STEP_11_GATES],
         (
             "debts",
             Gap.GATE,
@@ -658,14 +667,14 @@ def test_complete_lists_every_gap_in_wizard_order(filer, district):
     assert not any("too long" in e["message"] for e in refused)
 
     # Step 10 answered while line 16 said consumer debts, then line 16 changed to business debts:
-    # line 6 is a gate to answer again (B51), listed after Your Plans' details and before the
-    # claims tail, which stays last.
+    # line 6 is a gate to answer again (B51), listed after Your Plans' details and before step
+    # 11's lines and the claims tail, which stays last.
     answer_petition(session, debt_nature="consumer")
     answer_financial_affairs(session, **FINANCIAL_AFFAIRS_DEFAULTS)
     answer_petition(session, debt_nature="business")
     listed = [(g.step, g.kind, str(g)) for g in completion_gaps(session)]
 
-    assert listed[-4:] == [
+    assert listed[-20:] == [
         ("plans", Gap.DETAIL, LEASE_GAP_NONE.format(name="Demo Leasing")),
         (
             "plans",
@@ -673,12 +682,32 @@ def test_complete_lists_every_gap_in_wizard_order(filer, district):
             too_long.format(label="the explanation of your plan", form="Form 108"),
         ),
         ("last_few_years_1", Gap.GATE, AFFAIRS_GATE_L6_STALE),
+        *[("last_few_years_2", Gap.GATE, gate) for gate in STEP_11_GATES],
         (
             "debts",
             Gap.GATE,
             CLAIM_GAP_LEGACY_VEHICLE.format(typed="500.00", linked="100.00"),
         ),
     ]
+
+
+def test_complete_waits_for_step_11(filer, completed):
+    # Form 107 has no blank for a line 13-28 Yes or No (4g-ii, H7): an intake with no step 11
+    # answers stays in progress, and Review names each line on step 11, line 13 first, so the
+    # filer is sent back there before any form is prepared.
+    client, _ = filer
+    completed.status = "in_progress"
+    completed.save()
+    PropertyAffairsAnswers.objects.filter(session=completed).delete()
+
+    response = client.post(_session_url(completed, "complete/"))
+
+    assert response.status_code == 400
+    assert response.data["errors"][0] == {"step": "last_few_years_2", "message": AFFAIRS_GATE_L13}
+    assert response.data["errors"] == [
+        {"step": "last_few_years_2", "message": gate} for gate in STEP_11_GATES
+    ]
+    assert _status(completed) == "in_progress"
 
 
 # ── Complete names each 3e2 income, take-home pay and line 3 gap (3e2 spec §8) ──
@@ -1105,9 +1134,9 @@ def test_a_refused_save_leaves_a_completed_intake_complete(filer, completed):
     assert _status(completed) == "completed"
 
 
-@pytest.mark.parametrize("step", [5, 11])
+@pytest.mark.parametrize("step", [5, 12])
 def test_moving_between_wizard_steps_after_complete_reopens_it(filer, completed, step):
-    # The last few years made the wizard eleven steps long: Review, the last, is step 11
+    # The last few years made the wizard twelve steps long: Review, the last, is step 12
     client, _ = filer
 
     response = client.post(

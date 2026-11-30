@@ -7,6 +7,7 @@ binding of one of them links the filer to the wizard step that asks it.
 """
 
 import re
+from datetime import date
 from types import SimpleNamespace
 
 import fitz
@@ -22,9 +23,9 @@ from apps.forms.services.answer_records import (
     AFFAIRS_CELLS,
     KIND_WORDS,
     LANDLORD_KEYS,
-    NEW_STEP_KEYS,
     PETITION_STEP_OF_KEY,
     STATUS_WORDS,
+    _secret_numbers,
     evicted_renter,
     is_counted_row,
     is_ein_shaped,
@@ -39,10 +40,11 @@ from apps.intake.models import (
     AFFAIRS_AMOUNT_CELLS,
     AFFAIRS_DATE_CELLS,
     AFFAIRS_STATUSES,
+    DebtorInfo,
     IntakeSession,
     PropertyAffairsAnswers,
 )
-from apps.intake.tests.builders import answer_property_affairs
+from apps.intake.tests.builders import answer_petition, answer_property_affairs
 from apps.intake.tests.test_petition_frontend_copy import PDFS
 
 User = get_user_model()
@@ -271,10 +273,10 @@ def test_a_form_107_line_reads_the_record_that_asks_it(line, record, other, rows
         "affairs.l28_answer",
     ],
 )
-def test_every_step_a_namespace_names_is_a_wizard_step_or_a_reserved_key(binding):
+def test_every_step_a_namespace_names_is_a_wizard_step(binding):
     wizard_keys = _wizard_steps()  # skips when FRONTEND is not a dir
-    assert record_step(binding) in wizard_keys | set(NEW_STEP_KEYS)
-    assert set(PETITION_STEP_OF_KEY.values()) <= wizard_keys | set(NEW_STEP_KEYS)
+    assert record_step(binding) in wizard_keys
+    assert set(PETITION_STEP_OF_KEY.values()) <= wizard_keys
 
 
 @pytest.mark.parametrize(
@@ -385,14 +387,6 @@ def test_a_blank_part_2_row_takes_no_slot_and_a_malformed_date_prints_blank(sess
     assert record_value(session, "affairs.l13_rows[].name") == ["Demo"]
 
 
-def test_no_form_107_binding_reads_lines_13_to_28_yet():
-    # R1-22: 4g-i prints lines 13-28 through their carried answer: bindings, so no field, sheet
-    # column or covers entry reads them and the new raise can't reach a filer. [ii.2b] deletes
-    # this test in the commit that adds the first part 2 binding.
-    schema = settings.BASE_DIR.parent / "data" / "forms" / "schemas" / "form_107.json"
-    assert re.search(r"affairs\.l(?:1[3-9]|2[0-8])_", schema.read_text()) is None
-
-
 def test_line_26_status_ticks_only_its_own_box():
     # Each of line 26's three status boxes ticks only for its own answer; a status the form
     # doesn't offer ticks none.
@@ -464,6 +458,87 @@ def test_an_ein_prints_only_when_ein_shaped():  # R-21, R1-4
     for typed in ("12-345678", "ab123456789", "123-45-6789", "12 3456789", "١٢-٣٤٥٦٧٨٩"):
         assert ein({"ein": typed}) == "", typed
         assert is_ein_shaped(typed) is False, typed
+
+
+def _debtor(session, ssn):
+    return DebtorInfo.objects.create(
+        session=session,
+        first_name="Demo",
+        last_name="Filer",
+        ssn=ssn,
+        date_of_birth=date(1990, 1, 15),
+        phone="312-555-0100",
+        email="demo@example.com",
+        street_address="1 Demo Street",
+        city="Chicago",
+        state="IL",
+        zip_code="60601",
+    )
+
+
+@pytest.mark.parametrize(
+    "source,typed,ein",
+    [
+        ("ssn", "123-45-6789", "12-3456789"),
+        ("itin", "912-70-1234", "91-2701234"),
+        ("other_ssn", "234-56-7890", "23-4567890"),
+    ],
+)
+def test_an_ein_equal_to_the_filers_ssn_or_itin_prints_blank(session, source, typed, ein):
+    # G14, R-49: a business's EIN typed with the filer's own SSN or ITIN digits would put that
+    # number on a public, sworn form. It stays stored as typed and prints blank; any other EIN
+    # in the same list still prints.
+    if source == "ssn":
+        _debtor(session, typed)
+    else:
+        answer_petition(session, **{source: typed})
+    rows = [
+        {"name": "Demo Shop", "from": "01/02/2020", "ein": ein},
+        {"name": "Demo Studio", "from": "03/04/2021", "ein": "98-7654321"},
+    ]
+    answer_property_affairs(session, l27_answer="yes", l27_rows=rows)
+
+    assert record_value(session, "affairs.l27_rows[].ein") == ["", "987654321"]
+
+
+def test_only_record_value_reads_the_ein_printer():
+    # G14 is applied in record_value, after AFFAIRS_CELLS["l27_rows"]["ein"] has run, so a reader
+    # that called the table's printers itself would print the filer's own SSN as a business's EIN
+    # with every print test green (FR-MINORS M0). The table is read by record_value and by
+    # affairs_fit._printed, which reads only the computed cells _PRINTED_AS names, never the EIN.
+    import ast
+
+    from apps.forms.services.affairs_fit import _PRINTED_AS
+
+    apps = settings.BASE_DIR / "apps"
+    readers = set()
+    for path in apps.rglob("*.py"):
+        if "tests" in path.relative_to(apps).parts:
+            continue
+        tree = ast.parse(path.read_text())
+        for function in ast.walk(tree):
+            if not isinstance(function, ast.FunctionDef | ast.AsyncFunctionDef):
+                continue
+            for node in ast.walk(function):
+                if isinstance(node, ast.Name) and node.id == "AFFAIRS_CELLS":
+                    readers.add((path.relative_to(apps).as_posix(), function.name))
+    assert readers == {
+        ("forms/services/answer_records.py", "record_value"),
+        ("forms/services/affairs_fit.py", "_printed"),
+    }
+    assert "ein" not in set(_PRINTED_AS.values())
+
+
+def test_a_session_with_no_debtor_row_matches_no_ein(session):
+    # With no SSN, ITIN or other SSN stored, no EIN is the filer's own: it prints as typed.
+    answer_property_affairs(
+        session,
+        l27_answer="yes",
+        l27_rows=[{"name": "Demo Shop", "from": "01/02/2020", "ein": "12-3456789"}],
+    )
+
+    assert _secret_numbers(session) == frozenset()
+    assert record_value(session, "affairs.l27_rows[].ein") == ["123456789"]
 
 
 def test_still_have_prints_only_a_given_answer():

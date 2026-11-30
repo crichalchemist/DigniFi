@@ -3,7 +3,27 @@ import { MemoryRouter } from 'react-router-dom';
 import { axe } from 'vitest-axe';
 import { GapsNotice } from '../GapsNotice';
 import {
+  AFFAIRS_DETAIL_L16_NONE,
+  AFFAIRS_DETAIL_L27_BOXES,
+  AFFAIRS_DETAIL_L27_EIN,
+  AFFAIRS_DETAIL_L27_EIN_SAME,
   AFFAIRS_DETAIL_L7_NONE,
+  AFFAIRS_GATE_L13,
+  AFFAIRS_GATE_L14,
+  AFFAIRS_GATE_L15,
+  AFFAIRS_GATE_L16,
+  AFFAIRS_GATE_L17,
+  AFFAIRS_GATE_L18,
+  AFFAIRS_GATE_L19,
+  AFFAIRS_GATE_L20,
+  AFFAIRS_GATE_L21,
+  AFFAIRS_GATE_L22,
+  AFFAIRS_GATE_L23,
+  AFFAIRS_GATE_L24,
+  AFFAIRS_GATE_L25,
+  AFFAIRS_GATE_L26,
+  AFFAIRS_GATE_L27,
+  AFFAIRS_GATE_L28,
   DASHBOARD_GAPS_MANY,
   DASHBOARD_GAPS_ONE,
   DASHBOARD_GATES_MANY,
@@ -212,6 +232,81 @@ describe('GapsNotice', () => {
     );
     expect(within(notice).getByText(tooLong)).toBeInTheDocument();
     expect(within(notice).getByText('1 answer is blank on your forms.')).toBeInTheDocument();
+  });
+
+  // R2-27, Ruling 4gii-13: an intake from before step 11 meets its sixteen gates, every one a
+  // missing answer on the same step, so the notice counts them and gives one way there
+  it('sixteen step 11 gates show as a count with one link', () => {
+    const step11Gates = [
+      AFFAIRS_GATE_L13,
+      AFFAIRS_GATE_L14,
+      AFFAIRS_GATE_L15,
+      AFFAIRS_GATE_L16,
+      AFFAIRS_GATE_L17,
+      AFFAIRS_GATE_L18,
+      AFFAIRS_GATE_L19,
+      AFFAIRS_GATE_L20,
+      AFFAIRS_GATE_L21,
+      AFFAIRS_GATE_L22,
+      AFFAIRS_GATE_L23,
+      AFFAIRS_GATE_L24,
+      AFFAIRS_GATE_L25,
+      AFFAIRS_GATE_L26,
+      AFFAIRS_GATE_L27,
+      AFFAIRS_GATE_L28,
+    ];
+    renderNotice(step11Gates.map((message) => gate('last_few_years_2', message)));
+
+    const notice = screen.getByRole('status');
+    expect(
+      within(notice).getByText(DASHBOARD_GATES_MANY.replace('{count}', '16'))
+    ).toBeInTheDocument();
+    const links = within(notice).getAllByRole('link');
+    expect(links.map((link) => link.textContent)).toEqual(['Go to The last few years, part 2']);
+    expect(links[0]).toHaveAttribute('href', '/intake?step=last_few_years_2');
+    for (const message of step11Gates) {
+      expect(within(notice).getByText(message)).toBeInTheDocument();
+    }
+    expect(notice).not.toHaveTextContent(/blank/i);
+  });
+
+  // R-50: line 27's three details each leave a box on Form 107 blank (the connection boxes, an EIN
+  // the form can't print, an EIN that is the filer's own number), so each is counted as one
+  it.each([AFFAIRS_DETAIL_L27_BOXES, AFFAIRS_DETAIL_L27_EIN, AFFAIRS_DETAIL_L27_EIN_SAME])(
+    'each line 27 detail counts as one blank answer: %s',
+    (message) => {
+      renderNotice([{ ...detail('last_few_years_2', message), forms: ['form_107'] }]);
+
+      const notice = screen.getByRole('status');
+      expect(within(notice).getByText(message)).toBeInTheDocument();
+      expect(within(notice).getByText(DASHBOARD_GAPS_ONE)).toBeInTheDocument();
+      expect(within(notice).getByRole('link')).toHaveAttribute(
+        'href',
+        '/intake?step=last_few_years_2'
+      );
+    }
+  );
+
+  // R2-7: the two affairs steps ask different lines of one form, so each detail sends the filer
+  // to the step that asks it
+  it('a step 10 detail and a step 11 detail each link to their own step', () => {
+    renderNotice([
+      { ...detail('last_few_years_1', AFFAIRS_DETAIL_L7_NONE), forms: ['form_107'] },
+      { ...detail('last_few_years_2', AFFAIRS_DETAIL_L16_NONE), forms: ['form_107'] },
+    ]);
+
+    const notice = screen.getByRole('status');
+    expect(
+      within(notice).getByText(DASHBOARD_GAPS_MANY.replace('{count}', '2'))
+    ).toBeInTheDocument();
+    const links = within(notice).getAllByRole('link');
+    expect(links.map((link) => link.textContent)).toEqual([
+      'Go to The last few years, part 1',
+      'Go to The last few years, part 2',
+    ]);
+    const [part1, part2] = within(notice).getAllByRole('listitem');
+    expect(within(part1).getByText(AFFAIRS_DETAIL_L7_NONE)).toBeInTheDocument();
+    expect(within(part2).getByText(AFFAIRS_DETAIL_L16_NONE)).toBeInTheDocument();
   });
 
   // Form 101A is refused whole while its landlord is missing; it never prints a blank box (R12)

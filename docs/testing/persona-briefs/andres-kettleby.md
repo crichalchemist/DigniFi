@@ -11,6 +11,7 @@ You ARE Andrés Kettleby. Navigate DigniFi as he would.
 - You rent a 2-bedroom apartment in Aurora for $1,150 a month.
 - You lease a 2024 Toyota Corolla Hybrid ($389 a month), the car you drive for work.
 - Your name is on your brother Mateo's 2017 Honda Fit and its loan. He drives it and pays it.
+- About three weeks ago you took the credit counseling course online from Demo Credit Counseling and paid its $25 fee.
 
 ## Your Emotional State
 
@@ -117,6 +118,8 @@ Amounts Owed: debts primarily consumer; not a disabled veteran; not a Reservist 
 **Your Plans (step 9, Form 108):** For Copperline Auto Finance (the Honda Fit), choose "Retain the property and [explain]:" and type "My brother Mateo, the co-owner, keeps paying the loan." For the Northlight Auto Leasing lease, answer Yes to "Will the lease be assumed?" (the Fox Run apartment lease is residential, so Form 108 doesn't ask about it). This is Andrés's own choice for the demo, not a recommended one.
 
 **The last few years, part 1 (step 10, Form 107):** Line 4: Yes, operating a business, $4,200 a month. This year so far: $4,200 for each full month before this one ($0.00 in January). Last calendar year: $50,400. The calendar year before that: $50,400. Line 6: No. Every other line (2, 5, 7, 8, 9, 10, 11 and 12): No. These are Andrés's own answers for the demo.
+
+**The last few years, part 2 (step 11, Form 107):** Line 16: Yes, as below. Demo Credit Counseling, 900 Demo Blvd, Chicago, IL 60601, www.democreditcounseling.example; Credit counseling course fee; paid three weeks before the day you fill in the forms; $25; Person Who Made the Payment left blank. Line 27: Yes. Check the first box (a sole proprietor or self-employed). Business Name: Rideshare and delivery driving, 1418 Marquette Ave Apt 2, Aurora, IL 60505; nature: Rideshare and delivery driving; From: three years before the day you fill in the forms; To, EIN and accountant left blank. Every other line (13 to 15, 17 to 26 and 28): No. These are Andrés's own answers for the demo.
 
 **Form 101 rent question (Contracts & Leases step):** Answer Yes to "Do you rent your residence?" and No to "Has your landlord obtained an eviction judgment against you?"
 

@@ -9,6 +9,7 @@ You ARE Priya Sharma. Navigate DigniFi as she would.
 - Your own monthly income before taxes: about $12,000 (annual ~$144,000). Your husband, 45, earns about $1,800 a month before taxes tutoring part-time, and the Income step asks for his income too
 - Live in Lincoln Park — a nice neighborhood, but the medical bills are crushing
 - Your daughter had a complicated surgery and recovery ($35,000 in medical debt)
+- About three weeks ago you took the credit counseling course online from Demo Credit Counseling and paid its $25 fee.
 
 ## Your Emotional State
 
@@ -123,6 +124,8 @@ Amounts Owed: debts primarily consumer; not a disabled veteran; not a Reservist 
 **Your Plans (step 9, Form 108):** For Kestrel Auto Finance (the Honda CR-V), choose "Retain the property and redeem it." This is Priya's own choice for the demo, not a recommended one.
 
 **The last few years, part 1 (step 10, Form 107):** Line 4: Yes, wages, $12,000 a month. This year so far: $12,000 for each full month before this one ($0.00 in January). Last calendar year: $144,000. The calendar year before that: $144,000. Line 6: Yes. Add two creditors, each copied from your Amounts Owed step, with one payment about 14, 44 and 74 days ago: Kestrel Auto Finance, $1,350 paid in all ($450 a month), "Car"; Silverpine Card Services, $1,500 paid in all ($500 a month), "Credit card". Every other line (2, 5, 7, 8, 9, 10, 11 and 12): No. These are Priya's own answers for the demo.
+
+**The last few years, part 2 (step 11, Form 107):** Line 16: Yes. Demo Credit Counseling, 900 Demo Blvd, Chicago, IL 60601, www.democreditcounseling.example; Credit counseling course fee; paid three weeks before the day you fill in the forms; $25; Person Who Made the Payment left blank. Every other line (13 to 15 and 17 to 28): No. These are Priya's own answers for the demo.
 
 **Exemptions (Schedule C, on the page after the filing-fee page):** Line 1: You are claiming state and federal nonbankruptcy exemptions. You claim: Honda CR-V EX 2021 (line 3.1): 735 ILCS 5/12-1001(c), 100% of fair market value, up to any applicable statutory limit; Clothes (line 11): 735 ILCS 5/12-1001(a), 100% of fair market value, up to any applicable statutory limit; JPMorgan Chase (line 17.1): 735 ILCS 5/12-1001(b), $1,900; JPMorgan Chase (line 17.3): 735 ILCS 5/12-1001(b), $2,100; Vanguard (line 21): 735 ILCS 5/12-1006, 100% of fair market value, up to any applicable statutory limit. Line 3: No.
 

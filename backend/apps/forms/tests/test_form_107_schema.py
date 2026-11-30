@@ -21,6 +21,7 @@ from django.contrib.auth import get_user_model
 from apps.districts.models import District
 from apps.forms.registry import build_field_values
 from apps.forms.schema import load_schema
+from apps.forms.services.affairs_fit import _PRINTED_AS
 from apps.forms.services.answer_records import PAID_FOR_WORDS, WHAT_HAPPENED_WORDS
 from apps.forms.services.fill_resolver import resolve
 from apps.forms.services.pdf_filler import PDFFormFiller
@@ -146,6 +147,32 @@ def test_line_6s_two_debt_nature_boxes_are_kept_as_4d_built_them():
     }
 
 
+RETIRED_FORM_ANSWER_PREDICATES = (
+    "has_legal_actions",
+    "has_financial_accounts",
+    "has_property_loss",
+    "has_property_transfers",
+    "has_closed_accounts",
+    "has_safe_deposit",
+    "has_environmental",
+    "has_accountant",
+)
+
+
+def test_no_schema_names_a_retired_form_answer_predicate():
+    # R-29: nothing reads these FormAnswer gates any more; has_insider_payments stays registered
+    # for 4j (G10), so no schema may start naming it either.
+    named = {
+        path.name: [
+            name
+            for name in (*RETIRED_FORM_ANSWER_PREDICATES, "has_insider_payments")
+            if name in path.read_text()
+        ]
+        for path in settings.FORM_SCHEMAS_DIRECTORY.glob("*.json")
+    }
+    assert {name: found for name, found in named.items() if found} == {}
+
+
 def _index_rows():
     path = settings.FORM_INDEX_DIRECTORY / "b_107_0425-form.index.json"
     return json.loads(path.read_text())
@@ -217,9 +244,15 @@ SLOT = re.compile(r"affairs\.(l(\d+)_\w+)\[\]\.(\w+)")
 
 def test_each_row_box_prints_the_cell_its_index_row_names_on_its_own_line_and_row():
     # The boxes were placed from the index, which read each one off the page; a binding on the
-    # wrong box would print a payment's date as its amount, or line 8's insider on line 7.
+    # wrong box would print a payment's date as its amount, or line 8's insider on line 7. Lines
+    # 13-28's index labels are not reliable enough to judge by (Ruling 4gii-18: Email 16a's says
+    # "Persons relationship to you"), so their boxes are judged by the tool's crops and tier 1.
     rows = _index_rows()
-    slots = [f for f in load_schema("form_107").fields if f.repeat and f.repeat.startswith("f107")]
+    slots = [
+        f
+        for f in load_schema("form_107").fields
+        if f.repeat and f.repeat.startswith("f107") and int(SLOT.fullmatch(f.binding)[2]) <= 12
+    ]
     # Lines 2 and 5-11's 190 row boxes: lines 1-12's 218 bindings less each line's answer boxes,
     # line 3's pair, line 4's grid and line 5's year boxes (28).
     assert len(slots) == 190
@@ -252,3 +285,56 @@ def test_each_row_box_prints_the_cell_its_index_row_names_on_its_own_line_and_ro
             dates.setdefault((f.repeat, f.row), {})[cell] = top
     for key, top in dates.items():
         assert top["date_1"] < top["date_2"] < top["date_3"], key
+
+
+def test_every_labelled_cell_has_a_slot_or_a_covering_column():
+    # A labelled cell is measured where it prints, in its slot box or its sheet column (R-13): a
+    # cell that prints in neither leaves the measure nothing to read, and Complete would fail for
+    # every filer who answers its line Yes.
+    limits = json.loads((settings.FORM_SCHEMAS_DIRECTORY / "form_107.limits.json").read_text())
+    schema = load_schema("form_107")
+    printed = {f.binding for f in schema.fields if f.repeat and f.binding}
+    for group in schema.groups.values():
+        for column in group.sheet.columns if group.sheet is not None else ():
+            printed.add(column.binding)
+            printed.update(column.covers or ())
+    # Line 6's and line 20's Other words print through the computed other_words (affairs_fit's
+    # table, which the measure reads too)
+    unprinted = []
+    for key in limits["caps"]:
+        list_name, cell = key.split(".")
+        cell = _PRINTED_AS.get((list_name, cell), cell)
+        if f"affairs.{list_name}[].{cell}" not in printed:
+            unprinted.append(key)
+    assert unprinted == []
+
+
+PART_2_ROW_BOX = re.compile(
+    r"affairs\.l(\d+)_(?:rows\[\]\.\w+|sole_proprietor|llc|partner|officer|owner)"
+)
+PART_2_ANSWER = re.compile(r"affairs\.l(\d+)_answer")
+
+
+def test_every_part_2_box_is_gated_by_its_own_lines_yes():
+    # A row box prints only under its own line's Yes (spec §9.4, DIG-70): before 4g, 73 carried
+    # boxes were gated by another question's answer. The Yes/No boxes, and line 26's derived No,
+    # print the answer itself, so nothing gates them.
+    fields = load_schema("form_107").fields
+    row_boxes = [
+        (int(match[1]), f)
+        for f in fields
+        if (match := PART_2_ROW_BOX.fullmatch(f.binding or "")) and int(match[1]) >= 13
+    ]
+    assert [
+        (f.pdf_field, f.tag, f.conditional_on)
+        for line, f in row_boxes
+        if f.conditional_on != f"affairs_l{line}_rows"
+    ] == []
+    answers = [
+        f
+        for f in fields
+        if (match := PART_2_ANSWER.fullmatch(f.binding or "")) and int(match[1]) >= 13
+    ]
+    line_26_no = [f for f in fields if f.rule == "affairs_line_26_no"]
+    assert [f.pdf_field for f in answers + line_26_no if f.conditional_on is not None] == []
+    assert {line for line, _ in row_boxes} == set(range(13, 29))

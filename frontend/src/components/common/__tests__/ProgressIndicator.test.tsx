@@ -99,7 +99,7 @@ describe('ProgressIndicator', () => {
     expect(liveRegion).toHaveAttribute('aria-live', 'polite');
   });
 
-  // Below 1152px the numbered row is hidden (global.css), so the step must be said in words
+  // Below 1243px the numbered row is hidden (global.css), so the step must be said in words
   it('tells a filer on a narrow screen which step they are on, in words', () => {
     const steps = makeSteps(3);
     render(<ProgressIndicator steps={steps} currentStep={3} />);

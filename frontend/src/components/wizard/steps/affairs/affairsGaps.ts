@@ -46,6 +46,7 @@ import { isBlankPetitionRow } from '../petition/petitionGaps';
  * rule is copied too (FR-PICK-CAP). The browser can't run check(), so a text within its cap that
  * its box still refuses is named on Review alone. test_affairs_frontend_copy.py pins the tables to
  * the server's, and both sides run affairsGapCases.json (its too-long cases are length cases only).
+ * propertyGaps.ts copies these rules for step 11: a rule change goes in both copies (PF-84).
  */
 
 /** Every FinancialAffairsAnswers key the step sends, in line order (the server stamps l4_year) */
@@ -91,6 +92,28 @@ export type AffairsList =
   | 'l9_rows'
   | 'l10_rows'
   | 'l11_rows';
+
+/** Step 11's lists, Form 107 lines 13-28, as PropertyAffairsAnswers stores them */
+export type PropertyList =
+  | 'l13_rows'
+  | 'l14_rows'
+  | 'l15_rows'
+  | 'l16_rows'
+  | 'l17_rows'
+  | 'l18_rows'
+  | 'l19_rows'
+  | 'l20_rows'
+  | 'l21_rows'
+  | 'l22_rows'
+  | 'l23_rows'
+  | 'l24_rows'
+  | 'l25_rows'
+  | 'l26_rows'
+  | 'l27_rows'
+  | 'l28_rows';
+
+/** Every Form 107 row list of both steps (the two records' list names are disjoint) */
+export type Form107List = AffairsList | PropertyList;
 
 /** Each list's cells, as FinancialAffairsAnswers.LIST_CELLS stores them */
 export const AFFAIRS_LIST_CELLS: Record<AffairsList | 'l12_statement', readonly string[]> = {
@@ -192,7 +215,7 @@ export const AFFAIRS_LIST_CELLS: Record<AffairsList | 'l12_statement', readonly 
 
 /** Each list's rows named by line and number in a too-long note, never by a typed name (R-22) */
 // DRAFT: counsel C-41
-export const AFFAIRS_ROW_NOUNS: Record<AffairsList, string> = {
+export const AFFAIRS_ROW_NOUNS: Record<Form107List, string> = {
   l2_rows: 'earlier address',
   l5_current_rows: 'income source',
   l5_last_rows: 'income source',
@@ -203,10 +226,26 @@ export const AFFAIRS_ROW_NOUNS: Record<AffairsList, string> = {
   l9_rows: 'case',
   l10_rows: 'property',
   l11_rows: 'action',
+  l13_rows: 'gift',
+  l14_rows: 'gift',
+  l15_rows: 'loss',
+  l16_rows: 'payment',
+  l17_rows: 'payment',
+  l18_rows: 'transfer',
+  l19_rows: 'transfer',
+  l20_rows: 'account',
+  l21_rows: 'safe deposit box',
+  l22_rows: 'storage unit',
+  l23_rows: 'property',
+  l24_rows: 'site',
+  l25_rows: 'site',
+  l26_rows: 'case',
+  l27_rows: 'business',
+  l28_rows: 'financial statement',
 };
 
-/** The boxes each row needs (R-23); each inner list is "any one of" */
-export const AFFAIRS_REQUIRED_CELLS: Record<AffairsList, readonly (readonly string[])[]> = {
+/** The boxes each row needs (R-23, G8); each inner list is "any one of", and no address is one */
+export const AFFAIRS_REQUIRED_CELLS: Record<Form107List, readonly (readonly string[])[]> = {
   l2_rows: [['street'], ['city'], ['state'], ['zip'], ['from'], ['to']],
   l5_current_rows: [['source'], ['amount']],
   l5_last_rows: [['source'], ['amount']],
@@ -217,6 +256,22 @@ export const AFFAIRS_REQUIRED_CELLS: Record<AffairsList, readonly (readonly stri
   l9_rows: [['case_title'], ['status']],
   l10_rows: [['property'], ['name'], ['date'], ['value']],
   l11_rows: [['name'], ['action'], ['date'], ['amount']],
+  l13_rows: [['description'], ['name'], ['date_1', 'date_2'], ['value_1', 'value_2']],
+  l14_rows: [['description'], ['name'], ['date_1', 'date_2'], ['value_1', 'value_2']],
+  l15_rows: [['description'], ['date'], ['value']],
+  l16_rows: [['name'], ['date_1', 'date_2'], ['amount_1', 'amount_2']],
+  l17_rows: [['name'], ['date_1', 'date_2'], ['amount_1', 'amount_2']],
+  l18_rows: [['name'], ['description'], ['date']],
+  l19_rows: [['trust'], ['description'], ['date']],
+  l20_rows: [['name'], ['date'], ['balance']],
+  l21_rows: [['name'], ['contents']],
+  l22_rows: [['name'], ['contents']],
+  l23_rows: [['name'], ['description'], ['value']],
+  l24_rows: [['site_name'], ['unit_name'], ['date']],
+  l25_rows: [['site_name'], ['unit_name'], ['date']],
+  l26_rows: [['case_title'], ['status']],
+  l27_rows: [['name'], ['from']],
+  l28_rows: [['name'], ['date']],
 };
 
 type AffairsGap = { message: string; kind: 'gate' | 'detail' };
@@ -277,8 +332,8 @@ const L4_AMOUNT_KEYS = [
   'l4_prior_wages',
   'l4_prior_business',
 ] as const;
-const DATE_CELLS = new Set(['from', 'to', 'date_1', 'date_2', 'date_3', 'date']);
-const AMOUNT_CELLS = new Set([
+export const DATE_CELLS = new Set(['from', 'to', 'date_1', 'date_2', 'date_3', 'date']);
+export const AMOUNT_CELLS = new Set([
   'paid',
   'owed',
   'amount',
@@ -291,10 +346,10 @@ const AMOUNT_CELLS = new Set([
 ]);
 const DAYS_IN_MONTH = [31, 28, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31];
 
-const blank = (value: unknown) => typeof value !== 'string' || value.trim() === '';
+export const blank = (value: unknown) => typeof value !== 'string' || value.trim() === '';
 
 /** A real calendar date written MM/DD/YYYY: the server's `is_mm_dd_yyyy` (strptime) */
-function isMmDdYyyy(value: string): boolean {
+export function isMmDdYyyy(value: string): boolean {
   const match = /^(\d{2})\/(\d{2})\/(\d{4})$/.exec(value);
   if (!match) return false;
   const [month, day, year] = [Number(match[1]), Number(match[2]), Number(match[3])];
@@ -309,7 +364,7 @@ export function isPlainAmount(value: string): boolean {
 }
 
 /** Four ASCII digits: the server's `is_last_4` */
-function isLast4(value: string): boolean {
+export function isLast4(value: string): boolean {
   return /^[0-9]{4}$/.test(value);
 }
 
@@ -332,7 +387,7 @@ function lineIsYes(line: Line, answers: FinancialAffairs, debtNature: string | n
 }
 
 /** The rows that hold more than spaces in a cell the filer typed (not the browser's own keys) */
-function counted(rows: AffairsRow[] | null | undefined): AffairsRow[] {
+export function counted(rows: AffairsRow[] | null | undefined): AffairsRow[] {
   return (rows ?? []).filter((row) => !isBlankPetitionRow(row));
 }
 
@@ -342,7 +397,7 @@ function given(list: AffairsList, row: AffairsRow, cell: string): boolean {
   return !blank(row[cell]);
 }
 
-function misshapen(
+export function misshapen(
   rows: AffairsRow[],
   cells: Iterable<string>,
   shaped: (value: string) => boolean

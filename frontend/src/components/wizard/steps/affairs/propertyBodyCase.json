@@ -1,0 +1,257 @@
+{
+  "answers": {
+    "l13_answer": "yes",
+    "l13_rows": [
+      { "_key": "loaded-0", "name": "  " },
+      {
+        "_key": "loaded-1",
+        "description": "Demo bicycle",
+        "name": "Demo Friend",
+        "relationship": "Friend",
+        "date_1": "03/04/2025",
+        "value_1": "700"
+      }
+    ],
+    "l14_answer": "yes",
+    "l14_rows": [
+      {
+        "_key": "loaded-0",
+        "description": "Demo clothes",
+        "name": "Demo Shelter",
+        "date_1": "05/06/2025",
+        "value_1": "650"
+      }
+    ],
+    "l15_answer": "yes",
+    "l15_rows": [
+      {
+        "_key": "loaded-0",
+        "description": "Demo laptop stolen from car",
+        "date": "02/03/2026",
+        "value": "800"
+      }
+    ],
+    "l16_answer": "yes",
+    "l16_rows": [
+      {
+        "_key": "loaded-0",
+        "name": "Demo Credit Counseling",
+        "date_1": "09/25/2026",
+        "amount_1": "25"
+      }
+    ],
+    "l17_answer": "yes",
+    "l17_rows": [
+      { "_key": "loaded-0", "name": "Demo Debt Help", "date_1": "01/02/2026", "amount_1": "40" }
+    ],
+    "l18_answer": "yes",
+    "l18_rows": [
+      {
+        "_key": "loaded-0",
+        "name": "Demo Buyer",
+        "description": "Demo truck, $2,000",
+        "date": "04/05/2025"
+      }
+    ],
+    "l19_answer": "yes",
+    "l19_rows": [
+      {
+        "_key": "loaded-0",
+        "trust": "Demo Family Revocable Living Trust dated June 7, 2020",
+        "description": "Demo cabin",
+        "date": "06/07/2020"
+      }
+    ],
+    "l20_answer": "yes",
+    "l20_rows": [
+      {
+        "_key": "loaded-0",
+        "name": "Demo Savings Bank",
+        "checking": "yes",
+        "other": "yes",
+        "other_text": "Trust account",
+        "date": "07/08/2026",
+        "balance": "12.50"
+      }
+    ],
+    "l21_answer": "yes",
+    "l21_rows": [
+      { "_key": "loaded-0", "name": "Demo Bank", "contents": "Demo papers", "still_have": "yes" }
+    ],
+    "l22_answer": "yes",
+    "l22_rows": [
+      {
+        "_key": "loaded-0",
+        "name": "Demo Storage",
+        "contents": "Demo furniture",
+        "still_have": "no"
+      }
+    ],
+    "l23_answer": "yes",
+    "l23_rows": [
+      {
+        "_key": "loaded-0",
+        "name": "Demo Neighbor",
+        "description": "Demo lawn mower",
+        "value": "150"
+      }
+    ],
+    "l24_answer": "yes",
+    "l24_rows": [
+      {
+        "_key": "loaded-0",
+        "site_name": "Demo Lot",
+        "unit_name": "Demo County Health",
+        "date": "08/09/2024"
+      }
+    ],
+    "l25_answer": "yes",
+    "l25_rows": [
+      {
+        "_key": "loaded-0",
+        "site_name": "Demo Lot",
+        "unit_name": "Demo County Health",
+        "date": "08/09/2024"
+      }
+    ],
+    "l26_answer": "yes",
+    "l26_rows": [
+      { "_key": "loaded-0", "case_title": "Demo County v. Demo Filer", "status": "pending" }
+    ],
+    "l27_answer": "yes",
+    "l27_sole_proprietor": "yes",
+    "l27_rows": [{ "_key": "loaded-0", "name": "Demo Shop", "from": "01/02/2020" }],
+    "l28_answer": "yes",
+    "l28_rows": [{ "_key": "loaded-0", "name": "Demo Bank", "date": "03/04/2025" }]
+  },
+  "body": {
+    "property_affairs": {
+      "l13_answer": "yes",
+      "l13_rows": [
+        {
+          "_key": "loaded-1",
+          "description": "Demo bicycle",
+          "name": "Demo Friend",
+          "relationship": "Friend",
+          "date_1": "03/04/2025",
+          "value_1": "700"
+        }
+      ],
+      "l14_answer": "yes",
+      "l14_rows": [
+        {
+          "_key": "loaded-0",
+          "description": "Demo clothes",
+          "name": "Demo Shelter",
+          "date_1": "05/06/2025",
+          "value_1": "650"
+        }
+      ],
+      "l15_answer": "yes",
+      "l15_rows": [
+        {
+          "_key": "loaded-0",
+          "description": "Demo laptop stolen from car",
+          "date": "02/03/2026",
+          "value": "800"
+        }
+      ],
+      "l16_answer": "yes",
+      "l16_rows": [
+        {
+          "_key": "loaded-0",
+          "name": "Demo Credit Counseling",
+          "date_1": "09/25/2026",
+          "amount_1": "25"
+        }
+      ],
+      "l17_answer": "yes",
+      "l17_rows": [
+        { "_key": "loaded-0", "name": "Demo Debt Help", "date_1": "01/02/2026", "amount_1": "40" }
+      ],
+      "l18_answer": "yes",
+      "l18_rows": [
+        {
+          "_key": "loaded-0",
+          "name": "Demo Buyer",
+          "description": "Demo truck, $2,000",
+          "date": "04/05/2025"
+        }
+      ],
+      "l19_answer": "yes",
+      "l19_rows": [
+        {
+          "_key": "loaded-0",
+          "trust": "Demo Family Revocable Living Trust dated June 7, 2020",
+          "description": "Demo cabin",
+          "date": "06/07/2020"
+        }
+      ],
+      "l20_answer": "yes",
+      "l20_rows": [
+        {
+          "_key": "loaded-0",
+          "name": "Demo Savings Bank",
+          "checking": "yes",
+          "other": "yes",
+          "other_text": "Trust account",
+          "date": "07/08/2026",
+          "balance": "12.50"
+        }
+      ],
+      "l21_answer": "yes",
+      "l21_rows": [
+        { "_key": "loaded-0", "name": "Demo Bank", "contents": "Demo papers", "still_have": "yes" }
+      ],
+      "l22_answer": "yes",
+      "l22_rows": [
+        {
+          "_key": "loaded-0",
+          "name": "Demo Storage",
+          "contents": "Demo furniture",
+          "still_have": "no"
+        }
+      ],
+      "l23_answer": "yes",
+      "l23_rows": [
+        {
+          "_key": "loaded-0",
+          "name": "Demo Neighbor",
+          "description": "Demo lawn mower",
+          "value": "150"
+        }
+      ],
+      "l24_answer": "yes",
+      "l24_rows": [
+        {
+          "_key": "loaded-0",
+          "site_name": "Demo Lot",
+          "unit_name": "Demo County Health",
+          "date": "08/09/2024"
+        }
+      ],
+      "l25_answer": "yes",
+      "l25_rows": [
+        {
+          "_key": "loaded-0",
+          "site_name": "Demo Lot",
+          "unit_name": "Demo County Health",
+          "date": "08/09/2024"
+        }
+      ],
+      "l26_answer": "yes",
+      "l26_rows": [
+        { "_key": "loaded-0", "case_title": "Demo County v. Demo Filer", "status": "pending" }
+      ],
+      "l27_answer": "yes",
+      "l27_sole_proprietor": "yes",
+      "l27_llc": null,
+      "l27_partner": null,
+      "l27_officer": null,
+      "l27_owner": null,
+      "l27_rows": [{ "_key": "loaded-0", "name": "Demo Shop", "from": "01/02/2020" }],
+      "l28_answer": "yes",
+      "l28_rows": [{ "_key": "loaded-0", "name": "Demo Bank", "date": "03/04/2025" }]
+    }
+  }
+}

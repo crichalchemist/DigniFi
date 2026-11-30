@@ -15,7 +15,6 @@ import type { ReactNode } from 'react';
 import { FormField } from '../../common';
 import { PublicRecordNotice } from '../PublicRecordNotice';
 import { YesNoThenDetails } from '../YesNoThenDetails';
-import { AFFAIRS_TEXT_LIMITS } from '../../../constants/affairsLimits';
 import {
   AFFAIRS_COUNT_BACK,
   AFFAIRS_FORM_SAYS,
@@ -49,8 +48,6 @@ import {
   AFFAIRS_PAYMENT_DATE,
   AFFAIRS_TITLE,
   HIDDEN_ANSWERS,
-  HIDDEN_ROWS_MANY,
-  HIDDEN_ROWS_ONE,
   SECTION_INTRO_PAUSE,
   SECTION_INTRO_TIME,
 } from '../../../constants/copy';
@@ -133,6 +130,7 @@ import {
   openAffairsGaps,
 } from './affairs';
 import type { AffairsList } from './affairs/affairsGaps';
+import { capsOf, hiddenRowsSentence, legendOf, yesNoOf } from './affairs/stepHelpers';
 
 interface LastFewYears1StepProps {
   /** The record's answers, without the server's l4_year, fill_year and answered_on (R-42) */
@@ -180,16 +178,10 @@ const ADDRESS_LISTS: AffairsList[] = [
 ];
 
 // Each list's caps by cell, its `<list>.` prefix dropped, for PartyAddressFields
-const LIMITS = Object.fromEntries(
-  ADDRESS_LISTS.map((list) => [
-    list,
-    Object.fromEntries(
-      Object.entries(AFFAIRS_TEXT_LIMITS)
-        .filter(([key]) => key.startsWith(`${list}.`))
-        .map(([key, cap]) => [key.slice(list.length + 1), cap])
-    ),
-  ])
-) as Record<AffairsList, Record<string, number>>;
+const LIMITS = Object.fromEntries(ADDRESS_LISTS.map((list) => [list, capsOf(list)])) as Record<
+  AffairsList,
+  Record<string, number>
+>;
 
 // The form's ticks, in its order: [cell, the form's words]
 const L6_TICKS = (['mortgage', 'car', 'credit_card', 'loan', 'vendors', 'other'] as const).map(
@@ -203,19 +195,6 @@ const STATUSES = (['pending', 'on_appeal', 'concluded'] as const).map(
 );
 
 const blank = (value: unknown) => typeof value !== 'string' || value.trim() === '';
-
-function yesNoOf(value: unknown): AffairsYesNo | null {
-  return value === 'yes' || value === 'no' ? value : null;
-}
-
-function hiddenRowsSentence(count: number): string {
-  return count === 1 ? HIDDEN_ROWS_ONE : fill(HIDDEN_ROWS_MANY, { count: String(count) });
-}
-
-/** A line's legend id (`l7` → `l7_legend`): its hidden line's Show and Delete are named by it */
-function legendOf(block: string): string {
-  return `${block}_legend`;
-}
 
 /** Lines 7 and 8: the form's sentence about insiders, set apart under DigniFi's lead (R-29) */
 function insiderSentence(include: string): ReactNode {

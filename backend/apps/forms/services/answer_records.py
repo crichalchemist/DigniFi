@@ -21,10 +21,6 @@ RECORD_OF_NAMESPACE = {
     "schedule_i.": "schedule_i_answers",
 }
 
-# A step the wizard doesn't have yet; each leaves this tuple when its PR adds the step to
-# frontend/src/constants/wizardSteps.ts.
-NEW_STEP_KEYS = ("last_few_years_2",)
-
 # No leading zero: `l05_` is not how §7.4 spells line 5.
 _AFFAIRS_LINE = re.compile(r"l([1-9]\d*)_")
 
@@ -147,6 +143,19 @@ def is_nine_digits(value) -> bool:
 def is_itin(value) -> bool:
     """An ITIN is nine digits whose first digit is 9 (PF2-U2)."""
     return is_nine_digits(value) and re.sub(r"[^0-9]", "", value)[0] == "9"
+
+
+def _secret_numbers(session) -> frozenset[str]:
+    """
+    The filer's own nine-digit numbers, as ASCII digits: the SSN, and Form 101's ITIN and other
+    SSN (G14, R-49). Line 27's EIN prints blank when it is one of them. A missing record, or a
+    value that isn't nine digits, adds nothing; the set never leaves the forms' and gaps' checks.
+    """
+    debtor = getattr(session, "debtor_info", None)
+    petition = getattr(session, "petition_answers", None)
+    answers = petition.get_answers() if petition is not None else {}
+    typed = (getattr(debtor, "ssn", None), answers.get("itin"), answers.get("other_ssn"))
+    return frozenset(re.sub(r"[^0-9]", "", value) for value in typed if is_nine_digits(value))
 
 
 def is_ein_shaped(value: object) -> bool:
@@ -596,12 +605,21 @@ def _yes_no(cell: str) -> Callable[[dict], str]:
     return printer
 
 
+def printed_ein(value: object, secret_numbers: frozenset[str] = frozenset()) -> str:
+    """What line 27's EIN prints: nine digits, the step's dash removed; blank when it isn't
+    EIN-shaped (R-21) or is one of the filer's own numbers (G14). The one rule the printer and
+    the gaps share."""
+    if not is_ein_shaped(value):
+        return ""
+    digits = value.replace("-", "")
+    return "" if digits in secret_numbers else digits
+
+
 def _ein(cell: str) -> Callable[[dict], str]:
     """Nine digits, the step's dash removed, only when EIN-shaped; any other is blank (R-21)."""
 
     def printer(row: dict) -> str:
-        value = row.get(cell)
-        return value.replace("-", "") if is_ein_shaped(value) else ""
+        return printed_ein(row.get(cell))
 
     return printer
 
@@ -842,7 +860,15 @@ def record_value(session, binding: str) -> str | list[str]:
             return []
         printer = AFFAIRS_CELLS[key][attr]
         # A blank row prints nowhere (DIG-560): only counted rows take a slot or a sheet row
-        return [printer(row) for row in rows if is_counted_row(row)]
+        printed = [printer(row) for row in rows if is_counted_row(row)]
+        if (key, attr) == ("l27_rows", "ein"):
+            # The filer's own SSN or ITIN never prints as a business's EIN, on a slot or a
+            # sheet; the stored value stays as typed (G14, R-49). The table's EIN printer knows
+            # no session, so this is the only reader allowed to call it
+            # (test_only_record_value_reads_the_ein_printer).
+            secrets = _secret_numbers(session)
+            printed = [printed_ein(value, secrets) for value in printed]
+        return printed
     if not is_list:
         value = _text(answers.get(key))
         if namespace == "petition." and key in _DATED_KEYS and value.strip():
@@ -860,7 +886,7 @@ def record_value(session, binding: str) -> str | list[str]:
 
 
 def record_step(binding: str) -> str:
-    """The wizard step that asks a binding's key (a WIZARD_STEPS key or one of NEW_STEP_KEYS)."""
+    """The wizard step that asks a binding's key (a WIZARD_STEPS key)."""
     namespace = _namespace(binding)
     key = binding[len(namespace) :].partition("[].")[0]
     if namespace == "petition.":

@@ -1,0 +1,2026 @@
+[
+  {
+    "name": "nothing answered: every line is a gate, in line order",
+    "answers": {},
+    "gaps": [
+      {
+        "message": "Say whether you gave gifts with a total value of more than $600 per person. Line 13 counts back 2 years from the day you file.",
+        "kind": "gate"
+      },
+      {
+        "message": "Say whether you gave gifts or contributions with a total value of more than $600 to any charity. Line 14 counts back 2 years from the day you file.",
+        "kind": "gate"
+      },
+      {
+        "message": "Say whether you lost anything because of theft, fire, other disaster or gambling. Line 15 counts back 1 year from the day you file. It also covers the time since you filed.",
+        "kind": "gate"
+      },
+      {
+        "message": "Say whether you, or anyone acting for you, paid or transferred property to anyone you consulted. The form means anyone you consulted about seeking bankruptcy or preparing a bankruptcy petition. Line 16 counts back 1 year from the day you file.",
+        "kind": "gate"
+      },
+      {
+        "message": "Say whether you, or anyone acting for you, paid or transferred property to anyone who promised to help you deal with your creditors or to make payments to your creditors. Line 17 counts back 1 year from the day you file.",
+        "kind": "gate"
+      },
+      {
+        "message": "Say whether you sold, traded or transferred property to anyone. This does not include property transferred in the ordinary course of your business or financial affairs. Line 18 counts back 2 years from the day you file.",
+        "kind": "gate"
+      },
+      {
+        "message": "Say whether you transferred property to a self-settled trust or similar device of which you are a beneficiary. Line 19 counts back 10 years from the day you file.",
+        "kind": "gate"
+      },
+      {
+        "message": "Say whether any financial account or instrument held in your name or for your benefit was closed, sold, moved or transferred. Line 20 counts back 1 year from the day you file.",
+        "kind": "gate"
+      },
+      {
+        "message": "Say whether you now have a safe deposit box or other depository. It covers securities, cash or other valuables. Also say whether you had one within 1 year before you file.",
+        "kind": "gate"
+      },
+      {
+        "message": "Say whether you stored property in a storage unit or a place other than your home. Line 22 counts back 1 year from the day you file.",
+        "kind": "gate"
+      },
+      {
+        "message": "Say whether you hold or control property that someone else owns. This includes property you borrowed, are storing or hold in trust for someone.",
+        "kind": "gate"
+      },
+      {
+        "message": "Say whether a governmental unit has told you that you may be liable or potentially liable under an environmental law. This includes a notice that you are in violation of one. Line 24 covers a notice no matter when it happened.",
+        "kind": "gate"
+      },
+      {
+        "message": "Say whether you have told a governmental unit about a release of hazardous material. Line 25 covers a release no matter when it happened.",
+        "kind": "gate"
+      },
+      {
+        "message": "Say whether you have been a party in a judicial or administrative proceeding. It must be under an environmental law. This includes settlements and orders. Line 26 covers a proceeding no matter when it happened.",
+        "kind": "gate"
+      },
+      {
+        "message": "Say whether you owned a business or had any of the connections to a business that line 27 lists. Line 27 counts back 4 years from the day you file.",
+        "kind": "gate"
+      },
+      {
+        "message": "Say whether you gave a financial statement about your business to anyone. This includes financial institutions, creditors and other parties. Line 28 counts back 2 years from the day you file.",
+        "kind": "gate"
+      }
+    ]
+  },
+  {
+    "name": "all sixteen answered No",
+    "answers": {
+      "l13_answer": "no",
+      "l14_answer": "no",
+      "l15_answer": "no",
+      "l16_answer": "no",
+      "l17_answer": "no",
+      "l18_answer": "no",
+      "l19_answer": "no",
+      "l20_answer": "no",
+      "l21_answer": "no",
+      "l22_answer": "no",
+      "l23_answer": "no",
+      "l24_answer": "no",
+      "l25_answer": "no",
+      "l26_answer": "no",
+      "l27_answer": "no",
+      "l28_answer": "no"
+    },
+    "gaps": []
+  },
+  {
+    "name": "a null answer is unanswered",
+    "answers": {
+      "l13_answer": null,
+      "l14_answer": "no",
+      "l15_answer": "no",
+      "l16_answer": "no",
+      "l17_answer": "no",
+      "l18_answer": "no",
+      "l19_answer": "no",
+      "l20_answer": "no",
+      "l21_answer": "no",
+      "l22_answer": "no",
+      "l23_answer": "no",
+      "l24_answer": "no",
+      "l25_answer": "no",
+      "l26_answer": "no",
+      "l27_answer": "no",
+      "l28_answer": "no"
+    },
+    "gaps": [
+      {
+        "message": "Say whether you gave gifts with a total value of more than $600 per person. Line 13 counts back 2 years from the day you file.",
+        "kind": "gate"
+      }
+    ]
+  },
+  {
+    "name": "the gates come before any line's details",
+    "answers": {
+      "l14_answer": "yes",
+      "l15_answer": "no",
+      "l16_answer": "no",
+      "l17_answer": "no",
+      "l18_answer": "no",
+      "l19_answer": "no",
+      "l20_answer": "no",
+      "l21_answer": "no",
+      "l22_answer": "no",
+      "l23_answer": "no",
+      "l24_answer": "no",
+      "l25_answer": "no",
+      "l26_answer": "no",
+      "l27_answer": "no",
+      "l28_answer": "no"
+    },
+    "gaps": [
+      {
+        "message": "Say whether you gave gifts with a total value of more than $600 per person. Line 13 counts back 2 years from the day you file.",
+        "kind": "gate"
+      },
+      { "message": "Add the gift or contribution.", "kind": "detail" }
+    ]
+  },
+  {
+    "name": "every line Yes with nothing under it: each line's add-one detail, line 27's boxes detail first on its line",
+    "answers": {
+      "l13_answer": "yes",
+      "l14_answer": "yes",
+      "l15_answer": "yes",
+      "l16_answer": "yes",
+      "l17_answer": "yes",
+      "l18_answer": "yes",
+      "l19_answer": "yes",
+      "l20_answer": "yes",
+      "l21_answer": "yes",
+      "l22_answer": "yes",
+      "l23_answer": "yes",
+      "l24_answer": "yes",
+      "l25_answer": "yes",
+      "l26_answer": "yes",
+      "l27_answer": "yes",
+      "l28_answer": "yes"
+    },
+    "gaps": [
+      { "message": "Add the gift.", "kind": "detail" },
+      { "message": "Add the gift or contribution.", "kind": "detail" },
+      { "message": "Add the loss.", "kind": "detail" },
+      { "message": "Add the payment or transfer to the person you consulted.", "kind": "detail" },
+      { "message": "Add the payment or transfer.", "kind": "detail" },
+      { "message": "Add the transfer.", "kind": "detail" },
+      { "message": "Add the transfer to the trust.", "kind": "detail" },
+      { "message": "Add the account.", "kind": "detail" },
+      { "message": "Add the safe deposit box.", "kind": "detail" },
+      { "message": "Add the storage unit.", "kind": "detail" },
+      { "message": "Add the property you hold for someone else.", "kind": "detail" },
+      { "message": "Add the site you were notified about.", "kind": "detail" },
+      { "message": "Add the site of the release.", "kind": "detail" },
+      { "message": "Add the environmental case.", "kind": "detail" },
+      {
+        "message": "Check each kind of connection to a business that applies on line 27.",
+        "kind": "detail"
+      },
+      { "message": "Add the business.", "kind": "detail" },
+      { "message": "Add the financial statement.", "kind": "detail" }
+    ]
+  },
+  {
+    "name": "a full row on every line, no address anywhere: nothing",
+    "answers": {
+      "l13_answer": "yes",
+      "l14_answer": "yes",
+      "l15_answer": "yes",
+      "l16_answer": "yes",
+      "l17_answer": "yes",
+      "l18_answer": "yes",
+      "l19_answer": "yes",
+      "l20_answer": "yes",
+      "l21_answer": "yes",
+      "l22_answer": "yes",
+      "l23_answer": "yes",
+      "l24_answer": "yes",
+      "l25_answer": "yes",
+      "l26_answer": "yes",
+      "l27_answer": "yes",
+      "l28_answer": "yes",
+      "l27_sole_proprietor": "yes",
+      "l13_rows": [
+        {
+          "description": "Demo bicycle",
+          "name": "Demo Friend",
+          "date_1": "03/04/2025",
+          "value_1": "700"
+        }
+      ],
+      "l14_rows": [
+        {
+          "description": "Demo clothes",
+          "name": "Demo Shelter",
+          "date_1": "05/06/2025",
+          "value_1": "650"
+        }
+      ],
+      "l15_rows": [{ "description": "Demo laptop stolen", "date": "02/03/2026", "value": "800" }],
+      "l16_rows": [{ "name": "Demo Counseling", "date_1": "09/25/2026", "amount_1": "25" }],
+      "l17_rows": [{ "name": "Demo Debt Help", "date_1": "01/02/2026", "amount_1": "40" }],
+      "l18_rows": [{ "name": "Demo Buyer", "description": "Demo truck", "date": "04/05/2025" }],
+      "l19_rows": [
+        { "trust": "Demo Family Trust", "description": "Demo cabin", "date": "06/07/2020" }
+      ],
+      "l20_rows": [
+        { "name": "Demo Bank", "checking": "yes", "date": "07/08/2026", "balance": "12.50" }
+      ],
+      "l21_rows": [{ "name": "Demo Bank", "contents": "Demo papers" }],
+      "l22_rows": [{ "name": "Demo Storage", "contents": "Demo furniture" }],
+      "l23_rows": [{ "name": "Demo Neighbor", "description": "Demo lawn mower", "value": "150" }],
+      "l24_rows": [
+        { "site_name": "Demo Lot", "unit_name": "Demo County Health", "date": "08/09/2024" }
+      ],
+      "l25_rows": [
+        { "site_name": "Demo Lot", "unit_name": "Demo County Health", "date": "08/09/2024" }
+      ],
+      "l26_rows": [{ "case_title": "Demo County v. Demo Filer", "status": "pending" }],
+      "l27_rows": [{ "name": "Demo Shop", "from": "01/02/2020" }],
+      "l28_rows": [{ "name": "Demo Bank", "date": "03/04/2025" }]
+    },
+    "gaps": []
+  },
+  {
+    "name": "a state that isn't two letters and a short ZIP on a line 13 row are no gap (FR-STATE, PF-2)",
+    "answers": {
+      "l13_answer": "yes",
+      "l14_answer": "no",
+      "l15_answer": "no",
+      "l16_answer": "no",
+      "l17_answer": "no",
+      "l18_answer": "no",
+      "l19_answer": "no",
+      "l20_answer": "no",
+      "l21_answer": "no",
+      "l22_answer": "no",
+      "l23_answer": "no",
+      "l24_answer": "no",
+      "l25_answer": "no",
+      "l26_answer": "no",
+      "l27_answer": "no",
+      "l28_answer": "no",
+      "l13_rows": [
+        {
+          "description": "Demo bicycle",
+          "name": "Demo Friend",
+          "date_1": "03/04/2025",
+          "value_1": "700",
+          "city": "Demo City",
+          "state": "Illinois",
+          "zip": "123"
+        }
+      ]
+    },
+    "gaps": []
+  },
+  {
+    "name": "line 27 Yes with a full row and no connection ticked: its boxes detail (G7)",
+    "answers": {
+      "l13_answer": "no",
+      "l14_answer": "no",
+      "l15_answer": "no",
+      "l16_answer": "no",
+      "l17_answer": "no",
+      "l18_answer": "no",
+      "l19_answer": "no",
+      "l20_answer": "no",
+      "l21_answer": "no",
+      "l22_answer": "no",
+      "l23_answer": "no",
+      "l24_answer": "no",
+      "l25_answer": "no",
+      "l26_answer": "no",
+      "l27_answer": "yes",
+      "l28_answer": "no",
+      "l27_rows": [{ "name": "Demo Shop", "from": "01/02/2020" }]
+    },
+    "gaps": [
+      {
+        "message": "Check each kind of connection to a business that applies on line 27.",
+        "kind": "detail"
+      }
+    ]
+  },
+  {
+    "name": "line 27 Yes with no connection ticked and no row: the boxes detail, then the add-one detail",
+    "answers": {
+      "l13_answer": "no",
+      "l14_answer": "no",
+      "l15_answer": "no",
+      "l16_answer": "no",
+      "l17_answer": "no",
+      "l18_answer": "no",
+      "l19_answer": "no",
+      "l20_answer": "no",
+      "l21_answer": "no",
+      "l22_answer": "no",
+      "l23_answer": "no",
+      "l24_answer": "no",
+      "l25_answer": "no",
+      "l26_answer": "no",
+      "l27_answer": "yes",
+      "l28_answer": "no"
+    },
+    "gaps": [
+      {
+        "message": "Check each kind of connection to a business that applies on line 27.",
+        "kind": "detail"
+      },
+      { "message": "Add the business.", "kind": "detail" }
+    ]
+  },
+  {
+    "name": "line 27's details in order: boxes, row, date, EIN",
+    "answers": {
+      "l13_answer": "no",
+      "l14_answer": "no",
+      "l15_answer": "no",
+      "l16_answer": "no",
+      "l17_answer": "no",
+      "l18_answer": "no",
+      "l19_answer": "no",
+      "l20_answer": "no",
+      "l21_answer": "no",
+      "l22_answer": "no",
+      "l23_answer": "no",
+      "l24_answer": "no",
+      "l25_answer": "no",
+      "l26_answer": "no",
+      "l27_answer": "yes",
+      "l28_answer": "no",
+      "l27_rows": [{ "name": "Demo Shop", "to": "13/40/2026", "ein": "12-345" }]
+    },
+    "gaps": [
+      {
+        "message": "Check each kind of connection to a business that applies on line 27.",
+        "kind": "detail"
+      },
+      {
+        "message": "Each business on line 27 needs a business name and a From date.",
+        "kind": "detail"
+      },
+      {
+        "message": "A date is written as MM/DD/YYYY. Check the dates on line 27.",
+        "kind": "detail"
+      },
+      { "message": "An EIN has 9 digits. Check the EIN on line 27.", "kind": "detail" }
+    ]
+  },
+  {
+    "name": "line 27 No with connections ticked and rows kept: nothing",
+    "answers": {
+      "l13_answer": "no",
+      "l14_answer": "no",
+      "l15_answer": "no",
+      "l16_answer": "no",
+      "l17_answer": "no",
+      "l18_answer": "no",
+      "l19_answer": "no",
+      "l20_answer": "no",
+      "l21_answer": "no",
+      "l22_answer": "no",
+      "l23_answer": "no",
+      "l24_answer": "no",
+      "l25_answer": "no",
+      "l26_answer": "no",
+      "l27_answer": "no",
+      "l28_answer": "no",
+      "l27_llc": "yes",
+      "l27_owner": "yes",
+      "l27_rows": [{ "name": "Demo Shop", "ein": "123-45-6789" }]
+    },
+    "gaps": []
+  },
+  {
+    "name": "line 27 unanswered with connections ticked and a row: its gate alone",
+    "answers": {
+      "l13_answer": "no",
+      "l14_answer": "no",
+      "l15_answer": "no",
+      "l16_answer": "no",
+      "l17_answer": "no",
+      "l18_answer": "no",
+      "l19_answer": "no",
+      "l20_answer": "no",
+      "l21_answer": "no",
+      "l22_answer": "no",
+      "l23_answer": "no",
+      "l24_answer": "no",
+      "l25_answer": "no",
+      "l26_answer": "no",
+      "l28_answer": "no",
+      "l27_partner": "yes",
+      "l27_rows": [{ "name": "Demo Shop" }]
+    },
+    "gaps": [
+      {
+        "message": "Say whether you owned a business or had any of the connections to a business that line 27 lists. Line 27 counts back 4 years from the day you file.",
+        "kind": "gate"
+      }
+    ]
+  },
+  {
+    "name": "line 27 with a blank To: nothing (a business still running)",
+    "answers": {
+      "l13_answer": "no",
+      "l14_answer": "no",
+      "l15_answer": "no",
+      "l16_answer": "no",
+      "l17_answer": "no",
+      "l18_answer": "no",
+      "l19_answer": "no",
+      "l20_answer": "no",
+      "l21_answer": "no",
+      "l22_answer": "no",
+      "l23_answer": "no",
+      "l24_answer": "no",
+      "l25_answer": "no",
+      "l26_answer": "no",
+      "l27_answer": "yes",
+      "l28_answer": "no",
+      "l27_officer": "yes",
+      "l27_rows": [{ "name": "Demo Shop", "from": "01/02/2020", "to": "   " }]
+    },
+    "gaps": []
+  },
+  {
+    "name": "an EIN of eight digits",
+    "answers": {
+      "l13_answer": "no",
+      "l14_answer": "no",
+      "l15_answer": "no",
+      "l16_answer": "no",
+      "l17_answer": "no",
+      "l18_answer": "no",
+      "l19_answer": "no",
+      "l20_answer": "no",
+      "l21_answer": "no",
+      "l22_answer": "no",
+      "l23_answer": "no",
+      "l24_answer": "no",
+      "l25_answer": "no",
+      "l26_answer": "no",
+      "l27_answer": "yes",
+      "l28_answer": "no",
+      "l27_sole_proprietor": "yes",
+      "l27_rows": [{ "name": "Demo Shop", "from": "01/02/2020", "ein": "12-345678" }]
+    },
+    "gaps": [{ "message": "An EIN has 9 digits. Check the EIN on line 27.", "kind": "detail" }]
+  },
+  {
+    "name": "an EIN with letters",
+    "answers": {
+      "l13_answer": "no",
+      "l14_answer": "no",
+      "l15_answer": "no",
+      "l16_answer": "no",
+      "l17_answer": "no",
+      "l18_answer": "no",
+      "l19_answer": "no",
+      "l20_answer": "no",
+      "l21_answer": "no",
+      "l22_answer": "no",
+      "l23_answer": "no",
+      "l24_answer": "no",
+      "l25_answer": "no",
+      "l26_answer": "no",
+      "l27_answer": "yes",
+      "l28_answer": "no",
+      "l27_sole_proprietor": "yes",
+      "l27_rows": [{ "name": "Demo Shop", "from": "01/02/2020", "ein": "ab123456789" }]
+    },
+    "gaps": [{ "message": "An EIN has 9 digits. Check the EIN on line 27.", "kind": "detail" }]
+  },
+  {
+    "name": "an EIN typed as an SSN's 3-2-4",
+    "answers": {
+      "l13_answer": "no",
+      "l14_answer": "no",
+      "l15_answer": "no",
+      "l16_answer": "no",
+      "l17_answer": "no",
+      "l18_answer": "no",
+      "l19_answer": "no",
+      "l20_answer": "no",
+      "l21_answer": "no",
+      "l22_answer": "no",
+      "l23_answer": "no",
+      "l24_answer": "no",
+      "l25_answer": "no",
+      "l26_answer": "no",
+      "l27_answer": "yes",
+      "l28_answer": "no",
+      "l27_sole_proprietor": "yes",
+      "l27_rows": [{ "name": "Demo Shop", "from": "01/02/2020", "ein": "123-45-6789" }]
+    },
+    "gaps": [{ "message": "An EIN has 9 digits. Check the EIN on line 27.", "kind": "detail" }]
+  },
+  {
+    "name": "an EIN with a space for its dash",
+    "answers": {
+      "l13_answer": "no",
+      "l14_answer": "no",
+      "l15_answer": "no",
+      "l16_answer": "no",
+      "l17_answer": "no",
+      "l18_answer": "no",
+      "l19_answer": "no",
+      "l20_answer": "no",
+      "l21_answer": "no",
+      "l22_answer": "no",
+      "l23_answer": "no",
+      "l24_answer": "no",
+      "l25_answer": "no",
+      "l26_answer": "no",
+      "l27_answer": "yes",
+      "l28_answer": "no",
+      "l27_sole_proprietor": "yes",
+      "l27_rows": [{ "name": "Demo Shop", "from": "01/02/2020", "ein": "12 3456789" }]
+    },
+    "gaps": [{ "message": "An EIN has 9 digits. Check the EIN on line 27.", "kind": "detail" }]
+  },
+  {
+    "name": "an EIN in another script's digits",
+    "answers": {
+      "l13_answer": "no",
+      "l14_answer": "no",
+      "l15_answer": "no",
+      "l16_answer": "no",
+      "l17_answer": "no",
+      "l18_answer": "no",
+      "l19_answer": "no",
+      "l20_answer": "no",
+      "l21_answer": "no",
+      "l22_answer": "no",
+      "l23_answer": "no",
+      "l24_answer": "no",
+      "l25_answer": "no",
+      "l26_answer": "no",
+      "l27_answer": "yes",
+      "l28_answer": "no",
+      "l27_sole_proprietor": "yes",
+      "l27_rows": [{ "name": "Demo Shop", "from": "01/02/2020", "ein": "١٢-٣٤٥٦٧٨٩" }]
+    },
+    "gaps": [{ "message": "An EIN has 9 digits. Check the EIN on line 27.", "kind": "detail" }]
+  },
+  {
+    "name": "an EIN typed NN-NNNNNNN: nothing",
+    "answers": {
+      "l13_answer": "no",
+      "l14_answer": "no",
+      "l15_answer": "no",
+      "l16_answer": "no",
+      "l17_answer": "no",
+      "l18_answer": "no",
+      "l19_answer": "no",
+      "l20_answer": "no",
+      "l21_answer": "no",
+      "l22_answer": "no",
+      "l23_answer": "no",
+      "l24_answer": "no",
+      "l25_answer": "no",
+      "l26_answer": "no",
+      "l27_answer": "yes",
+      "l28_answer": "no",
+      "l27_sole_proprietor": "yes",
+      "l27_rows": [{ "name": "Demo Shop", "from": "01/02/2020", "ein": "12-3456789" }]
+    },
+    "gaps": []
+  },
+  {
+    "name": "an EIN typed as nine bare digits: nothing",
+    "answers": {
+      "l13_answer": "no",
+      "l14_answer": "no",
+      "l15_answer": "no",
+      "l16_answer": "no",
+      "l17_answer": "no",
+      "l18_answer": "no",
+      "l19_answer": "no",
+      "l20_answer": "no",
+      "l21_answer": "no",
+      "l22_answer": "no",
+      "l23_answer": "no",
+      "l24_answer": "no",
+      "l25_answer": "no",
+      "l26_answer": "no",
+      "l27_answer": "yes",
+      "l28_answer": "no",
+      "l27_sole_proprietor": "yes",
+      "l27_rows": [{ "name": "Demo Shop", "from": "01/02/2020", "ein": "123456789" }]
+    },
+    "gaps": []
+  },
+  {
+    "name": "line 20 Other ticked with blank words",
+    "answers": {
+      "l13_answer": "no",
+      "l14_answer": "no",
+      "l15_answer": "no",
+      "l16_answer": "no",
+      "l17_answer": "no",
+      "l18_answer": "no",
+      "l19_answer": "no",
+      "l20_answer": "yes",
+      "l21_answer": "no",
+      "l22_answer": "no",
+      "l23_answer": "no",
+      "l24_answer": "no",
+      "l25_answer": "no",
+      "l26_answer": "no",
+      "l27_answer": "no",
+      "l28_answer": "no",
+      "l20_rows": [
+        {
+          "name": "Demo Bank",
+          "other": "yes",
+          "other_text": "   ",
+          "date": "07/08/2026",
+          "balance": "12.50"
+        }
+      ]
+    },
+    "gaps": [{ "message": "Say what each line 20 account marked Other was.", "kind": "detail" }]
+  },
+  {
+    "name": "line 20 Other ticked with words: nothing",
+    "answers": {
+      "l13_answer": "no",
+      "l14_answer": "no",
+      "l15_answer": "no",
+      "l16_answer": "no",
+      "l17_answer": "no",
+      "l18_answer": "no",
+      "l19_answer": "no",
+      "l20_answer": "yes",
+      "l21_answer": "no",
+      "l22_answer": "no",
+      "l23_answer": "no",
+      "l24_answer": "no",
+      "l25_answer": "no",
+      "l26_answer": "no",
+      "l27_answer": "no",
+      "l28_answer": "no",
+      "l20_rows": [
+        {
+          "name": "Demo Bank",
+          "other": "yes",
+          "other_text": "Trust account",
+          "date": "07/08/2026",
+          "balance": "12.50"
+        }
+      ]
+    },
+    "gaps": []
+  },
+  {
+    "name": "line 20 Other words padded with spaces past the cap: nothing, measured trimmed",
+    "answers": {
+      "l13_answer": "no",
+      "l14_answer": "no",
+      "l15_answer": "no",
+      "l16_answer": "no",
+      "l17_answer": "no",
+      "l18_answer": "no",
+      "l19_answer": "no",
+      "l20_answer": "yes",
+      "l21_answer": "no",
+      "l22_answer": "no",
+      "l23_answer": "no",
+      "l24_answer": "no",
+      "l25_answer": "no",
+      "l26_answer": "no",
+      "l27_answer": "no",
+      "l28_answer": "no",
+      "l20_rows": [
+        {
+          "name": "Demo Bank",
+          "other": "yes",
+          "other_text": "Trust account       ",
+          "date": "07/08/2026",
+          "balance": "12.50"
+        }
+      ]
+    },
+    "gaps": []
+  },
+  {
+    "name": "line 20 Other words past the cap",
+    "answers": {
+      "l13_answer": "no",
+      "l14_answer": "no",
+      "l15_answer": "no",
+      "l16_answer": "no",
+      "l17_answer": "no",
+      "l18_answer": "no",
+      "l19_answer": "no",
+      "l20_answer": "yes",
+      "l21_answer": "no",
+      "l22_answer": "no",
+      "l23_answer": "no",
+      "l24_answer": "no",
+      "l25_answer": "no",
+      "l26_answer": "no",
+      "l27_answer": "no",
+      "l28_answer": "no",
+      "l20_rows": [
+        {
+          "name": "Demo Bank",
+          "other": "yes",
+          "other_text": "Health savings account",
+          "date": "07/08/2026",
+          "balance": "12.50"
+        }
+      ]
+    },
+    "gaps": [
+      {
+        "message": "Your answer for line 20's other kind of account, in account 1, is too long to fit on Form 107.",
+        "kind": "detail"
+      }
+    ]
+  },
+  {
+    "name": "line 20 last 4 that isn't four digits",
+    "answers": {
+      "l13_answer": "no",
+      "l14_answer": "no",
+      "l15_answer": "no",
+      "l16_answer": "no",
+      "l17_answer": "no",
+      "l18_answer": "no",
+      "l19_answer": "no",
+      "l20_answer": "yes",
+      "l21_answer": "no",
+      "l22_answer": "no",
+      "l23_answer": "no",
+      "l24_answer": "no",
+      "l25_answer": "no",
+      "l26_answer": "no",
+      "l27_answer": "no",
+      "l28_answer": "no",
+      "l20_rows": [
+        {
+          "name": "Demo Bank",
+          "last_4": "12a4",
+          "savings": "yes",
+          "date": "07/08/2026",
+          "balance": "12.50"
+        }
+      ]
+    },
+    "gaps": [
+      {
+        "message": "Line 20 asks for only the last 4 digits of the account number. Check what you typed.",
+        "kind": "detail"
+      }
+    ]
+  },
+  {
+    "name": "line 13 with only the second date and value: nothing",
+    "answers": {
+      "l13_answer": "yes",
+      "l14_answer": "no",
+      "l15_answer": "no",
+      "l16_answer": "no",
+      "l17_answer": "no",
+      "l18_answer": "no",
+      "l19_answer": "no",
+      "l20_answer": "no",
+      "l21_answer": "no",
+      "l22_answer": "no",
+      "l23_answer": "no",
+      "l24_answer": "no",
+      "l25_answer": "no",
+      "l26_answer": "no",
+      "l27_answer": "no",
+      "l28_answer": "no",
+      "l13_rows": [
+        {
+          "description": "Demo bicycle",
+          "name": "Demo Friend",
+          "date_2": "07/08/2025",
+          "value_2": "75"
+        }
+      ]
+    },
+    "gaps": []
+  },
+  {
+    "name": "line 14 with only the second date and value: nothing",
+    "answers": {
+      "l13_answer": "no",
+      "l14_answer": "yes",
+      "l15_answer": "no",
+      "l16_answer": "no",
+      "l17_answer": "no",
+      "l18_answer": "no",
+      "l19_answer": "no",
+      "l20_answer": "no",
+      "l21_answer": "no",
+      "l22_answer": "no",
+      "l23_answer": "no",
+      "l24_answer": "no",
+      "l25_answer": "no",
+      "l26_answer": "no",
+      "l27_answer": "no",
+      "l28_answer": "no",
+      "l14_rows": [
+        {
+          "description": "Demo clothes",
+          "name": "Demo Shelter",
+          "date_2": "07/08/2025",
+          "value_2": "75"
+        }
+      ]
+    },
+    "gaps": []
+  },
+  {
+    "name": "line 16 with only the second date and amount: nothing",
+    "answers": {
+      "l13_answer": "no",
+      "l14_answer": "no",
+      "l15_answer": "no",
+      "l16_answer": "yes",
+      "l17_answer": "no",
+      "l18_answer": "no",
+      "l19_answer": "no",
+      "l20_answer": "no",
+      "l21_answer": "no",
+      "l22_answer": "no",
+      "l23_answer": "no",
+      "l24_answer": "no",
+      "l25_answer": "no",
+      "l26_answer": "no",
+      "l27_answer": "no",
+      "l28_answer": "no",
+      "l16_rows": [{ "name": "Demo Counseling", "date_2": "07/08/2025", "amount_2": "75" }]
+    },
+    "gaps": []
+  },
+  {
+    "name": "line 17 with only the second date and amount: nothing",
+    "answers": {
+      "l13_answer": "no",
+      "l14_answer": "no",
+      "l15_answer": "no",
+      "l16_answer": "no",
+      "l17_answer": "yes",
+      "l18_answer": "no",
+      "l19_answer": "no",
+      "l20_answer": "no",
+      "l21_answer": "no",
+      "l22_answer": "no",
+      "l23_answer": "no",
+      "l24_answer": "no",
+      "l25_answer": "no",
+      "l26_answer": "no",
+      "l27_answer": "no",
+      "l28_answer": "no",
+      "l17_rows": [{ "name": "Demo Debt Help", "date_2": "07/08/2025", "amount_2": "75" }]
+    },
+    "gaps": []
+  },
+  {
+    "name": "a blank row in front of a name past its cap: named in gift 1",
+    "answers": {
+      "l13_answer": "yes",
+      "l14_answer": "no",
+      "l15_answer": "no",
+      "l16_answer": "no",
+      "l17_answer": "no",
+      "l18_answer": "no",
+      "l19_answer": "no",
+      "l20_answer": "no",
+      "l21_answer": "no",
+      "l22_answer": "no",
+      "l23_answer": "no",
+      "l24_answer": "no",
+      "l25_answer": "no",
+      "l26_answer": "no",
+      "l27_answer": "no",
+      "l28_answer": "no",
+      "l13_rows": [
+        { "name": "  " },
+        {
+          "description": "Demo bicycle",
+          "name": "Demo Friend of the Family from Demo Village",
+          "date_1": "03/04/2025",
+          "value_1": "700"
+        }
+      ]
+    },
+    "gaps": [
+      {
+        "message": "Your answer for line 13's name of the person who got the gift, in gift 1, is too long to fit on Form 107.",
+        "kind": "detail"
+      }
+    ]
+  },
+  {
+    "name": "a row of only spaces is no row",
+    "answers": {
+      "l13_answer": "no",
+      "l14_answer": "no",
+      "l15_answer": "no",
+      "l16_answer": "no",
+      "l17_answer": "no",
+      "l18_answer": "no",
+      "l19_answer": "no",
+      "l20_answer": "no",
+      "l21_answer": "yes",
+      "l22_answer": "no",
+      "l23_answer": "no",
+      "l24_answer": "no",
+      "l25_answer": "no",
+      "l26_answer": "no",
+      "l27_answer": "no",
+      "l28_answer": "no",
+      "l21_rows": [{ "name": "   " }]
+    },
+    "gaps": [{ "message": "Add the safe deposit box.", "kind": "detail" }]
+  },
+  {
+    "name": "two rows each missing a different box: the row detail once",
+    "answers": {
+      "l13_answer": "yes",
+      "l14_answer": "no",
+      "l15_answer": "no",
+      "l16_answer": "no",
+      "l17_answer": "no",
+      "l18_answer": "no",
+      "l19_answer": "no",
+      "l20_answer": "no",
+      "l21_answer": "no",
+      "l22_answer": "no",
+      "l23_answer": "no",
+      "l24_answer": "no",
+      "l25_answer": "no",
+      "l26_answer": "no",
+      "l27_answer": "no",
+      "l28_answer": "no",
+      "l13_rows": [
+        { "description": "Demo bicycle", "name": "Demo Friend", "date_1": "03/04/2025" },
+        { "description": "Demo lamp", "date_1": "03/04/2025", "value_1": "40" }
+      ]
+    },
+    "gaps": [
+      {
+        "message": "Each gift on line 13 needs a description, the person's name, a date and a value.",
+        "kind": "detail"
+      }
+    ]
+  },
+  {
+    "name": "line 14's row with no charity's name",
+    "answers": {
+      "l13_answer": "no",
+      "l14_answer": "yes",
+      "l15_answer": "no",
+      "l16_answer": "no",
+      "l17_answer": "no",
+      "l18_answer": "no",
+      "l19_answer": "no",
+      "l20_answer": "no",
+      "l21_answer": "no",
+      "l22_answer": "no",
+      "l23_answer": "no",
+      "l24_answer": "no",
+      "l25_answer": "no",
+      "l26_answer": "no",
+      "l27_answer": "no",
+      "l28_answer": "no",
+      "l14_rows": [{ "description": "Demo clothes", "date_1": "05/06/2025", "value_1": "650" }]
+    },
+    "gaps": [
+      {
+        "message": "Each gift on line 14 needs a description, the charity's name, a date and a value.",
+        "kind": "detail"
+      }
+    ]
+  },
+  {
+    "name": "line 15's row with no date",
+    "answers": {
+      "l13_answer": "no",
+      "l14_answer": "no",
+      "l15_answer": "yes",
+      "l16_answer": "no",
+      "l17_answer": "no",
+      "l18_answer": "no",
+      "l19_answer": "no",
+      "l20_answer": "no",
+      "l21_answer": "no",
+      "l22_answer": "no",
+      "l23_answer": "no",
+      "l24_answer": "no",
+      "l25_answer": "no",
+      "l26_answer": "no",
+      "l27_answer": "no",
+      "l28_answer": "no",
+      "l15_rows": [{ "description": "Demo laptop stolen", "value": "800" }]
+    },
+    "gaps": [
+      {
+        "message": "Each loss on line 15 needs a description, a date and a value.",
+        "kind": "detail"
+      }
+    ]
+  },
+  {
+    "name": "line 16's row with no amount",
+    "answers": {
+      "l13_answer": "no",
+      "l14_answer": "no",
+      "l15_answer": "no",
+      "l16_answer": "yes",
+      "l17_answer": "no",
+      "l18_answer": "no",
+      "l19_answer": "no",
+      "l20_answer": "no",
+      "l21_answer": "no",
+      "l22_answer": "no",
+      "l23_answer": "no",
+      "l24_answer": "no",
+      "l25_answer": "no",
+      "l26_answer": "no",
+      "l27_answer": "no",
+      "l28_answer": "no",
+      "l16_rows": [{ "name": "Demo Counseling", "date_1": "09/25/2026" }]
+    },
+    "gaps": [
+      {
+        "message": "Each payment on line 16 needs the name of the person paid, a date and an amount.",
+        "kind": "detail"
+      }
+    ]
+  },
+  {
+    "name": "line 17's row with no name",
+    "answers": {
+      "l13_answer": "no",
+      "l14_answer": "no",
+      "l15_answer": "no",
+      "l16_answer": "no",
+      "l17_answer": "yes",
+      "l18_answer": "no",
+      "l19_answer": "no",
+      "l20_answer": "no",
+      "l21_answer": "no",
+      "l22_answer": "no",
+      "l23_answer": "no",
+      "l24_answer": "no",
+      "l25_answer": "no",
+      "l26_answer": "no",
+      "l27_answer": "no",
+      "l28_answer": "no",
+      "l17_rows": [{ "date_1": "01/02/2026", "amount_1": "40" }]
+    },
+    "gaps": [
+      {
+        "message": "Each payment on line 17 needs the name of the person paid, a date and an amount.",
+        "kind": "detail"
+      }
+    ]
+  },
+  {
+    "name": "line 18's row with no description",
+    "answers": {
+      "l13_answer": "no",
+      "l14_answer": "no",
+      "l15_answer": "no",
+      "l16_answer": "no",
+      "l17_answer": "no",
+      "l18_answer": "yes",
+      "l19_answer": "no",
+      "l20_answer": "no",
+      "l21_answer": "no",
+      "l22_answer": "no",
+      "l23_answer": "no",
+      "l24_answer": "no",
+      "l25_answer": "no",
+      "l26_answer": "no",
+      "l27_answer": "no",
+      "l28_answer": "no",
+      "l18_rows": [{ "name": "Demo Buyer", "date": "04/05/2025" }]
+    },
+    "gaps": [
+      {
+        "message": "Each transfer on line 18 needs the name of the person who received it, a description and a date.",
+        "kind": "detail"
+      }
+    ]
+  },
+  {
+    "name": "line 19's row with no trust's name",
+    "answers": {
+      "l13_answer": "no",
+      "l14_answer": "no",
+      "l15_answer": "no",
+      "l16_answer": "no",
+      "l17_answer": "no",
+      "l18_answer": "no",
+      "l19_answer": "yes",
+      "l20_answer": "no",
+      "l21_answer": "no",
+      "l22_answer": "no",
+      "l23_answer": "no",
+      "l24_answer": "no",
+      "l25_answer": "no",
+      "l26_answer": "no",
+      "l27_answer": "no",
+      "l28_answer": "no",
+      "l19_rows": [{ "description": "Demo cabin", "date": "06/07/2020" }]
+    },
+    "gaps": [
+      {
+        "message": "Each transfer on line 19 needs the trust's name, a description and a date.",
+        "kind": "detail"
+      }
+    ]
+  },
+  {
+    "name": "line 20's row with no last balance",
+    "answers": {
+      "l13_answer": "no",
+      "l14_answer": "no",
+      "l15_answer": "no",
+      "l16_answer": "no",
+      "l17_answer": "no",
+      "l18_answer": "no",
+      "l19_answer": "no",
+      "l20_answer": "yes",
+      "l21_answer": "no",
+      "l22_answer": "no",
+      "l23_answer": "no",
+      "l24_answer": "no",
+      "l25_answer": "no",
+      "l26_answer": "no",
+      "l27_answer": "no",
+      "l28_answer": "no",
+      "l20_rows": [{ "name": "Demo Bank", "checking": "yes", "date": "07/08/2026" }]
+    },
+    "gaps": [
+      {
+        "message": "Each account on line 20 needs the institution's name, the date it was closed, sold, moved or transferred. It also needs the last balance.",
+        "kind": "detail"
+      }
+    ]
+  },
+  {
+    "name": "line 21's row with no contents",
+    "answers": {
+      "l13_answer": "no",
+      "l14_answer": "no",
+      "l15_answer": "no",
+      "l16_answer": "no",
+      "l17_answer": "no",
+      "l18_answer": "no",
+      "l19_answer": "no",
+      "l20_answer": "no",
+      "l21_answer": "yes",
+      "l22_answer": "no",
+      "l23_answer": "no",
+      "l24_answer": "no",
+      "l25_answer": "no",
+      "l26_answer": "no",
+      "l27_answer": "no",
+      "l28_answer": "no",
+      "l21_rows": [{ "name": "Demo Bank", "still_have": "yes" }]
+    },
+    "gaps": [
+      {
+        "message": "Each safe deposit box on line 21 needs the institution's name and a description of the contents.",
+        "kind": "detail"
+      }
+    ]
+  },
+  {
+    "name": "line 22's row with no facility's name",
+    "answers": {
+      "l13_answer": "no",
+      "l14_answer": "no",
+      "l15_answer": "no",
+      "l16_answer": "no",
+      "l17_answer": "no",
+      "l18_answer": "no",
+      "l19_answer": "no",
+      "l20_answer": "no",
+      "l21_answer": "no",
+      "l22_answer": "yes",
+      "l23_answer": "no",
+      "l24_answer": "no",
+      "l25_answer": "no",
+      "l26_answer": "no",
+      "l27_answer": "no",
+      "l28_answer": "no",
+      "l22_rows": [{ "contents": "Demo furniture" }]
+    },
+    "gaps": [
+      {
+        "message": "Each storage unit on line 22 needs the facility's name and a description of the contents.",
+        "kind": "detail"
+      }
+    ]
+  },
+  {
+    "name": "line 23's row with no value",
+    "answers": {
+      "l13_answer": "no",
+      "l14_answer": "no",
+      "l15_answer": "no",
+      "l16_answer": "no",
+      "l17_answer": "no",
+      "l18_answer": "no",
+      "l19_answer": "no",
+      "l20_answer": "no",
+      "l21_answer": "no",
+      "l22_answer": "no",
+      "l23_answer": "yes",
+      "l24_answer": "no",
+      "l25_answer": "no",
+      "l26_answer": "no",
+      "l27_answer": "no",
+      "l28_answer": "no",
+      "l23_rows": [{ "name": "Demo Neighbor", "description": "Demo lawn mower" }]
+    },
+    "gaps": [
+      {
+        "message": "Each property on line 23 needs the owner's name, a description and a value.",
+        "kind": "detail"
+      }
+    ]
+  },
+  {
+    "name": "line 24's row with no governmental unit",
+    "answers": {
+      "l13_answer": "no",
+      "l14_answer": "no",
+      "l15_answer": "no",
+      "l16_answer": "no",
+      "l17_answer": "no",
+      "l18_answer": "no",
+      "l19_answer": "no",
+      "l20_answer": "no",
+      "l21_answer": "no",
+      "l22_answer": "no",
+      "l23_answer": "no",
+      "l24_answer": "yes",
+      "l25_answer": "no",
+      "l26_answer": "no",
+      "l27_answer": "no",
+      "l28_answer": "no",
+      "l24_rows": [{ "site_name": "Demo Lot", "date": "08/09/2024" }]
+    },
+    "gaps": [
+      {
+        "message": "Each site on line 24 needs the site's name, the governmental unit's name and the date of notice.",
+        "kind": "detail"
+      }
+    ]
+  },
+  {
+    "name": "line 25's row with no site's name",
+    "answers": {
+      "l13_answer": "no",
+      "l14_answer": "no",
+      "l15_answer": "no",
+      "l16_answer": "no",
+      "l17_answer": "no",
+      "l18_answer": "no",
+      "l19_answer": "no",
+      "l20_answer": "no",
+      "l21_answer": "no",
+      "l22_answer": "no",
+      "l23_answer": "no",
+      "l24_answer": "no",
+      "l25_answer": "yes",
+      "l26_answer": "no",
+      "l27_answer": "no",
+      "l28_answer": "no",
+      "l25_rows": [{ "unit_name": "Demo County Health", "date": "08/09/2024" }]
+    },
+    "gaps": [
+      {
+        "message": "Each site on line 25 needs the site's name, the governmental unit's name and the date of notice.",
+        "kind": "detail"
+      }
+    ]
+  },
+  {
+    "name": "line 26's row with no status",
+    "answers": {
+      "l13_answer": "no",
+      "l14_answer": "no",
+      "l15_answer": "no",
+      "l16_answer": "no",
+      "l17_answer": "no",
+      "l18_answer": "no",
+      "l19_answer": "no",
+      "l20_answer": "no",
+      "l21_answer": "no",
+      "l22_answer": "no",
+      "l23_answer": "no",
+      "l24_answer": "no",
+      "l25_answer": "no",
+      "l26_answer": "yes",
+      "l27_answer": "no",
+      "l28_answer": "no",
+      "l26_rows": [{ "case_title": "Demo County v. Demo Filer" }]
+    },
+    "gaps": [
+      { "message": "Each case on line 26 needs a case title and a status.", "kind": "detail" }
+    ]
+  },
+  {
+    "name": "line 27's row with no From date",
+    "answers": {
+      "l13_answer": "no",
+      "l14_answer": "no",
+      "l15_answer": "no",
+      "l16_answer": "no",
+      "l17_answer": "no",
+      "l18_answer": "no",
+      "l19_answer": "no",
+      "l20_answer": "no",
+      "l21_answer": "no",
+      "l22_answer": "no",
+      "l23_answer": "no",
+      "l24_answer": "no",
+      "l25_answer": "no",
+      "l26_answer": "no",
+      "l27_answer": "yes",
+      "l28_answer": "no",
+      "l27_sole_proprietor": "yes",
+      "l27_rows": [{ "name": "Demo Shop", "to": "03/04/2024" }]
+    },
+    "gaps": [
+      {
+        "message": "Each business on line 27 needs a business name and a From date.",
+        "kind": "detail"
+      }
+    ]
+  },
+  {
+    "name": "line 28's row with no date issued",
+    "answers": {
+      "l13_answer": "no",
+      "l14_answer": "no",
+      "l15_answer": "no",
+      "l16_answer": "no",
+      "l17_answer": "no",
+      "l18_answer": "no",
+      "l19_answer": "no",
+      "l20_answer": "no",
+      "l21_answer": "no",
+      "l22_answer": "no",
+      "l23_answer": "no",
+      "l24_answer": "no",
+      "l25_answer": "no",
+      "l26_answer": "no",
+      "l27_answer": "no",
+      "l28_answer": "yes",
+      "l28_rows": [{ "name": "Demo Bank" }]
+    },
+    "gaps": [
+      {
+        "message": "Each statement on line 28 needs the name of who received it and the date issued.",
+        "kind": "detail"
+      }
+    ]
+  },
+  {
+    "name": "line 13's malformed date and value",
+    "answers": {
+      "l13_answer": "yes",
+      "l14_answer": "no",
+      "l15_answer": "no",
+      "l16_answer": "no",
+      "l17_answer": "no",
+      "l18_answer": "no",
+      "l19_answer": "no",
+      "l20_answer": "no",
+      "l21_answer": "no",
+      "l22_answer": "no",
+      "l23_answer": "no",
+      "l24_answer": "no",
+      "l25_answer": "no",
+      "l26_answer": "no",
+      "l27_answer": "no",
+      "l28_answer": "no",
+      "l13_rows": [
+        {
+          "description": "Demo bicycle",
+          "name": "Demo Friend",
+          "date_1": "13/40/2026",
+          "value_1": "12.345"
+        }
+      ]
+    },
+    "gaps": [
+      {
+        "message": "A date is written as MM/DD/YYYY. Check the dates on line 13.",
+        "kind": "detail"
+      },
+      { "message": "Check each amount you entered on line 13.", "kind": "detail" }
+    ]
+  },
+  {
+    "name": "line 14's malformed date and value",
+    "answers": {
+      "l13_answer": "no",
+      "l14_answer": "yes",
+      "l15_answer": "no",
+      "l16_answer": "no",
+      "l17_answer": "no",
+      "l18_answer": "no",
+      "l19_answer": "no",
+      "l20_answer": "no",
+      "l21_answer": "no",
+      "l22_answer": "no",
+      "l23_answer": "no",
+      "l24_answer": "no",
+      "l25_answer": "no",
+      "l26_answer": "no",
+      "l27_answer": "no",
+      "l28_answer": "no",
+      "l14_rows": [
+        {
+          "description": "Demo clothes",
+          "name": "Demo Shelter",
+          "date_1": "5/6/2025",
+          "value_1": "650.000"
+        }
+      ]
+    },
+    "gaps": [
+      {
+        "message": "A date is written as MM/DD/YYYY. Check the dates on line 14.",
+        "kind": "detail"
+      },
+      { "message": "Check each amount you entered on line 14.", "kind": "detail" }
+    ]
+  },
+  {
+    "name": "line 15's malformed date and value",
+    "answers": {
+      "l13_answer": "no",
+      "l14_answer": "no",
+      "l15_answer": "yes",
+      "l16_answer": "no",
+      "l17_answer": "no",
+      "l18_answer": "no",
+      "l19_answer": "no",
+      "l20_answer": "no",
+      "l21_answer": "no",
+      "l22_answer": "no",
+      "l23_answer": "no",
+      "l24_answer": "no",
+      "l25_answer": "no",
+      "l26_answer": "no",
+      "l27_answer": "no",
+      "l28_answer": "no",
+      "l15_rows": [{ "description": "Demo laptop stolen", "date": "2026-02-03", "value": "$800" }]
+    },
+    "gaps": [
+      {
+        "message": "A date is written as MM/DD/YYYY. Check the dates on line 15.",
+        "kind": "detail"
+      },
+      { "message": "Check each amount you entered on line 15.", "kind": "detail" }
+    ]
+  },
+  {
+    "name": "line 16's malformed date and amount",
+    "answers": {
+      "l13_answer": "no",
+      "l14_answer": "no",
+      "l15_answer": "no",
+      "l16_answer": "yes",
+      "l17_answer": "no",
+      "l18_answer": "no",
+      "l19_answer": "no",
+      "l20_answer": "no",
+      "l21_answer": "no",
+      "l22_answer": "no",
+      "l23_answer": "no",
+      "l24_answer": "no",
+      "l25_answer": "no",
+      "l26_answer": "no",
+      "l27_answer": "no",
+      "l28_answer": "no",
+      "l16_rows": [{ "name": "Demo Counseling", "date_1": "9/25/2026", "amount_1": "1,000" }]
+    },
+    "gaps": [
+      {
+        "message": "A date is written as MM/DD/YYYY. Check the dates on line 16.",
+        "kind": "detail"
+      },
+      { "message": "Check each amount you entered on line 16.", "kind": "detail" }
+    ]
+  },
+  {
+    "name": "line 17's second date and amount in another script's digits",
+    "answers": {
+      "l13_answer": "no",
+      "l14_answer": "no",
+      "l15_answer": "no",
+      "l16_answer": "no",
+      "l17_answer": "yes",
+      "l18_answer": "no",
+      "l19_answer": "no",
+      "l20_answer": "no",
+      "l21_answer": "no",
+      "l22_answer": "no",
+      "l23_answer": "no",
+      "l24_answer": "no",
+      "l25_answer": "no",
+      "l26_answer": "no",
+      "l27_answer": "no",
+      "l28_answer": "no",
+      "l17_rows": [
+        {
+          "name": "Demo Debt Help",
+          "date_1": "01/02/2026",
+          "amount_1": "40",
+          "date_2": "01/02/٢٠٢٦",
+          "amount_2": "١٢٫٥"
+        }
+      ]
+    },
+    "gaps": [
+      {
+        "message": "A date is written as MM/DD/YYYY. Check the dates on line 17.",
+        "kind": "detail"
+      },
+      { "message": "Check each amount you entered on line 17.", "kind": "detail" }
+    ]
+  },
+  {
+    "name": "line 18's date that is no day of the year",
+    "answers": {
+      "l13_answer": "no",
+      "l14_answer": "no",
+      "l15_answer": "no",
+      "l16_answer": "no",
+      "l17_answer": "no",
+      "l18_answer": "yes",
+      "l19_answer": "no",
+      "l20_answer": "no",
+      "l21_answer": "no",
+      "l22_answer": "no",
+      "l23_answer": "no",
+      "l24_answer": "no",
+      "l25_answer": "no",
+      "l26_answer": "no",
+      "l27_answer": "no",
+      "l28_answer": "no",
+      "l18_rows": [{ "name": "Demo Buyer", "description": "Demo truck", "date": "04/31/2025" }]
+    },
+    "gaps": [
+      {
+        "message": "A date is written as MM/DD/YYYY. Check the dates on line 18.",
+        "kind": "detail"
+      }
+    ]
+  },
+  {
+    "name": "line 19's date written in words",
+    "answers": {
+      "l13_answer": "no",
+      "l14_answer": "no",
+      "l15_answer": "no",
+      "l16_answer": "no",
+      "l17_answer": "no",
+      "l18_answer": "no",
+      "l19_answer": "yes",
+      "l20_answer": "no",
+      "l21_answer": "no",
+      "l22_answer": "no",
+      "l23_answer": "no",
+      "l24_answer": "no",
+      "l25_answer": "no",
+      "l26_answer": "no",
+      "l27_answer": "no",
+      "l28_answer": "no",
+      "l19_rows": [
+        { "trust": "Demo Family Trust", "description": "Demo cabin", "date": "June 7, 2020" }
+      ]
+    },
+    "gaps": [
+      {
+        "message": "A date is written as MM/DD/YYYY. Check the dates on line 19.",
+        "kind": "detail"
+      }
+    ]
+  },
+  {
+    "name": "line 20's malformed date and balance",
+    "answers": {
+      "l13_answer": "no",
+      "l14_answer": "no",
+      "l15_answer": "no",
+      "l16_answer": "no",
+      "l17_answer": "no",
+      "l18_answer": "no",
+      "l19_answer": "no",
+      "l20_answer": "yes",
+      "l21_answer": "no",
+      "l22_answer": "no",
+      "l23_answer": "no",
+      "l24_answer": "no",
+      "l25_answer": "no",
+      "l26_answer": "no",
+      "l27_answer": "no",
+      "l28_answer": "no",
+      "l20_rows": [{ "name": "Demo Bank", "checking": "yes", "date": "07/08/26", "balance": "-5" }]
+    },
+    "gaps": [
+      {
+        "message": "A date is written as MM/DD/YYYY. Check the dates on line 20.",
+        "kind": "detail"
+      },
+      { "message": "Check each amount you entered on line 20.", "kind": "detail" }
+    ]
+  },
+  {
+    "name": "line 23's malformed value",
+    "answers": {
+      "l13_answer": "no",
+      "l14_answer": "no",
+      "l15_answer": "no",
+      "l16_answer": "no",
+      "l17_answer": "no",
+      "l18_answer": "no",
+      "l19_answer": "no",
+      "l20_answer": "no",
+      "l21_answer": "no",
+      "l22_answer": "no",
+      "l23_answer": "yes",
+      "l24_answer": "no",
+      "l25_answer": "no",
+      "l26_answer": "no",
+      "l27_answer": "no",
+      "l28_answer": "no",
+      "l23_rows": [
+        { "name": "Demo Neighbor", "description": "Demo lawn mower", "value": "150.5.0" }
+      ]
+    },
+    "gaps": [{ "message": "Check each amount you entered on line 23.", "kind": "detail" }]
+  },
+  {
+    "name": "line 24's malformed date of notice",
+    "answers": {
+      "l13_answer": "no",
+      "l14_answer": "no",
+      "l15_answer": "no",
+      "l16_answer": "no",
+      "l17_answer": "no",
+      "l18_answer": "no",
+      "l19_answer": "no",
+      "l20_answer": "no",
+      "l21_answer": "no",
+      "l22_answer": "no",
+      "l23_answer": "no",
+      "l24_answer": "yes",
+      "l25_answer": "no",
+      "l26_answer": "no",
+      "l27_answer": "no",
+      "l28_answer": "no",
+      "l24_rows": [
+        { "site_name": "Demo Lot", "unit_name": "Demo County Health", "date": "13/01/2024" }
+      ]
+    },
+    "gaps": [
+      {
+        "message": "A date is written as MM/DD/YYYY. Check the dates on line 24.",
+        "kind": "detail"
+      }
+    ]
+  },
+  {
+    "name": "line 25's malformed date of notice",
+    "answers": {
+      "l13_answer": "no",
+      "l14_answer": "no",
+      "l15_answer": "no",
+      "l16_answer": "no",
+      "l17_answer": "no",
+      "l18_answer": "no",
+      "l19_answer": "no",
+      "l20_answer": "no",
+      "l21_answer": "no",
+      "l22_answer": "no",
+      "l23_answer": "no",
+      "l24_answer": "no",
+      "l25_answer": "yes",
+      "l26_answer": "no",
+      "l27_answer": "no",
+      "l28_answer": "no",
+      "l25_rows": [
+        { "site_name": "Demo Lot", "unit_name": "Demo County Health", "date": "00/09/2024" }
+      ]
+    },
+    "gaps": [
+      {
+        "message": "A date is written as MM/DD/YYYY. Check the dates on line 25.",
+        "kind": "detail"
+      }
+    ]
+  },
+  {
+    "name": "line 27's malformed To date",
+    "answers": {
+      "l13_answer": "no",
+      "l14_answer": "no",
+      "l15_answer": "no",
+      "l16_answer": "no",
+      "l17_answer": "no",
+      "l18_answer": "no",
+      "l19_answer": "no",
+      "l20_answer": "no",
+      "l21_answer": "no",
+      "l22_answer": "no",
+      "l23_answer": "no",
+      "l24_answer": "no",
+      "l25_answer": "no",
+      "l26_answer": "no",
+      "l27_answer": "yes",
+      "l28_answer": "no",
+      "l27_owner": "yes",
+      "l27_rows": [{ "name": "Demo Shop", "from": "01/02/2020", "to": "02/30/2023" }]
+    },
+    "gaps": [
+      {
+        "message": "A date is written as MM/DD/YYYY. Check the dates on line 27.",
+        "kind": "detail"
+      }
+    ]
+  },
+  {
+    "name": "line 28's date with a two-digit year",
+    "answers": {
+      "l13_answer": "no",
+      "l14_answer": "no",
+      "l15_answer": "no",
+      "l16_answer": "no",
+      "l17_answer": "no",
+      "l18_answer": "no",
+      "l19_answer": "no",
+      "l20_answer": "no",
+      "l21_answer": "no",
+      "l22_answer": "no",
+      "l23_answer": "no",
+      "l24_answer": "no",
+      "l25_answer": "no",
+      "l26_answer": "no",
+      "l27_answer": "no",
+      "l28_answer": "yes",
+      "l28_rows": [{ "name": "Demo Bank", "date": "03/04/25" }]
+    },
+    "gaps": [
+      {
+        "message": "A date is written as MM/DD/YYYY. Check the dates on line 28.",
+        "kind": "detail"
+      }
+    ]
+  },
+  {
+    "name": "details on two lines come in line order",
+    "answers": {
+      "l13_answer": "no",
+      "l14_answer": "no",
+      "l15_answer": "yes",
+      "l16_answer": "no",
+      "l17_answer": "no",
+      "l18_answer": "no",
+      "l19_answer": "no",
+      "l20_answer": "yes",
+      "l21_answer": "no",
+      "l22_answer": "no",
+      "l23_answer": "no",
+      "l24_answer": "no",
+      "l25_answer": "no",
+      "l26_answer": "no",
+      "l27_answer": "no",
+      "l28_answer": "no",
+      "l20_rows": [
+        {
+          "name": "Demo Bank",
+          "last_4": "123",
+          "brokerage": "yes",
+          "date": "07/08/2026",
+          "balance": "0"
+        }
+      ]
+    },
+    "gaps": [
+      { "message": "Add the loss.", "kind": "detail" },
+      {
+        "message": "Line 20 asks for only the last 4 digits of the account number. Check what you typed.",
+        "kind": "detail"
+      }
+    ]
+  },
+  {
+    "name": "rows under a No are judged by nothing",
+    "answers": {
+      "l13_answer": "no",
+      "l14_answer": "no",
+      "l15_answer": "no",
+      "l16_answer": "no",
+      "l17_answer": "no",
+      "l18_answer": "no",
+      "l19_answer": "no",
+      "l20_answer": "no",
+      "l21_answer": "no",
+      "l22_answer": "no",
+      "l23_answer": "no",
+      "l24_answer": "no",
+      "l25_answer": "no",
+      "l26_answer": "no",
+      "l27_answer": "no",
+      "l28_answer": "no",
+      "l13_rows": [
+        { "name": "Demo Friend of the Family from Demo Village", "date_1": "13/40/2026" }
+      ],
+      "l20_rows": [{ "other": "yes", "other_text": " ", "last_4": "12a4" }],
+      "l27_rows": [{ "ein": "123-45-6789" }]
+    },
+    "gaps": []
+  },
+  {
+    "name": "rows under an unanswered line: only its gate",
+    "answers": {
+      "l13_answer": "no",
+      "l14_answer": "no",
+      "l16_answer": "no",
+      "l17_answer": "no",
+      "l18_answer": "no",
+      "l19_answer": "no",
+      "l20_answer": "no",
+      "l21_answer": "no",
+      "l22_answer": "no",
+      "l23_answer": "no",
+      "l24_answer": "no",
+      "l25_answer": "no",
+      "l26_answer": "no",
+      "l27_answer": "no",
+      "l28_answer": "no",
+      "l15_rows": [{ "date": "2026-02-03" }]
+    },
+    "gaps": [
+      {
+        "message": "Say whether you lost anything because of theft, fire, other disaster or gambling. Line 15 counts back 1 year from the day you file. It also covers the time since you filed.",
+        "kind": "gate"
+      }
+    ]
+  },
+  {
+    "name": "line 20 Other words past the cap with Other not ticked: nothing",
+    "answers": {
+      "l13_answer": "no",
+      "l14_answer": "no",
+      "l15_answer": "no",
+      "l16_answer": "no",
+      "l17_answer": "no",
+      "l18_answer": "no",
+      "l19_answer": "no",
+      "l20_answer": "yes",
+      "l21_answer": "no",
+      "l22_answer": "no",
+      "l23_answer": "no",
+      "l24_answer": "no",
+      "l25_answer": "no",
+      "l26_answer": "no",
+      "l27_answer": "no",
+      "l28_answer": "no",
+      "l20_rows": [
+        {
+          "name": "Demo Bank",
+          "savings": "yes",
+          "other_text": "Health savings account",
+          "date": "07/08/2026",
+          "balance": "12.50"
+        }
+      ]
+    },
+    "gaps": []
+  },
+  {
+    "name": "a line detail comes before a too-long text on an earlier line",
+    "answers": {
+      "l13_answer": "yes",
+      "l14_answer": "yes",
+      "l15_answer": "no",
+      "l16_answer": "no",
+      "l17_answer": "no",
+      "l18_answer": "no",
+      "l19_answer": "no",
+      "l20_answer": "no",
+      "l21_answer": "no",
+      "l22_answer": "no",
+      "l23_answer": "no",
+      "l24_answer": "no",
+      "l25_answer": "no",
+      "l26_answer": "no",
+      "l27_answer": "no",
+      "l28_answer": "no",
+      "l13_rows": [
+        {
+          "description": "Demo gift",
+          "name": "DDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDD",
+          "date_1": "01/02/2026",
+          "value_1": "700.00"
+        }
+      ],
+      "l14_rows": [
+        {
+          "name": "Demo Charity"
+        }
+      ]
+    },
+    "gaps": [
+      {
+        "message": "Each gift on line 14 needs a description, the charity's name, a date and a value.",
+        "kind": "detail"
+      },
+      {
+        "message": "Your answer for line 13's name of the person who got the gift, in gift 1, is too long to fit on Form 107.",
+        "kind": "detail"
+      }
+    ]
+  },
+  {
+    "name": "two too-long texts on two lines and two rows: by line, then row, then cell",
+    "answers": {
+      "l13_answer": "yes",
+      "l14_answer": "yes",
+      "l15_answer": "no",
+      "l16_answer": "no",
+      "l17_answer": "no",
+      "l18_answer": "no",
+      "l19_answer": "no",
+      "l20_answer": "no",
+      "l21_answer": "no",
+      "l22_answer": "no",
+      "l23_answer": "no",
+      "l24_answer": "no",
+      "l25_answer": "no",
+      "l26_answer": "no",
+      "l27_answer": "no",
+      "l28_answer": "no",
+      "l13_rows": [
+        {
+          "description": "Demo gift",
+          "name": "DDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDD",
+          "date_1": "01/02/2026",
+          "value_1": "700.00"
+        }
+      ],
+      "l14_rows": [
+        {
+          "description": "Demo gift",
+          "date_1": "01/02/2026",
+          "value_1": "700.00",
+          "name": "DDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDD",
+          "street": "DDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDD"
+        },
+        {
+          "description": "Demo gift",
+          "date_1": "01/02/2026",
+          "value_1": "700.00",
+          "name": "DDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDD"
+        }
+      ]
+    },
+    "gaps": [
+      {
+        "message": "Your answer for line 13's name of the person who got the gift, in gift 1, is too long to fit on Form 107.",
+        "kind": "detail"
+      },
+      {
+        "message": "Your answer for line 14's charity's name, in gift 1, is too long to fit on Form 107.",
+        "kind": "detail"
+      },
+      {
+        "message": "Your answer for line 14's street, in gift 1, is too long to fit on Form 107.",
+        "kind": "detail"
+      },
+      {
+        "message": "Your answer for line 14's charity's name, in gift 2, is too long to fit on Form 107.",
+        "kind": "detail"
+      }
+    ]
+  }
+]

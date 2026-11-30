@@ -27,7 +27,7 @@ Ground truth for every fillable box on the 20 templates in `../pdfs/` that the a
 | `header`        | page header (name, case number, district)                                           | 132  |
 | `form_control`  | the template's Print, Save As, Reset and Attach buttons                             | 66   |
 
-- **Checked box by box:** every widget on 122A-1, 122A-1 Supp, 122A-2, Schedule I and Schedule J, and Form 107 lines 1–12 (rendered crops, `build_form_107.py render`, each label read and recorded in the row's evidence).
+- **Checked box by box:** every widget on 122A-1, 122A-1 Supp, 122A-2, Schedule I and Schedule J, and Form 107 lines 1–28 (rendered crops, `build_form_107.py render`, each label read and recorded in the row's evidence).
 - **Checked by pattern:** the repeating rows on Schedules C, D, E/F, G and H.
 
 ## Method
