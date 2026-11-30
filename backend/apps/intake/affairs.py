@@ -38,6 +38,7 @@ from apps.forms.services.answer_records import (
     is_last_4,
     is_mm_dd_yyyy,
     is_plain_amount,
+    printed_ein,
 )
 
 from .models import (
@@ -627,8 +628,8 @@ def rows_print(answers: Mapping, debt_nature, part: AffairsPart = PART_1) -> tup
 
 def measured_cells(list_name: str, row: Mapping) -> list[str]:
     """A row's cells that a too-long detail can name, in the record's cell order: the labelled
-    ones (4f-ii-R9), line 6's other reason only beside its Other tick, as the sheet prints it
-    (`answer_records._paid_for`)."""
+    ones (4f-ii-R9), the other reason of line 6 and the other text of line 20 only beside their
+    Other tick, as the sheet prints them (`answer_records._paid_for`)."""
     return [
         cell
         for cell in _LIST_CELLS[list_name]
@@ -708,8 +709,8 @@ def _line_27_details(session, answers: Mapping) -> list[str]:
     eins = [row["ein"] for row in _counted(answers.get("l27_rows")) if not _blank(row.get("ein"))]
     if any(not is_ein_shaped(ein) for ein in eins):
         details.append(AFFAIRS_DETAIL_L27_EIN)
-    printed = {ein.replace("-", "") for ein in eins if is_ein_shaped(ein)}
-    if printed and printed & _secret_numbers(session):
+    secrets = _secret_numbers(session)
+    if secrets and any(is_ein_shaped(ein) and not printed_ein(ein, secrets) for ein in eins):
         details.append(AFFAIRS_DETAIL_L27_EIN_SAME)
     return details
 

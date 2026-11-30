@@ -303,7 +303,7 @@ const APPROVED: Record<string, string> = {
 
 const filled = (name: string): string => (strings[name] as string).replace('{line}', '6');
 
-describe("Step 10's sentences are the owner's approved words", () => {
+describe("Step 10's and step 11's sentences are the owner's approved words", () => {
   it.each(Object.entries(APPROVED))('%s is the owner words', (name, words) => {
     expect(filled(name)).toBe(words);
   });
@@ -336,7 +336,7 @@ describe("Step 10's sentences are the owner's approved words", () => {
   });
 });
 
-describe("Step 10's sentences are information, never advice", () => {
+describe("Step 10's and step 11's sentences are information, never advice", () => {
   it.each(Object.keys(APPROVED))('%s matches no advice pattern', (name) => {
     for (const pattern of ADVICE) {
       expect(checked(name), `${name} matched ${pattern}`).not.toMatch(pattern);

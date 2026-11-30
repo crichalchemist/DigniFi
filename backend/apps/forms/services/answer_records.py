@@ -609,12 +609,21 @@ def _yes_no(cell: str) -> Callable[[dict], str]:
     return printer
 
 
+def printed_ein(value: object, secret_numbers: frozenset[str] = frozenset()) -> str:
+    """What line 27's EIN prints: nine digits, the step's dash removed; blank when it isn't
+    EIN-shaped (R-21) or is one of the filer's own numbers (G14). The one rule the printer and
+    the gaps share."""
+    if not is_ein_shaped(value):
+        return ""
+    digits = value.replace("-", "")
+    return "" if digits in secret_numbers else digits
+
+
 def _ein(cell: str) -> Callable[[dict], str]:
     """Nine digits, the step's dash removed, only when EIN-shaped; any other is blank (R-21)."""
 
     def printer(row: dict) -> str:
-        value = row.get(cell)
-        return value.replace("-", "") if is_ein_shaped(value) else ""
+        return printed_ein(row.get(cell))
 
     return printer
 
@@ -860,7 +869,7 @@ def record_value(session, binding: str) -> str | list[str]:
             # The filer's own SSN or ITIN never prints as a business's EIN, on a slot or a
             # sheet; the stored value stays as typed (G14, R-49).
             secrets = _secret_numbers(session)
-            printed = ["" if value in secrets else value for value in printed]
+            printed = [printed_ein(value, secrets) for value in printed]
         return printed
     if not is_list:
         value = _text(answers.get(key))

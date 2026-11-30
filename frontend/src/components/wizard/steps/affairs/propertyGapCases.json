@@ -250,6 +250,39 @@
     "gaps": []
   },
   {
+    "name": "a state that isn't two letters and a short ZIP on a line 13 row are no gap (FR-STATE, PF-2)",
+    "answers": {
+      "l13_answer": "yes",
+      "l14_answer": "no",
+      "l15_answer": "no",
+      "l16_answer": "no",
+      "l17_answer": "no",
+      "l18_answer": "no",
+      "l19_answer": "no",
+      "l20_answer": "no",
+      "l21_answer": "no",
+      "l22_answer": "no",
+      "l23_answer": "no",
+      "l24_answer": "no",
+      "l25_answer": "no",
+      "l26_answer": "no",
+      "l27_answer": "no",
+      "l28_answer": "no",
+      "l13_rows": [
+        {
+          "description": "Demo bicycle",
+          "name": "Demo Friend",
+          "date_1": "03/04/2025",
+          "value_1": "700",
+          "city": "Demo City",
+          "state": "Illinois",
+          "zip": "123"
+        }
+      ]
+    },
+    "gaps": []
+  },
+  {
     "name": "line 27 Yes with a full row and no connection ticked: its boxes detail (G7)",
     "answers": {
       "l13_answer": "no",

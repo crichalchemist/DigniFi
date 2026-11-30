@@ -305,9 +305,14 @@ def test_line_20s_last_4_and_line_27s_ein_are_checked(session):
 @pytest.mark.parametrize(
     ("source", "typed", "ein"),
     [
-        ("ssn", "123-45-6789", "12-3456789"),
-        ("itin", "912-70-1234", "91-2701234"),
-        ("other_ssn", "234-56-7890", "23-4567890"),
+        (source, typed, ein)
+        for source, typed, dashed in (
+            ("ssn", "123-45-6789", "12-3456789"),
+            ("itin", "912-70-1234", "91-2701234"),
+            ("other_ssn", "234-56-7890", "23-4567890"),
+        )
+        # the dashed row and the bare row alone, so neither hides the other's miss
+        for ein in (dashed, dashed.replace("-", ""))
     ],
 )
 def test_an_ein_equal_to_your_ssn_is_named_without_its_digits(session, source, typed, ein):
@@ -320,7 +325,6 @@ def test_an_ein_equal_to_your_ssn_is_named_without_its_digits(session, source, t
     rows = [
         {**ROWS["l27_rows"], "ein": ein},
         {"name": "Demo Studio", "from": "03/04/2021", "ein": "98-7654321"},
-        {"name": "Demo Kiosk", "from": "05/06/2022", "ein": ein.replace("-", "")},
     ]
     answer_property_affairs(session, **_yes(27, l27_rows=rows))
     gaps = property_affairs_step_gaps(session)

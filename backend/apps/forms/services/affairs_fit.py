@@ -48,7 +48,8 @@ Measured = tuple[str, str, int]
 
 def _printed(list_name: str, cell: str, cells: dict):
     """The cell's text as its box and its sheet column print it: a `_PRINTED_AS` cell through its
-    computed cell's printer (line 6's Other words trimmed), any other as stored."""
+    computed cell's printer (line 6's and line 20's Other words, gated on their tick), any other as stored.
+    """
     printed = _PRINTED_AS.get((list_name, cell))
     return cells.get(cell) if printed is None else AFFAIRS_CELLS[list_name][printed](cells)
 
