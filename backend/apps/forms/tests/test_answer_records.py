@@ -9,29 +9,42 @@ binding of one of them links the filer to the wizard step that asks it.
 import re
 from types import SimpleNamespace
 
+import fitz
 import pytest
 from django.conf import settings
 from django.contrib.auth import get_user_model
 
 from apps.districts.models import District
+from apps.forms.field_index import export_state, load_index, option_text
 from apps.forms.schema import _LIST_BINDING
 from apps.forms.services.answer_records import (
+    AFFAIRS_CELLS,
+    KIND_WORDS,
     LANDLORD_KEYS,
     NEW_STEP_KEYS,
     PETITION_STEP_OF_KEY,
     evicted_renter,
     is_counted_row,
+    is_ein_shaped,
     is_mm_dd_yyyy,
     landlord_missing,
     record_step,
     record_value,
 )
+from apps.forms.services.explain_split import split_at_box
 from apps.forms.services.fill_resolver import binding_fix, resolve_binding
-from apps.intake.models import IntakeSession
+from apps.intake.models import (
+    AFFAIRS_AMOUNT_CELLS,
+    AFFAIRS_DATE_CELLS,
+    IntakeSession,
+    PropertyAffairsAnswers,
+)
+from apps.intake.tests.test_petition_frontend_copy import PDFS
 
 User = get_user_model()
 
 FRONTEND = settings.BASE_DIR.parent / "frontend" / "src"
+FORM_107 = "b_107_0425-form.pdf"
 
 
 def _wizard_steps():
@@ -155,7 +168,7 @@ def test_a_row_list_that_is_not_a_list_of_objects_reads_empty_or_blank():
         ("affairs.l2_rows[].street", "last_few_years_1"),
         ("affairs.l12_statement", "last_few_years_1"),
         ("affairs.l13_answer", "last_few_years_2"),
-        ("affairs.l28_rows[].amount", "last_few_years_2"),
+        ("affairs.l28_rows[].date", "last_few_years_2"),
     ],
 )
 def test_each_namespace_links_to_the_step_that_asks_it(binding, step):
@@ -288,3 +301,177 @@ def test_a_missing_landlord_counts_only_under_the_pair():
     assert landlord_missing({**pair, **whole}) is False
     assert landlord_missing({**pair, **whole, "landlord_zip": " "}) is True
     assert landlord_missing({"rents_residence": "no", "eviction_judgment": "yes"}) is False
+
+
+@pytest.mark.parametrize(
+    "list_name,cell",
+    [
+        (key, cell)
+        for key, cells in PropertyAffairsAnswers.LIST_CELLS.items()
+        for cell in cells
+        if cell in AFFAIRS_DATE_CELLS | AFFAIRS_AMOUNT_CELLS
+    ],
+)
+def test_every_malformed_part_2_date_or_amount_prints_blank(list_name, cell):
+    # B47: lines 13-28 store a date or an amount as typed, and the sworn form prints only one
+    # it can read: never a guess, and never another script's digits (R1-12).
+    malformed = ("13/40/2026", "01/02/٢٠٢٦") if cell in AFFAIRS_DATE_CELLS else ("12.345", "١٢٫٥")
+    for typed in malformed:
+        assert AFFAIRS_CELLS[list_name][cell]({cell: typed}) == "", typed
+
+
+def test_a_joined_cell_leaves_out_what_prints_blank():
+    # A sheet cell that joins two dates or two amounts prints only the parts the form can read.
+    assert (
+        AFFAIRS_CELLS["l13_rows"]["dates"]({"date_1": "13/40/2026", "date_2": "03/04/2026"})
+        == "03/04/2026"
+    )
+    assert AFFAIRS_CELLS["l13_rows"]["values"]({"value_1": "12.345", "value_2": "700"}) == "700.00"
+    assert AFFAIRS_CELLS["l16_rows"]["amounts"]({"amount_1": "١٢٫٥", "amount_2": "25"}) == "25.00"
+    assert (
+        AFFAIRS_CELLS["l27_rows"]["dates_existed"]({"from": "13/40/2026", "to": "03/04/2026"})
+        == "To 03/04/2026"
+    )
+
+
+def test_an_unknown_part_2_cell_raises():
+    # 4f-R48 on lines 13-28 too: a binding naming a cell or a list the record doesn't hold is a
+    # defect, refused with or without a record, never a column of blanks.
+    for binding in ("affairs.l13_rows[].amount", "affairs.l13_nmae[].street"):
+        with pytest.raises(ValueError, match="unrecognized binding"):
+            record_value(SimpleNamespace(), binding)
+
+
+def test_no_form_107_binding_reads_lines_13_to_28_yet():
+    # R1-22: 4g-i prints lines 13-28 through their carried answer: bindings, so no field, sheet
+    # column or covers entry reads them and the new raise can't reach a filer. [ii.2b] deletes
+    # this test in the commit that adds the first part 2 binding.
+    schema = settings.BASE_DIR.parent / "data" / "forms" / "schemas" / "form_107.json"
+    assert re.search(r"affairs\.l(?:1[3-9]|2[0-8])_", schema.read_text()) is None
+
+
+def test_line_26_status_ticks_only_its_own_box():
+    # Each of line 26's three status boxes ticks only for its own answer; a status the form
+    # doesn't offer ticks none.
+    printers = AFFAIRS_CELLS["l26_rows"]
+    boxes = ("status_pending", "status_on_appeal", "status_concluded")
+    assert [printers[box]({"status": "on_appeal"}) for box in boxes] == ["", "true", ""]
+    assert [printers[box]({"status": "open"}) for box in boxes] == ["", "", ""]
+
+
+def test_line_19_trust_splits_at_its_own_first_box():  # Ruling 4gi-4
+    name = "Demo Family Irrevocable Living Trust of Demo Filer, dated 2019"
+    assert split_at_box(name, FORM_107, "Name of trust1 19")[1]  # it overflows its first box
+    printers = AFFAIRS_CELLS["l19_rows"]
+    first = printers["trust_1"]({"trust": name})
+    second = printers["trust_2"]({"trust": name})
+    assert first == split_at_box(name, FORM_107, "Name of trust1 19")[0]
+    assert first + " " + second == name
+
+
+def test_line_26_title_splits_at_line_26s_box_not_line_9s():  # Ruling 4gi-4, R1-11
+    title = "Northside Demo Community Credit Union v. Demo Filer"
+    # The two boxes split this title differently, so the test can't pass on line 9's box.
+    assert split_at_box(title, FORM_107, "Case title1 9a") != split_at_box(
+        title, FORM_107, "Case title1 26"
+    )
+    printers = AFFAIRS_CELLS["l26_rows"]
+    first = printers["case_title_1"]({"case_title": title})
+    second = printers["case_title_2"]({"case_title": title})
+    assert first == split_at_box(title, FORM_107, "Case title1 26")[0]
+    assert first + " " + second == title
+    line_9 = AFFAIRS_CELLS["l9_rows"]["case_title_1"]({"case_title": title})
+    assert line_9 == split_at_box(title, FORM_107, "Case title1 9a")[0]
+
+
+def test_an_ein_prints_only_when_ein_shaped():  # R-21, R1-4
+    # Line 27's EIN prints as nine ASCII digits, typed with the step's dash or without; any
+    # other shape stays stored as typed and prints blank.
+    ein = AFFAIRS_CELLS["l27_rows"]["ein"]
+    for typed in ("12-3456789", "123456789"):
+        assert ein({"ein": typed}) == "123456789", typed
+        assert is_ein_shaped(typed) is True, typed
+    for typed in ("12-345678", "ab123456789", "123-45-6789", "12 3456789", "١٢-٣٤٥٦٧٨٩"):
+        assert ein({"ein": typed}) == "", typed
+        assert is_ein_shaped(typed) is False, typed
+
+
+def test_still_have_prints_only_a_given_answer():
+    # R-23: "Do you still have it?" prints the filer's own Yes or No, never a No they didn't give.
+    still_have = AFFAIRS_CELLS["l21_rows"]["still_have"]
+    assert still_have({}) == ""
+    assert still_have({"still_have": "no"}) == "no"
+    assert still_have({"still_have": "yes"}) == "yes"
+    assert still_have({"still_have": "maybe"}) == ""
+
+
+def test_line_20_kinds_print_in_the_forms_words():
+    row = {"savings": "yes", "other": "yes", "other_text": "Crypto wallet"}
+    assert AFFAIRS_CELLS["l20_rows"]["kinds"](row) == "Savings, Other: Crypto wallet"
+    assert AFFAIRS_CELLS["l20_rows"]["other_words"](row) == "Crypto wallet"
+    unticked = {"savings": "yes", "other_text": "Crypto wallet"}
+    assert AFFAIRS_CELLS["l20_rows"]["other_words"](unticked) == ""
+    assert AFFAIRS_CELLS["l20_rows"]["kinds"](unticked) == "Savings"
+
+
+@pytest.mark.parametrize(
+    "cell,box",
+    [
+        ("checking", "check Checking 20a"),
+        ("savings", "check Savings 20a"),
+        ("money_market", "check Money market 20a"),
+        ("brokerage", "check brokerage 20a"),
+        ("other", "check other 20a"),
+    ],
+)
+def test_line_20s_kind_words_are_the_forms_own(cell, box):
+    # R-22: each word is read from its own box's on-state. Savings' and Brokerage's is "no", so a
+    # reading that took "checked" to mean "yes" would fail here.
+    state = next(w for w in load_index(FORM_107)[box]).on_state
+    assert KIND_WORDS[cell] == option_text(FORM_107, box, export_state(state))
+    assert list(KIND_WORDS) == ["checking", "savings", "money_market", "brokerage", "other"]
+
+
+def test_a_prefixed_party_block_composes_like_a_name_and_address():  # R-12
+    access = {
+        "access_name": "Pat Lee",
+        "access_street": "2 Demo Plaza",
+        "access_city": "Chicago",
+        "access_state": "IL",
+        "access_zip": "60601",
+    }
+    printed = AFFAIRS_CELLS["l21_rows"]["access_name_and_address"](access)
+    assert printed == "Pat Lee, 2 Demo Plaza, Chicago, IL 60601"
+    plain = {cell.removeprefix("access_"): value for cell, value in access.items()}
+    assert AFFAIRS_CELLS["l28_rows"]["name_and_address"](plain) == printed
+    where = {
+        "where_street": "3 Demo Rd",
+        "where_street_2": "Unit 4",
+        "where_city": "Joliet",
+        "where_state": "IL",
+        "where_zip": "60432",
+    }
+    assert (
+        AFFAIRS_CELLS["l23_rows"]["where_address"](where) == "3 Demo Rd, Unit 4, Joliet, IL 60432"
+    )
+    site = {"site_name": "Demo Lot", "site_street": "5 Demo Ave", "site_city": "Aurora"}
+    assert (
+        AFFAIRS_CELLS["l24_rows"]["site_name_and_address"](site) == "Demo Lot, 5 Demo Ave, Aurora"
+    )
+    unit = {"unit_name": "Demo County Office", "unit_state": "IL", "unit_zip": "60505"}
+    assert (
+        AFFAIRS_CELLS["l24_rows"]["unit_name_and_address"](unit) == "Demo County Office, IL 60505"
+    )
+
+
+def test_dates_existed_prints_only_the_parts_given():
+    dates_existed = AFFAIRS_CELLS["l27_rows"]["dates_existed"]
+    assert dates_existed({"from": "10/17/2023"}) == "From 10/17/2023"
+    assert (
+        dates_existed({"from": "10/17/2023", "to": "10/16/2026"})
+        == "From 10/17/2023, To 10/16/2026"
+    )
+    # "From" and "To" are the form's own words beside line 27's dates, on page 11.
+    with fitz.open(PDFS / FORM_107) as doc:
+        page_11 = " ".join(doc[10].get_text().split())
+    assert re.search(r"Dates business existed\s+From\b.*?\bTo\b", page_11)
