@@ -30,9 +30,13 @@ FORM_TYPE = "form_107"
 # The sheet's header names the filer; a neutral name here (intention_fit's)
 _SHEET_NAME = "Debtor 1"
 _AFFAIRS_BINDING = re.compile(r"affairs\.(\w+)\[\]\.(\w+)")
-# A stored cell that prints through a computed cell of its own: line 6's Other words print only
-# beside a ticked Other, which `measured_cells` already requires (T4-OTHER), and trimmed.
-_PRINTED_AS = {("l6_rows", "other_text"): "other_words"}
+# A stored cell that prints through a computed cell of its own: line 6's and line 20's Other words
+# print only beside a ticked Other, which `measured_cells` already requires (T4-OTHER), and
+# trimmed (R-26).
+_PRINTED_AS = {
+    ("l6_rows", "other_text"): "other_words",
+    ("l20_rows", "other_text"): "other_words",
+}
 
 # (list, cell, row): the row its place in its list, counted from 1
 Measured = tuple[str, str, int]

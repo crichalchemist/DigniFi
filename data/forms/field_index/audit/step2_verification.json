@@ -4951,6 +4951,876 @@
   },
   {
     "schema": "form_107",
+    "pdf_field": "check20",
+    "producer": "asked:affairs.l20_answer",
+    "original_verdicts": [],
+    "final_verdicts": ["correct"],
+    "status": "confirmed",
+    "correct_target": "check20",
+    "evidence": "index p9 T9 'Within 1 year before you filed for bankruptcy, were any financial accounts or instruments held in your name, or for your benefit, closed, sold, moved, or transferred?' ('No'); image check: label read 'No'; value placed '/no'; crop p9_T9_s1.png (build_form_107.py render). index p9 T10 'Within 1 year before you filed for bankruptcy, were any financial accounts or instruments held in your name, or for your benefit, closed, sold, moved, or transferred?' ('Yes. Fill in the details.'); image check: label read 'Yes. Fill in the details.'; value placed '/yes'; crop p9_T10_s2.png (build_form_107.py render). Prints the filer's own answer: neither box while unanswered (S:773). Debtor 2's boxes, the \"Same as Debtor 1\" boxes, the case number and the amended-filing box stay unbound (P10, R-36). Read by test_form_107_schema.py, test_form_107_prints.py and tier 1."
+  },
+  {
+    "schema": "form_107",
+    "pdf_field": "Name of financial institution 20a",
+    "producer": "asked:affairs.l20_rows[].name",
+    "original_verdicts": [],
+    "final_verdicts": ["correct"],
+    "status": "confirmed",
+    "correct_target": "Name of financial institution 20a",
+    "evidence": "index p9 T11 'Name of Financial Institution'; image check: label read 'Name of Financial Institution'; value placed 'JJ'; crop p9_T11.png (build_form_107.py render). Row 1 of group f107_l20 prints affairs.l20_rows[].name here, only under line 20's Yes (affairs_l20_rows; S:780), and rows past 2 on its sheet (R-7). Debtor 2's boxes, the \"Same as Debtor 1\" boxes, the case number and the amended-filing box stay unbound (P10, R-36). Read by test_form_107_schema.py, test_form_107_prints.py and tier 1."
+  },
+  {
+    "schema": "form_107",
+    "pdf_field": "address 20a",
+    "producer": "asked:affairs.l20_rows[].street",
+    "original_verdicts": [],
+    "final_verdicts": ["correct"],
+    "status": "confirmed",
+    "correct_target": "address 20a",
+    "evidence": "index p9 T16 'Number Street'; image check: label read 'Number Street'; value placed 'JK'; crop p9_T16.png (build_form_107.py render). Row 1 of group f107_l20 prints affairs.l20_rows[].street here, only under line 20's Yes (affairs_l20_rows; S:780), and rows past 2 on its sheet (R-7). Debtor 2's boxes, the \"Same as Debtor 1\" boxes, the case number and the amended-filing box stay unbound (P10, R-36). Read by test_form_107_schema.py, test_form_107_prints.py and tier 1."
+  },
+  {
+    "schema": "form_107",
+    "pdf_field": "Address2 20a",
+    "producer": "asked:affairs.l20_rows[].street_2",
+    "original_verdicts": [],
+    "final_verdicts": ["correct"],
+    "status": "confirmed",
+    "correct_target": "Address2 20a",
+    "evidence": "index p9 T18 'Number Street, 2nd line (unlabeled) - financial institution row a'; image check: label read 'no words of its own: the second line under 'Number Street''; value placed 'JL'; crop p9_T18.png (build_form_107.py render). Row 1 of group f107_l20 prints affairs.l20_rows[].street_2 here, only under line 20's Yes (affairs_l20_rows; S:780), and rows past 2 on its sheet (R-7). Debtor 2's boxes, the \"Same as Debtor 1\" boxes, the case number and the amended-filing box stay unbound (P10, R-36). Read by test_form_107_schema.py, test_form_107_prints.py and tier 1."
+  },
+  {
+    "schema": "form_107",
+    "pdf_field": "City 20a",
+    "producer": "asked:affairs.l20_rows[].city",
+    "original_verdicts": [],
+    "final_verdicts": ["correct"],
+    "status": "confirmed",
+    "correct_target": "City 20a",
+    "evidence": "index p9 T21 'City'; image check: label read 'City'; value placed 'JM'; crop p9_T21.png (build_form_107.py render). Row 1 of group f107_l20 prints affairs.l20_rows[].city here, only under line 20's Yes (affairs_l20_rows; S:780), and rows past 2 on its sheet (R-7). Debtor 2's boxes, the \"Same as Debtor 1\" boxes, the case number and the amended-filing box stay unbound (P10, R-36). Read by test_form_107_schema.py, test_form_107_prints.py and tier 1."
+  },
+  {
+    "schema": "form_107",
+    "pdf_field": "State 20a",
+    "producer": "asked:affairs.l20_rows[].state",
+    "original_verdicts": [],
+    "final_verdicts": ["correct"],
+    "status": "confirmed",
+    "correct_target": "State 20a",
+    "evidence": "index p9 T22 'State'; image check: label read 'State'; value placed 'JN'; crop p9_T22.png (build_form_107.py render). Row 1 of group f107_l20 prints affairs.l20_rows[].state here, only under line 20's Yes (affairs_l20_rows; S:780), and rows past 2 on its sheet (R-7). Debtor 2's boxes, the \"Same as Debtor 1\" boxes, the case number and the amended-filing box stay unbound (P10, R-36). Read by test_form_107_schema.py, test_form_107_prints.py and tier 1."
+  },
+  {
+    "schema": "form_107",
+    "pdf_field": "ZIP Code 20a",
+    "producer": "asked:affairs.l20_rows[].zip",
+    "original_verdicts": [],
+    "final_verdicts": ["correct"],
+    "status": "confirmed",
+    "correct_target": "ZIP Code 20a",
+    "evidence": "index p9 T23 'ZIP Code - financial institution row a'; image check: label read 'ZIP Code; the name's other widget is the second account's ZIP box'; value placed 'JO'; crop p9_T23.png (build_form_107.py render). Row 1 of group f107_l20 prints affairs.l20_rows[].zip here, only under line 20's Yes (affairs_l20_rows; S:780), and rows past 2 on its sheet (R-7). Debtor 2's boxes, the \"Same as Debtor 1\" boxes, the case number and the amended-filing box stay unbound (P10, R-36). Read by test_form_107_schema.py, test_form_107_prints.py and tier 1."
+  },
+  {
+    "schema": "form_107",
+    "pdf_field": "account number 20a",
+    "producer": "asked:affairs.l20_rows[].last_4",
+    "original_verdicts": [],
+    "final_verdicts": ["correct"],
+    "status": "confirmed",
+    "correct_target": "account number 20a",
+    "evidence": "index p9 T12 'Last 4 digits of account number'; image check: label read 'XXXX–, under Last 4 digits of account number'; value placed 'JP'; crop p9_T12.png (build_form_107.py render). Row 1 of group f107_l20 prints affairs.l20_rows[].last_4 here, only under line 20's Yes (affairs_l20_rows; S:780), and rows past 2 on its sheet (R-7). Debtor 2's boxes, the \"Same as Debtor 1\" boxes, the case number and the amended-filing box stay unbound (P10, R-36). Read by test_form_107_schema.py, test_form_107_prints.py and tier 1."
+  },
+  {
+    "schema": "form_107",
+    "pdf_field": "check Checking 20a",
+    "producer": "asked:affairs.l20_rows[].checking",
+    "original_verdicts": [],
+    "final_verdicts": ["correct"],
+    "status": "confirmed",
+    "correct_target": "check Checking 20a",
+    "evidence": "index p9 T13 'Type of account or instrument' ('Checking'); image check: label read 'Checking'; value placed '/yes'; crop p9_T13_s1.png (build_form_107.py render). Row 1 of group f107_l20 prints affairs.l20_rows[].checking here, only under line 20's Yes (affairs_l20_rows; S:780), and rows past 2 on its sheet (R-7). Debtor 2's boxes, the \"Same as Debtor 1\" boxes, the case number and the amended-filing box stay unbound (P10, R-36). Read by test_form_107_schema.py, test_form_107_prints.py and tier 1."
+  },
+  {
+    "schema": "form_107",
+    "pdf_field": "check Savings 20a",
+    "producer": "asked:affairs.l20_rows[].savings",
+    "original_verdicts": [],
+    "final_verdicts": ["correct"],
+    "status": "confirmed",
+    "correct_target": "check Savings 20a",
+    "evidence": "index p9 T17 'Type of account or instrument' ('Savings'); image check: label read 'Savings'; value placed '/no'; crop p9_T17_s1.png (build_form_107.py render). Row 1 of group f107_l20 prints affairs.l20_rows[].savings here, only under line 20's Yes (affairs_l20_rows; S:780), and rows past 2 on its sheet (R-7). Debtor 2's boxes, the \"Same as Debtor 1\" boxes, the case number and the amended-filing box stay unbound (P10, R-36). Read by test_form_107_schema.py, test_form_107_prints.py and tier 1."
+  },
+  {
+    "schema": "form_107",
+    "pdf_field": "check Money market 20a",
+    "producer": "asked:affairs.l20_rows[].money_market",
+    "original_verdicts": [],
+    "final_verdicts": ["correct"],
+    "status": "confirmed",
+    "correct_target": "check Money market 20a",
+    "evidence": "index p9 T19 'Type of account or instrument' ('Money market'); image check: label read 'Money market'; value placed '/yes'; crop p9_T19_s1.png (build_form_107.py render). Row 1 of group f107_l20 prints affairs.l20_rows[].money_market here, only under line 20's Yes (affairs_l20_rows; S:780), and rows past 2 on its sheet (R-7). Debtor 2's boxes, the \"Same as Debtor 1\" boxes, the case number and the amended-filing box stay unbound (P10, R-36). Read by test_form_107_schema.py, test_form_107_prints.py and tier 1."
+  },
+  {
+    "schema": "form_107",
+    "pdf_field": "check brokerage 20a",
+    "producer": "asked:affairs.l20_rows[].brokerage",
+    "original_verdicts": [],
+    "final_verdicts": ["correct"],
+    "status": "confirmed",
+    "correct_target": "check brokerage 20a",
+    "evidence": "index p9 T20 'Type of account or instrument' ('Brokerage'); image check: label read 'Brokerage'; value placed '/no'; crop p9_T20_s1.png (build_form_107.py render). Row 1 of group f107_l20 prints affairs.l20_rows[].brokerage here, only under line 20's Yes (affairs_l20_rows; S:780), and rows past 2 on its sheet (R-7). Debtor 2's boxes, the \"Same as Debtor 1\" boxes, the case number and the amended-filing box stay unbound (P10, R-36). Read by test_form_107_schema.py, test_form_107_prints.py and tier 1."
+  },
+  {
+    "schema": "form_107",
+    "pdf_field": "check other 20a",
+    "producer": "asked:affairs.l20_rows[].other",
+    "original_verdicts": [],
+    "final_verdicts": ["correct"],
+    "status": "confirmed",
+    "correct_target": "check other 20a",
+    "evidence": "index p9 T24 'Type of account or instrument' ('Other'); image check: label read 'Other'; value placed '/yes'; crop p9_T24_s1.png (build_form_107.py render). Row 1 of group f107_l20 prints affairs.l20_rows[].other here, only under line 20's Yes (affairs_l20_rows; S:780), and rows past 2 on its sheet (R-7). Debtor 2's boxes, the \"Same as Debtor 1\" boxes, the case number and the amended-filing box stay unbound (P10, R-36). Read by test_form_107_schema.py, test_form_107_prints.py and tier 1."
+  },
+  {
+    "schema": "form_107",
+    "pdf_field": "Other 20a",
+    "producer": "asked:affairs.l20_rows[].other_words",
+    "original_verdicts": [],
+    "final_verdicts": ["correct"],
+    "status": "confirmed",
+    "correct_target": "Other 20a",
+    "evidence": "index p9 T25 'Other'; image check: label read 'the line beside Other, under Type of account or instrument'; value placed 'JQ'; crop p9_T25.png (build_form_107.py render). Row 1 of group f107_l20 prints affairs.l20_rows[].other_words here, only under line 20's Yes (affairs_l20_rows; S:780), and rows past 2 on its sheet (R-7). Debtor 2's boxes, the \"Same as Debtor 1\" boxes, the case number and the amended-filing box stay unbound (P10, R-36). Read by test_form_107_schema.py, test_form_107_prints.py and tier 1."
+  },
+  {
+    "schema": "form_107",
+    "pdf_field": "Date closed 20a",
+    "producer": "asked:affairs.l20_rows[].date",
+    "original_verdicts": [],
+    "final_verdicts": ["correct"],
+    "status": "confirmed",
+    "correct_target": "Date closed 20a",
+    "evidence": "index p9 T14 'Date account was closed, sold, moved, or transferred'; image check: label read 'the line under Date account was closed, sold, moved, or transferred'; value placed 'JR'; crop p9_T14.png (build_form_107.py render). Row 1 of group f107_l20 prints affairs.l20_rows[].date here, only under line 20's Yes (affairs_l20_rows; S:780), and rows past 2 on its sheet (R-7). Debtor 2's boxes, the \"Same as Debtor 1\" boxes, the case number and the amended-filing box stay unbound (P10, R-36). Read by test_form_107_schema.py, test_form_107_prints.py and tier 1."
+  },
+  {
+    "schema": "form_107",
+    "pdf_field": "Balance 20a",
+    "producer": "asked:affairs.l20_rows[].balance",
+    "original_verdicts": [],
+    "final_verdicts": ["correct"],
+    "status": "confirmed",
+    "correct_target": "Balance 20a",
+    "evidence": "index p9 T15 'Last balance before closing or transfer'; image check: label read '$, under Last balance before closing or transfer'; value placed 'JS'; crop p9_T15.png (build_form_107.py render). Row 1 of group f107_l20 prints affairs.l20_rows[].balance here, only under line 20's Yes (affairs_l20_rows; S:780), and rows past 2 on its sheet (R-7). Debtor 2's boxes, the \"Same as Debtor 1\" boxes, the case number and the amended-filing box stay unbound (P10, R-36). Read by test_form_107_schema.py, test_form_107_prints.py and tier 1."
+  },
+  {
+    "schema": "form_107",
+    "pdf_field": "Name of financial institution 20b",
+    "producer": "asked:affairs.l20_rows[].name",
+    "original_verdicts": [],
+    "final_verdicts": ["correct"],
+    "status": "confirmed",
+    "correct_target": "Name of financial institution 20b",
+    "evidence": "index p9 T26 'Name of Financial Institution'; image check: label read 'Name of Financial Institution, the second account's row'; value placed 'JT'; crop p9_T26.png (build_form_107.py render). Row 2 of group f107_l20 prints affairs.l20_rows[].name here, only under line 20's Yes (affairs_l20_rows; S:780), and rows past 2 on its sheet (R-7). Debtor 2's boxes, the \"Same as Debtor 1\" boxes, the case number and the amended-filing box stay unbound (P10, R-36). Read by test_form_107_schema.py, test_form_107_prints.py and tier 1."
+  },
+  {
+    "schema": "form_107",
+    "pdf_field": "address 20b",
+    "producer": "asked:affairs.l20_rows[].street",
+    "original_verdicts": [],
+    "final_verdicts": ["correct"],
+    "status": "confirmed",
+    "correct_target": "address 20b",
+    "evidence": "index p9 T32 'Number Street'; image check: label read 'Number Street, the second account's row'; value placed 'JU'; crop p9_T32.png (build_form_107.py render). Row 2 of group f107_l20 prints affairs.l20_rows[].street here, only under line 20's Yes (affairs_l20_rows; S:780), and rows past 2 on its sheet (R-7). Debtor 2's boxes, the \"Same as Debtor 1\" boxes, the case number and the amended-filing box stay unbound (P10, R-36). Read by test_form_107_schema.py, test_form_107_prints.py and tier 1."
+  },
+  {
+    "schema": "form_107",
+    "pdf_field": "Address2 20b",
+    "producer": "asked:affairs.l20_rows[].street_2",
+    "original_verdicts": [],
+    "final_verdicts": ["correct"],
+    "status": "confirmed",
+    "correct_target": "Address2 20b",
+    "evidence": "index p9 T34 'Number Street, 2nd line (unlabeled) - financial institution row b'; image check: label read 'no words of its own: the second line under 'Number Street', the second account's row'; value placed 'JV'; crop p9_T34.png (build_form_107.py render). Row 2 of group f107_l20 prints affairs.l20_rows[].street_2 here, only under line 20's Yes (affairs_l20_rows; S:780), and rows past 2 on its sheet (R-7). Debtor 2's boxes, the \"Same as Debtor 1\" boxes, the case number and the amended-filing box stay unbound (P10, R-36). Read by test_form_107_schema.py, test_form_107_prints.py and tier 1."
+  },
+  {
+    "schema": "form_107",
+    "pdf_field": "City 20b",
+    "producer": "asked:affairs.l20_rows[].city",
+    "original_verdicts": [],
+    "final_verdicts": ["correct"],
+    "status": "confirmed",
+    "correct_target": "City 20b",
+    "evidence": "index p9 T38 'City'; image check: label read 'City, the second account's row'; value placed 'JW'; crop p9_T38.png (build_form_107.py render). Row 2 of group f107_l20 prints affairs.l20_rows[].city here, only under line 20's Yes (affairs_l20_rows; S:780), and rows past 2 on its sheet (R-7). Debtor 2's boxes, the \"Same as Debtor 1\" boxes, the case number and the amended-filing box stay unbound (P10, R-36). Read by test_form_107_schema.py, test_form_107_prints.py and tier 1."
+  },
+  {
+    "schema": "form_107",
+    "pdf_field": "State 20b",
+    "producer": "asked:affairs.l20_rows[].state",
+    "original_verdicts": [],
+    "final_verdicts": ["correct"],
+    "status": "confirmed",
+    "correct_target": "State 20b",
+    "evidence": "index p9 T39 'State'; image check: label read 'State, the second account's row'; value placed 'JX'; crop p9_T39.png (build_form_107.py render). Row 2 of group f107_l20 prints affairs.l20_rows[].state here, only under line 20's Yes (affairs_l20_rows; S:780), and rows past 2 on its sheet (R-7). Debtor 2's boxes, the \"Same as Debtor 1\" boxes, the case number and the amended-filing box stay unbound (P10, R-36). Read by test_form_107_schema.py, test_form_107_prints.py and tier 1."
+  },
+  {
+    "schema": "form_107",
+    "pdf_field": "ZIP Code 20a",
+    "producer": "asked:affairs.l20_rows[].zip",
+    "original_verdicts": [],
+    "final_verdicts": ["correct"],
+    "status": "confirmed",
+    "correct_target": "ZIP Code 20a",
+    "evidence": "index p9 T40 'ZIP Code - financial institution row b'; image check: label read 'ZIP Code, the second account's row; the name's other widget is the first account's ZIP box'; value placed 'JY'; crop p9_T40.png (build_form_107.py render). Row 2 of group f107_l20 prints affairs.l20_rows[].zip here, only under line 20's Yes (affairs_l20_rows; S:780), and rows past 2 on its sheet (R-7). Debtor 2's boxes, the \"Same as Debtor 1\" boxes, the case number and the amended-filing box stay unbound (P10, R-36). Read by test_form_107_schema.py, test_form_107_prints.py and tier 1."
+  },
+  {
+    "schema": "form_107",
+    "pdf_field": "account number 20b",
+    "producer": "asked:affairs.l20_rows[].last_4",
+    "original_verdicts": [],
+    "final_verdicts": ["correct"],
+    "status": "confirmed",
+    "correct_target": "account number 20b",
+    "evidence": "index p9 T27 'Last 4 digits of account number'; image check: label read 'XXXX–, the second account's row (the heading prints above the first row alone)'; value placed 'JZ'; crop p9_T27.png (build_form_107.py render). Row 2 of group f107_l20 prints affairs.l20_rows[].last_4 here, only under line 20's Yes (affairs_l20_rows; S:780), and rows past 2 on its sheet (R-7). Debtor 2's boxes, the \"Same as Debtor 1\" boxes, the case number and the amended-filing box stay unbound (P10, R-36). Read by test_form_107_schema.py, test_form_107_prints.py and tier 1."
+  },
+  {
+    "schema": "form_107",
+    "pdf_field": "check Checking 20b",
+    "producer": "asked:affairs.l20_rows[].checking",
+    "original_verdicts": [],
+    "final_verdicts": ["correct"],
+    "status": "confirmed",
+    "correct_target": "check Checking 20b",
+    "evidence": "index p9 T28 'Type of account or instrument' ('Checking'); image check: label read 'Checking, the second account's row'; value placed '/yes'; crop p9_T28_s1.png (build_form_107.py render). Row 2 of group f107_l20 prints affairs.l20_rows[].checking here, only under line 20's Yes (affairs_l20_rows; S:780), and rows past 2 on its sheet (R-7). Debtor 2's boxes, the \"Same as Debtor 1\" boxes, the case number and the amended-filing box stay unbound (P10, R-36). Read by test_form_107_schema.py, test_form_107_prints.py and tier 1."
+  },
+  {
+    "schema": "form_107",
+    "pdf_field": "check Savings 20b",
+    "producer": "asked:affairs.l20_rows[].savings",
+    "original_verdicts": [],
+    "final_verdicts": ["correct"],
+    "status": "confirmed",
+    "correct_target": "check Savings 20b",
+    "evidence": "index p9 T31 'Type of account or instrument' ('Savings'); image check: label read 'Savings, the second account's row'; value placed '/no'; crop p9_T31_s1.png (build_form_107.py render). Row 2 of group f107_l20 prints affairs.l20_rows[].savings here, only under line 20's Yes (affairs_l20_rows; S:780), and rows past 2 on its sheet (R-7). Debtor 2's boxes, the \"Same as Debtor 1\" boxes, the case number and the amended-filing box stay unbound (P10, R-36). Read by test_form_107_schema.py, test_form_107_prints.py and tier 1."
+  },
+  {
+    "schema": "form_107",
+    "pdf_field": "check Money market 20b",
+    "producer": "asked:affairs.l20_rows[].money_market",
+    "original_verdicts": [],
+    "final_verdicts": ["correct"],
+    "status": "confirmed",
+    "correct_target": "check Money market 20b",
+    "evidence": "index p9 T33 'Type of account or instrument' ('Money market'); image check: label read 'Money market, the second account's row'; value placed '/yes'; crop p9_T33_s1.png (build_form_107.py render). Row 2 of group f107_l20 prints affairs.l20_rows[].money_market here, only under line 20's Yes (affairs_l20_rows; S:780), and rows past 2 on its sheet (R-7). Debtor 2's boxes, the \"Same as Debtor 1\" boxes, the case number and the amended-filing box stay unbound (P10, R-36). Read by test_form_107_schema.py, test_form_107_prints.py and tier 1."
+  },
+  {
+    "schema": "form_107",
+    "pdf_field": "check brokerage 20b",
+    "producer": "asked:affairs.l20_rows[].brokerage",
+    "original_verdicts": [],
+    "final_verdicts": ["correct"],
+    "status": "confirmed",
+    "correct_target": "check brokerage 20b",
+    "evidence": "index p9 T35 'Brokerage' ('Brokerage'); image check: label read 'Brokerage, the second account's row'; value placed '/no'; crop p9_T35_s1.png (build_form_107.py render). Row 2 of group f107_l20 prints affairs.l20_rows[].brokerage here, only under line 20's Yes (affairs_l20_rows; S:780), and rows past 2 on its sheet (R-7). Debtor 2's boxes, the \"Same as Debtor 1\" boxes, the case number and the amended-filing box stay unbound (P10, R-36). Read by test_form_107_schema.py, test_form_107_prints.py and tier 1."
+  },
+  {
+    "schema": "form_107",
+    "pdf_field": "check other 20b",
+    "producer": "asked:affairs.l20_rows[].other",
+    "original_verdicts": [],
+    "final_verdicts": ["correct"],
+    "status": "confirmed",
+    "correct_target": "check other 20b",
+    "evidence": "index p9 T36 'Other' ('Other'); image check: label read 'Other, the second account's row'; value placed '/yes'; crop p9_T36_s1.png (build_form_107.py render). Row 2 of group f107_l20 prints affairs.l20_rows[].other here, only under line 20's Yes (affairs_l20_rows; S:780), and rows past 2 on its sheet (R-7). Debtor 2's boxes, the \"Same as Debtor 1\" boxes, the case number and the amended-filing box stay unbound (P10, R-36). Read by test_form_107_schema.py, test_form_107_prints.py and tier 1."
+  },
+  {
+    "schema": "form_107",
+    "pdf_field": "Other 20b",
+    "producer": "asked:affairs.l20_rows[].other_words",
+    "original_verdicts": [],
+    "final_verdicts": ["correct"],
+    "status": "confirmed",
+    "correct_target": "Other 20b",
+    "evidence": "index p9 T37 'Other'; image check: label read 'the line beside Other, the second account's row'; value placed 'KA'; crop p9_T37.png (build_form_107.py render). Row 2 of group f107_l20 prints affairs.l20_rows[].other_words here, only under line 20's Yes (affairs_l20_rows; S:780), and rows past 2 on its sheet (R-7). Debtor 2's boxes, the \"Same as Debtor 1\" boxes, the case number and the amended-filing box stay unbound (P10, R-36). Read by test_form_107_schema.py, test_form_107_prints.py and tier 1."
+  },
+  {
+    "schema": "form_107",
+    "pdf_field": "Date closed 20b",
+    "producer": "asked:affairs.l20_rows[].date",
+    "original_verdicts": [],
+    "final_verdicts": ["correct"],
+    "status": "confirmed",
+    "correct_target": "Date closed 20b",
+    "evidence": "index p9 T29 'Date account was closed, sold, moved, or transferred'; image check: label read 'the line under Date account was closed, sold, moved, or transferred, the second account's row (the heading prints above the first row alone)'; value placed 'KB'; crop p9_T29.png (build_form_107.py render). Row 2 of group f107_l20 prints affairs.l20_rows[].date here, only under line 20's Yes (affairs_l20_rows; S:780), and rows past 2 on its sheet (R-7). Debtor 2's boxes, the \"Same as Debtor 1\" boxes, the case number and the amended-filing box stay unbound (P10, R-36). Read by test_form_107_schema.py, test_form_107_prints.py and tier 1."
+  },
+  {
+    "schema": "form_107",
+    "pdf_field": "Balance 20b",
+    "producer": "asked:affairs.l20_rows[].balance",
+    "original_verdicts": [],
+    "final_verdicts": ["correct"],
+    "status": "confirmed",
+    "correct_target": "Balance 20b",
+    "evidence": "index p9 T30 'Last balance before closing or transfer'; image check: label read '$, under Last balance before closing or transfer, the second account's row (the heading prints above the first row alone)'; value placed 'KC'; crop p9_T30.png (build_form_107.py render). Row 2 of group f107_l20 prints affairs.l20_rows[].balance here, only under line 20's Yes (affairs_l20_rows; S:780), and rows past 2 on its sheet (R-7). Debtor 2's boxes, the \"Same as Debtor 1\" boxes, the case number and the amended-filing box stay unbound (P10, R-36). Read by test_form_107_schema.py, test_form_107_prints.py and tier 1."
+  },
+  {
+    "schema": "form_107",
+    "pdf_field": "check21",
+    "producer": "asked:affairs.l21_answer",
+    "original_verdicts": [],
+    "final_verdicts": ["correct"],
+    "status": "confirmed",
+    "correct_target": "check21",
+    "evidence": "index p9 T41 'Do you now have, or did you have within 1 year before you filed for bankruptcy, any safe deposit box or other depository for securities, cash, or other valuables?' ('No'); image check: label read 'No'; value placed '/no'; crop p9_T41_s1.png (build_form_107.py render). index p9 T42 'Do you now have, or did you have within 1 year before you filed for bankruptcy, any safe deposit box or other depository for securities, cash, or other valuables?' ('Yes. Fill in the details.'); image check: label read 'Yes. Fill in the details.'; value placed '/yes'; crop p9_T42_s2.png (build_form_107.py render). Prints the filer's own answer: neither box while unanswered (S:773). Debtor 2's boxes, the \"Same as Debtor 1\" boxes, the case number and the amended-filing box stay unbound (P10, R-36). Read by test_form_107_schema.py, test_form_107_prints.py and tier 1."
+  },
+  {
+    "schema": "form_107",
+    "pdf_field": "Name of financial institution 21a",
+    "producer": "asked:affairs.l21_rows[].name",
+    "original_verdicts": [],
+    "final_verdicts": ["correct"],
+    "status": "confirmed",
+    "correct_target": "Name of financial institution 21a",
+    "evidence": "index p9 T45 'Name of Financial Institution'; image check: label read 'Name of Financial Institution'; value placed 'KD'; crop p9_T45.png (build_form_107.py render). Row 1 of group f107_l21 prints affairs.l21_rows[].name here, only under line 21's Yes (affairs_l21_rows; S:780), and rows past 1 on its sheet (R-7). Debtor 2's boxes, the \"Same as Debtor 1\" boxes, the case number and the amended-filing box stay unbound (P10, R-36). Read by test_form_107_schema.py, test_form_107_prints.py and tier 1."
+  },
+  {
+    "schema": "form_107",
+    "pdf_field": "address 21a",
+    "producer": "asked:affairs.l21_rows[].street",
+    "original_verdicts": [],
+    "final_verdicts": ["correct"],
+    "status": "confirmed",
+    "correct_target": "address 21a",
+    "evidence": "index p9 T48 'Number Street'; image check: label read 'Number Street'; value placed 'KE'; crop p9_T48.png (build_form_107.py render). Row 1 of group f107_l21 prints affairs.l21_rows[].street here, only under line 21's Yes (affairs_l21_rows; S:780), and rows past 1 on its sheet (R-7). Debtor 2's boxes, the \"Same as Debtor 1\" boxes, the case number and the amended-filing box stay unbound (P10, R-36). Read by test_form_107_schema.py, test_form_107_prints.py and tier 1."
+  },
+  {
+    "schema": "form_107",
+    "pdf_field": "Address2 21",
+    "producer": "asked:affairs.l21_rows[].street_2",
+    "original_verdicts": [],
+    "final_verdicts": ["correct"],
+    "status": "confirmed",
+    "correct_target": "Address2 21",
+    "evidence": "index p9 T50 'Number Street, 2nd line (unlabeled) - financial institution'; image check: label read 'no words of its own: the second line under 'Number Street''; value placed 'KF'; crop p9_T50.png (build_form_107.py render). Row 1 of group f107_l21 prints affairs.l21_rows[].street_2 here, only under line 21's Yes (affairs_l21_rows; S:780), and rows past 1 on its sheet (R-7). Debtor 2's boxes, the \"Same as Debtor 1\" boxes, the case number and the amended-filing box stay unbound (P10, R-36). Read by test_form_107_schema.py, test_form_107_prints.py and tier 1."
+  },
+  {
+    "schema": "form_107",
+    "pdf_field": "City 21a",
+    "producer": "asked:affairs.l21_rows[].city",
+    "original_verdicts": [],
+    "final_verdicts": ["correct"],
+    "status": "confirmed",
+    "correct_target": "City 21a",
+    "evidence": "index p9 T54 'City'; image check: label read 'City'; value placed 'KG'; crop p9_T54.png (build_form_107.py render). Row 1 of group f107_l21 prints affairs.l21_rows[].city here, only under line 21's Yes (affairs_l21_rows; S:780), and rows past 1 on its sheet (R-7). Debtor 2's boxes, the \"Same as Debtor 1\" boxes, the case number and the amended-filing box stay unbound (P10, R-36). Read by test_form_107_schema.py, test_form_107_prints.py and tier 1."
+  },
+  {
+    "schema": "form_107",
+    "pdf_field": "State 21a",
+    "producer": "asked:affairs.l21_rows[].state",
+    "original_verdicts": [],
+    "final_verdicts": ["correct"],
+    "status": "confirmed",
+    "correct_target": "State 21a",
+    "evidence": "index p9 T55 'State'; image check: label read 'State'; value placed 'KH'; crop p9_T55.png (build_form_107.py render). Row 1 of group f107_l21 prints affairs.l21_rows[].state here, only under line 21's Yes (affairs_l21_rows; S:780), and rows past 1 on its sheet (R-7). Debtor 2's boxes, the \"Same as Debtor 1\" boxes, the case number and the amended-filing box stay unbound (P10, R-36). Read by test_form_107_schema.py, test_form_107_prints.py and tier 1."
+  },
+  {
+    "schema": "form_107",
+    "pdf_field": "ZIP Code 21a",
+    "producer": "asked:affairs.l21_rows[].zip",
+    "original_verdicts": [],
+    "final_verdicts": ["correct"],
+    "status": "confirmed",
+    "correct_target": "ZIP Code 21a",
+    "evidence": "index p9 T56 'ZIP Code - financial institution'; image check: label read 'ZIP Code, the institution's; the name's other widget is the ZIP box of who else had access'; value placed 'KI'; crop p9_T56.png (build_form_107.py render). Row 1 of group f107_l21 prints affairs.l21_rows[].zip here, only under line 21's Yes (affairs_l21_rows; S:780), and rows past 1 on its sheet (R-7). Debtor 2's boxes, the \"Same as Debtor 1\" boxes, the case number and the amended-filing box stay unbound (P10, R-36). Read by test_form_107_schema.py, test_form_107_prints.py and tier 1."
+  },
+  {
+    "schema": "form_107",
+    "pdf_field": "Name of who else had access 21b",
+    "producer": "asked:affairs.l21_rows[].access_name",
+    "original_verdicts": [],
+    "final_verdicts": ["correct"],
+    "status": "confirmed",
+    "correct_target": "Name of who else had access 21b",
+    "evidence": "index p9 T46 'Name'; image check: label read 'Name, under Who else had access to it?'; value placed 'KJ'; crop p9_T46.png (build_form_107.py render). Row 1 of group f107_l21 prints affairs.l21_rows[].access_name here, only under line 21's Yes (affairs_l21_rows; S:780), and rows past 1 on its sheet (R-7). Debtor 2's boxes, the \"Same as Debtor 1\" boxes, the case number and the amended-filing box stay unbound (P10, R-36). Read by test_form_107_schema.py, test_form_107_prints.py and tier 1."
+  },
+  {
+    "schema": "form_107",
+    "pdf_field": "address 21b",
+    "producer": "asked:affairs.l21_rows[].access_street",
+    "original_verdicts": [],
+    "final_verdicts": ["correct"],
+    "status": "confirmed",
+    "correct_target": "address 21b",
+    "evidence": "index p9 T49 'Number Street'; image check: label read 'Number Street, under Who else had access to it?'s Name'; value placed 'KK'; crop p9_T49.png (build_form_107.py render). Row 1 of group f107_l21 prints affairs.l21_rows[].access_street here, only under line 21's Yes (affairs_l21_rows; S:780), and rows past 1 on its sheet (R-7). Debtor 2's boxes, the \"Same as Debtor 1\" boxes, the case number and the amended-filing box stay unbound (P10, R-36). Read by test_form_107_schema.py, test_form_107_prints.py and tier 1."
+  },
+  {
+    "schema": "form_107",
+    "pdf_field": "City 21b",
+    "producer": "asked:affairs.l21_rows[].access_city",
+    "original_verdicts": [],
+    "final_verdicts": ["correct"],
+    "status": "confirmed",
+    "correct_target": "City 21b",
+    "evidence": "index p9 T51 'City'; image check: label read 'City, under Who else had access to it?'; value placed 'KL'; crop p9_T51.png (build_form_107.py render). Row 1 of group f107_l21 prints affairs.l21_rows[].access_city here, only under line 21's Yes (affairs_l21_rows; S:780), and rows past 1 on its sheet (R-7). Debtor 2's boxes, the \"Same as Debtor 1\" boxes, the case number and the amended-filing box stay unbound (P10, R-36). Read by test_form_107_schema.py, test_form_107_prints.py and tier 1."
+  },
+  {
+    "schema": "form_107",
+    "pdf_field": "State 21b",
+    "producer": "asked:affairs.l21_rows[].access_state",
+    "original_verdicts": [],
+    "final_verdicts": ["correct"],
+    "status": "confirmed",
+    "correct_target": "State 21b",
+    "evidence": "index p9 T52 'State'; image check: label read 'State, under Who else had access to it?'; value placed 'KM'; crop p9_T52.png (build_form_107.py render). Row 1 of group f107_l21 prints affairs.l21_rows[].access_state here, only under line 21's Yes (affairs_l21_rows; S:780), and rows past 1 on its sheet (R-7). Debtor 2's boxes, the \"Same as Debtor 1\" boxes, the case number and the amended-filing box stay unbound (P10, R-36). Read by test_form_107_schema.py, test_form_107_prints.py and tier 1."
+  },
+  {
+    "schema": "form_107",
+    "pdf_field": "ZIP Code 21a",
+    "producer": "asked:affairs.l21_rows[].access_zip",
+    "original_verdicts": [],
+    "final_verdicts": ["correct"],
+    "status": "confirmed",
+    "correct_target": "ZIP Code 21a",
+    "evidence": "index p9 T53 'ZIP Code - person who else had access'; image check: label read 'ZIP Code, under Who else had access to it?; the name's other widget is the institution's ZIP box'; value placed 'KN'; crop p9_T53.png (build_form_107.py render). Row 1 of group f107_l21 prints affairs.l21_rows[].access_zip here, only under line 21's Yes (affairs_l21_rows; S:780), and rows past 1 on its sheet (R-7). Debtor 2's boxes, the \"Same as Debtor 1\" boxes, the case number and the amended-filing box stay unbound (P10, R-36). Read by test_form_107_schema.py, test_form_107_prints.py and tier 1."
+  },
+  {
+    "schema": "form_107",
+    "pdf_field": "Describe 21",
+    "producer": "asked:affairs.l21_rows[].contents",
+    "original_verdicts": [],
+    "final_verdicts": ["correct"],
+    "status": "confirmed",
+    "correct_target": "Describe 21",
+    "evidence": "index p9 T43 'Describe the contents'; image check: label read 'the box under Describe the contents'; value placed 'KO'; crop p9_T43.png (build_form_107.py render). Row 1 of group f107_l21 prints affairs.l21_rows[].contents here, only under line 21's Yes (affairs_l21_rows; S:780), and rows past 1 on its sheet (R-7). Debtor 2's boxes, the \"Same as Debtor 1\" boxes, the case number and the amended-filing box stay unbound (P10, R-36). Read by test_form_107_schema.py, test_form_107_prints.py and tier 1."
+  },
+  {
+    "schema": "form_107",
+    "pdf_field": "check21a",
+    "producer": "asked:affairs.l21_rows[].still_have",
+    "original_verdicts": [],
+    "final_verdicts": ["correct"],
+    "status": "confirmed",
+    "correct_target": "check21a",
+    "evidence": "index p9 T44 'Do you still have it?' ('No'); image check: label read 'No, under Do you still have it?'; value placed '/no'; crop p9_T44_s1.png (build_form_107.py render). index p9 T47 'Do you still have it?' ('Yes'); image check: label read 'Yes, under Do you still have it?'; value placed '/yes'; crop p9_T47_s2.png (build_form_107.py render). Row 1 of group f107_l21 prints affairs.l21_rows[].still_have here, only under line 21's Yes (affairs_l21_rows; S:780), and rows past 1 on its sheet (R-7). Debtor 2's boxes, the \"Same as Debtor 1\" boxes, the case number and the amended-filing box stay unbound (P10, R-36). Read by test_form_107_schema.py, test_form_107_prints.py and tier 1."
+  },
+  {
+    "schema": "form_107",
+    "pdf_field": "check22",
+    "producer": "asked:affairs.l22_answer",
+    "original_verdicts": [],
+    "final_verdicts": ["correct"],
+    "status": "confirmed",
+    "correct_target": "check22",
+    "evidence": "index p10 T3 'Have you stored property in a storage unit or place other than your home within 1 year before you filed for bankruptcy?' ('No'); image check: label read 'No'; value placed '/no'; crop p10_T3_s1.png (build_form_107.py render). index p10 T4 'Have you stored property in a storage unit or place other than your home within 1 year before you filed for bankruptcy?' ('Yes. Fill in the details.'); image check: label read 'Yes. Fill in the details.'; value placed '/yes'; crop p10_T4_s2.png (build_form_107.py render). Prints the filer's own answer: neither box while unanswered (S:773). Debtor 2's boxes, the \"Same as Debtor 1\" boxes, the case number and the amended-filing box stay unbound (P10, R-36). Read by test_form_107_schema.py, test_form_107_prints.py and tier 1."
+  },
+  {
+    "schema": "form_107",
+    "pdf_field": "Name of financial institution 22a",
+    "producer": "asked:affairs.l22_rows[].name",
+    "original_verdicts": [],
+    "final_verdicts": ["correct"],
+    "status": "confirmed",
+    "correct_target": "Name of financial institution 22a",
+    "evidence": "index p10 T6 'Name of Storage Facility'; image check: label read 'Name of Storage Facility'; value placed 'KP'; crop p10_T6.png (build_form_107.py render). Row 1 of group f107_l22 prints affairs.l22_rows[].name here, only under line 22's Yes (affairs_l22_rows; S:780), and rows past 1 on its sheet (R-7). Debtor 2's boxes, the \"Same as Debtor 1\" boxes, the case number and the amended-filing box stay unbound (P10, R-36). Read by test_form_107_schema.py, test_form_107_prints.py and tier 1."
+  },
+  {
+    "schema": "form_107",
+    "pdf_field": "address 22a",
+    "producer": "asked:affairs.l22_rows[].street",
+    "original_verdicts": [],
+    "final_verdicts": ["correct"],
+    "status": "confirmed",
+    "correct_target": "address 22a",
+    "evidence": "index p10 T10 'Number Street'; image check: label read 'Number Street'; value placed 'KQ'; crop p10_T10.png (build_form_107.py render). Row 1 of group f107_l22 prints affairs.l22_rows[].street here, only under line 22's Yes (affairs_l22_rows; S:780), and rows past 1 on its sheet (R-7). Debtor 2's boxes, the \"Same as Debtor 1\" boxes, the case number and the amended-filing box stay unbound (P10, R-36). Read by test_form_107_schema.py, test_form_107_prints.py and tier 1."
+  },
+  {
+    "schema": "form_107",
+    "pdf_field": "Address2 22a",
+    "producer": "asked:affairs.l22_rows[].street_2",
+    "original_verdicts": [],
+    "final_verdicts": ["correct"],
+    "status": "confirmed",
+    "correct_target": "Address2 22a",
+    "evidence": "index p10 T12 'Number Street, 2nd line (unlabeled) - storage facility'; image check: label read 'no words of its own: the second line under 'Number Street''; value placed 'KR'; crop p10_T12.png (build_form_107.py render). Row 1 of group f107_l22 prints affairs.l22_rows[].street_2 here, only under line 22's Yes (affairs_l22_rows; S:780), and rows past 1 on its sheet (R-7). Debtor 2's boxes, the \"Same as Debtor 1\" boxes, the case number and the amended-filing box stay unbound (P10, R-36). Read by test_form_107_schema.py, test_form_107_prints.py and tier 1."
+  },
+  {
+    "schema": "form_107",
+    "pdf_field": "City 22a",
+    "producer": "asked:affairs.l22_rows[].city",
+    "original_verdicts": [],
+    "final_verdicts": ["correct"],
+    "status": "confirmed",
+    "correct_target": "City 22a",
+    "evidence": "index p10 T16 'City'; image check: label read 'City'; value placed 'KS'; crop p10_T16.png (build_form_107.py render). Row 1 of group f107_l22 prints affairs.l22_rows[].city here, only under line 22's Yes (affairs_l22_rows; S:780), and rows past 1 on its sheet (R-7). Debtor 2's boxes, the \"Same as Debtor 1\" boxes, the case number and the amended-filing box stay unbound (P10, R-36). Read by test_form_107_schema.py, test_form_107_prints.py and tier 1."
+  },
+  {
+    "schema": "form_107",
+    "pdf_field": "State 22a",
+    "producer": "asked:affairs.l22_rows[].state",
+    "original_verdicts": [],
+    "final_verdicts": ["correct"],
+    "status": "confirmed",
+    "correct_target": "State 22a",
+    "evidence": "index p10 T17 'State'; image check: label read 'State'; value placed 'KT'; crop p10_T17.png (build_form_107.py render). Row 1 of group f107_l22 prints affairs.l22_rows[].state here, only under line 22's Yes (affairs_l22_rows; S:780), and rows past 1 on its sheet (R-7). Debtor 2's boxes, the \"Same as Debtor 1\" boxes, the case number and the amended-filing box stay unbound (P10, R-36). Read by test_form_107_schema.py, test_form_107_prints.py and tier 1."
+  },
+  {
+    "schema": "form_107",
+    "pdf_field": "ZIP Code 22a",
+    "producer": "asked:affairs.l22_rows[].zip",
+    "original_verdicts": [],
+    "final_verdicts": ["correct"],
+    "status": "confirmed",
+    "correct_target": "ZIP Code 22a",
+    "evidence": "index p10 T18 'ZIP Code - storage facility'; image check: label read 'ZIP Code, the facility's; the name's other widget is the ZIP box of who else has or had access'; value placed 'KU'; crop p10_T18.png (build_form_107.py render). Row 1 of group f107_l22 prints affairs.l22_rows[].zip here, only under line 22's Yes (affairs_l22_rows; S:780), and rows past 1 on its sheet (R-7). Debtor 2's boxes, the \"Same as Debtor 1\" boxes, the case number and the amended-filing box stay unbound (P10, R-36). Read by test_form_107_schema.py, test_form_107_prints.py and tier 1."
+  },
+  {
+    "schema": "form_107",
+    "pdf_field": "Name of who else had access 22b",
+    "producer": "asked:affairs.l22_rows[].access_name",
+    "original_verdicts": [],
+    "final_verdicts": ["correct"],
+    "status": "confirmed",
+    "correct_target": "Name of who else had access 22b",
+    "evidence": "index p10 T7 'Name'; image check: label read 'Name, under Who else has or had access to it?'; value placed 'KV'; crop p10_T7.png (build_form_107.py render). Row 1 of group f107_l22 prints affairs.l22_rows[].access_name here, only under line 22's Yes (affairs_l22_rows; S:780), and rows past 1 on its sheet (R-7). Debtor 2's boxes, the \"Same as Debtor 1\" boxes, the case number and the amended-filing box stay unbound (P10, R-36). Read by test_form_107_schema.py, test_form_107_prints.py and tier 1."
+  },
+  {
+    "schema": "form_107",
+    "pdf_field": "address 22b",
+    "producer": "asked:affairs.l22_rows[].access_street",
+    "original_verdicts": [],
+    "final_verdicts": ["correct"],
+    "status": "confirmed",
+    "correct_target": "address 22b",
+    "evidence": "index p10 T11 'Number Street'; image check: label read 'Number Street, under Who else has or had access to it?'s Name'; value placed 'KW'; crop p10_T11.png (build_form_107.py render). Row 1 of group f107_l22 prints affairs.l22_rows[].access_street here, only under line 22's Yes (affairs_l22_rows; S:780), and rows past 1 on its sheet (R-7). Debtor 2's boxes, the \"Same as Debtor 1\" boxes, the case number and the amended-filing box stay unbound (P10, R-36). Read by test_form_107_schema.py, test_form_107_prints.py and tier 1."
+  },
+  {
+    "schema": "form_107",
+    "pdf_field": "City 22b",
+    "producer": "asked:affairs.l22_rows[].access_city",
+    "original_verdicts": [],
+    "final_verdicts": ["correct"],
+    "status": "confirmed",
+    "correct_target": "City 22b",
+    "evidence": "index p10 T13 'City'; image check: label read 'City, under Who else has or had access to it? (the page prints City, State and ZIP Code close together under this box's left part)'; value placed 'KX'; crop p10_T13.png (build_form_107.py render). Row 1 of group f107_l22 prints affairs.l22_rows[].access_city here, only under line 22's Yes (affairs_l22_rows; S:780), and rows past 1 on its sheet (R-7). Debtor 2's boxes, the \"Same as Debtor 1\" boxes, the case number and the amended-filing box stay unbound (P10, R-36). Read by test_form_107_schema.py, test_form_107_prints.py and tier 1."
+  },
+  {
+    "schema": "form_107",
+    "pdf_field": "State 22b",
+    "producer": "asked:affairs.l22_rows[].access_state",
+    "original_verdicts": [],
+    "final_verdicts": ["correct"],
+    "status": "confirmed",
+    "correct_target": "State 22b",
+    "evidence": "index p10 T14 'State'; image check: label read 'the box between the city box and the ZIP box of who else has or had access; the page prints 'ZIP Code' starting left of it, its captions bunched left of the boxes'; value placed 'KY'; crop p10_T14.png (build_form_107.py render). Row 1 of group f107_l22 prints affairs.l22_rows[].access_state here, only under line 22's Yes (affairs_l22_rows; S:780), and rows past 1 on its sheet (R-7). Debtor 2's boxes, the \"Same as Debtor 1\" boxes, the case number and the amended-filing box stay unbound (P10, R-36). Read by test_form_107_schema.py, test_form_107_prints.py and tier 1."
+  },
+  {
+    "schema": "form_107",
+    "pdf_field": "ZIP Code 22a",
+    "producer": "asked:affairs.l22_rows[].access_zip",
+    "original_verdicts": [],
+    "final_verdicts": ["correct"],
+    "status": "confirmed",
+    "correct_target": "ZIP Code 22a",
+    "evidence": "index p10 T15 'ZIP Code - person who has or had access'; image check: label read 'the rightmost box of who else has or had access, right of every caption; the name's other widget is the facility's ZIP box'; value placed 'KZ'; crop p10_T15.png (build_form_107.py render). Row 1 of group f107_l22 prints affairs.l22_rows[].access_zip here, only under line 22's Yes (affairs_l22_rows; S:780), and rows past 1 on its sheet (R-7). Debtor 2's boxes, the \"Same as Debtor 1\" boxes, the case number and the amended-filing box stay unbound (P10, R-36). Read by test_form_107_schema.py, test_form_107_prints.py and tier 1."
+  },
+  {
+    "schema": "form_107",
+    "pdf_field": "Describe 22",
+    "producer": "asked:affairs.l22_rows[].contents",
+    "original_verdicts": [],
+    "final_verdicts": ["correct"],
+    "status": "confirmed",
+    "correct_target": "Describe 22",
+    "evidence": "index p10 T5 'Describe the contents'; image check: label read 'the box under Describe the contents'; value placed 'LA'; crop p10_T5.png (build_form_107.py render). Row 1 of group f107_l22 prints affairs.l22_rows[].contents here, only under line 22's Yes (affairs_l22_rows; S:780), and rows past 1 on its sheet (R-7). Debtor 2's boxes, the \"Same as Debtor 1\" boxes, the case number and the amended-filing box stay unbound (P10, R-36). Read by test_form_107_schema.py, test_form_107_prints.py and tier 1."
+  },
+  {
+    "schema": "form_107",
+    "pdf_field": "check22a",
+    "producer": "asked:affairs.l22_rows[].still_have",
+    "original_verdicts": [],
+    "final_verdicts": ["correct"],
+    "status": "confirmed",
+    "correct_target": "check22a",
+    "evidence": "index p10 T8 'Do you still have it?' ('No'); image check: label read 'No, under Do you still have it?'; value placed '/no'; crop p10_T8_s1.png (build_form_107.py render). index p10 T9 'Do you still have it?' ('Yes'); image check: label read 'Yes, under Do you still have it?'; value placed '/yes'; crop p10_T9_s2.png (build_form_107.py render). Row 1 of group f107_l22 prints affairs.l22_rows[].still_have here, only under line 22's Yes (affairs_l22_rows; S:780), and rows past 1 on its sheet (R-7). Debtor 2's boxes, the \"Same as Debtor 1\" boxes, the case number and the amended-filing box stay unbound (P10, R-36). Read by test_form_107_schema.py, test_form_107_prints.py and tier 1."
+  },
+  {
+    "schema": "form_107",
+    "pdf_field": "check23",
+    "producer": "asked:affairs.l23_answer",
+    "original_verdicts": [],
+    "final_verdicts": ["correct"],
+    "status": "confirmed",
+    "correct_target": "check23",
+    "evidence": "index p10 T19 'Do you hold or control any property that someone else owns?' ('No'); image check: label read 'No'; value placed '/no'; crop p10_T19_s1.png (build_form_107.py render). index p10 T20 'Do you hold or control any property that someone else owns?' ('Yes. Fill in the details.'); image check: label read 'Yes. Fill in the details.'; value placed '/yes'; crop p10_T20_s2.png (build_form_107.py render). Prints the filer's own answer: neither box while unanswered (S:773). Debtor 2's boxes, the \"Same as Debtor 1\" boxes, the case number and the amended-filing box stay unbound (P10, R-36). Read by test_form_107_schema.py, test_form_107_prints.py and tier 1."
+  },
+  {
+    "schema": "form_107",
+    "pdf_field": "Name of owner 23a",
+    "producer": "asked:affairs.l23_rows[].name",
+    "original_verdicts": [],
+    "final_verdicts": ["correct"],
+    "status": "confirmed",
+    "correct_target": "Name of owner 23a",
+    "evidence": "index p10 T22 'Owner’s Name'; image check: label read 'Owner’s Name'; value placed 'LB'; crop p10_T22.png (build_form_107.py render). Row 1 of group f107_l23 prints affairs.l23_rows[].name here, only under line 23's Yes (affairs_l23_rows; S:780), and rows past 1 on its sheet (R-7). Debtor 2's boxes, the \"Same as Debtor 1\" boxes, the case number and the amended-filing box stay unbound (P10, R-36). Read by test_form_107_schema.py, test_form_107_prints.py and tier 1."
+  },
+  {
+    "schema": "form_107",
+    "pdf_field": "address 23a",
+    "producer": "asked:affairs.l23_rows[].street",
+    "original_verdicts": [],
+    "final_verdicts": ["correct"],
+    "status": "confirmed",
+    "correct_target": "address 23a",
+    "evidence": "index p10 T25 'Number Street'; image check: label read 'Number Street'; value placed 'LC'; crop p10_T25.png (build_form_107.py render). Row 1 of group f107_l23 prints affairs.l23_rows[].street here, only under line 23's Yes (affairs_l23_rows; S:780), and rows past 1 on its sheet (R-7). Debtor 2's boxes, the \"Same as Debtor 1\" boxes, the case number and the amended-filing box stay unbound (P10, R-36). Read by test_form_107_schema.py, test_form_107_prints.py and tier 1."
+  },
+  {
+    "schema": "form_107",
+    "pdf_field": "Address2 23a",
+    "producer": "asked:affairs.l23_rows[].street_2",
+    "original_verdicts": [],
+    "final_verdicts": ["correct"],
+    "status": "confirmed",
+    "correct_target": "Address2 23a",
+    "evidence": "index p10 T27 'Number Street, 2nd line (unlabeled) - owner's address'; image check: label read 'no words of its own: the second line under 'Number Street''; value placed 'LD'; crop p10_T27.png (build_form_107.py render). Row 1 of group f107_l23 prints affairs.l23_rows[].street_2 here, only under line 23's Yes (affairs_l23_rows; S:780), and rows past 1 on its sheet (R-7). Debtor 2's boxes, the \"Same as Debtor 1\" boxes, the case number and the amended-filing box stay unbound (P10, R-36). Read by test_form_107_schema.py, test_form_107_prints.py and tier 1."
+  },
+  {
+    "schema": "form_107",
+    "pdf_field": "City 23a",
+    "producer": "asked:affairs.l23_rows[].city",
+    "original_verdicts": [],
+    "final_verdicts": ["correct"],
+    "status": "confirmed",
+    "correct_target": "City 23a",
+    "evidence": "index p10 T31 'City'; image check: label read 'City'; value placed 'LE'; crop p10_T31.png (build_form_107.py render). Row 1 of group f107_l23 prints affairs.l23_rows[].city here, only under line 23's Yes (affairs_l23_rows; S:780), and rows past 1 on its sheet (R-7). Debtor 2's boxes, the \"Same as Debtor 1\" boxes, the case number and the amended-filing box stay unbound (P10, R-36). Read by test_form_107_schema.py, test_form_107_prints.py and tier 1."
+  },
+  {
+    "schema": "form_107",
+    "pdf_field": "State 23a",
+    "producer": "asked:affairs.l23_rows[].state",
+    "original_verdicts": [],
+    "final_verdicts": ["correct"],
+    "status": "confirmed",
+    "correct_target": "State 23a",
+    "evidence": "index p10 T32 'State'; image check: label read 'State'; value placed 'LF'; crop p10_T32.png (build_form_107.py render). Row 1 of group f107_l23 prints affairs.l23_rows[].state here, only under line 23's Yes (affairs_l23_rows; S:780), and rows past 1 on its sheet (R-7). Debtor 2's boxes, the \"Same as Debtor 1\" boxes, the case number and the amended-filing box stay unbound (P10, R-36). Read by test_form_107_schema.py, test_form_107_prints.py and tier 1."
+  },
+  {
+    "schema": "form_107",
+    "pdf_field": "ZIP Code 23a",
+    "producer": "asked:affairs.l23_rows[].zip",
+    "original_verdicts": [],
+    "final_verdicts": ["correct"],
+    "status": "confirmed",
+    "correct_target": "ZIP Code 23a",
+    "evidence": "index p10 T33 'ZIP Code'; image check: label read 'ZIP Code'; value placed 'LG'; crop p10_T33.png (build_form_107.py render). Row 1 of group f107_l23 prints affairs.l23_rows[].zip here, only under line 23's Yes (affairs_l23_rows; S:780), and rows past 1 on its sheet (R-7). Debtor 2's boxes, the \"Same as Debtor 1\" boxes, the case number and the amended-filing box stay unbound (P10, R-36). Read by test_form_107_schema.py, test_form_107_prints.py and tier 1."
+  },
+  {
+    "schema": "form_107",
+    "pdf_field": "address 23b",
+    "producer": "asked:affairs.l23_rows[].where_street",
+    "original_verdicts": [],
+    "final_verdicts": ["correct"],
+    "status": "confirmed",
+    "correct_target": "address 23b",
+    "evidence": "index p10 T24 'Number Street'; image check: label read 'Number Street, under Where is the property?'; value placed 'LH'; crop p10_T24.png (build_form_107.py render). Row 1 of group f107_l23 prints affairs.l23_rows[].where_street here, only under line 23's Yes (affairs_l23_rows; S:780), and rows past 1 on its sheet (R-7). Debtor 2's boxes, the \"Same as Debtor 1\" boxes, the case number and the amended-filing box stay unbound (P10, R-36). Read by test_form_107_schema.py, test_form_107_prints.py and tier 1."
+  },
+  {
+    "schema": "form_107",
+    "pdf_field": "Address2 23b",
+    "producer": "asked:affairs.l23_rows[].where_street_2",
+    "original_verdicts": [],
+    "final_verdicts": ["correct"],
+    "status": "confirmed",
+    "correct_target": "Address2 23b",
+    "evidence": "index p10 T26 'Number Street, 2nd line (unlabeled) - where the property is'; image check: label read 'no words of its own: the second line under 'Number Street', where the property is (that caption runs across the box's top edge)'; value placed 'LI'; crop p10_T26.png (build_form_107.py render). Row 1 of group f107_l23 prints affairs.l23_rows[].where_street_2 here, only under line 23's Yes (affairs_l23_rows; S:780), and rows past 1 on its sheet (R-7). Debtor 2's boxes, the \"Same as Debtor 1\" boxes, the case number and the amended-filing box stay unbound (P10, R-36). Read by test_form_107_schema.py, test_form_107_prints.py and tier 1."
+  },
+  {
+    "schema": "form_107",
+    "pdf_field": "City 23b",
+    "producer": "asked:affairs.l23_rows[].where_city",
+    "original_verdicts": [],
+    "final_verdicts": ["correct"],
+    "status": "confirmed",
+    "correct_target": "City 23b",
+    "evidence": "index p10 T28 'City'; image check: label read 'City, where the property is'; value placed 'LJ'; crop p10_T28.png (build_form_107.py render). Row 1 of group f107_l23 prints affairs.l23_rows[].where_city here, only under line 23's Yes (affairs_l23_rows; S:780), and rows past 1 on its sheet (R-7). Debtor 2's boxes, the \"Same as Debtor 1\" boxes, the case number and the amended-filing box stay unbound (P10, R-36). Read by test_form_107_schema.py, test_form_107_prints.py and tier 1."
+  },
+  {
+    "schema": "form_107",
+    "pdf_field": "State 23b",
+    "producer": "asked:affairs.l23_rows[].where_state",
+    "original_verdicts": [],
+    "final_verdicts": ["correct"],
+    "status": "confirmed",
+    "correct_target": "State 23b",
+    "evidence": "index p10 T29 'State'; image check: label read 'State, where the property is'; value placed 'LK'; crop p10_T29.png (build_form_107.py render). Row 1 of group f107_l23 prints affairs.l23_rows[].where_state here, only under line 23's Yes (affairs_l23_rows; S:780), and rows past 1 on its sheet (R-7). Debtor 2's boxes, the \"Same as Debtor 1\" boxes, the case number and the amended-filing box stay unbound (P10, R-36). Read by test_form_107_schema.py, test_form_107_prints.py and tier 1."
+  },
+  {
+    "schema": "form_107",
+    "pdf_field": "ZIP Code 23b",
+    "producer": "asked:affairs.l23_rows[].where_zip",
+    "original_verdicts": [],
+    "final_verdicts": ["correct"],
+    "status": "confirmed",
+    "correct_target": "ZIP Code 23b",
+    "evidence": "index p10 T30 'ZIP Code'; image check: label read 'ZIP Code, where the property is'; value placed 'LL'; crop p10_T30.png (build_form_107.py render). Row 1 of group f107_l23 prints affairs.l23_rows[].where_zip here, only under line 23's Yes (affairs_l23_rows; S:780), and rows past 1 on its sheet (R-7). Debtor 2's boxes, the \"Same as Debtor 1\" boxes, the case number and the amended-filing box stay unbound (P10, R-36). Read by test_form_107_schema.py, test_form_107_prints.py and tier 1."
+  },
+  {
+    "schema": "form_107",
+    "pdf_field": "Describe 23",
+    "producer": "asked:affairs.l23_rows[].description",
+    "original_verdicts": [],
+    "final_verdicts": ["correct"],
+    "status": "confirmed",
+    "correct_target": "Describe 23",
+    "evidence": "index p10 T21 'Describe the property'; image check: label read 'the box under Describe the property'; value placed 'LM'; crop p10_T21.png (build_form_107.py render). Row 1 of group f107_l23 prints affairs.l23_rows[].description here, only under line 23's Yes (affairs_l23_rows; S:780), and rows past 1 on its sheet (R-7). Debtor 2's boxes, the \"Same as Debtor 1\" boxes, the case number and the amended-filing box stay unbound (P10, R-36). Read by test_form_107_schema.py, test_form_107_prints.py and tier 1."
+  },
+  {
+    "schema": "form_107",
+    "pdf_field": "Value 23b",
+    "producer": "asked:affairs.l23_rows[].value",
+    "original_verdicts": [],
+    "final_verdicts": ["correct"],
+    "status": "confirmed",
+    "correct_target": "Value 23b",
+    "evidence": "index p10 T23 'Value (template tooltip wrongly says 'Last balance before closing or transfer')'; image check: label read '$, under Value'; value placed 'LN'; crop p10_T23.png (build_form_107.py render). Row 1 of group f107_l23 prints affairs.l23_rows[].value here, only under line 23's Yes (affairs_l23_rows; S:780), and rows past 1 on its sheet (R-7). Debtor 2's boxes, the \"Same as Debtor 1\" boxes, the case number and the amended-filing box stay unbound (P10, R-36). Read by test_form_107_schema.py, test_form_107_prints.py and tier 1."
+  },
+  {
+    "schema": "form_107",
+    "pdf_field": "check24",
+    "producer": "asked:affairs.l24_answer",
+    "original_verdicts": [],
+    "final_verdicts": ["correct"],
+    "status": "confirmed",
+    "correct_target": "check24",
+    "evidence": "index p10 T34 'Has any governmental unit notified you that you may be liable or potentially liable under or in violation of an environmental law?' ('No'); image check: label read 'No'; value placed '/no'; crop p10_T34_s1.png (build_form_107.py render). index p10 T35 'Has any governmental unit notified you that you may be liable or potentially liable under or in violation of an environmental law?' ('Yes. Fill in the details.'); image check: label read 'Yes. Fill in the details.'; value placed '/yes'; crop p10_T35_s2.png (build_form_107.py render). Prints the filer's own answer: neither box while unanswered (S:773). Debtor 2's boxes, the \"Same as Debtor 1\" boxes, the case number and the amended-filing box stay unbound (P10, R-36). Read by test_form_107_schema.py, test_form_107_prints.py and tier 1."
+  },
+  {
+    "schema": "form_107",
+    "pdf_field": "Name of site 24a",
+    "producer": "asked:affairs.l24_rows[].site_name",
+    "original_verdicts": [],
+    "final_verdicts": ["correct"],
+    "status": "confirmed",
+    "correct_target": "Name of site 24a",
+    "evidence": "index p10 T37 'Name of site'; image check: label read 'Name of site'; value placed 'LO'; crop p10_T37.png (build_form_107.py render). Row 1 of group f107_l24 prints affairs.l24_rows[].site_name here, only under line 24's Yes (affairs_l24_rows; S:780), and rows past 1 on its sheet (R-7). Debtor 2's boxes, the \"Same as Debtor 1\" boxes, the case number and the amended-filing box stay unbound (P10, R-36). Read by test_form_107_schema.py, test_form_107_prints.py and tier 1."
+  },
+  {
+    "schema": "form_107",
+    "pdf_field": "address 24a",
+    "producer": "asked:affairs.l24_rows[].site_street",
+    "original_verdicts": [],
+    "final_verdicts": ["correct"],
+    "status": "confirmed",
+    "correct_target": "address 24a",
+    "evidence": "index p10 T40 'Number Street'; image check: label read 'Number Street'; value placed 'LP'; crop p10_T40.png (build_form_107.py render). Row 1 of group f107_l24 prints affairs.l24_rows[].site_street here, only under line 24's Yes (affairs_l24_rows; S:780), and rows past 1 on its sheet (R-7). Debtor 2's boxes, the \"Same as Debtor 1\" boxes, the case number and the amended-filing box stay unbound (P10, R-36). Read by test_form_107_schema.py, test_form_107_prints.py and tier 1."
+  },
+  {
+    "schema": "form_107",
+    "pdf_field": "Address2 24a",
+    "producer": "asked:affairs.l24_rows[].site_street_2",
+    "original_verdicts": [],
+    "final_verdicts": ["correct"],
+    "status": "confirmed",
+    "correct_target": "Address2 24a",
+    "evidence": "index p10 T45 'Number Street, 2nd line (unlabeled) - site'; image check: label read 'no words of its own: the second line under the site's 'Number Street''; value placed 'LQ'; crop p10_T45.png (build_form_107.py render). Row 1 of group f107_l24 prints affairs.l24_rows[].site_street_2 here, only under line 24's Yes (affairs_l24_rows; S:780), and rows past 1 on its sheet (R-7). Debtor 2's boxes, the \"Same as Debtor 1\" boxes, the case number and the amended-filing box stay unbound (P10, R-36). Read by test_form_107_schema.py, test_form_107_prints.py and tier 1."
+  },
+  {
+    "schema": "form_107",
+    "pdf_field": "City 24a",
+    "producer": "asked:affairs.l24_rows[].site_city",
+    "original_verdicts": [],
+    "final_verdicts": ["correct"],
+    "status": "confirmed",
+    "correct_target": "City 24a",
+    "evidence": "index p10 T46 'City'; image check: label read 'City'; value placed 'LR'; crop p10_T46.png (build_form_107.py render). Row 1 of group f107_l24 prints affairs.l24_rows[].site_city here, only under line 24's Yes (affairs_l24_rows; S:780), and rows past 1 on its sheet (R-7). Debtor 2's boxes, the \"Same as Debtor 1\" boxes, the case number and the amended-filing box stay unbound (P10, R-36). Read by test_form_107_schema.py, test_form_107_prints.py and tier 1."
+  },
+  {
+    "schema": "form_107",
+    "pdf_field": "State 24a",
+    "producer": "asked:affairs.l24_rows[].site_state",
+    "original_verdicts": [],
+    "final_verdicts": ["correct"],
+    "status": "confirmed",
+    "correct_target": "State 24a",
+    "evidence": "index p10 T47 'State'; image check: label read 'State'; value placed 'LS'; crop p10_T47.png (build_form_107.py render). Row 1 of group f107_l24 prints affairs.l24_rows[].site_state here, only under line 24's Yes (affairs_l24_rows; S:780), and rows past 1 on its sheet (R-7). Debtor 2's boxes, the \"Same as Debtor 1\" boxes, the case number and the amended-filing box stay unbound (P10, R-36). Read by test_form_107_schema.py, test_form_107_prints.py and tier 1."
+  },
+  {
+    "schema": "form_107",
+    "pdf_field": "ZIP Code 24a",
+    "producer": "asked:affairs.l24_rows[].site_zip",
+    "original_verdicts": [],
+    "final_verdicts": ["correct"],
+    "status": "confirmed",
+    "correct_target": "ZIP Code 24a",
+    "evidence": "index p10 T48 'ZIP Code'; image check: label read 'ZIP Code'; value placed 'LT'; crop p10_T48.png (build_form_107.py render). Row 1 of group f107_l24 prints affairs.l24_rows[].site_zip here, only under line 24's Yes (affairs_l24_rows; S:780), and rows past 1 on its sheet (R-7). Debtor 2's boxes, the \"Same as Debtor 1\" boxes, the case number and the amended-filing box stay unbound (P10, R-36). Read by test_form_107_schema.py, test_form_107_prints.py and tier 1."
+  },
+  {
+    "schema": "form_107",
+    "pdf_field": "Government unit 24b",
+    "producer": "asked:affairs.l24_rows[].unit_name",
+    "original_verdicts": [],
+    "final_verdicts": ["correct"],
+    "status": "confirmed",
+    "correct_target": "Government unit 24b",
+    "evidence": "index p10 T38 'Governmental unit'; image check: label read 'Governmental unit'; value placed 'LU'; crop p10_T38.png (build_form_107.py render). Row 1 of group f107_l24 prints affairs.l24_rows[].unit_name here, only under line 24's Yes (affairs_l24_rows; S:780), and rows past 1 on its sheet (R-7). Debtor 2's boxes, the \"Same as Debtor 1\" boxes, the case number and the amended-filing box stay unbound (P10, R-36). Read by test_form_107_schema.py, test_form_107_prints.py and tier 1."
+  },
+  {
+    "schema": "form_107",
+    "pdf_field": "Address2 24b",
+    "producer": "asked:affairs.l24_rows[].unit_street",
+    "original_verdicts": [],
+    "final_verdicts": ["correct"],
+    "status": "confirmed",
+    "correct_target": "Address2 24b",
+    "evidence": "index p10 T41 'Number Street'; image check: label read 'Number Street, under Governmental unit (the unit's one street line)'; value placed 'LV'; crop p10_T41.png (build_form_107.py render). Row 1 of group f107_l24 prints affairs.l24_rows[].unit_street here, only under line 24's Yes (affairs_l24_rows; S:780), and rows past 1 on its sheet (R-7). Debtor 2's boxes, the \"Same as Debtor 1\" boxes, the case number and the amended-filing box stay unbound (P10, R-36). Read by test_form_107_schema.py, test_form_107_prints.py and tier 1."
+  },
+  {
+    "schema": "form_107",
+    "pdf_field": "City 24b",
+    "producer": "asked:affairs.l24_rows[].unit_city",
+    "original_verdicts": [],
+    "final_verdicts": ["correct"],
+    "status": "confirmed",
+    "correct_target": "City 24b",
+    "evidence": "index p10 T42 'City'; image check: label read 'City, under Governmental unit'; value placed 'LW'; crop p10_T42.png (build_form_107.py render). Row 1 of group f107_l24 prints affairs.l24_rows[].unit_city here, only under line 24's Yes (affairs_l24_rows; S:780), and rows past 1 on its sheet (R-7). Debtor 2's boxes, the \"Same as Debtor 1\" boxes, the case number and the amended-filing box stay unbound (P10, R-36). Read by test_form_107_schema.py, test_form_107_prints.py and tier 1."
+  },
+  {
+    "schema": "form_107",
+    "pdf_field": "State 24b",
+    "producer": "asked:affairs.l24_rows[].unit_state",
+    "original_verdicts": [],
+    "final_verdicts": ["correct"],
+    "status": "confirmed",
+    "correct_target": "State 24b",
+    "evidence": "index p10 T43 'State'; image check: label read 'State, under Governmental unit'; value placed 'LX'; crop p10_T43.png (build_form_107.py render). Row 1 of group f107_l24 prints affairs.l24_rows[].unit_state here, only under line 24's Yes (affairs_l24_rows; S:780), and rows past 1 on its sheet (R-7). Debtor 2's boxes, the \"Same as Debtor 1\" boxes, the case number and the amended-filing box stay unbound (P10, R-36). Read by test_form_107_schema.py, test_form_107_prints.py and tier 1."
+  },
+  {
+    "schema": "form_107",
+    "pdf_field": "ZIP Code 24b",
+    "producer": "asked:affairs.l24_rows[].unit_zip",
+    "original_verdicts": [],
+    "final_verdicts": ["correct"],
+    "status": "confirmed",
+    "correct_target": "ZIP Code 24b",
+    "evidence": "index p10 T44 'ZIP Code'; image check: label read 'ZIP Code, under Governmental unit'; value placed 'LY'; crop p10_T44.png (build_form_107.py render). Row 1 of group f107_l24 prints affairs.l24_rows[].unit_zip here, only under line 24's Yes (affairs_l24_rows; S:780), and rows past 1 on its sheet (R-7). Debtor 2's boxes, the \"Same as Debtor 1\" boxes, the case number and the amended-filing box stay unbound (P10, R-36). Read by test_form_107_schema.py, test_form_107_prints.py and tier 1."
+  },
+  {
+    "schema": "form_107",
+    "pdf_field": "Describe 24",
+    "producer": "asked:affairs.l24_rows[].law",
+    "original_verdicts": [],
+    "final_verdicts": ["correct"],
+    "status": "confirmed",
+    "correct_target": "Describe 24",
+    "evidence": "index p10 T36 'Environmental law, if you know it'; image check: label read 'the box under Environmental law, if you know it'; value placed 'LZ'; crop p10_T36.png (build_form_107.py render). Row 1 of group f107_l24 prints affairs.l24_rows[].law here, only under line 24's Yes (affairs_l24_rows; S:780), and rows past 1 on its sheet (R-7). Debtor 2's boxes, the \"Same as Debtor 1\" boxes, the case number and the amended-filing box stay unbound (P10, R-36). Read by test_form_107_schema.py, test_form_107_prints.py and tier 1."
+  },
+  {
+    "schema": "form_107",
+    "pdf_field": "Date 24",
+    "producer": "asked:affairs.l24_rows[].date",
+    "original_verdicts": [],
+    "final_verdicts": ["correct"],
+    "status": "confirmed",
+    "correct_target": "Date 24",
+    "evidence": "index p10 T39 'Date of notice'; image check: label read 'the line under Date of notice'; value placed 'MA'; crop p10_T39.png (build_form_107.py render). Row 1 of group f107_l24 prints affairs.l24_rows[].date here, only under line 24's Yes (affairs_l24_rows; S:780), and rows past 1 on its sheet (R-7). Debtor 2's boxes, the \"Same as Debtor 1\" boxes, the case number and the amended-filing box stay unbound (P10, R-36). Read by test_form_107_schema.py, test_form_107_prints.py and tier 1."
+  },
+  {
+    "schema": "form_107",
     "pdf_field": "check30",
     "producer": "asked:answer:form_101.paid_non_attorney_preparer",
     "original_verdicts": [],

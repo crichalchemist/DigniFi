@@ -335,5 +335,5 @@ def test_every_part_2_box_is_gated_by_its_own_lines_yes():
     ]
     line_26_no = [f for f in fields if f.rule == "affairs_line_26_no"]
     assert [f.pdf_field for f in answers + line_26_no if f.conditional_on is not None] == []
-    # Tasks 4 and 5 widen this to range(13, 25) and range(13, 29)
-    assert {line for line, _ in row_boxes} == set(range(13, 20))
+    # Task 5 widens this to range(13, 29)
+    assert {line for line, _ in row_boxes} == set(range(13, 25))

@@ -46,8 +46,9 @@ def test_step2_verification_is_what_the_tool_writes():
     committed = json.loads(addendum_text)
     assert [r for r in committed if tool.owned(r)] == rows
     # Lines 1-12's 218 bindings, the header's name, line 6's two check6 boxes (4d) and page 12's
-    # paid-help pair, which PAGE_12_KEPT holds, and lines 13-19's 107 bindings (4g-ii Task 3).
-    assert len(rows) == 330
+    # paid-help pair, which PAGE_12_KEPT holds, lines 13-19's 107 bindings (4g-ii Task 3) and
+    # lines 20-24's 87 bindings (4g-ii Task 4).
+    assert len(rows) == 417
     assert addendum_text == tool.merged_text(addendum_text, rows)
     # The run sits where Form 107's first row sat: after 106Sum's and before 103B's.
     schemas = [r["schema"] for r in committed]

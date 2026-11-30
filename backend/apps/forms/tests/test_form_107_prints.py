@@ -35,7 +35,13 @@ from apps.forms.services.fill_resolver import _key
 from apps.forms.services.pdf_filler import PDFFormFiller
 from apps.forms.services.sheets import plan_sheet, sheet_spec
 from apps.forms.tests.pdf_readback import read_drawn
-from apps.intake.models import DebtorInfo, IncomeInfo, IntakeSession, PropertyAffairsAnswers
+from apps.intake.models import (
+    AFFAIRS_TICK_CELLS,
+    DebtorInfo,
+    IncomeInfo,
+    IntakeSession,
+    PropertyAffairsAnswers,
+)
 from apps.intake.tests.builders import (
     answer_claims,
     answer_financial_affairs,
@@ -100,6 +106,12 @@ L19_ROW = {
     "description": "Demo cabin",
     "date": "06/07/2020",
 }
+# Lines 20-24 (4g-ii Task 4), each filling its line's required groups (D§5.2), a text cell first.
+L20_ROW = {"name": "Demo Savings Bank", "checking": "yes", "date": "07/08/2026", "balance": "12.50"}
+L21_ROW = {"name": "Demo Bank", "contents": "Demo papers"}
+L22_ROW = {"name": "Demo Storage", "contents": "Demo furniture"}
+L23_ROW = {"name": "Demo Neighbor", "description": "Demo lawn mower", "value": "150"}
+L24_ROW = {"site_name": "Demo Lot", "unit_name": "Demo County Health", "date": "08/09/2024"}
 
 # group → (its line's answer key, its list, its capacity on the form, a row, the line of its
 # first sheet row: the form's line, then the row's place in the line's list).
@@ -121,12 +133,21 @@ GROUPS = {
     "f107_l17": ("l17_answer", "l17_rows", 1, L17_ROW, "17.2"),
     "f107_l18": ("l18_answer", "l18_rows", 2, L18_ROW, "18.3"),
     "f107_l19": ("l19_answer", "l19_rows", 1, L19_ROW, "19.2"),
+    "f107_l20": ("l20_answer", "l20_rows", 2, L20_ROW, "20.3"),
+    "f107_l21": ("l21_answer", "l21_rows", 1, L21_ROW, "21.2"),
+    "f107_l22": ("l22_answer", "l22_rows", 1, L22_ROW, "22.2"),
+    "f107_l23": ("l23_answer", "l23_rows", 1, L23_ROW, "23.2"),
+    "f107_l24": ("l24_answer", "l24_rows", 1, L24_ROW, "24.2"),
 }
-# The groups of lines 13-28 placed so far, each saved through PropertyAffairsAnswers (4g-ii Task 3;
-# Tasks 4 and 5 add theirs). A literal list, so a group missing from the schema fails its tests.
-PART_2_GROUPS = ["f107_l13", "f107_l14", "f107_l15", "f107_l16", "f107_l17", "f107_l18", "f107_l19"]
+# The groups of lines 13-28 placed so far, each saved through PropertyAffairsAnswers (4g-ii Tasks 3
+# and 4; Task 5 adds its own). Named here, never read from the schema, so a group missing from the
+# schema fails its tests.
+PART_2_GROUPS = [f"f107_l{line}" for line in range(13, 25)]
 # A stored cell the form prints in two boxes, each bound to its own computed half (R-11).
 SPLIT_CELLS = {"trust": ("trust_1", "trust_2")}
+# A computed cell a sheet column covers, and the stored cell whose words it prints: line 20's Other
+# words print only beside a ticked Other (R-26, T4-OTHER).
+PRINTED_FROM = {"other_words": "other_text"}
 
 # R-35's ordinary values: what a filer ordinarily types in each cell, so every sheet column is
 # wide enough for a row of them. A prefixed cell (access_street) takes the name after its first _.
@@ -165,19 +186,21 @@ ORDINARY_CELLS = {
     "balance": "12345.67",
     "checking": "yes",
     "other": "yes",
-    "other_text": "Demo trust account",
+    # Within line 20's Other words cap (16, its form box's), as a filer can type it: R-35's
+    # "Demo trust account" is 18 (4g-ii Task 4).
+    "other_text": "Trust account",
     "still_have": "yes",
     "status": "on_appeal",
 }
 # Single words a sheet can't wrap, as wide as a filer ordinarily types: a common surname, a town
-# of the district (its address line adds the comma), a family word within the relationship cap
-# (Ruling T3-REL), and the widest amount D's widths took (9999999.99; 10000000.00 is wider than
-# D's 58 pt column too). A column narrower than these refuses a row at Generate that the form's
-# own boxes take.
+# of the district (its address line adds the comma), the widest family word measured within the
+# relationship cap ("Daughter-in-law", 70.6 pt; Rulings T3-REL, T3-PIN), and the widest amount D's
+# widths took (9999999.99; 10000000.00 is wider than D's 58 pt column too). A column narrower than
+# these refuses a row at Generate that the form's own boxes take.
 WIDE_WORDS = {
     "payer": "Demo Hernandez",
     "city": "Carpentersville",
-    "relationship": "Granddaughter",
+    "relationship": "Daughter-in-law",
     **dict.fromkeys(
         ("value", "value_1", "value_2", "amount_1", "amount_2", "balance"), "9999999.99"
     ),
@@ -222,6 +245,11 @@ SHEET_PAGES = {
     "f107_l17": 8,
     "f107_l18": 8,
     "f107_l19": 9,
+    "f107_l20": 9,
+    "f107_l21": 9,
+    "f107_l22": 10,
+    "f107_l23": 10,
+    "f107_l24": 10,
 }
 
 
@@ -691,10 +719,7 @@ def test_the_printed_sheet_words_are_the_approved_ones():
     titles = {name: group.sheet.title for name, group in load_schema("form_107").groups.items()}
     line_title = APPROVED_SHEET_WORDS["AFFAIRS_SHEET_TITLE"]
     assert titles == {
-        **{
-            f"f107_l{n}": line_title.format(n=n)
-            for n in (2, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19)
-        },
+        **{f"f107_l{n}": line_title.format(n=n) for n in (2, *range(6, 25))},
         "f107_l5_current": APPROVED_SHEET_WORDS["AFFAIRS_SHEET_TITLE_L5_CURRENT"],
         "f107_l5_last": APPROVED_SHEET_WORDS["AFFAIRS_SHEET_TITLE_L5_LAST"],
         "f107_l5_prior": APPROVED_SHEET_WORDS["AFFAIRS_SHEET_TITLE_L5_PRIOR"],
@@ -919,16 +944,16 @@ def test_each_sheet_prints_an_ordinary_row_whole(session, group, values):
     plan_sheet("form_107", sheet_spec(sheet), sheet)
 
 
-@pytest.mark.parametrize(
-    "group", ["f107_l13", "f107_l14", "f107_l16", "f107_l17", "f107_l18", "f107_l19"]
-)
+@pytest.mark.parametrize("group", [g for g in PART_2_GROUPS if g != "f107_l15"])
 def test_a_covered_row_at_every_cap_fits_its_sheet(session, group):
     # A column that composes several cells (a name and address, a trust's name split over two
-    # boxes) holds each at its cap, together: the caps keep the row on one page, so Generate never
-    # refuses a row every box of which the step let through (R-30, R1-11).
+    # boxes, line 20's account kinds and their Other words) holds each at its cap, together, every
+    # kind ticked: the caps keep the row on one page, so Generate never refuses a row every box of
+    # which the step let through (R-30, R1-11). Line 15 has no such column.
     key, list_name, capacity, row, _ = GROUPS[group]
     caps = _caps()
     stored_cells = PropertyAffairsAnswers.LIST_CELLS[list_name]
+    ordinary = _ordinary(list_name)
     at_cap = dict(row)
     capped = []
     for column in load_schema("form_107").groups[group].sheet.columns:
@@ -936,10 +961,14 @@ def test_a_covered_row_at_every_cap_fits_its_sheet(session, group):
             continue
         printed = [column.binding, *column.covers]
         for cell in (b.rsplit(".", 1)[1] for b in printed):
+            cell = PRINTED_FROM.get(cell, cell)
             if cell not in stored_cells:
                 continue
             cap = caps.get(f"{list_name}.{cell}")
-            at_cap[cell] = ORDINARY_CELLS[cell] if cap is None else _at_cap(cap)
+            if cell in AFFAIRS_TICK_CELLS:
+                at_cap[cell] = "yes"
+            else:
+                at_cap[cell] = ordinary[cell] if cap is None else _at_cap(cap)
             if cap is not None:
                 capped.append(cell)
                 assert len(at_cap[cell]) == cap, (cell, cap)
@@ -1030,46 +1059,164 @@ def test_rows_under_an_unanswered_line_print_nothing(session):
     assert _check29(shown) == ["/no"]
 
 
-# (list, row, street box, second street box, city box, state box, ZIP box), typed from the
-# placement table, never read from the schema: the upper street box takes the street on every line
-# (R-18, R-20), though lines 13 and 14 caption only the lower one "Number Street", and the state
-# takes the box between the city's and the ZIP's, though line 14 prints its captions to their left
-# (Ruling T3-MIN).
+# (list, row, the block's cell prefix, street box, second street box, city box, state box, ZIP
+# box), typed from the placement table, never read from the schema: the upper street box takes the
+# street on every line (R-18, R-20), though lines 13 and 14 caption only the lower one "Number
+# Street", and the state takes the box between the city's and the ZIP's, though line 14 prints its
+# captions to their left (Ruling T3-MIN). A box drawn twice is named "<name>@<page>:<tag>" (R-18).
+# Lines 21 and 22's who-else blocks and line 24's governmental unit have one street box (D§3.3).
 ADDRESS_BLOCKS = [
-    ("l13_rows", 1, "address 13a", "Address2 13a", "City 13a", "State 13a", "ZIP Code 13a"),
-    ("l13_rows", 2, "address 13b", "Address2 13b", "City 13b", "State 13b", "ZIP Code 13b"),
-    ("l14_rows", 1, "address 14", "Address2 14", "City 14", "State 14", "ZIP Code 14"),
-    ("l16_rows", 1, "address 16a", "Address2 16a", "City 16a", "State 16a", "ZIP Code 16a"),
-    ("l16_rows", 2, "address 16b", "Address2 16b", "City 16b", "State 16b", "ZIP Code 16b"),
-    ("l17_rows", 1, "address 17", "Address2 17", "City 17", "State 17", "ZIP Code 17"),
-    ("l18_rows", 1, "address 18a", "Address2 18a", "City 18a", "State 18a", "ZIP Code 18a"),
-    ("l18_rows", 2, "address 18b", "Address2 18b", "City 18b", "State 18b", "ZIP Code 18b"),
+    ("l13_rows", 1, "", "address 13a", "Address2 13a", "City 13a", "State 13a", "ZIP Code 13a"),
+    ("l13_rows", 2, "", "address 13b", "Address2 13b", "City 13b", "State 13b", "ZIP Code 13b"),
+    ("l14_rows", 1, "", "address 14", "Address2 14", "City 14", "State 14", "ZIP Code 14"),
+    ("l16_rows", 1, "", "address 16a", "Address2 16a", "City 16a", "State 16a", "ZIP Code 16a"),
+    ("l16_rows", 2, "", "address 16b", "Address2 16b", "City 16b", "State 16b", "ZIP Code 16b"),
+    ("l17_rows", 1, "", "address 17", "Address2 17", "City 17", "State 17", "ZIP Code 17"),
+    ("l18_rows", 1, "", "address 18a", "Address2 18a", "City 18a", "State 18a", "ZIP Code 18a"),
+    ("l18_rows", 2, "", "address 18b", "Address2 18b", "City 18b", "State 18b", "ZIP Code 18b"),
+    (
+        "l20_rows",
+        1,
+        "",
+        "address 20a",
+        "Address2 20a",
+        "City 20a",
+        "State 20a",
+        "ZIP Code 20a@9:T23",
+    ),
+    (
+        "l20_rows",
+        2,
+        "",
+        "address 20b",
+        "Address2 20b",
+        "City 20b",
+        "State 20b",
+        "ZIP Code 20a@9:T40",
+    ),
+    (
+        "l21_rows",
+        1,
+        "",
+        "address 21a",
+        "Address2 21",
+        "City 21a",
+        "State 21a",
+        "ZIP Code 21a@9:T56",
+    ),
+    ("l21_rows", 1, "access_", "address 21b", None, "City 21b", "State 21b", "ZIP Code 21a@9:T53"),
+    (
+        "l22_rows",
+        1,
+        "",
+        "address 22a",
+        "Address2 22a",
+        "City 22a",
+        "State 22a",
+        "ZIP Code 22a@10:T18",
+    ),
+    ("l22_rows", 1, "access_", "address 22b", None, "City 22b", "State 22b", "ZIP Code 22a@10:T15"),
+    ("l23_rows", 1, "", "address 23a", "Address2 23a", "City 23a", "State 23a", "ZIP Code 23a"),
+    (
+        "l23_rows",
+        1,
+        "where_",
+        "address 23b",
+        "Address2 23b",
+        "City 23b",
+        "State 23b",
+        "ZIP Code 23b",
+    ),
+    (
+        "l24_rows",
+        1,
+        "site_",
+        "address 24a",
+        "Address2 24a",
+        "City 24a",
+        "State 24a",
+        "ZIP Code 24a",
+    ),
+    ("l24_rows", 1, "unit_", "Address2 24b", None, "City 24b", "State 24b", "ZIP Code 24b"),
 ]
+ADDRESS_PARTS = ("street", "street_2", "city", "state", "zip")
+
+
+def _box_text(shown, box):
+    """What a box prints: a box named by its full name, or one widget of a name drawn twice."""
+    name, _, where = box.partition("@")
+    return _at(shown, name, where.partition(":")[2]).value if where else _text(shown, name)
 
 
 @pytest.mark.slow
-@pytest.mark.parametrize("list_name", ["l13_rows", "l14_rows", "l16_rows", "l17_rows", "l18_rows"])
+@pytest.mark.parametrize("list_name", list(dict.fromkeys(block[0] for block in ADDRESS_BLOCKS)))
 def test_each_address_block_reads_top_to_bottom(session, list_name):
-    # An address read bottom to top, or a second row's city in the first row's box, sends the
-    # court's notice nowhere: each box prints its own row's own part.
+    # An address read bottom to top, a second row's city in the first row's box, or one block's
+    # ZIP in the other block's box sends the court's notice nowhere: with every block of the line
+    # filled at once, each with its own values, each box prints its own row's own block's own part.
     blocks = [block for block in ADDRESS_BLOCKS if block[0] == list_name]
     key, _, _, row, _ = GROUPS[f"f107_{list_name.removesuffix('_rows')}"]
-    rows = [
-        dict(
-            row,
-            street=f"1 Upper St {letter}",
-            street_2=f"Lower Unit {letter}",
-            city=f"Demo City {letter}",
-            state=state,
-            zip=f"6060{n}",
-        )
-        for (_, n, *_), letter, state in zip(blocks, "ab", ("IL", "WI"), strict=False)
-    ]
-    answer_property_affairs(session, **{key: "yes", list_name: rows})
+    rows = {}
+    expected = []
+    for n, (_, number, prefix, *boxes) in enumerate(blocks, start=1):
+        values = {
+            "street": f"{n} Upper St",
+            "street_2": f"Lower Unit {n}",
+            "city": f"Demo City {n}",
+            "state": ("IL", "WI")[n - 1],
+            "zip": f"6060{n}",
+        }
+        stored = rows.setdefault(number, dict(row))
+        for part, box in zip(ADDRESS_PARTS, boxes, strict=True):
+            if box is not None:
+                stored[prefix + part] = values[part]
+                expected.append((box, values[part]))
+    answer_property_affairs(session, **{key: "yes", list_name: [rows[n] for n in sorted(rows)]})
 
     shown, _ = _drawn(session)
 
-    for (_, _, *boxes), stored in zip(blocks, rows, strict=True):
-        printed = [_text(shown, box) for box in boxes]
-        parts = ("street", "street_2", "city", "state", "zip")
-        assert printed == [stored[c] for c in parts], boxes
+    assert [(box, _box_text(shown, box)) for box, _ in expected] == expected
+
+
+def _state_of(box):
+    """A single box's export state, read off the template's index (CODE-5)."""
+    (widget,) = load_index(TEMPLATE)[box]
+    return export_state(widget.on_state)
+
+
+@pytest.mark.slow
+def test_line_20_savings_ticks_its_own_box(session):
+    # Line 20's five kind boxes don't share one "checked" state: Savings and Brokerage export
+    # "no" on the template, Checking, Money market and Other "yes" (R-22). A savings account ticks
+    # its own box in that box's own state, never Checking, and never an unticked box.
+    savings = _state_of("check Savings 20a")
+    assert savings == "/no"
+    row = {"name": "Demo Savings Bank", "savings": "yes", "date": "07/08/2026", "balance": "12.50"}
+    answer_property_affairs(session, l20_answer="yes", l20_rows=[row])
+
+    shown, _ = _drawn(session)
+
+    assert _ticked(shown, "check Savings 20a") == [savings]
+    for kind in ("Checking", "Money market", "brokerage", "other"):
+        assert _ticked(shown, f"check {kind} 20a") == [], kind
+    for kind in ("Checking", "Savings", "Money market", "brokerage", "other"):
+        assert _ticked(shown, f"check {kind} 20b") == [], kind
+
+
+@pytest.mark.slow
+@pytest.mark.parametrize("group,box", [("f107_l21", "check21a"), ("f107_l22", "check22a")])
+def test_still_have_prints_neither_while_unanswered(session, group, box):
+    # "Do you still have it?" prints only the filer's own answer, never a No they didn't give and
+    # never one read from another step (R-23): unanswered ticks neither box, and "no" the No box
+    # alone, in its own state.
+    key, list_name, _, row, _ = GROUPS[group]
+    assert "still_have" not in row
+    states = {w.option_text: export_state(w.on_state) for w in load_index(TEMPLATE)[box]}
+    answer_property_affairs(session, **{key: "yes", list_name: [dict(row)]})
+
+    shown, _ = _drawn(session)
+
+    assert _ticked(shown, box) == []
+    answer_property_affairs(session, **{list_name: [dict(row, still_have="no")]})
+    shown, _ = _drawn(session)
+    assert _ticked(shown, box) == [states["No"]]
