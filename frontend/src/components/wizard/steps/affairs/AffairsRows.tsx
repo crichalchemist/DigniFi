@@ -1,6 +1,7 @@
 /**
- * Step 10's row lists and the boxes inside a row (forms step 4f-ii). Each row is a fieldset named
- * by its row template ("Creditor 1"), with its Remove under it and the list's Add after the rows.
+ * Step 10's and step 11's row lists and the boxes inside a row (forms steps 4f-ii and 4g-ii). Each
+ * row is a fieldset named by its row template ("Creditor 1"), with its Remove under it and the
+ * list's Add after the rows.
  * Every cell is saved as typed (B47, R-12): typing stops at a text box's measured cap (a pick on
  * lines 6-8 can write past it, and the step's notes name that text as too long), a date and a last
  * 4 are masked, and an amount the form won't print says why beside its box and is still saved.
@@ -20,11 +21,13 @@ import { AFFAIRS_TEXT_LIMITS } from '../../../../constants/affairsLimits';
 import type { AffairsRow } from '../../../../types/api';
 import { fill } from '../assets/assetGaps';
 import { mmDdYyyy } from '../petition/masks';
-import { isPlainAmount, type AffairsList } from './affairsGaps';
+import { isPlainAmount, type Form107List } from './affairsGaps';
 
-// The record's hard ceilings (FinancialAffairsAnswers): more is a 400 for the whole save, so no
-// box takes more. A measured cap (AFFAIRS_TEXT_LIMITS) is smaller wherever there is one.
+// The records' hard ceilings, which FinancialAffairsAnswers and PropertyAffairsAnswers share: more
+// is a 400 for the whole save, so no box takes more. A text box takes its measured cap
+// (AFFAIRS_TEXT_LIMITS) or the ceiling, whichever is smaller: a few of step 11's caps are larger.
 const ROW_CEILING = 100;
+const TEXT_CEILING = 500;
 const SHAPED_CEILING = 32;
 const STATEMENT_CEILING = 2000;
 
@@ -38,6 +41,12 @@ function newRow(): AffairsRow {
 
 function cellName(list: string, index: number, cell: string): string {
   return `${list}_${index}_${cell}`;
+}
+
+/** A text cell's longest value: its measured cap, never past the records' ceiling */
+function textCap(list: Form107List, cell: string): number {
+  const cap = AFFAIRS_TEXT_LIMITS[`${list}.${cell}`];
+  return cap === undefined ? TEXT_CEILING : Math.min(cap, TEXT_CEILING);
 }
 
 /**
@@ -62,11 +71,14 @@ function amountError(value: string | null | undefined): string | undefined {
 export function AffairsAmount({
   name,
   label,
+  ariaLabel,
   value,
   onChange,
 }: {
   name: string;
   label: string;
+  /** The accessible name, where it adds the box's number to its visible label */
+  ariaLabel?: string;
   value: string | null | undefined;
   onChange: (value: string) => void;
 }) {
@@ -78,6 +90,7 @@ export function AffairsAmount({
       inputMode="decimal"
       autoComplete="off"
       maxLength={SHAPED_CEILING}
+      aria-label={ariaLabel}
       value={value ?? ''}
       onChange={(e) => onChange(e.target.value)}
       error={amountError(value)}
@@ -86,13 +99,16 @@ export function AffairsAmount({
 }
 
 interface CellProps {
-  list: AffairsList;
+  list: Form107List;
   index: number;
   cell: string;
   label: string;
   row: AffairsRow;
   change: (changes: Partial<AffairsRow>) => void;
   helpText?: string;
+  /** The accessible name of one of a pair of boxes the form heads once: the head, then the box's
+   *  number (step 11's lines 13, 14, 16 and 17), so the visible label starts the name */
+  ariaLabel?: string;
 }
 
 /** A text cell: typing stops at its measured cap, though a pick can write past it */
@@ -102,7 +118,7 @@ export function AffairsText({ list, index, cell, label, row, change, helpText }:
       label={label}
       name={cellName(list, index, cell)}
       type="text"
-      maxLength={AFFAIRS_TEXT_LIMITS[`${list}.${cell}`]}
+      maxLength={textCap(list, cell)}
       helpText={helpText}
       value={row[cell] ?? ''}
       onChange={(e) => change({ [cell]: e.target.value })}
@@ -117,7 +133,7 @@ export function AffairsTextarea({ list, index, cell, label, row, change, helpTex
       label={label}
       name={cellName(list, index, cell)}
       rows={3}
-      maxLength={AFFAIRS_TEXT_LIMITS[`${list}.${cell}`]}
+      maxLength={textCap(list, cell)}
       helpText={helpText}
       value={row[cell] ?? ''}
       onChange={(e) => change({ [cell]: e.target.value })}
@@ -126,11 +142,12 @@ export function AffairsTextarea({ list, index, cell, label, row, change, helpTex
 }
 
 /** A row's amount cell */
-export function AffairsAmountCell({ list, index, cell, label, row, change }: CellProps) {
+export function AffairsAmountCell({ list, index, cell, label, row, change, ariaLabel }: CellProps) {
   return (
     <AffairsAmount
       name={cellName(list, index, cell)}
       label={label}
+      ariaLabel={ariaLabel}
       value={row[cell]}
       onChange={(value) => change({ [cell]: value })}
     />
@@ -138,7 +155,16 @@ export function AffairsAmountCell({ list, index, cell, label, row, change }: Cel
 }
 
 /** A row's date cell, masked to MM/DD/YYYY as it is typed */
-export function AffairsDateCell({ list, index, cell, label, row, change }: CellProps) {
+export function AffairsDateCell({
+  list,
+  index,
+  cell,
+  label,
+  row,
+  change,
+  helpText,
+  ariaLabel,
+}: CellProps) {
   return (
     <FormField
       label={label}
@@ -146,6 +172,8 @@ export function AffairsDateCell({ list, index, cell, label, row, change }: CellP
       type="text"
       inputMode="numeric"
       autoComplete="off"
+      helpText={helpText}
+      aria-label={ariaLabel}
       value={row[cell] ?? ''}
       onChange={(e) => change({ [cell]: mmDdYyyy(e.target.value) })}
     />
@@ -162,7 +190,7 @@ export function AffairsTicks({
   change,
   children,
 }: {
-  list: AffairsList;
+  list: Form107List;
   index: number;
   legend: string;
   /** [cell, label], in the form's order */
@@ -219,7 +247,7 @@ export function StatementBox({
 }
 
 interface AffairsRowsProps {
-  list: AffairsList;
+  list: Form107List;
   rows: AffairsRow[];
   onRowsChange: (rows: AffairsRow[]) => void;
   /** The row templates: "{noun} {n}", "Add a {noun}", "Remove {noun} {n}" (line 5's take {year}) */
@@ -227,6 +255,9 @@ interface AffairsRowsProps {
   add: string;
   remove: string;
   year?: number;
+  /** The id of the line's question, which each row's name reads before its legend, where two
+   *  lines share row words (step 11's "Gift 1" on lines 13 and 14, OC §2.6) */
+  questionId?: string;
   /** One row's boxes; `name(cell)` is a cell's control name, and `name('legend')` the legend's id */
   children: (
     row: AffairsRow,
@@ -245,6 +276,7 @@ export function AffairsRows({
   add,
   remove,
   year,
+  questionId,
   children,
 }: AffairsRowsProps) {
   const words = (template: string, n: number) =>
@@ -252,7 +284,15 @@ export function AffairsRows({
   return (
     <div className="petition-rows">
       {rows.map((row, index) => (
-        <fieldset key={row._key ?? `row-${index}`} className="border rounded p-4 mb-4">
+        <fieldset
+          key={row._key ?? `row-${index}`}
+          className="border rounded p-4 mb-4"
+          aria-labelledby={
+            questionId === undefined
+              ? undefined
+              : `${questionId} ${cellName(list, index, 'legend')}`
+          }
+        >
           <legend id={cellName(list, index, 'legend')} className="form-label">
             {words(legend, index + 1)}
           </legend>

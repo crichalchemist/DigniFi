@@ -37,6 +37,7 @@ from apps.forms.services.sheets import plan_sheet, sheet_spec
 from apps.forms.tests.pdf_readback import read_drawn
 from apps.intake.affairs import REQUIRED_CELLS
 from apps.intake.models import (
+    AFFAIRS_AMOUNT_CELLS,
     AFFAIRS_TICK_CELLS,
     DebtorInfo,
     IncomeInfo,
@@ -1469,3 +1470,75 @@ def test_an_ein_equal_to_the_filers_ssn_prints_on_no_sheet(session):
         ("27.4", ""),
         ("27.5", "987654321"),
     ]
+
+
+FRONTEND = settings.BASE_DIR.parent / "frontend" / "src"
+# Step 11's save as the browser builds it, which propertyBody.test.ts pins (R2-9).
+PROPERTY_BODY_CASE = FRONTEND / "components/wizard/steps/affairs/propertyBodyCase.json"
+
+
+def _printed(field, row):
+    """What a first-row box prints for a row of step 11's body, worked out from the row alone: a
+    tick in its box's own state, an amount to the cent, a date or a text as typed, line 20's Other
+    words, line 26's status in its own box, and blank for a cell the row doesn't give."""
+    cell = field.binding.rsplit(".", 1)[1]
+    if cell in row:
+        if field.choices:
+            return field.choices["true"] if row[cell] == "yes" else ""
+        if cell in AFFAIRS_AMOUNT_CELLS:
+            return f"{Decimal(row[cell]):.2f}"
+        return row[cell]
+    if cell in PRINTED_FROM:
+        return row.get(PRINTED_FROM[cell], "")
+    if cell == f"status_{row.get('status')}":
+        return field.choices["true"]
+    return ""
+
+
+@pytest.mark.slow
+def test_what_step_11_sends_prints_on_form_107(session):
+    # R2-9: the body step 11 builds goes through the session PATCH as the wizard sends it, each row
+    # still holding its browser-only _key, and each line's first row prints in its own boxes. A
+    # body the server refused, or a cell the browser named that no box prints, would lose what the
+    # filer typed from a sworn form.
+    if not FRONTEND.is_dir():
+        pytest.skip("the frontend's source isn't here (compose's backend mounts backend/ only)")
+    case = json.loads(PROPERTY_BODY_CASE.read_text())
+    body = case["body"]["property_affairs"]
+    client = APIClient()
+    client.force_authenticate(user=session.user)
+
+    response = client.patch(f"/api/intake/sessions/{session.pk}/", case["body"], format="json")
+
+    assert response.status_code == 200, response.content
+    stored = PropertyAffairsAnswers.objects.get(session=session).get_answers()
+    assert [row for n in range(13, 29) for row in stored[f"l{n}_rows"] if "_key" in row] == []
+    document = build_parts("form_107", session)
+    values = document["parts"][0]["values"]
+
+    def printed(key):
+        value = values.get(key)
+        return "" if _blank(value) else value
+
+    # The form's own spelling of what the browser typed: a date as MM/DD/YYYY, an amount to the
+    # cent, line 20's Checking and Other boxes with the Other words, line 27's first box
+    assert (printed("Date1 13a"), printed("Amount1 13a")) == ("03/04/2025", "700.00")
+    assert (printed("check Checking 20a"), printed("check other 20a")) == ("/yes", "/yes")
+    assert printed("Other 20a") == "Trust account"
+    assert {key: printed(box) for key, (box, _, _) in CONNECTION_BOXES.items()} == {
+        key: (own if body[key] == "yes" else "") for key, (_, own, _) in CONNECTION_BOXES.items()
+    }
+    halves = {half: cell for cell, pair in SPLIT_CELLS.items() for half in pair}
+    fields = load_schema("form_107").fields
+    for line in range(13, 29):
+        (row,) = body[f"l{line}_rows"]
+        slots = [f for f in fields if f.repeat == f"f107_l{line}" and f.row == 1]
+        assert slots, line
+        for f in slots:
+            if f.binding.rsplit(".", 1)[1] not in halves:
+                assert printed(_key(f)) == _printed(f, row), (line, _key(f))
+        for cell, pair in SPLIT_CELLS.items():
+            boxes = [_key(f) for f in slots if f.binding.rsplit(".", 1)[1] in pair]
+            if cell in row:
+                assert " ".join(filter(None, map(printed, boxes))) == row[cell], (line, cell)
+    assert [p for p in document["parts"] if p["kind"] == "sheet"] == []
