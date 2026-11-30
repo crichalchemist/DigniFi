@@ -2014,32 +2014,8 @@ PREDICATES: dict[str, Callable[[IntakeSession], bool]] = {
     "has_insider_payments": lambda s, answer_cache=None: _form_answer_predicate(
         s, "insider_payments_gate", answer_cache
     ),
-    "has_legal_actions": lambda s, answer_cache=None: _form_answer_predicate(
-        s, "legal_actions_gate", answer_cache
-    ),
-    "has_financial_accounts": lambda s, answer_cache=None: _form_answer_predicate(
-        s, "financial_accounts_gate", answer_cache
-    ),
-    "has_property_loss": lambda s, answer_cache=None: _form_answer_predicate(
-        s, "property_loss_gate", answer_cache
-    ),
-    "has_property_transfers": lambda s, answer_cache=None: _form_answer_predicate(
-        s, "property_transfers_gate", answer_cache
-    ),
-    "has_closed_accounts": lambda s, answer_cache=None: _form_answer_predicate(
-        s, "closed_accounts_gate", answer_cache
-    ),
-    "has_safe_deposit": lambda s, answer_cache=None: _form_answer_predicate(
-        s, "safe_deposit_gate", answer_cache
-    ),
-    "has_environmental": lambda s, answer_cache=None: _form_answer_predicate(
-        s, "environmental_gate", answer_cache
-    ),
     "has_prior_bankruptcy": lambda s, answer_cache=None: _form_answer_predicate(
         s, "prior_bankruptcy_gate", answer_cache
-    ),
-    "has_accountant": lambda s, answer_cache=None: _form_answer_predicate(
-        s, "accountant_gate", answer_cache
     ),
     "has_joint_filer": lambda s, answer_cache=None: _form_answer_predicate(
         s, "joint_filer_gate", answer_cache

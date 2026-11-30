@@ -146,6 +146,32 @@ def test_line_6s_two_debt_nature_boxes_are_kept_as_4d_built_them():
     }
 
 
+RETIRED_FORM_ANSWER_PREDICATES = (
+    "has_legal_actions",
+    "has_financial_accounts",
+    "has_property_loss",
+    "has_property_transfers",
+    "has_closed_accounts",
+    "has_safe_deposit",
+    "has_environmental",
+    "has_accountant",
+)
+
+
+def test_no_schema_names_a_retired_form_answer_predicate():
+    # R-29: nothing reads these FormAnswer gates any more; has_insider_payments stays registered
+    # for 4j (G10), so no schema may start naming it either.
+    named = {
+        path.name: [
+            name
+            for name in (*RETIRED_FORM_ANSWER_PREDICATES, "has_insider_payments")
+            if name in path.read_text()
+        ]
+        for path in settings.FORM_SCHEMAS_DIRECTORY.glob("*.json")
+    }
+    assert {name: found for name, found in named.items() if found} == {}
+
+
 def _index_rows():
     path = settings.FORM_INDEX_DIRECTORY / "b_107_0425-form.index.json"
     return json.loads(path.read_text())
