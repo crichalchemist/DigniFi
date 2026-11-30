@@ -553,9 +553,10 @@ def test_a_line_16_email_too_wide_for_its_sheet_column_is_named(session):
 
 
 def test_a_word_too_wide_for_line_16s_sheet_description_is_named(session):
-    # Task 3's hand-off: line 16's description column on the sheet is 55 pt, so one word of an
-    # ordinary description can be wider than it; the form's own box takes it
-    row = {**ROWS["l16_rows"], "description": "Counseling, $50"}
+    # Task 3's hand-off: line 16's description column on the sheet is 68 pt (FR-L16), so one
+    # word of an ordinary description, such as "representation," (66.7 pt), can be wider than
+    # its 64 pt of text room; the form's own box takes it (DIG-569)
+    row = {**ROWS["l16_rows"], "description": "Legal representation, $500"}
 
     answer_property_affairs(session, **_yes(16, l16_rows=[row, row, row]))
 
