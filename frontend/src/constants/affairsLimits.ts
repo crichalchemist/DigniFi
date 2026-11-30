@@ -1,6 +1,6 @@
 /**
- * Where each of Form 107's row text boxes stops (step 10's lines 2-11 and step 11's lines 13-24
- * so far), and the words a too-long note names it by:
+ * Where each of Form 107's row text boxes stops (step 10's lines 2-11 and step 11's lines 13-28),
+ * and the words a too-long note names it by:
  * form_107.limits.json's `caps` (measured from Form 107's boxes at 6 pt by build_form_107.py) and
  * `cell_labels` (owner-copy.md §5). Only these cells are capped (4f-ii-R9): a state is a select,
  * and a ZIP, a date and a last 4 are masked. test_affairs_frontend_copy.py pins this copy to that
@@ -115,6 +115,30 @@ export const AFFAIRS_TEXT_LIMITS: Record<string, number> = {
   'l24_rows.unit_street': 36,
   'l24_rows.unit_city': 15,
   'l24_rows.law': 128,
+  'l25_rows.site_name': 42,
+  'l25_rows.site_street': 42,
+  'l25_rows.site_street_2': 42,
+  'l25_rows.site_city': 21,
+  'l25_rows.unit_name': 36,
+  'l25_rows.unit_street': 36,
+  'l25_rows.unit_city': 15,
+  'l25_rows.law': 128,
+  'l26_rows.case_title': 75,
+  'l26_rows.case_number': 42,
+  'l26_rows.nature': 260,
+  'l26_rows.court_name': 36,
+  'l26_rows.court_street': 36,
+  'l26_rows.court_city': 17,
+  'l27_rows.name': 42,
+  'l27_rows.street': 42,
+  'l27_rows.street_2': 42,
+  'l27_rows.city': 21,
+  'l27_rows.nature': 82,
+  'l27_rows.accountant': 109,
+  'l28_rows.name': 42,
+  'l28_rows.street': 42,
+  'l28_rows.street_2': 42,
+  'l28_rows.city': 21,
 };
 
 // DRAFT: counsel C-41
@@ -227,4 +251,28 @@ export const AFFAIRS_CELL_LABELS: Record<string, string> = {
   'l24_rows.unit_street': "line 24's street for the governmental unit",
   'l24_rows.unit_city': "line 24's city for the governmental unit",
   'l24_rows.law': "line 24's environmental law",
+  'l25_rows.site_name': "line 25's name of the site",
+  'l25_rows.site_street': "line 25's street for the site",
+  'l25_rows.site_street_2': "line 25's second street line for the site",
+  'l25_rows.site_city': "line 25's city for the site",
+  'l25_rows.unit_name': "line 25's governmental unit",
+  'l25_rows.unit_street': "line 25's street for the governmental unit",
+  'l25_rows.unit_city': "line 25's city for the governmental unit",
+  'l25_rows.law': "line 25's environmental law",
+  'l26_rows.case_title': "line 26's case title",
+  'l26_rows.case_number': "line 26's case number",
+  'l26_rows.nature': "line 26's nature of the case",
+  'l26_rows.court_name': "line 26's court name",
+  'l26_rows.court_street': "line 26's court street",
+  'l26_rows.court_city': "line 26's court city",
+  'l27_rows.name': "line 27's business name",
+  'l27_rows.street': "line 27's street",
+  'l27_rows.street_2': "line 27's second street line",
+  'l27_rows.city': "line 27's city",
+  'l27_rows.nature': "line 27's nature of the business",
+  'l27_rows.accountant': "line 27's name of the accountant or bookkeeper",
+  'l28_rows.name': "line 28's name of who got the statement",
+  'l28_rows.street': "line 28's street",
+  'l28_rows.street_2': "line 28's second street line",
+  'l28_rows.city': "line 28's city",
 };

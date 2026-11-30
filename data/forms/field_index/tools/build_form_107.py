@@ -2,7 +2,7 @@
 Writes Form 107 (Statement of Financial Affairs for Individuals Filing for Bankruptcy)'s schema,
 its addendum rows in `step2_verification.json` and `form_107.limits.json`, the caps on the texts
 its rows print and the words naming each in a too-long detail (forms step 4f-ii, Task 2; lines
-13-19, 4g-ii Task 3; lines 20-24, Task 4).
+13-19, 4g-ii Task 3; lines 20-24, Task 4; lines 25-28 and page 12's line 27-28 boxes, Task 5).
 
 Run it with the backend's Python, the one with the backend's requirements installed, since the
 choices come from the field index through `export_state()` and the caps are measured with the
@@ -26,24 +26,24 @@ marker's binding) are scratch, never committed.
 Never hand-edit `form_107.json`, `form_107.limits.json` or its rows: change this tool and run it
 again. test_form_107_generator.py fails on any difference.
 
-Lines 1-24 are written from the tables below. Each box is found in the committed index
+Lines 1-28 are written from the tables below. Each box is found in the committed index
 (`b_107_0425-form.index.json`) by full name, a shared name's widget by its tag, and each box's
 export state is read from its index on-state, never spelt by hand (CODE-5); a Yes/No pair's
-answers are told apart by the words the form prints beside each box. Lines 2, 5-11 and 13-24
+answers are told apart by the words the form prints beside each box. Lines 2, 5-11 and 13-28
 print `affairs.<list>[]` rows in the form's boxes, then on an attached sheet numbered by the line
-(R-7); line 12's statement prints on a sheet alone. Lines 13-24's boxes were placed by name and
+(R-7); line 12's statement prints on a sheet alone. Lines 13-28's boxes were placed by name and
 rect from the index, never by its labels, which are wrong in places (Ruling 4gii-18), and each was
-checked against its crop. The tool writes lines 1-24 and page 12 (`PAGE_12_KEPT`: the two
-signature lines and the paid-help pair, as they were before 4g), and lines 25-28 as Task 5 of
-4g-ii adds them. Debtor 2's 41 boxes on lines 1-12, the four "Same as Debtor 1" boxes, Debtor 2's
-name, the case number and the amended-filing box stay unbound (P10, R-36).
+checked against its crop. The tool writes lines 1-28 and page 12: line 27's third row and line
+28, then `PAGE_12_KEPT` (the two signature lines and the paid-help pair, as they were before 4g).
+Debtor 2's 41 boxes on lines 1-12, the four "Same as Debtor 1" boxes, Debtor 2's name, the case
+number and the amended-filing box stay unbound (P10, R-36).
 
 The caps (4f-ii-R9) are one per labelled row cell, keyed "<list>.<cell>", each measured on every
 slot box its binding fills and the narrowest kept: a one-line box by `build_form_101a.py`'s
-formula, a multi-line box by half its lines' worth, as `build_form_108.py` measures them. Line
-9's case title and line 19's trust are each their two boxes' caps added (4f-ii-R10, R-EXPLAIN's
-precedent, R-11), and line 6's and line 20's Other words are capped on the box their computed
-cell prints in (T4-OTHER, R-26).
+formula, a multi-line box by half its lines' worth, as `build_form_108.py` measures them. Lines
+9's and 26's case titles and line 19's trust are each their two boxes' caps added (4f-ii-R10,
+R-EXPLAIN's precedent, R-11), and line 6's and line 20's Other words are capped on the box their
+computed cell prints in (T4-OTHER, R-26).
 
 Like the other schema tools it copies `field()`, `dumps()`, `_cap()` and `_narrowest()`
 (`build_form_108.py`) rather than importing them: the tools folder isn't a package.
@@ -315,9 +315,60 @@ CELL_LABELS = {
     "l24_rows.unit_city": "line 24's city for the governmental unit",
     # DRAFT: counsel C-41
     "l24_rows.law": "line 24's environmental law",
+    # Lines 25-28 (OC §2.7, 4g-ii Task 5).
+    # DRAFT: counsel C-41
+    "l25_rows.site_name": "line 25's name of the site",
+    # DRAFT: counsel C-41
+    "l25_rows.site_street": "line 25's street for the site",
+    # DRAFT: counsel C-41
+    "l25_rows.site_street_2": "line 25's second street line for the site",
+    # DRAFT: counsel C-41
+    "l25_rows.site_city": "line 25's city for the site",
+    # DRAFT: counsel C-41
+    "l25_rows.unit_name": "line 25's governmental unit",
+    # DRAFT: counsel C-41
+    "l25_rows.unit_street": "line 25's street for the governmental unit",
+    # DRAFT: counsel C-41
+    "l25_rows.unit_city": "line 25's city for the governmental unit",
+    # DRAFT: counsel C-41
+    "l25_rows.law": "line 25's environmental law",
+    # DRAFT: counsel C-41
+    "l26_rows.case_title": "line 26's case title",
+    # DRAFT: counsel C-41
+    "l26_rows.case_number": "line 26's case number",
+    # DRAFT: counsel C-41
+    "l26_rows.nature": "line 26's nature of the case",
+    # DRAFT: counsel C-41
+    "l26_rows.court_name": "line 26's court name",
+    # DRAFT: counsel C-41
+    "l26_rows.court_street": "line 26's court street",
+    # DRAFT: counsel C-41
+    "l26_rows.court_city": "line 26's court city",
+    # DRAFT: counsel C-41
+    "l27_rows.name": "line 27's business name",
+    # DRAFT: counsel C-41
+    "l27_rows.street": "line 27's street",
+    # DRAFT: counsel C-41
+    "l27_rows.street_2": "line 27's second street line",
+    # DRAFT: counsel C-41
+    "l27_rows.city": "line 27's city",
+    # DRAFT: counsel C-41
+    "l27_rows.nature": "line 27's nature of the business",
+    # DRAFT: counsel C-41
+    "l27_rows.accountant": "line 27's name of the accountant or bookkeeper",
+    # DRAFT: counsel C-41
+    "l28_rows.name": "line 28's name of who got the statement",
+    # DRAFT: counsel C-41
+    "l28_rows.street": "line 28's street",
+    # DRAFT: counsel C-41
+    "l28_rows.street_2": "line 28's second street line",
+    # DRAFT: counsel C-41
+    "l28_rows.city": "line 28's city",
 }
-# Line 9's case title prints across two boxes, so its cap is both boxes' (4f-ii-R10).
+# Line 9's case title prints across two boxes, so its cap is both boxes' (4f-ii-R10), and so does
+# line 26's, split at its own first box (R-11).
 CASE_TITLE_HALVES = ("affairs.l9_rows[].case_title_1", "affairs.l9_rows[].case_title_2")
+L26_CASE_TITLE_HALVES = ("affairs.l26_rows[].case_title_1", "affairs.l26_rows[].case_title_2")
 # So does line 19's trust's name, split at its own first box (R-11).
 TRUST_HALVES = ("affairs.l19_rows[].trust_1", "affairs.l19_rows[].trust_2")
 # Line 6's Other words print in their boxes only beside a ticked Other, through their own computed
@@ -725,16 +776,73 @@ GROUPS = {
             ],
         },
     },
-    "f107_l24": {
-        "number": "24.{n}",
+    # Lines 24 and 25 ask about the same site and unit, with the same columns (4g-ii Task 5).
+    **{
+        f"f107_l{line}": {
+            "number": f"{line}.{{n}}",
+            "sheet": {
+                "title": AFFAIRS_SHEET_TITLE.format(n=line),
+                "line_width": 42,
+                "columns": [
+                    _column("Name of site", f"l{line}_rows", "site_name_and_address", 140, _SITE),
+                    _column(
+                        "Governmental unit", f"l{line}_rows", "unit_name_and_address", 140, _UNIT
+                    ),
+                    _column("Environmental law, if you know it", f"l{line}_rows", "law", 122),
+                    _column("Date of notice", f"l{line}_rows", "date", 60),
+                ],
+            },
+        }
+        for line in (24, 25)
+    },
+    # Lines 26-28 (D§4.4, 4g-ii Task 5). Line 26's sheet is line 9's, its line column widened for
+    # "26.9999" and its nature narrowed to keep 462 (D§4.4), and its status column prints the
+    # form's word through status_words, which covers the three status boxes: a covering column
+    # prints its cell as it is, so the stored status would print as its key (PF-62, PF-64).
+    "f107_l26": {
+        "number": "26.{n}",
         "sheet": {
-            "title": AFFAIRS_SHEET_TITLE.format(n=24),
+            "title": AFFAIRS_SHEET_TITLE.format(n=26),
             "line_width": 42,
             "columns": [
-                _column("Name of site", "l24_rows", "site_name_and_address", 140, _SITE),
-                _column("Governmental unit", "l24_rows", "unit_name_and_address", 140, _UNIT),
-                _column("Environmental law, if you know it", "l24_rows", "law", 122),
-                _column("Date of notice", "l24_rows", "date", 60),
+                _column(
+                    "Case title", "l26_rows", "case_title", 100, ("case_title_1", "case_title_2")
+                ),
+                _column("Case number", "l26_rows", "case_number", 104),
+                _column("Nature of the case", "l26_rows", "nature", 78),
+                _column(AFFAIRS_SHEET_COLUMN_COURT, "l26_rows", "court", 112, _COURT),
+                _column(
+                    "Status of the case",
+                    "l26_rows",
+                    "status_words",
+                    68,
+                    ("status_pending", "status_on_appeal", "status_concluded"),
+                ),
+            ],
+        },
+    },
+    "f107_l27": {
+        "number": "27.{n}",
+        "sheet": {
+            "title": AFFAIRS_SHEET_TITLE.format(n=27),
+            "line_width": 42,
+            "columns": [
+                _column("Business Name", "l27_rows", "name_and_address", 140, ("name", *_ADDRESS)),
+                _column("Describe the nature of the business", "l27_rows", "nature", 120),
+                _column("Employer Identification number", "l27_rows", "ein", 70),
+                _column("Name of accountant or bookkeeper", "l27_rows", "accountant", 72),
+                _column("Dates business existed", "l27_rows", "dates_existed", 60, ("from", "to")),
+            ],
+        },
+    },
+    "f107_l28": {
+        "number": "28.{n}",
+        "sheet": {
+            "title": AFFAIRS_SHEET_TITLE.format(n=28),
+            "line_width": 42,
+            "columns": [
+                _column("Name", "l28_rows", "name_and_address", 330, ("name", *_ADDRESS)),
+                _column("Date issued", "l28_rows", "date", 132),
             ],
         },
     },
@@ -1102,33 +1210,98 @@ SLOT_GROUPS = [
             "value": ("Value 23b", "Value"),
         },
     ),
+    # Line 25's boxes are line 24's, named with 25 (4g-ii Task 5).
+    *(
+        (
+            f"f107_l{line}",
+            line,
+            f"l{line}_rows",
+            "1",
+            {
+                "site_name": (f"Name of site {line}a", "Name of site"),
+                "site_street": (f"address {line}a", "Number Street"),
+                "site_street_2": (f"Address2 {line}a", "Number Street, second line"),
+                "site_city": (f"City {line}a", "City"),
+                "site_state": (f"State {line}a", "State"),
+                "site_zip": (f"ZIP Code {line}a", "ZIP Code"),
+                "unit_name": (f"Government unit {line}b", "Governmental unit"),
+                # The unit's one street box is named Address2, the site's second line's name.
+                "unit_street": (f"Address2 {line}b", "Governmental unit, Number Street"),
+                "unit_city": (f"City {line}b", "Governmental unit, City"),
+                "unit_state": (f"State {line}b", "Governmental unit, State"),
+                "unit_zip": (f"ZIP Code {line}b", "Governmental unit, ZIP Code"),
+                "law": (f"Describe {line}", "Environmental law, if you know it"),
+                "date": (f"Date {line}", "Date of notice"),
+            },
+        )
+        for line in (24, 25)
+    ),
+    # Lines 26-28 (4g-ii Task 5), by name and rect as lines 13-24's. Line 26's three status boxes
+    # are widgets of check26, its Yes/No pair's name, each tagged in SLOT_BOXES and ticked by its
+    # own computed cell (R-15); line 27's rows a and b are on page 11 and row c on page 12, whose
+    # "To" box is a second widget of row b's name (R-18).
     (
-        "f107_l24",
-        24,
-        "l24_rows",
+        "f107_l26",
+        26,
+        "l26_rows",
         "1",
         {
-            "site_name": ("Name of site 24a", "Name of site"),
-            "site_street": ("address 24a", "Number Street"),
-            "site_street_2": ("Address2 24a", "Number Street, second line"),
-            "site_city": ("City 24a", "City"),
-            "site_state": ("State 24a", "State"),
-            "site_zip": ("ZIP Code 24a", "ZIP Code"),
-            "unit_name": ("Government unit 24b", "Governmental unit"),
-            # The unit's one street box is named Address2, the site's second line's name.
-            "unit_street": ("Address2 24b", "Governmental unit, Number Street"),
-            "unit_city": ("City 24b", "Governmental unit, City"),
-            "unit_state": ("State 24b", "Governmental unit, State"),
-            "unit_zip": ("ZIP Code 24b", "Governmental unit, ZIP Code"),
-            "law": ("Describe 24", "Environmental law, if you know it"),
-            "date": ("Date 24", "Date of notice"),
+            "case_title_1": ("Case title1 26", "Case title, first line"),
+            "case_title_2": ("Case title2 26", "Case title, second line"),
+            "case_number": ("Case number 26", "Case number"),
+            "nature": ("Case nature 26", "Nature of the case"),
+            "court_name": ("Court Name 26", "Court Name"),
+            "court_street": ("Court address 26", "Court or agency, Number Street"),
+            "court_city": ("Court City 26", "Court or agency, City"),
+            "court_state": ("Court State 26", "Court or agency, State"),
+            "court_zip": ("Court ZIP Code 26", "Court or agency, ZIP Code"),
+            "status_pending": ("check26", "Status of the case: Pending"),
+            "status_on_appeal": ("check26", "Status of the case: On appeal"),
+            "status_concluded": ("check26", "Status of the case: Concluded"),
+        },
+    ),
+    (
+        "f107_l27",
+        27,
+        "l27_rows",
+        "abc",
+        {
+            "name": ("Business Name 27{row}", "Business Name"),
+            "street": ("address 27{row}", "Number Street"),
+            "street_2": ("Address2 27{row}", "Number Street, second line"),
+            "city": ("City 27{row}", "City"),
+            "state": ("State 27{row}", "State"),
+            "zip": ("ZIP Code 27{row}", "ZIP Code"),
+            "nature": ("Describe nature 27{row}", "Describe the nature of the business"),
+            "ein": (
+                "Debtor1.Employer Identification Number27{row}",
+                "Employer Identification number",
+            ),
+            "accountant": ("Accountant Name 27{row}", "Name of accountant or bookkeeper"),
+            "from": ("Date from 27{row}", "Dates business existed: From"),
+            "to": ("Date to 27a", "Dates business existed: To"),
+        },
+    ),
+    (
+        "f107_l28",
+        28,
+        "l28_rows",
+        "1",
+        {
+            "name": ("Name 28", "Name"),
+            "street": ("address 28", "Number Street"),
+            "street_2": ("Address2 28", "Number Street, second line"),
+            "city": ("City 28", "City"),
+            "state": ("State 28", "State"),
+            "zip": ("ZIP Code 28", "ZIP Code"),
+            "date": ("Date 28", "Date issued"),
         },
     ),
 ]
 # Row b's ZIP box is one name drawn on line 7 and again on line 8 (P9, R-10), line 18 row b's
 # date box one name drawn again as line 19's date, and each of lines 20, 21 and 22's ZIP boxes one
 # name drawn twice, line 20's in rows a and b, lines 21 and 22's in each row's two address blocks
-# (R-18): (group, row, cell) → (the name, its widget's tag).
+# (R-18), and so on for lines 26 and 27: (group, row, cell) → (the name, its widget's tag).
 SLOT_BOXES = {
     ("f107_l7", 2, "zip"): ("Insiders ZIP Code 7b", "T28"),
     ("f107_l8", 2, "zip"): ("Insiders ZIP Code 7b", "T54"),
@@ -1140,7 +1313,23 @@ SLOT_BOXES = {
     ("f107_l21", 1, "access_zip"): ("ZIP Code 21a", "T53"),
     ("f107_l22", 1, "zip"): ("ZIP Code 22a", "T18"),
     ("f107_l22", 1, "access_zip"): ("ZIP Code 22a", "T15"),
+    # Line 26's three status boxes, widgets of its Yes/No pair's name (R-15), and line 27 rows b
+    # and c's "To" boxes, one name drawn on page 11 and again on page 12 (R-18).
+    ("f107_l26", 1, "status_pending"): ("check26", "T23"),
+    ("f107_l26", 1, "status_on_appeal"): ("check26", "T25"),
+    ("f107_l26", 1, "status_concluded"): ("check26", "T27"),
+    ("f107_l27", 2, "to"): ("Date to 27b", "T57"),
+    ("f107_l27", 3, "to"): ("Date to 27b", "T13"),
 }
+# Line 27's five connection boxes, in the form's order, each with the key of the words the form
+# prints beside it (R-19, R2-4); each box's state comes from the index, two of the five "no".
+CONNECTION_BOXES = (
+    ("check Sole Proprietor 27", "l27_sole_proprietor"),
+    ("check LLC 27", "l27_llc"),
+    ("check Partner 27", "l27_partner"),
+    ("check Executive 27", "l27_officer"),
+    ("check CorpOwner 27", "l27_owner"),
+)
 STATUS_WORDS = {"pending": "Pending", "on_appeal": "On appeal", "concluded": "Concluded"}
 
 # Line 4's grid: each period's words, its tick boxes (wages, then business), its total box and,
@@ -1307,6 +1496,20 @@ BASIS = {
     "affairs.l5_answer": (
         "Ticks line 5's Yes only for the filer's own Yes; the box is a widget of check3, so it "
         "is tagged apart from line 3's two (P9, R-10)"
+    ),
+    "affairs_line_26_no": (
+        "Ticks line 26's No only for the filer's own No (R-15); the box is a widget of check26, "
+        "tagged apart from its Yes and its three status boxes"
+    ),
+    "affairs.l26_answer": (
+        "Ticks line 26's Yes only for the filer's own Yes, a single box as line 5's is (R-15); the "
+        "box is a widget of check26, tagged apart from its No and its three status boxes"
+    ),
+    **dict.fromkeys(
+        (f"affairs.{key}" for _, key in CONNECTION_BOXES),
+        "Ticks the box the form prints this connection's words beside, in its own state, only for "
+        "the filer's own tick and only under line 27's Yes (affairs_l27_rows; R-19, R2-4), so no "
+        "tick prints beside its No",
     ),
     "affairs_l6_consumer_answer": (
         "Prints line 6's answer in the $600 question's boxes only while Form 101 line 16 is "
@@ -1893,6 +2096,118 @@ SEEN = {
     (10, "T46"): "City",
     (10, "T47"): "State",
     (10, "T48"): "ZIP Code",
+    # Page 11: line 25, the site's block on the left, the governmental unit's in the middle.
+    (11, "T3"): "No",
+    (11, "T4"): "Yes. Fill in the details.",
+    (11, "T5"): "the box under Environmental law, if you know it",
+    (11, "T6"): "Name of site",
+    (11, "T7"): "Governmental unit",
+    (11, "T8"): "the line under Date of notice",
+    (11, "T9"): "Number Street",
+    (11, "T10"): "Number Street, under Governmental unit (the unit's one street line)",
+    (11, "T11"): "no words of its own: the second line under the site's 'Number Street'",
+    (11, "T12"): "City, under Governmental unit",
+    (11, "T13"): "State, under Governmental unit",
+    (11, "T14"): "ZIP Code, under Governmental unit",
+    (11, "T15"): "City",
+    (11, "T16"): "State",
+    (11, "T17"): "ZIP Code",
+    # Page 11: line 26, the case title on the left, the court or agency in the middle.
+    (11, "T18"): "No",
+    (11, "T19"): "Yes. Fill in the details.",
+    (11, "T20"): "Case title",
+    (11, "T21"): "the box under Nature of the case",
+    (11, "T22"): "Court Name",
+    (11, "T23"): "Pending",
+    (11, "T24"): "no words of its own: the second line under 'Case title'",
+    (11, "T25"): "On appeal",
+    (11, "T26"): "Number Street, under Court Name",
+    (11, "T27"): "Concluded",
+    (11, "T28"): "Case number",
+    (11, "T29"): "City, under the court's Number Street",
+    (11, "T30"): "State, under the court's Number Street",
+    (11, "T31"): "ZIP Code, under the court's Number Street",
+    # Page 11: line 27's five connection boxes, its Yes/No pair, then the first business's row
+    # and the second's, each under its own headings.
+    (11, "T32"): (
+        "A sole proprietor or self-employed in a trade, profession, or other activity, either "
+        "full-time or part-time"
+    ),
+    (11, "T33"): (
+        "A member of a limited liability company (LLC) or limited liability partnership (LLP)"
+    ),
+    (11, "T34"): "A partner in a partnership",
+    (11, "T35"): "An officer, director, or managing executive of a corporation",
+    (11, "T36"): "An owner of at least 5% of the voting or equity securities of a corporation",
+    (11, "T37"): "No. None of the above applies. Go to Part 12.",
+    (11, "T38"): (
+        "Yes. Check all that apply above and fill in the details below for each business."
+    ),
+    (11, "T39"): "Business Name, the first business's row",
+    (11, "T40"): "the box under Describe the nature of the business, the first business's row",
+    (11, "T41"): (
+        "EIN: (its two cells before the printed dash, then seven), under Employer "
+        "Identification number, the first business's row"
+    ),
+    (11, "T42"): "Number Street, the first business's row",
+    (11, "T43"): (
+        "no words of its own: the second line under 'Number Street', the first business's row"
+    ),
+    (11, "T44"): "the box under Name of accountant or bookkeeper, the first business's row",
+    (11, "T45"): "From, under Dates business existed, the first business's row",
+    (11, "T46"): "To, under Dates business existed, the first business's row",
+    (11, "T47"): "City, the first business's row",
+    (11, "T48"): "State, the first business's row",
+    (11, "T49"): "ZIP Code, the first business's row",
+    (11, "T50"): "Business Name, the second business's row",
+    (11, "T51"): "the box under Describe the nature of the business, the second business's row",
+    (11, "T52"): (
+        "EIN: (its two cells before the printed dash, then seven), under Employer "
+        "Identification number, the second business's row"
+    ),
+    (11, "T53"): "Number Street, the second business's row",
+    (11, "T54"): (
+        "no words of its own: the second line under 'Number Street', the second business's row"
+    ),
+    (11, "T55"): "the box under Name of accountant or bookkeeper, the second business's row",
+    (11, "T56"): "From, under Dates business existed, the second business's row",
+    (11, "T57"): (
+        "To, under Dates business existed, the second business's row; the name's other widget "
+        "is the third business's To box, on page 12"
+    ),
+    (11, "T58"): "City, the second business's row",
+    (11, "T59"): "State, the second business's row",
+    (11, "T60"): "ZIP Code, the second business's row",
+    # Page 12: line 27, the third business's row, under its own headings.
+    (12, "T3"): "Business Name, the third business's row",
+    (12, "T4"): "the box under Describe the nature of the business, the third business's row",
+    (12, "T5"): (
+        "EIN: (its two cells before the printed dash, then seven), under Employer "
+        "Identification number, the third business's row"
+    ),
+    (12, "T6"): "Number Street, the third business's row",
+    (12, "T7"): (
+        "no words of its own: the second line under 'Number Street', the third business's row"
+    ),
+    (12, "T8"): "the box under Name of accountant or bookkeeper, the third business's row",
+    (12, "T9"): "City, the third business's row",
+    (12, "T10"): "State, the third business's row",
+    (12, "T11"): "ZIP Code, the third business's row",
+    (12, "T12"): "From, under Dates business existed, the third business's row",
+    (12, "T13"): (
+        "To, under Dates business existed, the third business's row; the name's other widget is "
+        "the second business's To box, on page 11"
+    ),
+    # Page 12: line 28.
+    (12, "T14"): "No",
+    (12, "T15"): "Yes. Fill in the details below.",
+    (12, "T16"): "Name",
+    (12, "T17"): "the line under Date issued (MM / DD / YYYY below it)",
+    (12, "T18"): "Number Street",
+    (12, "T19"): "no words of its own: the second line under 'Number Street'",
+    (12, "T20"): "City",
+    (12, "T21"): "State",
+    (12, "T22"): "ZIP Code",
     # Page 12: "Did you attach additional pages…?", the attached-pages box (no binding, no row).
     (12, "T27"): "No",
     (12, "T28"): "Yes",
@@ -2167,6 +2482,51 @@ def _line_6(index):
     return placed
 
 
+def _line_26(index):
+    """Line 26's No and Yes: two widgets of check26, whose other three are its status boxes (R-15).
+    No ticks only through its rule and Yes only for the filer's own Yes, each a single box as line
+    5's are, so an unanswered line ticks neither."""
+    placed = []
+    for tag, producer in (
+        ("T18", {"rule": "affairs_line_26_no"}),
+        ("T19", {"binding": "affairs.l26_answer"}),
+    ):
+        widgets = _named(index, "check26", tag)
+        placed.append(
+            _single(
+                index,
+                "check26",
+                "checkbox",
+                f"Line 26: {widgets[0]['option_text']}",
+                tag=tag,
+                choices=_one_box(widgets),
+                **producer,
+            )
+        )
+    return placed + _rows_of(index, 26)
+
+
+def _line_27(index):
+    """Line 27's five connection boxes, each printed only under its Yes (R-19), then its Yes/No
+    pair and its rows."""
+    placed = []
+    for name, key in CONNECTION_BOXES:
+        widgets = _named(index, name)
+        placed.append(
+            _single(
+                index,
+                name,
+                "checkbox",
+                f"Line 27: {widgets[0]['option_text']}",
+                binding=f"affairs.{key}",
+                choices=_one_box(widgets),
+                conditional_on="affairs_l27_rows",
+            )
+        )
+    placed.append(_answer(index, "check27a", 27, binding="affairs.l27_answer"))
+    return placed + _rows_of(index, 27)
+
+
 def _rows_of(index, line):
     placed = []
     for group, group_line, list_name, letters, cells in SLOT_GROUPS:
@@ -2211,12 +2571,16 @@ def _placed(index):
         placed.append(_answer(index, f"check{line}", line, binding=f"affairs.l{line}_answer"))
         placed += _rows_of(index, line)
     placed.append(_answer(index, "check12", 12, binding="affairs.l12_answer"))
-    # Lines 13-19 (4g-ii Task 3), then 20-24 (Task 4), after lines 1-12 and each line after the one
-    # before, so the earlier lines' markers and rows stay as they were.
-    for line in range(13, 25):
+    # Lines 13-19 (4g-ii Task 3), then 20-24 (Task 4), then 25-28 (Task 5), after lines 1-12 and
+    # each line after the one before, so the earlier lines' markers and rows stay as they were.
+    for line in range(13, 26):
         placed.append(_answer(index, f"check{line}", line, binding=f"affairs.l{line}_answer"))
         placed += _rows_of(index, line)
-    _all_placed(index, placed, range(13, 25))
+    placed += _line_26(index)
+    placed += _line_27(index)
+    placed.append(_answer(index, "check28", 28, binding="affairs.l28_answer"))
+    placed += _rows_of(index, 28)
+    _all_placed(index, placed, range(13, 29))
     return placed
 
 
@@ -2240,7 +2604,7 @@ def _attached_pages(index):
 
 
 def schema(index, template_sha256):
-    """Form 107's schema: the header and lines 1-24, then page 12's kept boxes."""
+    """Form 107's schema: the header and lines 1-28, then page 12's kept boxes."""
     return {
         "form_type": FORM_TYPE,
         "template_filename": TEMPLATE,
@@ -2284,10 +2648,11 @@ HEADING_BINDINGS = re.compile(
     r"|affairs\.l11_rows\[\]\.(?:action|date|amount)"
 )
 HEADING = 28
-# Lines 13-24's column headings sit above each row's first box, and a row's second date, value or
+# Lines 13-28's column headings sit above each row's first box, and a row's second date, value or
 # amount box a line lower: the crop runs 72 pt up. Lines 18 and 20 print their headings above row
 # a alone, so row b's crops run up to them, 140 pt. Lines 21 and 22's who-else name, and line 23's
-# where street, run up to the block's question above them.
+# where street, run up to the block's question above them. Line 27 prints its headings above each
+# business's row.
 PART_2_HEADING_BINDINGS = re.compile(
     r"affairs\.l1[34]_rows\[\]\.(?:description|date_[12]|value_[12])"
     r"|affairs\.l15_rows\[\]\.(?:description|insurance|date|value)"
@@ -2297,7 +2662,10 @@ PART_2_HEADING_BINDINGS = re.compile(
     r"|affairs\.l20_rows\[\]\.(?:last_4|date|balance)"
     r"|affairs\.l2[12]_rows\[\]\.(?:access_name|contents)"
     r"|affairs\.l23_rows\[\]\.(?:where_street|description|value)"
-    r"|affairs\.l24_rows\[\]\.(?:law|date)"
+    r"|affairs\.l2[45]_rows\[\]\.(?:law|date)"
+    r"|affairs\.l26_rows\[\]\.nature"
+    r"|affairs\.l27_rows\[\]\.(?:nature|ein|accountant|from|to)"
+    r"|affairs\.l28_rows\[\]\.date"
 )
 PART_2_FAR_ROWS = (("f107_l18", 2), ("f107_l20", 2))
 PART_2_HEADING = (36, 72, 36, 12)
@@ -2579,6 +2947,7 @@ def limits():
         list_name, cell = key.split(".")
         printed_in = {
             "l9_rows.case_title": CASE_TITLE_HALVES,
+            "l26_rows.case_title": L26_CASE_TITLE_HALVES,
             "l19_rows.trust": TRUST_HALVES,
             "l6_rows.other_text": OTHER_WORDS,
             "l20_rows.other_text": L20_OTHER_WORDS,

@@ -112,6 +112,11 @@ L21_ROW = {"name": "Demo Bank", "contents": "Demo papers"}
 L22_ROW = {"name": "Demo Storage", "contents": "Demo furniture"}
 L23_ROW = {"name": "Demo Neighbor", "description": "Demo lawn mower", "value": "150"}
 L24_ROW = {"site_name": "Demo Lot", "unit_name": "Demo County Health", "date": "08/09/2024"}
+# Lines 25-28 (4g-ii Task 5), each filling its line's required groups (D§5.2), a text cell first.
+L25_ROW = L24_ROW
+L26_ROW = {"case_title": "Demo County v. Demo Filer", "status": "pending"}
+L27_ROW = {"name": "Demo Shop", "from": "01/02/2020"}
+L28_ROW = {"name": "Demo Bank", "date": "03/04/2025"}
 
 # group → (its line's answer key, its list, its capacity on the form, a row, the line of its
 # first sheet row: the form's line, then the row's place in the line's list).
@@ -138,13 +143,18 @@ GROUPS = {
     "f107_l22": ("l22_answer", "l22_rows", 1, L22_ROW, "22.2"),
     "f107_l23": ("l23_answer", "l23_rows", 1, L23_ROW, "23.2"),
     "f107_l24": ("l24_answer", "l24_rows", 1, L24_ROW, "24.2"),
+    "f107_l25": ("l25_answer", "l25_rows", 1, L25_ROW, "25.2"),
+    "f107_l26": ("l26_answer", "l26_rows", 1, L26_ROW, "26.2"),
+    "f107_l27": ("l27_answer", "l27_rows", 3, L27_ROW, "27.4"),
+    "f107_l28": ("l28_answer", "l28_rows", 1, L28_ROW, "28.2"),
 }
-# The groups of lines 13-28 placed so far, each saved through PropertyAffairsAnswers (4g-ii Tasks 3
-# and 4; Task 5 adds its own). Named here, never read from the schema, so a group missing from the
-# schema fails its tests.
-PART_2_GROUPS = [f"f107_l{line}" for line in range(13, 25)]
-# A stored cell the form prints in two boxes, each bound to its own computed half (R-11).
-SPLIT_CELLS = {"trust": ("trust_1", "trust_2")}
+# The groups of lines 13-28, each saved through PropertyAffairsAnswers (4g-ii Tasks 3-5). Named
+# here, never read from the schema, so a group missing from the schema fails its tests.
+PART_2_GROUPS = [f"f107_l{line}" for line in range(13, 29)]
+# A stored cell the form prints in two boxes, each bound to its own computed half (R-11): the
+# halves a GROUPS row prints. Line 19's trust runs past its first box (Ruling T3-MIN); line 26's
+# short case title fills its first box alone, the second taking only words that don't fit.
+SPLIT_CELLS = {"trust": ("trust_1", "trust_2"), "case_title": ("case_title_1",)}
 # A computed cell a sheet column covers, and the stored cell whose words it prints: line 20's Other
 # words print only beside a ticked Other (R-26, T4-OTHER).
 PRINTED_FROM = {"other_words": "other_text"}
@@ -250,6 +260,10 @@ SHEET_PAGES = {
     "f107_l22": 10,
     "f107_l23": 10,
     "f107_l24": 10,
+    "f107_l25": 11,
+    "f107_l26": 11,
+    "f107_l27": 11,
+    "f107_l28": 12,
 }
 
 
@@ -719,7 +733,7 @@ def test_the_printed_sheet_words_are_the_approved_ones():
     titles = {name: group.sheet.title for name, group in load_schema("form_107").groups.items()}
     line_title = APPROVED_SHEET_WORDS["AFFAIRS_SHEET_TITLE"]
     assert titles == {
-        **{f"f107_l{n}": line_title.format(n=n) for n in (2, *range(6, 25))},
+        **{f"f107_l{n}": line_title.format(n=n) for n in (2, *range(6, 29))},
         "f107_l5_current": APPROVED_SHEET_WORDS["AFFAIRS_SHEET_TITLE_L5_CURRENT"],
         "f107_l5_last": APPROVED_SHEET_WORDS["AFFAIRS_SHEET_TITLE_L5_LAST"],
         "f107_l5_prior": APPROVED_SHEET_WORDS["AFFAIRS_SHEET_TITLE_L5_PRIOR"],
@@ -1027,6 +1041,8 @@ def test_a_yes_prints_only_its_own_lines_boxes(session, group):
     assert others
     assert [_key(f) for f in others if not _blank(values.get(_key(f)))] == []
     cells = {*row, *(half for cell in row for half in SPLIT_CELLS.get(cell, ()))}
+    if "status" in row:
+        cells.add(f"status_{row['status']}")  # line 26's status ticks its own value's box
     own = [
         f
         for f in fields
@@ -1064,7 +1080,8 @@ def test_rows_under_an_unanswered_line_print_nothing(session):
 # street on every line (R-18, R-20), though lines 13 and 14 caption only the lower one "Number
 # Street", and the state takes the box between the city's and the ZIP's, though line 14 prints its
 # captions to their left (Ruling T3-MIN). A box drawn twice is named "<name>@<page>:<tag>" (R-18).
-# Lines 21 and 22's who-else blocks and line 24's governmental unit have one street box (D§3.3).
+# Lines 21 and 22's who-else blocks, lines 24 and 25's governmental unit and line 26's court have
+# one street box (D§3.3).
 ADDRESS_BLOCKS = [
     ("l13_rows", 1, "", "address 13a", "Address2 13a", "City 13a", "State 13a", "ZIP Code 13a"),
     ("l13_rows", 2, "", "address 13b", "Address2 13b", "City 13b", "State 13b", "ZIP Code 13b"),
@@ -1138,6 +1155,31 @@ ADDRESS_BLOCKS = [
         "ZIP Code 24a",
     ),
     ("l24_rows", 1, "unit_", "Address2 24b", None, "City 24b", "State 24b", "ZIP Code 24b"),
+    (
+        "l25_rows",
+        1,
+        "site_",
+        "address 25a",
+        "Address2 25a",
+        "City 25a",
+        "State 25a",
+        "ZIP Code 25a",
+    ),
+    ("l25_rows", 1, "unit_", "Address2 25b", None, "City 25b", "State 25b", "ZIP Code 25b"),
+    (
+        "l26_rows",
+        1,
+        "court_",
+        "Court address 26",
+        None,
+        "Court City 26",
+        "Court State 26",
+        "Court ZIP Code 26",
+    ),
+    ("l27_rows", 1, "", "address 27a", "Address2 27a", "City 27a", "State 27a", "ZIP Code 27a"),
+    ("l27_rows", 2, "", "address 27b", "Address2 27b", "City 27b", "State 27b", "ZIP Code 27b"),
+    ("l27_rows", 3, "", "address 27c", "Address2 27c", "City 27c", "State 27c", "ZIP Code 27c"),
+    ("l28_rows", 1, "", "address 28", "Address2 28", "City 28", "State 28", "ZIP Code 28"),
 ]
 ADDRESS_PARTS = ("street", "street_2", "city", "state", "zip")
 
@@ -1163,7 +1205,7 @@ def test_each_address_block_reads_top_to_bottom(session, list_name):
             "street": f"{n} Upper St",
             "street_2": f"Lower Unit {n}",
             "city": f"Demo City {n}",
-            "state": ("IL", "WI")[n - 1],
+            "state": ("IL", "WI", "IN")[n - 1],  # line 27 fills three rows' blocks
             "zip": f"6060{n}",
         }
         stored = rows.setdefault(number, dict(row))
@@ -1220,3 +1262,173 @@ def test_still_have_prints_neither_while_unanswered(session, group, box):
     answer_property_affairs(session, **{list_name: [dict(row, still_have="no")]})
     shown, _ = _drawn(session)
     assert _ticked(shown, box) == [states["No"]]
+
+
+def _sheet_column(document, group, label):
+    """The cells one column of a group's sheet prints, row by row, with each row's line."""
+    (sheet,) = _sheets(document, group)
+    column = [c["label"] for c in sheet["columns"]].index(label)
+    return [(row["line"], row["cells"][column]) for row in sheet["rows"]]
+
+
+@pytest.mark.parametrize("value,word", [("yes", "Yes"), ("no", "No"), (None, "")])
+@pytest.mark.parametrize("group", ["f107_l21", "f107_l22"])
+def test_still_have_prints_the_filers_own_word_on_the_sheet(session, group, value, word):
+    # A third box or unit past the form's boxes prints "Do you still have it?" on the sheet in the
+    # words the form prints beside its two boxes, the filer's own answer only: blank while
+    # unanswered, never a No they didn't give (R-23, Ruling T4-STILLHAVE).
+    key, list_name, _, row, _ = GROUPS[group]
+    past = dict(row) if value is None else dict(row, still_have=value)
+    answer_property_affairs(session, **{key: "yes", list_name: [dict(row), past]})
+
+    document = build_parts("form_107", session)
+    PDFFormFiller().check("form_107", document)
+
+    assert _sheet_column(document, group, "Do you still have it?") == [(f"{key[1:3]}.2", word)]
+
+
+@pytest.mark.parametrize(
+    "status,word", [("pending", "Pending"), ("on_appeal", "On appeal"), ("concluded", "Concluded")]
+)
+def test_line_26s_sheet_prints_each_status_in_the_forms_word(session, status, word):
+    # A covering column prints its cell as it is (PF-62): line 26's sheet prints the word the
+    # form prints beside the status's box, never the key it is stored as, such as on_appeal.
+    answer_property_affairs(
+        session, l26_answer="yes", l26_rows=[dict(L26_ROW), dict(L26_ROW, status=status)]
+    )
+
+    document = build_parts("form_107", session)
+    PDFFormFiller().check("form_107", document)
+
+    assert _sheet_column(document, "f107_l26", "Status of the case") == [("26.2", word)]
+
+
+@pytest.mark.slow
+def test_line_27s_three_end_dates_each_print_in_their_own_rows_box(session):
+    # Rows b and c's "To" boxes are one name, "Date to 27b", drawn on page 11 and again on page 12
+    # (R-18): each business's end date prints in its own row's box, never in another's.
+    rows = [
+        dict(L27_ROW, name=f"Demo Shop {n}", to=to)
+        for n, to in enumerate(("01/01/2021", "02/02/2022", "03/03/2023"), start=1)
+    ]
+    answer_property_affairs(session, l27_answer="yes", l27_rows=rows)
+
+    shown, _ = _drawn(session)
+
+    assert _text(shown, "Date to 27a") == "01/01/2021"
+    assert (_at(shown, "Date to 27b", "T57").page, _at(shown, "Date to 27b", "T57").value) == (
+        11,
+        "02/02/2022",
+    )
+    assert (_at(shown, "Date to 27b", "T13").page, _at(shown, "Date to 27b", "T13").value) == (
+        12,
+        "03/03/2023",
+    )
+
+
+def _ticked_tags(shown, name):
+    """(page, tag, state) of each ticked widget of a name."""
+    return sorted((w.page, w.tag, w.state) for w in shown[name] if w.state not in ("", "/Off"))
+
+
+@pytest.mark.slow
+@pytest.mark.parametrize("answer,ticked", [("yes", ["T19", "T23"]), ("no", ["T18"]), (None, [])])
+def test_line_26s_boxes_tick_what_the_filer_gave(session, answer, ticked):
+    # Line 26's Yes, No and three statuses are five widgets of one name (R-15): Yes ticks its own
+    # box and the row's status, No ticks only its own box, and an unanswered line ticks none, never
+    # a No the filer didn't give. A row kept under a No or no answer ticks no status.
+    states = {w.tag: export_state(w.on_state) for w in load_index(TEMPLATE)["check26"]}
+    answer_property_affairs(session, l26_answer=answer, l26_rows=[dict(L26_ROW)])
+
+    shown, _ = _drawn(session)
+
+    assert _ticked_tags(shown, "check26") == [(11, tag, states[tag]) for tag in ticked]
+
+
+# Line 27's five connection boxes (R-19, R2-4): each key, the box the form prints its words beside,
+# that box's own state and the words' start, typed from the placement table, never read from the
+# schema. The template exports "no" for two of the five.
+CONNECTION_BOXES = {
+    "l27_sole_proprietor": ("check Sole Proprietor 27", "/yes", "A sole proprietor"),
+    "l27_llc": ("check LLC 27", "/no", "A member of a limited liability company"),
+    "l27_partner": ("check Partner 27", "/yes", "A partner in a partnership"),
+    "l27_officer": ("check Executive 27", "/no", "An officer, director, or managing executive"),
+    "l27_owner": ("check CorpOwner 27", "/yes", "An owner of at least 5%"),
+}
+
+
+def _connections(shown):
+    return {box: _ticked(shown, box) for box, _, _ in CONNECTION_BOXES.values()}
+
+
+@pytest.mark.slow
+@pytest.mark.parametrize("answer,ticked", [("no", []), (None, []), ("yes", ["check LLC 27"])])
+def test_line_27s_boxes_print_only_under_yes(session, answer, ticked):
+    # The five boxes sit above line 27's "No. None of the above applies.": a tick printed beside a
+    # No, or before the filer said Yes, would swear to a business connection they denied (R-19).
+    answer_property_affairs(session, l27_answer=answer, l27_llc="yes", l27_rows=[dict(L27_ROW)])
+
+    shown, _ = _drawn(session)
+
+    assert _connections(shown) == {
+        box: ([state] if box in ticked else []) for box, state, _ in CONNECTION_BOXES.values()
+    }
+
+
+@pytest.mark.slow
+@pytest.mark.parametrize("key", list(CONNECTION_BOXES))
+def test_each_line_27_key_ticks_the_box_the_form_prints_its_words_beside(session, key):
+    # A key on the wrong one of five near-identical boxes would swear to another kind of
+    # connection, and a tick in the wrong state prints nothing (R2-4, CODE-5).
+    box, state, words = CONNECTION_BOXES[key]
+    (widget,) = load_index(TEMPLATE)[box]
+    assert (export_state(widget.on_state), widget.option_text.startswith(words)) == (state, True)
+    answer_property_affairs(session, l27_answer="yes", l27_rows=[dict(L27_ROW)], **{key: "yes"})
+
+    shown, _ = _drawn(session)
+
+    assert _connections(shown) == {
+        name: ([own] if name == box else []) for name, own, _ in CONNECTION_BOXES.values()
+    }
+
+
+def _filers_ssn(session, ssn):
+    # The fixture's own DebtorInfo, saved through the instance the session holds.
+    debtor = session.debtor_info
+    debtor.ssn = ssn
+    debtor.save()
+
+
+@pytest.mark.slow
+def test_an_ein_equal_to_the_filers_ssn_leaves_the_combs_blank(session):
+    # G14, R-49: a business EIN typed with the filer's own SSN digits would print that number on
+    # a sworn, public page. It prints blank; another business's EIN still prints.
+    _filers_ssn(session, "123-45-6789")
+    rows = [dict(L27_ROW, ein="12-3456789"), dict(L27_ROW, name="Demo Studio", ein="98-7654321")]
+    answer_property_affairs(session, l27_answer="yes", l27_rows=rows)
+
+    shown, _ = _drawn(session)
+
+    assert _text(shown, "Debtor1.Employer Identification Number27a") == ""
+    assert _text(shown, "Debtor1.Employer Identification Number27b") == "987654321"
+
+
+@pytest.mark.slow
+def test_an_ein_equal_to_the_filers_ssn_prints_on_no_sheet(session):
+    # G14: the attached sheet is as public as the form, so a fourth business's EIN equal to the
+    # filer's SSN prints blank there too, and a fifth's prints.
+    _filers_ssn(session, "123-45-6789")
+    rows = [dict(L27_ROW, name=f"Demo Shop {n}") for n in (1, 2, 3)]
+    rows += [
+        dict(L27_ROW, name="Demo Shop 4", ein="12-3456789"),
+        dict(L27_ROW, name="Demo Shop 5", ein="98-7654321"),
+    ]
+    answer_property_affairs(session, l27_answer="yes", l27_rows=rows)
+
+    document = build_parts("form_107", session)
+    PDFFormFiller().check("form_107", document)
+
+    assert _sheet_column(document, "f107_l27", "Employer Identification number") == [
+        ("27.4", ""),
+        ("27.5", "987654321"),
+    ]

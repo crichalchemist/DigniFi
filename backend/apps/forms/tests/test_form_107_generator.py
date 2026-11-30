@@ -46,9 +46,10 @@ def test_step2_verification_is_what_the_tool_writes():
     committed = json.loads(addendum_text)
     assert [r for r in committed if tool.owned(r)] == rows
     # Lines 1-12's 218 bindings, the header's name, line 6's two check6 boxes (4d) and page 12's
-    # paid-help pair, which PAGE_12_KEPT holds, lines 13-19's 107 bindings (4g-ii Task 3) and
-    # lines 20-24's 87 bindings (4g-ii Task 4).
-    assert len(rows) == 417
+    # paid-help pair, which PAGE_12_KEPT holds, lines 13-19's 107 bindings (4g-ii Task 3), lines
+    # 20-24's 87 bindings (4g-ii Task 4) and lines 25-28's 75, line 26's derived No among them
+    # (4g-ii Task 5).
+    assert len(rows) == 492
     assert addendum_text == tool.merged_text(addendum_text, rows)
     # The run sits where Form 107's first row sat: after 106Sum's and before 103B's.
     schemas = [r["schema"] for r in committed]
@@ -67,13 +68,20 @@ def test_the_caps_are_what_the_tool_measures():
 
 def test_the_caps_and_labels_are_one_key_set_and_split_cells_sum_their_boxes():
     # Only a labelled cell is measured (4f-ii-R9), and a trust's name printed across line 19's two
-    # boxes may fill both, so its cap is the two boxes' together (4f-ii-R10, R-11).
+    # boxes may fill both, so its cap is the two boxes' together (4f-ii-R10, R-11); so is line 26's
+    # case title across its two.
     tool = _tool()
     limits = json.loads((SCHEMAS / "form_107.limits.json").read_text())
 
     trust = limits["caps"]["l19_rows.trust"]
 
     assert set(limits["caps"]) == set(limits["cell_labels"])
+    # Lines 1-12's 37 and lines 13-28's 95 (OC §2.7)
+    assert len(limits["caps"]) == len(limits["cell_labels"]) == 132
     built, _ = tool.build()
     halves = ("affairs.l19_rows[].trust_1", "affairs.l19_rows[].trust_2")
     assert trust == sum(tool._narrowest(built, half) for half in halves)
+    halves = ("affairs.l26_rows[].case_title_1", "affairs.l26_rows[].case_title_2")
+    assert limits["caps"]["l26_rows.case_title"] == sum(
+        tool._narrowest(built, half) for half in halves
+    )
