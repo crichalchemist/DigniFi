@@ -467,29 +467,33 @@ GROUPS = {
         "sheet": {
             "title": AFFAIRS_SHEET_TITLE.format(n=16),
             "line_width": 42,
-            # A website has no space to wrap at: 168 pt takes an ordinary one whole at 10 pt, such
-            # as "www.democreditcounseling.example" (162.3 pt), its width taken from the name and
-            # address, which wraps, and the amounts and payer columns (Ruling 4gii-20)
+            # A word never wraps, so each column holds its widest ordinary word at 10 pt plus 4 pt
+            # of padding (Ruling 4gii-20): the website "www.democreditcounseling.example"
+            # (162.3 pt) in 167; "Carpentersville," (69.5) in the name and address's 74; the label's
+            # "Description" (50.0) in 55; a date (50.0) in 55; any amount up to 9999999.99 (52.8)
+            # in 57, as D's 58 took; "Hernandez" (48.9) in the payer's 54, D's. The website's
+            # 37 pt came from the name and address (26), the description (7), the dates (3) and
+            # the amounts (1).
             "columns": [
                 _column(
                     "Person Who Was Paid", "l16_rows", "name_and_address", 74, ("name", *_ADDRESS)
                 ),
-                _column("Email or website address", "l16_rows", "email", 168),
+                _column("Email or website address", "l16_rows", "email", 167),
                 _column(
                     "Description and value of any property transferred",
                     "l16_rows",
                     "description",
-                    62,
+                    55,
                 ),
                 _column(
                     "Date payment or transfer was made",
                     "l16_rows",
                     "dates",
-                    58,
+                    55,
                     ("date_1", "date_2"),
                 ),
-                _column("Amount of payment", "l16_rows", "amounts", 50, ("amount_1", "amount_2")),
-                _column("Person Who Made the Payment, if Not You", "l16_rows", "payer", 50),
+                _column("Amount of payment", "l16_rows", "amounts", 57, ("amount_1", "amount_2")),
+                _column("Person Who Made the Payment, if Not You", "l16_rows", "payer", 54),
             ],
         },
     },

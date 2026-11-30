@@ -513,29 +513,29 @@
           {
             "label": "Email or website address",
             "binding": "affairs.l16_rows[].email",
-            "width": 168
+            "width": 167
           },
           {
             "label": "Description and value of any property transferred",
             "binding": "affairs.l16_rows[].description",
-            "width": 62
+            "width": 55
           },
           {
             "label": "Date payment or transfer was made",
             "binding": "affairs.l16_rows[].dates",
-            "width": 58,
+            "width": 55,
             "covers": ["affairs.l16_rows[].date_1", "affairs.l16_rows[].date_2"]
           },
           {
             "label": "Amount of payment",
             "binding": "affairs.l16_rows[].amounts",
-            "width": 50,
+            "width": 57,
             "covers": ["affairs.l16_rows[].amount_1", "affairs.l16_rows[].amount_2"]
           },
           {
             "label": "Person Who Made the Payment, if Not You",
             "binding": "affairs.l16_rows[].payer",
-            "width": 50
+            "width": 54
           }
         ]
       }

@@ -162,6 +162,17 @@ ORDINARY_CELLS = {
     "still_have": "yes",
     "status": "on_appeal",
 }
+# Single words a sheet can't wrap, as wide as a filer ordinarily types: a common surname, a town
+# of the district (its address line adds the comma), and the widest amount D's widths took
+# (9999999.99; 10000000.00 is wider than D's 58 pt column too). A column narrower than these
+# refuses a row at Generate that the form's own boxes take.
+WIDE_WORDS = {
+    "payer": "Demo Hernandez",
+    "city": "Carpentersville",
+    **dict.fromkeys(
+        ("value", "value_1", "value_2", "amount_1", "amount_2", "balance"), "9999999.99"
+    ),
+}
 
 # OC §7, copied: the only DigniFi words Form 107's sheets print (R-20, R-44).
 APPROVED_SHEET_WORDS = {
@@ -287,13 +298,14 @@ def _answer_rows(session, group, count, answer="yes", tail=()):
     write(session, **{key: answer, rows: stored})
 
 
-def _ordinary(list_name):
-    """A row of ORDINARY_CELLS filling every cell of a lines 13-28 list that has one."""
+def _ordinary(list_name, values=ORDINARY_CELLS):
+    """A row of `values` (ORDINARY_CELLS unless given) filling every cell of a lines 13-28 list
+    that has one."""
     row = {}
     for cell in PropertyAffairsAnswers.LIST_CELLS[list_name]:
-        name = cell if cell in ORDINARY_CELLS else cell.partition("_")[2]
-        if name in ORDINARY_CELLS:
-            row[cell] = ORDINARY_CELLS[name]
+        name = cell if cell in values else cell.partition("_")[2]
+        if name in values:
+            row[cell] = values[name]
     return row
 
 
@@ -873,13 +885,17 @@ def _blank(value) -> bool:
     return value in (None, "", "/Off")
 
 
+@pytest.mark.parametrize(
+    "values", [ORDINARY_CELLS, {**ORDINARY_CELLS, **WIDE_WORDS}], ids=["ordinary", "wide_words"]
+)
 @pytest.mark.parametrize("group", PART_2_GROUPS)
-def test_each_sheet_prints_an_ordinary_row_whole(session, group):
+def test_each_sheet_prints_an_ordinary_row_whole(session, group, values):
     # A third gift, payment or transfer is what filers ordinarily type, and a sheet never shrinks
     # its text: each column takes an ordinary value whole, so Generate never refuses a row past
-    # the form's boxes for a website, a date or an amount (R-35, FR-L9-WIDTH, Ruling 4gii-20).
+    # the form's boxes for a website, a date or an amount (R-35, FR-L9-WIDTH, Ruling 4gii-20),
+    # nor for a surname, a town or an amount whose one word is wide (WIDE_WORDS).
     key, list_name, capacity, _, _ = GROUPS[group]
-    row = _ordinary(list_name)
+    row = _ordinary(list_name, values)
     caps = _caps()
     for cell, value in row.items():
         cap = caps.get(f"{list_name}.{cell}")
