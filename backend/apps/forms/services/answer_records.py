@@ -149,6 +149,19 @@ def is_itin(value) -> bool:
     return is_nine_digits(value) and re.sub(r"[^0-9]", "", value)[0] == "9"
 
 
+def _secret_numbers(session) -> frozenset[str]:
+    """
+    The filer's own nine-digit numbers, as ASCII digits: the SSN, and Form 101's ITIN and other
+    SSN (G14, R-49). Line 27's EIN prints blank when it is one of them. A missing record, or a
+    value that isn't nine digits, adds nothing; the set never leaves the forms' and gaps' checks.
+    """
+    debtor = getattr(session, "debtor_info", None)
+    petition = getattr(session, "petition_answers", None)
+    answers = petition.get_answers() if petition is not None else {}
+    typed = (getattr(debtor, "ssn", None), answers.get("itin"), answers.get("other_ssn"))
+    return frozenset(re.sub(r"[^0-9]", "", value) for value in typed if is_nine_digits(value))
+
+
 def is_ein_shaped(value: object) -> bool:
     """Form 107 line 27's EIN: nine ASCII digits, typed bare or as the step's NN-NNNNNNN (R-21).
     Form 101's EIN keeps `is_nine_digits`."""
@@ -842,7 +855,13 @@ def record_value(session, binding: str) -> str | list[str]:
             return []
         printer = AFFAIRS_CELLS[key][attr]
         # A blank row prints nowhere (DIG-560): only counted rows take a slot or a sheet row
-        return [printer(row) for row in rows if is_counted_row(row)]
+        printed = [printer(row) for row in rows if is_counted_row(row)]
+        if (key, attr) == ("l27_rows", "ein"):
+            # The filer's own SSN or ITIN never prints as a business's EIN, on a slot or a
+            # sheet; the stored value stays as typed (G14, R-49).
+            secrets = _secret_numbers(session)
+            printed = ["" if value in secrets else value for value in printed]
+        return printed
     if not is_list:
         value = _text(answers.get(key))
         if namespace == "petition." and key in _DATED_KEYS and value.strip():

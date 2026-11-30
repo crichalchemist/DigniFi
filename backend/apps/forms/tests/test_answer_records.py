@@ -7,6 +7,7 @@ binding of one of them links the filer to the wizard step that asks it.
 """
 
 import re
+from datetime import date
 from types import SimpleNamespace
 
 import fitz
@@ -25,6 +26,7 @@ from apps.forms.services.answer_records import (
     NEW_STEP_KEYS,
     PETITION_STEP_OF_KEY,
     STATUS_WORDS,
+    _secret_numbers,
     evicted_renter,
     is_counted_row,
     is_ein_shaped,
@@ -39,10 +41,11 @@ from apps.intake.models import (
     AFFAIRS_AMOUNT_CELLS,
     AFFAIRS_DATE_CELLS,
     AFFAIRS_STATUSES,
+    DebtorInfo,
     IntakeSession,
     PropertyAffairsAnswers,
 )
-from apps.intake.tests.builders import answer_property_affairs
+from apps.intake.tests.builders import answer_petition, answer_property_affairs
 from apps.intake.tests.test_petition_frontend_copy import PDFS
 
 User = get_user_model()
@@ -456,6 +459,59 @@ def test_an_ein_prints_only_when_ein_shaped():  # R-21, R1-4
     for typed in ("12-345678", "ab123456789", "123-45-6789", "12 3456789", "١٢-٣٤٥٦٧٨٩"):
         assert ein({"ein": typed}) == "", typed
         assert is_ein_shaped(typed) is False, typed
+
+
+def _debtor(session, ssn):
+    return DebtorInfo.objects.create(
+        session=session,
+        first_name="Demo",
+        last_name="Filer",
+        ssn=ssn,
+        date_of_birth=date(1990, 1, 15),
+        phone="312-555-0100",
+        email="demo@example.com",
+        street_address="1 Demo Street",
+        city="Chicago",
+        state="IL",
+        zip_code="60601",
+    )
+
+
+@pytest.mark.parametrize(
+    "source,typed,ein",
+    [
+        ("ssn", "123-45-6789", "12-3456789"),
+        ("itin", "912-70-1234", "91-2701234"),
+        ("other_ssn", "234-56-7890", "23-4567890"),
+    ],
+)
+def test_an_ein_equal_to_the_filers_ssn_or_itin_prints_blank(session, source, typed, ein):
+    # G14, R-49: a business's EIN typed with the filer's own SSN or ITIN digits would put that
+    # number on a public, sworn form. It stays stored as typed and prints blank; any other EIN
+    # in the same list still prints.
+    if source == "ssn":
+        _debtor(session, typed)
+    else:
+        answer_petition(session, **{source: typed})
+    rows = [
+        {"name": "Demo Shop", "from": "01/02/2020", "ein": ein},
+        {"name": "Demo Studio", "from": "03/04/2021", "ein": "98-7654321"},
+    ]
+    answer_property_affairs(session, l27_answer="yes", l27_rows=rows)
+
+    assert record_value(session, "affairs.l27_rows[].ein") == ["", "987654321"]
+
+
+def test_a_session_with_no_debtor_row_matches_no_ein(session):
+    # With no SSN, ITIN or other SSN stored, no EIN is the filer's own: it prints as typed.
+    answer_property_affairs(
+        session,
+        l27_answer="yes",
+        l27_rows=[{"name": "Demo Shop", "from": "01/02/2020", "ein": "12-3456789"}],
+    )
+
+    assert _secret_numbers(session) == frozenset()
+    assert record_value(session, "affairs.l27_rows[].ein") == ["123456789"]
 
 
 def test_still_have_prints_only_a_given_answer():
