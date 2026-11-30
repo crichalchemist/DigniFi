@@ -283,7 +283,9 @@ AFFAIRS_COMPUTED_CELLS: dict[str, tuple[str, ...]] = {
     "l11_rows": ("name_and_address",),
 }
 # The cells that print a dollar amount: the only ones a group's total box may add (R14).
-AFFAIRS_MONEY_CELLS = frozenset({"paid", "owed", "amount", "value"})
+AFFAIRS_MONEY_CELLS = frozenset(
+    {"paid", "owed", "amount", "value", "value_1", "value_2", "amount_1", "amount_2", "balance"}
+)
 _TICK_CELLS = frozenset(
     {
         "mortgage",
@@ -296,6 +298,10 @@ _TICK_CELLS = frozenset(
         "foreclosed",
         "garnished",
         "attached",
+        "checking",
+        "savings",
+        "money_market",
+        "brokerage",
     }
 )
 _DATE_CELLS = frozenset({"from", "to", "date_1", "date_2", "date_3", "date"})

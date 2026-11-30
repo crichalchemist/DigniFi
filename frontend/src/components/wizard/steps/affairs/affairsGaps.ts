@@ -278,7 +278,17 @@ const L4_AMOUNT_KEYS = [
   'l4_prior_business',
 ] as const;
 const DATE_CELLS = new Set(['from', 'to', 'date_1', 'date_2', 'date_3', 'date']);
-const AMOUNT_CELLS = new Set(['paid', 'owed', 'amount', 'value']);
+const AMOUNT_CELLS = new Set([
+  'paid',
+  'owed',
+  'amount',
+  'value',
+  'value_1',
+  'value_2',
+  'amount_1',
+  'amount_2',
+  'balance',
+]);
 const DAYS_IN_MONTH = [31, 28, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31];
 
 const blank = (value: unknown) => typeof value !== 'string' || value.trim() === '';

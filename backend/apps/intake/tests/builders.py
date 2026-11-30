@@ -38,6 +38,7 @@ from apps.intake.models import (
     IntentionAnswers,
     MeansTestAnswers,
     PetitionAnswers,
+    PropertyAffairsAnswers,
     ScheduleIAnswers,
     SecuredDebtAnswers,
     SpouseIncome,
@@ -338,6 +339,16 @@ def answer_financial_affairs(session, **answers) -> FinancialAffairsAnswers:
             answers["l6_branch"] = branch
     record = getattr(session, "financial_affairs", None) or FinancialAffairsAnswers(session=session)
     record.merge(answers, {d.pk for d in session.debts.confirmed()}, fill_date().year)
+    record.save()
+    return record
+
+
+def answer_property_affairs(session, **answers) -> PropertyAffairsAnswers:
+    """Store Form 107 lines 13-28's answers (4g-i) through the session's own relation, as a
+    session save would: each key given replaces its value, and None removes it. There is no
+    default."""
+    record = getattr(session, "property_affairs", None) or PropertyAffairsAnswers(session=session)
+    record.merge(answers)
     record.save()
     return record
 
