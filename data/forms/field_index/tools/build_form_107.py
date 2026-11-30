@@ -414,8 +414,11 @@ GROUPS = {
         "sheet": {
             "title": AFFAIRS_SHEET_TITLE.format(n=13),
             "line_width": 42,
+            # The relationship holds a family word within its 16-character cap whole at 10 pt
+            # plus 4 pt of padding (Ruling T3-REL): "Granddaughter" (67.3 pt) and
+            # "Daughter-in-law" (70.6) in 76. Its 14 pt came from the description (130 to 116).
             "columns": [
-                _column("Describe the gifts", "l13_rows", "description", 130),
+                _column("Describe the gifts", "l13_rows", "description", 116),
                 _column(
                     "Person to Whom You Gave the Gift",
                     "l13_rows",
@@ -423,7 +426,7 @@ GROUPS = {
                     150,
                     ("name", *_ADDRESS),
                 ),
-                _column("Person’s relationship to you", "l13_rows", "relationship", 62),
+                _column("Person’s relationship to you", "l13_rows", "relationship", 76),
                 _column("Dates you gave the gifts", "l13_rows", "dates", 60, ("date_1", "date_2")),
                 _column("Value", "l13_rows", "values", 60, ("value_1", "value_2")),
             ],
@@ -528,6 +531,9 @@ GROUPS = {
         "sheet": {
             "title": AFFAIRS_SHEET_TITLE.format(n=18),
             "line_width": 42,
+            # The relationship holds "Granddaughter" (67.3 pt) and "Daughter-in-law" (70.6) in 76,
+            # as line 13's does (Ruling T3-REL). Its 14 pt came from the description and the
+            # exchange (110 to 103 each).
             "columns": [
                 _column(
                     "Person Who Received Transfer",
@@ -536,18 +542,18 @@ GROUPS = {
                     120,
                     ("name", *_ADDRESS),
                 ),
-                _column("Person’s relationship to you", "l18_rows", "relationship", 62),
+                _column("Person’s relationship to you", "l18_rows", "relationship", 76),
                 _column(
                     "Description and value of property transferred",
                     "l18_rows",
                     "description",
-                    110,
+                    103,
                 ),
                 _column(
                     "Describe any property or payments received or debts paid in exchange",
                     "l18_rows",
                     "exchange",
-                    110,
+                    103,
                 ),
                 _column("Date transfer was made", "l18_rows", "date", 60),
             ],

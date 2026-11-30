@@ -94,7 +94,12 @@ L15_ROW = {"description": "Demo laptop stolen from car", "date": "02/03/2026", "
 L16_ROW = {"name": "Demo Credit Counseling", "date_1": "09/25/2026", "amount_1": "25"}
 L17_ROW = {"name": "Demo Debt Help", "date_1": "01/02/2026", "amount_1": "40"}
 L18_ROW = {"name": "Demo Buyer", "description": "Demo truck, $2,000", "date": "04/05/2025"}
-L19_ROW = {"trust": "Demo Family Trust", "description": "Demo cabin", "date": "06/07/2020"}
+# Line 19's trust name runs past its first box, so both of its boxes print (R-11, Ruling T3-MIN).
+L19_ROW = {
+    "trust": "Demo Family Revocable Living Trust dated June 7, 2020",
+    "description": "Demo cabin",
+    "date": "06/07/2020",
+}
 
 # group → (its line's answer key, its list, its capacity on the form, a row, the line of its
 # first sheet row: the form's line, then the row's place in the line's list).
@@ -120,6 +125,8 @@ GROUPS = {
 # The groups of lines 13-28 placed so far, each saved through PropertyAffairsAnswers (4g-ii Task 3;
 # Tasks 4 and 5 add theirs). A literal list, so a group missing from the schema fails its tests.
 PART_2_GROUPS = ["f107_l13", "f107_l14", "f107_l15", "f107_l16", "f107_l17", "f107_l18", "f107_l19"]
+# A stored cell the form prints in two boxes, each bound to its own computed half (R-11).
+SPLIT_CELLS = {"trust": ("trust_1", "trust_2")}
 
 # R-35's ordinary values: what a filer ordinarily types in each cell, so every sheet column is
 # wide enough for a row of them. A prefixed cell (access_street) takes the name after its first _.
@@ -163,12 +170,14 @@ ORDINARY_CELLS = {
     "status": "on_appeal",
 }
 # Single words a sheet can't wrap, as wide as a filer ordinarily types: a common surname, a town
-# of the district (its address line adds the comma), and the widest amount D's widths took
-# (9999999.99; 10000000.00 is wider than D's 58 pt column too). A column narrower than these
-# refuses a row at Generate that the form's own boxes take.
+# of the district (its address line adds the comma), a family word within the relationship cap
+# (Ruling T3-REL), and the widest amount D's widths took (9999999.99; 10000000.00 is wider than
+# D's 58 pt column too). A column narrower than these refuses a row at Generate that the form's
+# own boxes take.
 WIDE_WORDS = {
     "payer": "Demo Hernandez",
     "city": "Carpentersville",
+    "relationship": "Granddaughter",
     **dict.fromkeys(
         ("value", "value_1", "value_2", "amount_1", "amount_2", "balance"), "9999999.99"
     ),
@@ -988,8 +997,11 @@ def test_a_yes_prints_only_its_own_lines_boxes(session, group):
     ]
     assert others
     assert [_key(f) for f in others if not _blank(values.get(_key(f)))] == []
+    cells = {*row, *(half for cell in row for half in SPLIT_CELLS.get(cell, ()))}
     own = [
-        f for f in fields if f.repeat == group and f.row == 1 and f.binding.rsplit(".", 1)[1] in row
+        f
+        for f in fields
+        if f.repeat == group and f.row == 1 and f.binding.rsplit(".", 1)[1] in cells
     ]
     assert own
     assert [_key(f) for f in own if _blank(values.get(_key(f)))] == []
@@ -1018,18 +1030,20 @@ def test_rows_under_an_unanswered_line_print_nothing(session):
     assert _check29(shown) == ["/no"]
 
 
-# (list, row, street box, second street box, city box, ZIP box), typed from the placement table,
-# never read from the schema: the upper street box takes the street on every line (R-18, R-20),
-# though lines 13 and 14 caption only the lower one "Number Street".
+# (list, row, street box, second street box, city box, state box, ZIP box), typed from the
+# placement table, never read from the schema: the upper street box takes the street on every line
+# (R-18, R-20), though lines 13 and 14 caption only the lower one "Number Street", and the state
+# takes the box between the city's and the ZIP's, though line 14 prints its captions to their left
+# (Ruling T3-MIN).
 ADDRESS_BLOCKS = [
-    ("l13_rows", 1, "address 13a", "Address2 13a", "City 13a", "ZIP Code 13a"),
-    ("l13_rows", 2, "address 13b", "Address2 13b", "City 13b", "ZIP Code 13b"),
-    ("l14_rows", 1, "address 14", "Address2 14", "City 14", "ZIP Code 14"),
-    ("l16_rows", 1, "address 16a", "Address2 16a", "City 16a", "ZIP Code 16a"),
-    ("l16_rows", 2, "address 16b", "Address2 16b", "City 16b", "ZIP Code 16b"),
-    ("l17_rows", 1, "address 17", "Address2 17", "City 17", "ZIP Code 17"),
-    ("l18_rows", 1, "address 18a", "Address2 18a", "City 18a", "ZIP Code 18a"),
-    ("l18_rows", 2, "address 18b", "Address2 18b", "City 18b", "ZIP Code 18b"),
+    ("l13_rows", 1, "address 13a", "Address2 13a", "City 13a", "State 13a", "ZIP Code 13a"),
+    ("l13_rows", 2, "address 13b", "Address2 13b", "City 13b", "State 13b", "ZIP Code 13b"),
+    ("l14_rows", 1, "address 14", "Address2 14", "City 14", "State 14", "ZIP Code 14"),
+    ("l16_rows", 1, "address 16a", "Address2 16a", "City 16a", "State 16a", "ZIP Code 16a"),
+    ("l16_rows", 2, "address 16b", "Address2 16b", "City 16b", "State 16b", "ZIP Code 16b"),
+    ("l17_rows", 1, "address 17", "Address2 17", "City 17", "State 17", "ZIP Code 17"),
+    ("l18_rows", 1, "address 18a", "Address2 18a", "City 18a", "State 18a", "ZIP Code 18a"),
+    ("l18_rows", 2, "address 18b", "Address2 18b", "City 18b", "State 18b", "ZIP Code 18b"),
 ]
 
 
@@ -1046,9 +1060,10 @@ def test_each_address_block_reads_top_to_bottom(session, list_name):
             street=f"1 Upper St {letter}",
             street_2=f"Lower Unit {letter}",
             city=f"Demo City {letter}",
+            state=state,
             zip=f"6060{n}",
         )
-        for (_, n, *_), letter in zip(blocks, "ab", strict=False)
+        for (_, n, *_), letter, state in zip(blocks, "ab", ("IL", "WI"), strict=False)
     ]
     answer_property_affairs(session, **{key: "yes", list_name: rows})
 
@@ -1056,4 +1071,5 @@ def test_each_address_block_reads_top_to_bottom(session, list_name):
 
     for (_, _, *boxes), stored in zip(blocks, rows, strict=True):
         printed = [_text(shown, box) for box in boxes]
-        assert printed == [stored[c] for c in ("street", "street_2", "city", "zip")], boxes
+        parts = ("street", "street_2", "city", "state", "zip")
+        assert printed == [stored[c] for c in parts], boxes

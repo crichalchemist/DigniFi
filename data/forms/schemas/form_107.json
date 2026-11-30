@@ -388,7 +388,7 @@
           {
             "label": "Describe the gifts",
             "binding": "affairs.l13_rows[].description",
-            "width": 130
+            "width": 116
           },
           {
             "label": "Person to Whom You Gave the Gift",
@@ -406,7 +406,7 @@
           {
             "label": "Person’s relationship to you",
             "binding": "affairs.l13_rows[].relationship",
-            "width": 62
+            "width": 76
           },
           {
             "label": "Dates you gave the gifts",
@@ -601,17 +601,17 @@
           {
             "label": "Person’s relationship to you",
             "binding": "affairs.l18_rows[].relationship",
-            "width": 62
+            "width": 76
           },
           {
             "label": "Description and value of property transferred",
             "binding": "affairs.l18_rows[].description",
-            "width": 110
+            "width": 103
           },
           {
             "label": "Describe any property or payments received or debts paid in exchange",
             "binding": "affairs.l18_rows[].exchange",
-            "width": 110
+            "width": 103
           },
           {
             "label": "Date transfer was made",
