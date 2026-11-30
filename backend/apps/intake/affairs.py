@@ -20,6 +20,7 @@ measure imports most of the forms app.
 """
 
 import json
+from collections import namedtuple
 from collections.abc import Mapping
 from pathlib import Path
 
@@ -34,9 +35,7 @@ from apps.forms.services.answer_records import (
     is_plain_amount,
 )
 
-from .models import FinancialAffairsAnswers
-
-STEP = "last_few_years_1"
+from .models import AFFAIRS_AMOUNT_CELLS, AFFAIRS_DATE_CELLS, FinancialAffairsAnswers
 
 # Approved by the owner (owner-copy.md, F7). The browser's copies are in
 # frontend/src/constants/copy.ts.
@@ -233,6 +232,16 @@ _ROW_OF_LINE = {
     10: AFFAIRS_DETAIL_L10_ROW,
     11: AFFAIRS_DETAIL_L11_ROW,
 }
+# A line whose rows tick Other beside words of their own, and one whose rows give a last 4
+_OTHER_OF_LINE = {6: AFFAIRS_DETAIL_L6_OTHER}
+_LAST_4_OF_LINE = {11: AFFAIRS_DETAIL_L11_LAST_4}
+# Every row list's cells, as its record stores them (the list names are disjoint)
+_LIST_CELLS: dict[str, tuple[str, ...]] = {**FinancialAffairsAnswers.LIST_CELLS}
+
+# The line-keyed tables above are one table each, since no line is asked on two steps; a part
+# names the record its step saves, the step, the lines it asks and each line's lists (R-16).
+AffairsPart = namedtuple("AffairsPart", "record_attr step lines lists_of_line")
+PART_1 = AffairsPart("financial_affairs", "last_few_years_1", _LINES, _LISTS_OF_LINE)
 
 
 def _read_affairs_limits() -> dict:
@@ -300,11 +309,11 @@ def _line_is_yes(line: int, answers: Mapping, debt_nature) -> bool:
     return line != 6 or _line_6_matches(answers, debt_nature)
 
 
-def rows_print(answers: Mapping, debt_nature) -> tuple[str, ...]:
-    """The lists whose rows print, in line order."""
+def rows_print(answers: Mapping, debt_nature, part: AffairsPart = PART_1) -> tuple[str, ...]:
+    """The part's lists whose rows print, in line order."""
     return tuple(
         name
-        for line, lists in _LISTS_OF_LINE.items()
+        for line, lists in part.lists_of_line.items()
         if _line_is_yes(line, answers, debt_nature)
         for name in lists
     )
@@ -316,7 +325,7 @@ def measured_cells(list_name: str, row: Mapping) -> list[str]:
     (`answer_records._paid_for`)."""
     return [
         cell
-        for cell in FinancialAffairsAnswers.LIST_CELLS[list_name]
+        for cell in _LIST_CELLS[list_name]
         if f"{list_name}.{cell}" in CELL_LABELS
         and (cell != "other_text" or row.get("other") == "yes")
     ]
@@ -328,9 +337,9 @@ def debt_nature_of(session):
     return (record.get_answers() if record else {}).get("debt_nature")
 
 
-def _gates(answers: Mapping, debt_nature) -> list[str]:
+def _gates(answers: Mapping, debt_nature, part: AffairsPart = PART_1) -> list[str]:
     gates = []
-    for line in _LINES:
+    for line in part.lines:
         if line == 6:
             # P2: no line 16 answer, no line 6 question; B51: an answer for the other question
             if branch_of(debt_nature) is None:
@@ -344,7 +353,7 @@ def _gates(answers: Mapping, debt_nature) -> list[str]:
     return gates
 
 
-def _line_details(line: int, answers: Mapping) -> list[str]:
+def _line_details(line: int, answers: Mapping, part: AffairsPart = PART_1) -> list[str]:
     """One line's details under its Yes, each sentence at most once, in PD §4.1's order."""
     if line == 4:
         amounts = [answers.get(key) for key in FinancialAffairsAnswers.L4_AMOUNT_KEYS]
@@ -356,11 +365,11 @@ def _line_details(line: int, answers: Mapping) -> list[str]:
     if line == 12:
         return [] if _counted(answers.get("l12_statement")) else [AFFAIRS_DETAIL_L12_NONE]
 
-    by_list = {name: _counted(answers.get(name)) for name in _LISTS_OF_LINE[line]}
+    by_list = {name: _counted(answers.get(name)) for name in part.lists_of_line[line]}
     if not any(by_list.values()):
         return [_NONE_OF_LINE[line]]
     rows = [row for listed in by_list.values() for row in listed]
-    cells = {cell for name in by_list for cell in FinancialAffairsAnswers.LIST_CELLS[name]}
+    cells = {cell for name in by_list for cell in _LIST_CELLS[name]}
     details = []
     if any(
         not any(_given(name, row, cell) for cell in group)
@@ -369,43 +378,44 @@ def _line_details(line: int, answers: Mapping) -> list[str]:
         for group in REQUIRED_CELLS[name]
     ):
         details.append(_ROW_OF_LINE[line])
-    if line == 6 and any(
-        row.get("other") == "yes" and _blank(row.get("other_text")) for row in rows
-    ):
-        details.append(AFFAIRS_DETAIL_L6_OTHER)
-    if _misshapen(rows, cells & FinancialAffairsAnswers.DATE_CELLS, is_mm_dd_yyyy):
+    other = _OTHER_OF_LINE.get(line)
+    if other and any(row.get("other") == "yes" and _blank(row.get("other_text")) for row in rows):
+        details.append(other)
+    if _misshapen(rows, cells & AFFAIRS_DATE_CELLS, is_mm_dd_yyyy):
         details.append(AFFAIRS_DETAIL_DATE.format(line=line))
-    if _misshapen(rows, cells & FinancialAffairsAnswers.AMOUNT_CELLS, is_plain_amount):
+    if _misshapen(rows, cells & AFFAIRS_AMOUNT_CELLS, is_plain_amount):
         details.append(AFFAIRS_DETAIL_AMOUNT.format(line=line))
-    if line == 11 and _misshapen(rows, ("last_4",), is_last_4):
-        details.append(AFFAIRS_DETAIL_L11_LAST_4)
+    last_4 = _LAST_4_OF_LINE.get(line)
+    if last_4 and _misshapen(rows, ("last_4",), is_last_4):
+        details.append(last_4)
     return details
 
 
-def affairs_step_gaps(session) -> list:
-    """Every gap step 10 leaves, in PD §4.1's order: the gates in line order, then each line's
-    details under its Yes, then each text too long for its box in line, row and cell order, each
-    row numbered by its place among the counted rows, as the form prints it (DIG-560)."""
+def _part_gaps(session, part: AffairsPart) -> list:
+    """Every gap a part's step leaves, in PD §4.1's order: the gates in line order, then each
+    line's details under its Yes, then each text too long for its box in line, row and cell
+    order, each row numbered by its place among the counted rows, as the form prints it
+    (DIG-560)."""
     # Imported here: the forms' measure imports most of the forms app
     from apps.forms.services.affairs_fit import too_long
 
     from .completion import Gap
     from .petition import DETAIL_TOO_LONG_ROW
 
-    record = getattr(session, "financial_affairs", None)
+    record = getattr(session, part.record_attr, None)
     answers = record.get_answers() if record else {}
     debt_nature = debt_nature_of(session)
 
-    gaps = [Gap(message, STEP, Gap.GATE) for message in _gates(answers, debt_nature)]
-    for line in _LINES:
+    gaps = [Gap(message, part.step, Gap.GATE) for message in _gates(answers, debt_nature, part)]
+    for line in part.lines:
         if _line_is_yes(line, answers, debt_nature):
             gaps += [
-                Gap(message, STEP, Gap.DETAIL, forms=("form_107",))
-                for message in _line_details(line, answers)
+                Gap(message, part.step, Gap.DETAIL, forms=("form_107",))
+                for message in _line_details(line, answers, part)
             ]
 
-    refused = set(too_long(session))
-    for list_name in rows_print(answers, debt_nature):
+    refused = set(too_long(session, part))
+    for list_name in rows_print(answers, debt_nature, part):
         for n, row in enumerate(_counted(answers.get(list_name)), start=1):
             for cell in measured_cells(list_name, row):
                 value, key = row.get(cell), f"{list_name}.{cell}"
@@ -418,5 +428,10 @@ def affairs_step_gaps(session) -> list:
                         n=n,
                         forms="Form 107",
                     )
-                    gaps.append(Gap(sentence, STEP, Gap.DETAIL, forms=("form_107",)))
+                    gaps.append(Gap(sentence, part.step, Gap.DETAIL, forms=("form_107",)))
     return gaps
+
+
+def affairs_step_gaps(session) -> list:
+    """Every gap step 10 leaves on Form 107 lines 2 and 4-12 (`_part_gaps`)."""
+    return _part_gaps(session, PART_1)
