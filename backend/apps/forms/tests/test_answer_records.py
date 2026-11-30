@@ -23,6 +23,7 @@ from apps.forms.services.answer_records import (
     LANDLORD_KEYS,
     NEW_STEP_KEYS,
     PETITION_STEP_OF_KEY,
+    STATUS_WORDS,
     evicted_renter,
     is_counted_row,
     is_ein_shaped,
@@ -36,6 +37,7 @@ from apps.forms.services.fill_resolver import binding_fix, resolve_binding
 from apps.intake.models import (
     AFFAIRS_AMOUNT_CELLS,
     AFFAIRS_DATE_CELLS,
+    AFFAIRS_STATUSES,
     IntakeSession,
     PropertyAffairsAnswers,
 )
@@ -371,6 +373,29 @@ def test_line_26_status_ticks_only_its_own_box():
     boxes = ("status_pending", "status_on_appeal", "status_concluded")
     assert [printers[box]({"status": "on_appeal"}) for box in boxes] == ["", "true", ""]
     assert [printers[box]({"status": "open"}) for box in boxes] == ["", "", ""]
+
+
+def test_line_26s_sheet_prints_the_status_in_the_forms_words():
+    # Line 26 has one slot row, so a second case prints on the sheet, whose one status column
+    # covers the three boxes: it prints the word beside the box the status ticks, never the
+    # stored key ("on_appeal") on a sworn form.
+    words = AFFAIRS_CELLS["l26_rows"]["status_words"]
+    assert words({"status": "on_appeal"}) == "On appeal"
+    assert words({"status": "pending"}) == "Pending"
+    assert words({"status": "concluded"}) == "Concluded"
+    assert words({"status": "open"}) == ""
+    assert words({}) == ""
+
+
+@pytest.mark.parametrize(
+    "status,tag", [("pending", "T23"), ("on_appeal", "T25"), ("concluded", "T27")]
+)
+def test_line_26s_status_words_are_the_forms_own(status, tag):
+    # Each word is read from the page 11 box that status ticks, through that box's own state,
+    # and every status the record stores has one.
+    box = next(w for w in load_index(FORM_107)["check26"] if (w.page, w.tag) == (11, tag))
+    assert STATUS_WORDS[status] == option_text(FORM_107, "check26", export_state(box.on_state))
+    assert tuple(STATUS_WORDS) == AFFAIRS_STATUSES
 
 
 def test_line_19_trust_splits_at_its_own_first_box():  # Ruling 4gi-4

@@ -430,6 +430,7 @@ AFFAIRS_COMPUTED_CELLS: dict[str, tuple[str, ...]] = {
         "status_pending",
         "status_on_appeal",
         "status_concluded",
+        "status_words",
     ),
     "l27_rows": ("name_and_address", "dates_existed"),
     "l28_rows": ("name_and_address",),
@@ -485,6 +486,14 @@ KIND_WORDS: dict[str, str] = {
     "money_market": "Money market",
     "brokerage": "Brokerage",
     "other": "Other",
+}
+# The words Form 107 prints beside line 26's status boxes (page 11), in the form's order. The
+# sheet's status column covers the three boxes, so no slot's option_text reaches it and it prints
+# these; test_answer_records.py pins each to its own box's state.
+STATUS_WORDS: dict[str, str] = {
+    "pending": "Pending",
+    "on_appeal": "On appeal",
+    "concluded": "Concluded",
 }
 _FORM_107 = "b_107_0425-form.pdf"
 # Each list's text that splits across two boxes, and the first box it splits at (R-11): line 26's
@@ -715,6 +724,12 @@ def _status_is(status: str) -> Callable[[dict], str]:
     return lambda row: "true" if row.get("status") == status else ""
 
 
+def _status_words(row: dict) -> str:
+    """Line 26's status in the form's words (STATUS_WORDS); blank for one the form doesn't offer."""
+    status = row.get("status")
+    return STATUS_WORDS.get(status, "") if isinstance(status, str) else ""
+
+
 def _split_half(list_name: str, index: int) -> Callable[[dict], str]:
     """A list's split text across its two boxes (_SPLIT_BOX): the first takes the whole leading
     words that fit it, the second the rest (R-15, R-11)."""
@@ -749,6 +764,7 @@ _COMPUTED_PRINTERS: dict[str, Callable[[dict], str]] = {
     "status_pending": _status_is("pending"),
     "status_on_appeal": _status_is("on_appeal"),
     "status_concluded": _status_is("concluded"),
+    "status_words": _status_words,
 }
 
 

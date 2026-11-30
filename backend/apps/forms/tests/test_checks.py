@@ -1124,6 +1124,7 @@ def test_an_affairs_binding_naming_no_stored_or_computed_cell_is_a_startup_error
         "affairs.l27_llc",
         "affairs.l13_rows[].description",
         "affairs.l26_rows[].status_pending",
+        "affairs.l26_rows[].status_words",
         "affairs.l19_rows[].trust_2",
     ],
 )

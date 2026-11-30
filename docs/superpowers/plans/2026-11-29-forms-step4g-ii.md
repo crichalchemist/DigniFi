@@ -401,7 +401,7 @@ Rulings carried: as Task 3, plus R-15, R-19, R-21, R-22, R-49 with G14, R2-4; Ru
 - Commit 2: Task 4's files (caps 132, gating set to 29, generator count 492) and `data/forms/field_index/README.md:30`.
 
 **Interfaces:**
-- Consumes: `is_nine_digits`, `record_value` (af42acb); 4g-i's `is_ein_shaped`, the `ein` printer through `AFFAIRS_CELLS`, the computed cells `site_name_and_address`, `unit_name_and_address` (line 25), `court`, `case_title_1`, `case_title_2`, `status_pending`, `status_on_appeal`, `status_concluded` (26), `name_and_address`, `dates_existed` (27), `name_and_address` (28); `affairs_line_26_no`, `affairs_l25_rows` … `affairs_l28_rows`; Task 3's tests.
+- Consumes: `is_nine_digits`, `record_value` (af42acb); 4g-i's `is_ein_shaped`, the `ein` printer through `AFFAIRS_CELLS`, the computed cells `site_name_and_address`, `unit_name_and_address` (line 25), `court`, `case_title_1`, `case_title_2`, `status_pending`, `status_on_appeal`, `status_concluded`, `status_words` (26), `name_and_address`, `dates_existed` (27), `name_and_address` (28); `affairs_line_26_no`, `affairs_l25_rows` … `affairs_l28_rows`; Task 3's tests.
 - Produces:
   - `_secret_numbers(session) -> frozenset[str]` in `answer_records.py`: the nine ASCII digits of each of `DebtorInfo.ssn`, `PetitionAnswers`' `itin` and `other_ssn` that `is_nine_digits` accepts, read by attribute (`getattr(session, "debtor_info", None)`; the petition record through the module's reader and `get_answers()`). A missing record or other value adds nothing, nothing raises, and the set never leaves the forms' and gaps' checks. Task 6 imports it.
   - **The filter:** in `record_value`, an `affairs.l27_rows[].ein` value (nine digits from 4g-i's printer) in `_secret_numbers(session)` prints `""`, on slots and sheet alike, the set computed once a call.
@@ -424,7 +424,7 @@ Rulings carried: as Task 3, plus R-15, R-19, R-21, R-22, R-49 with G14, R2-4; Ru
 
     The run asserts no line 25–28 widget (15, 14, 40, 9) is left unplaced; the docstring says the tool writes lines 1–28 and page 12.
   - **Capacities:** line 27 takes 3 rows; 25, 26, 28 take 1.
-  - **Sheet groups** `f107_l25` … `f107_l28`, D§4.4's columns, built as Task 3's. Line 26's are line 9's at 462, its `status` column (the word) covering the three status slots; line 27's `dates_existed` covers `from` and `to`.
+  - **Sheet groups** `f107_l25` … `f107_l28`, D§4.4's columns, built as Task 3's. Line 26's are line 9's at 462, its status column (the word) binding `affairs.l26_rows[].status_words` and covering the three status slots (4g-i's final-review fix: a `covers` column prints its list as it is, so `affairs.l26_rows[].status` would print the stored key, such as `on_appeal`; `status_words` prints `STATUS_WORDS`' word, pinned to `check26`'s page 11 boxes); line 27's `dates_existed` covers `from` and `to`.
   - **Labels and caps:** OC §2.7's last 24 labels (25: 8, 26: 6, 27: 6, 28: 4); `caps["l26_rows.case_title"]` sums its two boxes. 132 caps and labels. Addendum: 75 new (line 26's derived No among them), 492 in all.
 
 - [ ] **Step 0: Check for drift.** Re-grep this task's cites by symbol (`is_nine_digits`, `record_value`'s printed-rows branch, `README.md`'s "Form 107 lines 1–12"). `GROUPS` holds `f107_l24`; `ASSERTED_CASES`, read from `test_oracle_tier2.py`, equals `CASES_OUTSIDE_PART_2` plus the lines 13–24 binding count (Task 4's value, recorded here); `PART_2_LINES` is `range(13, 25)`; 108 caps; generator count 417. Otherwise stop.
