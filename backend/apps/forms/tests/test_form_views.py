@@ -43,8 +43,8 @@ from apps.forms.services.pdf_filler import (
     UnprintableLetter,
     ValueTooLong,
 )
-from apps.forms.tests.pdf_readback import read_drawn
-from apps.intake.affairs import AFFAIRS_GATE_L2
+from apps.forms.tests.pdf_readback import read_drawn, read_sheet_part
+from apps.intake.affairs import AFFAIRS_DETAIL_L27_EIN_SAME, AFFAIRS_GATE_L2, AFFAIRS_GATE_L13
 from apps.intake.completion import EXPENSES_STEP_NEVER_SAVED, Gap
 from apps.intake.models import (
     AssetInfo,
@@ -54,12 +54,14 @@ from apps.intake.models import (
     FinancialAffairsAnswers,
     IncomeInfo,
     IntakeSession,
+    PropertyAffairsAnswers,
 )
 from apps.intake.tests.builders import (
     answer_asset_lines,
     answer_household,
     answer_means_test,
     answer_petition,
+    answer_property_affairs,
     complete_debt,
     finish_intake,
 )
@@ -1303,6 +1305,27 @@ class TestCompletionCheck:
         }
         assert not GeneratedForm.objects.filter(session=session_with_debtor).exists()
 
+    def test_a_completed_intake_with_no_step_11_answers_is_refused_at_generate(
+        self, api_client, session_with_debtor
+    ):
+        # An intake completed before 4g-ii has no step 11 record. Generate refuses it in step 11's
+        # first gate, with the step the dashboard links to, until the filer answers that step.
+        PropertyAffairsAnswers.objects.filter(session=session_with_debtor).delete()
+
+        resp = api_client.post(
+            "/api/forms/generate/",
+            {"session_id": session_with_debtor.id, "form_type": "form_101"},
+            format="json",
+        )
+
+        assert resp.status_code == status.HTTP_422_UNPROCESSABLE_ENTITY
+        assert resp.data == {
+            "form_type": "form_101",
+            "error": AFFAIRS_GATE_L13,
+            "step": "last_few_years_2",
+        }
+        assert not GeneratedForm.objects.filter(session=session_with_debtor).exists()
+
     def test_filed_form_still_downloads_while_the_intake_is_reopened(
         self, api_client, session_with_debtor, user
     ):
@@ -1866,3 +1889,116 @@ def test_a_form_107_filed_before_step_11_keeps_what_it_was_filed_with(
     assert (marked.status_code, marked.data["status"]) == (200, "filed")
     filed.refresh_from_db()
     assert (filed.status, json.loads(filed.field_values)) == ("filed", stored)
+
+
+# G14's three sources of the filer's own number, as Task 5 builds them: (where it is stored, as the
+# filer typed it, the same nine digits spelled as an EIN)
+FILERS_NUMBERS = [
+    ("ssn", "123-45-6789", "12-3456789"),
+    ("itin", "912-70-1234", "91-2701234"),
+    ("other_ssn", "234-56-7890", "23-4567890"),
+]
+
+
+@pytest.mark.slow
+@pytest.mark.parametrize("source,typed,ein", FILERS_NUMBERS)
+def test_no_reply_log_or_message_carries_the_filers_number(
+    api_client, session, caplog, source, typed, ein
+):
+    # G14, Ruling 4gii-3: a line 27 EIN typed with the filer's own SSN or ITIN digits is named on
+    # Review without them and prints blank, on its slot and on the sheet. No gap, reply, stored
+    # value of Form 107, drawn page or log line carries the number in any spelling. Forms 101 and
+    # 121 print the filer's own numbers by design and are not read here. The session read still
+    # echoes the EIN as typed (B47, R-37): asserted last, so the scope shows.
+    DebtorInfo.objects.create(
+        session=session,
+        first_name="Jane",
+        last_name="Doe",
+        ssn=typed if source == "ssn" else "900-12-3456",  # IRS-reserved range: synthetic
+        date_of_birth=date(1990, 1, 15),
+        phone="312-555-0100",
+        email="jane.doe@example.com",
+        street_address="123 Main St",
+        city="Chicago",
+        state="IL",
+        zip_code="60601",
+    )
+    if source != "ssn":
+        answer_petition(session, **{source: typed})
+    row = {
+        "street": "1 Demo St",
+        "street_2": "Suite 2",
+        "city": "Chicago",
+        "state": "IL",
+        "zip": "60601",
+        "nature": "Demo repairs",
+        "accountant": "Demo Books",
+        "from": "01/02/2020",
+        "to": "03/04/2024",
+    }
+    # Rows 1 and 4 hold the filer's number: row 1 prints in the form's first slot, row 4 on the
+    # attached sheet, since the form has three
+    eins = [ein, "98-7654321", "98-7654322", ein]
+    rows = [{**row, "name": f"Demo Shop {n}", "ein": e} for n, e in enumerate(eins, start=1)]
+    answer_property_affairs(
+        session, l13_answer=None, l27_answer="yes", l27_sole_proprietor="yes", l27_rows=rows
+    )
+    session.status = "in_progress"
+    session.save()
+    url = f"/api/intake/sessions/{session.id}/"
+
+    with caplog.at_level(logging.DEBUG):
+        unanswered = api_client.get(f"{url}gaps/")
+        refused = api_client.post(f"{url}complete/")
+        answer_property_affairs(session, l13_answer="no")
+        completed = api_client.post(f"{url}complete/")
+        gaps = api_client.get(f"{url}gaps/")
+        generate = api_client.post(
+            "/api/forms/generate/",
+            {"session_id": session.id, "form_type": "form_107"},
+            format="json",
+        )
+        everything = api_client.post(
+            "/api/forms/generate_all/", {"session_id": session.id}, format="json"
+        )
+        form = GeneratedForm.objects.get(session=session, form_type="form_107")
+        download = api_client.get(f"/api/forms/{form.id}/download/")
+    read = api_client.get(url)
+
+    # Review names the EIN on line 27, without its digits, before and after line 13 is answered
+    for listed in (unanswered, gaps):
+        assert listed.status_code == 200
+        assert AFFAIRS_DETAIL_L27_EIN_SAME in [g["message"] for g in listed.data["gaps"]]
+    assert refused.status_code == 400
+    assert refused.data["errors"][0] == {"step": "last_few_years_2", "message": AFFAIRS_GATE_L13}
+    assert completed.status_code == 200
+    assert generate.status_code == 200
+    assert (everything.status_code, everything.data["errors"]) == (200, [])
+    assert download.status_code == 200
+    form.refresh_from_db()
+    document = json.loads(form.field_values)
+    (values,) = [part["values"] for part in document["parts"] if part["kind"] == "form"]
+    (sheet,) = [part for part in document["parts"] if part["kind"] == "sheet"]
+    # The other businesses' EINs print, so a blank EIN box is the filer's number held back
+    assert values.get("Debtor1.Employer Identification Number27a", "") == ""
+    assert values["Debtor1.Employer Identification Number27b"] == "987654321"
+    drawn = read_drawn("form_107", download.content, document["parts"])
+    sheet_rows = [cells for page in read_sheet_part(download.content, sheet) for cells in page.rows]
+    # Row 4 was read off the attached sheet
+    assert any("Demo Shop 4" in cell for cells in sheet_rows for cell in cells)
+
+    collected = {
+        "gaps with line 13 unanswered": json.dumps(unanswered.data, default=str),
+        "the refused Complete": json.dumps(refused.data, default=str),
+        "gaps": json.dumps(gaps.data, default=str),
+        "Generate": json.dumps(generate.data, default=str),
+        "Generate All": json.dumps(everything.data, default=str),
+        "the stored Form 107": json.dumps(document),
+        "the drawn Form 107": "\n".join(w.value for w in drawn),
+        "the drawn sheet": "\n".join(cell for cells in sheet_rows for cell in cells),
+        "the log": "\n".join([r.getMessage() for r in caplog.records] + [caplog.text]),
+    }
+    for spelling in (typed.replace("-", ""), typed, ein):
+        assert [where for where, text in collected.items() if spelling in text] == [], spelling
+    # The session read echoes what the filer typed (B47, R-37): the scope this test leaves open
+    assert read.data["property_affairs"]["l27_rows"][0]["ein"] == ein

@@ -22,6 +22,7 @@ from apps.eligibility.services import MeansTestCalculator
 from apps.forms.models import GeneratedForm
 from apps.forms.schema import load_schema
 from apps.forms.services.fill_resolver import resolve
+from apps.intake import affairs
 from apps.intake.affairs import (
     AFFAIRS_GATE_L2,
     AFFAIRS_GATE_L4,
@@ -33,6 +34,7 @@ from apps.intake.affairs import (
     AFFAIRS_GATE_L10,
     AFFAIRS_GATE_L11,
     AFFAIRS_GATE_L12,
+    AFFAIRS_GATE_L13,
 )
 from apps.intake.claims import CLAIM_GAP_LEGACY_VEHICLE, CONTRACT_GAP_PAYMENT, CONTRACT_GAP_VEHICLE
 from apps.intake.completion import Gap, completion_gaps
@@ -44,6 +46,7 @@ from apps.intake.models import (
     ExpenseInfo,
     IncomeInfo,
     IntakeSession,
+    PropertyAffairsAnswers,
     SOFACreditorPayment,
     SOFAReport,
     SpouseIncome,
@@ -78,6 +81,9 @@ from apps.intake.tests.builders import (
 from apps.users.models import User
 
 FINISH = "Finish your intake before preparing your forms."
+
+# Step 11's lines, 13-28, each a gate while unanswered, in the form's order (4g-ii)
+STEP_11_GATES = [getattr(affairs, f"AFFAIRS_GATE_L{n}") for n in range(13, 29)]
 
 
 @pytest.fixture
@@ -590,6 +596,8 @@ def test_complete_lists_every_gap_in_wizard_order(filer, district):
         {"step": "last_few_years_1", "message": AFFAIRS_GATE_L10},
         {"step": "last_few_years_1", "message": AFFAIRS_GATE_L11},
         {"step": "last_few_years_1", "message": AFFAIRS_GATE_L12},
+        # Step 11's lines, after step 10's and in the form's order (4g-ii).
+        *[{"step": "last_few_years_2", "message": gate} for gate in STEP_11_GATES],
     ]
     assert _status(session) == "started"
 
@@ -645,6 +653,7 @@ def test_complete_lists_every_gap_in_wizard_order(filer, district):
                 AFFAIRS_GATE_L12,
             )
         ],
+        *[("last_few_years_2", Gap.GATE, gate) for gate in STEP_11_GATES],
         (
             "debts",
             Gap.GATE,
@@ -658,14 +667,14 @@ def test_complete_lists_every_gap_in_wizard_order(filer, district):
     assert not any("too long" in e["message"] for e in refused)
 
     # Step 10 answered while line 16 said consumer debts, then line 16 changed to business debts:
-    # line 6 is a gate to answer again (B51), listed after Your Plans' details and before the
-    # claims tail, which stays last.
+    # line 6 is a gate to answer again (B51), listed after Your Plans' details and before step
+    # 11's lines and the claims tail, which stays last.
     answer_petition(session, debt_nature="consumer")
     answer_financial_affairs(session, **FINANCIAL_AFFAIRS_DEFAULTS)
     answer_petition(session, debt_nature="business")
     listed = [(g.step, g.kind, str(g)) for g in completion_gaps(session)]
 
-    assert listed[-4:] == [
+    assert listed[-20:] == [
         ("plans", Gap.DETAIL, LEASE_GAP_NONE.format(name="Demo Leasing")),
         (
             "plans",
@@ -673,12 +682,32 @@ def test_complete_lists_every_gap_in_wizard_order(filer, district):
             too_long.format(label="the explanation of your plan", form="Form 108"),
         ),
         ("last_few_years_1", Gap.GATE, AFFAIRS_GATE_L6_STALE),
+        *[("last_few_years_2", Gap.GATE, gate) for gate in STEP_11_GATES],
         (
             "debts",
             Gap.GATE,
             CLAIM_GAP_LEGACY_VEHICLE.format(typed="500.00", linked="100.00"),
         ),
     ]
+
+
+def test_complete_waits_for_step_11(filer, completed):
+    # Form 107 has no blank for a line 13-28 Yes or No (4g-ii, H7): an intake with no step 11
+    # answers stays in progress, and Review names each line on step 11, line 13 first, so the
+    # filer is sent back there before any form is prepared.
+    client, _ = filer
+    completed.status = "in_progress"
+    completed.save()
+    PropertyAffairsAnswers.objects.filter(session=completed).delete()
+
+    response = client.post(_session_url(completed, "complete/"))
+
+    assert response.status_code == 400
+    assert response.data["errors"][0] == {"step": "last_few_years_2", "message": AFFAIRS_GATE_L13}
+    assert response.data["errors"] == [
+        {"step": "last_few_years_2", "message": gate} for gate in STEP_11_GATES
+    ]
+    assert _status(completed) == "in_progress"
 
 
 # ── Complete names each 3e2 income, take-home pay and line 3 gap (3e2 spec §8) ──

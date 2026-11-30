@@ -4,6 +4,8 @@ import { MemoryRouter, useLocation } from 'react-router-dom';
 import { FormCard } from '../FormCard';
 import type { CompletionGap, GeneratedForm } from '../../../types/api';
 import {
+  AFFAIRS_DETAIL_L27_EIN,
+  AFFAIRS_DETAIL_L7_NONE,
   MEANS_FILED_BEFORE_122A2,
   MEANS_PAIR_CANCEL,
   MEANS_PAIR_CONFIRM,
@@ -677,6 +679,47 @@ describe('the details on a card', () => {
     expect(screen.queryByRole('link', { name: 'Go to Your Information' })).not.toBeInTheDocument();
     await user.click(screen.getByRole('button', { name: 'Go to Your Information' }));
     expect(screen.getByTestId('where')).toHaveTextContent('?step=debtor_info');
+  });
+
+  // R2-7: Form 107 is asked across two steps, so its card holds a detail from each, each with its
+  // own way back. The card is given the details the dashboard picks for it (FormDashboard's
+  // detailsOf): every detail whose forms name Form 107, and no other.
+  it("Form 107's card shows a detail from each affairs step, each with its own link", () => {
+    const gaps: CompletionGap[] = [
+      {
+        message: AFFAIRS_DETAIL_L7_NONE,
+        step: 'last_few_years_1',
+        kind: 'detail',
+        forms: ['form_107'],
+      },
+      {
+        message: AFFAIRS_DETAIL_L27_EIN,
+        step: 'last_few_years_2',
+        kind: 'detail',
+        forms: ['form_107'],
+      },
+      district,
+    ];
+    render(
+      <MemoryRouter>
+        <FormCard
+          {...props}
+          formType="form_107"
+          details={gaps.filter((gap) => gap.forms.includes('form_107'))}
+        />
+      </MemoryRouter>
+    );
+    expect(screen.getByText(AFFAIRS_DETAIL_L7_NONE)).toBeInTheDocument();
+    expect(screen.getByText(AFFAIRS_DETAIL_L27_EIN)).toBeInTheDocument();
+    expect(screen.queryByText(district.message)).not.toBeInTheDocument();
+    expect(screen.getByRole('link', { name: 'Go to The last few years, part 1' })).toHaveAttribute(
+      'href',
+      '/intake?step=last_few_years_1'
+    );
+    expect(screen.getByRole('link', { name: 'Go to The last few years, part 2' })).toHaveAttribute(
+      'href',
+      '/intake?step=last_few_years_2'
+    );
   });
 
   it('puts the lines after the card notice and before the refusal', () => {

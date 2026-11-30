@@ -21,6 +21,7 @@ from apps.forms.services import affairs_fit
 from apps.forms.services.explain_split import split_at_box
 from apps.intake import affairs
 from apps.intake.affairs import CAPS, REQUIRED_CELLS, property_affairs_step_gaps
+from apps.intake.completion import completion_gaps
 from apps.intake.models import (
     AFFAIRS_AMOUNT_CELLS,
     AFFAIRS_DATE_CELLS,
@@ -405,10 +406,9 @@ def test_a_too_long_part_2_text_names_its_row_as_it_prints(session):
     assert _too_long(session) == [TOO_LONG.format(label=label, noun="gift", n=1)]
 
 
-def test_a_labelled_cell_with_no_slot_never_breaks_complete(session):
-    # R-13: every labelled cell of every list, past its cap (or at the store's ceiling), on four
-    # rows a list, so each prints in its slot boxes and on its sheet: the measure finds a box or
-    # a column for every one and never raises
+def _every_labelled_cell_past_its_cap(session) -> None:
+    """Every labelled cell of every list past its cap (or at the store's ceiling), on four rows a
+    list, so each prints in its slot boxes and on its sheet."""
     answers = {f"l{n}_answer": "yes" for n in LINES} | TICK
     for list_name, cells in LIST_CELLS.items():
         row = {
@@ -420,6 +420,13 @@ def test_a_labelled_cell_with_no_slot_never_breaks_complete(session):
             row["other"] = "yes"
         answers[list_name] = [dict(row) for _ in range(4)]
     answer_property_affairs(session, **answers)
+
+
+def test_a_labelled_cell_with_no_slot_never_breaks_complete(session):
+    # R-13: every labelled cell of every list, past its cap (or at the store's ceiling), on four
+    # rows a list, so each prints in its slot boxes and on its sheet: the measure finds a box or
+    # a column for every one and never raises
+    _every_labelled_cell_past_its_cap(session)
 
     gaps = property_affairs_step_gaps(session)
 
@@ -434,6 +441,21 @@ def test_a_labelled_cell_with_no_slot_never_breaks_complete(session):
                     label=affairs.CELL_LABELS[key], noun=affairs.AFFAIRS_ROW_NOUNS[list_name], n=n
                 )
                 assert sentence in messages, (key, n)
+
+
+def test_a_labelled_cell_with_no_slot_never_breaks_complete_through_its_list(session):
+    # PF-21: the same rows reach Complete's one list (completion_gaps, which Complete, Generate and
+    # the gaps endpoint read): it returns, with step 11's details on its own step, as the step
+    # lists them, and none of them holds Complete
+    _every_labelled_cell_past_its_cap(session)
+
+    gaps = completion_gaps(session)
+
+    assert isinstance(gaps, list)
+    own = [gap for gap in gaps if gap.step == STEP]
+    assert own
+    assert {gap.kind for gap in own} == {"detail"}
+    assert [gap.message for gap in own] == _messages(session)
 
 
 def test_every_labelled_cell_has_a_slot_on_each_row_within_capacity_and_a_sheet_column():
