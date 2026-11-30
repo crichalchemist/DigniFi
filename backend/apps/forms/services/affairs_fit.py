@@ -19,7 +19,7 @@ refusal, as `petition_fit` and `intention_fit` measure only fit.
 import re
 
 from apps.forms.schema import FieldSpec, FormSchema, GroupSpec, load_schema
-from apps.forms.services.answer_records import AFFAIRS_CELLS
+from apps.forms.services.answer_records import AFFAIRS_CELLS, is_counted_row
 from apps.forms.services.explain_split import split_at_box
 from apps.forms.services.fill_resolver import _key
 from apps.forms.services.pdf_filler import PDFFormFiller, UnprintableLetter, ValueTooLong
@@ -125,9 +125,8 @@ def too_long(session) -> list[Measured]:
     found = []
     for list_name in rows_print(answers, debt_nature_of(session)):
         rows = answers.get(list_name)
-        for row, cells in enumerate(rows if isinstance(rows, list) else [], start=1):
-            if not isinstance(cells, dict):
-                continue
+        counted = [r for r in rows if is_counted_row(r)] if isinstance(rows, list) else []
+        for row, cells in enumerate(counted, start=1):
             for cell in measured_cells(list_name, cells):
                 text = _printed(list_name, cell, cells)
                 if not isinstance(text, str) or not text.strip():

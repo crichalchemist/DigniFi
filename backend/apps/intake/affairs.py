@@ -28,6 +28,7 @@ from django.core.exceptions import ImproperlyConfigured
 
 from apps.forms.services.answer_records import (
     branch_of,
+    is_counted_row,
     is_last_4,
     is_mm_dd_yyyy,
     is_plain_amount,
@@ -264,10 +265,10 @@ def _blank(value) -> bool:
 
 
 def _counted(rows) -> list[dict]:
-    """The rows of a list that hold more than spaces in some cell."""
+    """The rows of a list that count (`is_counted_row`)."""
     if not isinstance(rows, list):
         return []
-    return [row for row in rows if isinstance(row, dict) and not all(map(_blank, row.values()))]
+    return [row for row in rows if is_counted_row(row)]
 
 
 def _given(list_name: str, row: Mapping, cell: str) -> bool:
@@ -383,7 +384,8 @@ def _line_details(line: int, answers: Mapping) -> list[str]:
 
 def affairs_step_gaps(session) -> list:
     """Every gap step 10 leaves, in PD §4.1's order: the gates in line order, then each line's
-    details under its Yes, then each text too long for its box in line, row and cell order."""
+    details under its Yes, then each text too long for its box in line, row and cell order, each
+    row numbered by its place among the counted rows, as the form prints it (DIG-560)."""
     # Imported here: the forms' measure imports most of the forms app
     from apps.forms.services.affairs_fit import too_long
 
@@ -404,10 +406,7 @@ def affairs_step_gaps(session) -> list:
 
     refused = set(too_long(session))
     for list_name in rows_print(answers, debt_nature):
-        rows = answers.get(list_name)
-        for n, row in enumerate(rows if isinstance(rows, list) else [], start=1):
-            if not isinstance(row, dict):
-                continue
+        for n, row in enumerate(_counted(answers.get(list_name)), start=1):
             for cell in measured_cells(list_name, row):
                 value, key = row.get(cell), f"{list_name}.{cell}"
                 if not isinstance(value, str):

@@ -20,6 +20,7 @@ from apps.forms.services.answer_records import (
     NEW_STEP_KEYS,
     PETITION_STEP_OF_KEY,
     evicted_renter,
+    is_counted_row,
     is_mm_dd_yyyy,
     landlord_missing,
     record_step,
@@ -59,6 +60,26 @@ def session(db):
 
 def _stub(record, answers):
     return SimpleNamespace(**{record: SimpleNamespace(get_answers=lambda: answers)})
+
+
+def test_a_leading_blank_row_never_takes_a_slot():
+    # DIG-560: a row the filer gave nothing in prints nowhere, so the first real row takes
+    # slot 1 and every cell of the list sees the same rows.
+    stub = _stub(
+        "financial_affairs",
+        {"l7_rows": [{"name": " "}, {"name": "Northside Credit Union"}]},
+    )
+    assert record_value(stub, "affairs.l7_rows[].name") == ["Northside Credit Union"]
+
+
+def test_a_tick_only_row_and_a_picked_only_row_count():
+    # A row is counted when any cell the filer gave holds something; the browser's own
+    # `_` keys and whitespace are not something (G10).
+    assert is_counted_row({"car": "yes"}) is True
+    assert is_counted_row({"debt_id": "5"}) is True
+    assert is_counted_row({"_key": "new-1"}) is False
+    assert is_counted_row({"name": "\t "}) is False
+    assert is_counted_row("not a row") is False
 
 
 def test_a_date_written_in_another_scripts_digits_prints_blank():

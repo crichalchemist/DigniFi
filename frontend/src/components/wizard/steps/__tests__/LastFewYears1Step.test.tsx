@@ -133,6 +133,32 @@ describe('The last few years, part 1', () => {
     for (const choice of radios) expect(choice).not.toBeChecked();
   });
 
+  it('numbers a gap by counted rows and a legend by the rows on screen', () => {
+    // G16 (a): a legend numbers the rows the filer holds, so it never jumps while they type;
+    // the gap sentence numbers counted rows, as Review and the printed form do (DIG-560)
+    const name = 'Demo Kettleby Family Holdings Limited Liability Company';
+    expect(name.length).toBeGreaterThan(AFFAIRS_TEXT_LIMITS['l7_rows.name']);
+    render(
+      <Harness
+        initial={{
+          l7_answer: 'yes',
+          l7_rows: [
+            { _key: 'a', name: '  ' },
+            { _key: 'b', name, date_1: '09/01/2026', paid: '700' },
+          ],
+        }}
+      />
+    );
+    expect(within(row('Insider payment 2')).getByDisplayValue(name)).toBeInTheDocument();
+    const sentence = fill(copy.PETITION_DETAIL_TOO_LONG_ROW, {
+      label: "line 7's insider's name",
+      noun: 'insider payment',
+      n: '1',
+      forms: 'Form 107',
+    });
+    expect(screen.getByRole('status')).toHaveTextContent(sentence);
+  });
+
   it('a No hides the rows behind one line with Show and Delete, and Delete sends the empty list', async () => {
     const initial: FinancialAffairs = {
       l7_answer: 'no',

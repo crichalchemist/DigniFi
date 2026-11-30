@@ -1,5 +1,6 @@
 import { affairsGate, openAffairsGaps } from '../affairsGaps';
 import cases from '../affairsGapCases.json';
+import { isBlankPetitionRow } from '../../petition/petitionGaps';
 import {
   AFFAIRS_DETAIL_L7_NONE,
   AFFAIRS_GATE_L2,
@@ -62,5 +63,16 @@ describe('affairsGate', () => {
     expect(openAffairsGaps(picked, 'consumer')).toEqual([
       { message: AFFAIRS_DETAIL_L7_NONE, kind: 'detail' },
     ]);
+  });
+
+  it('counts a row only when it holds something', () => {
+    // The browser's twin of test_a_tick_only_row_and_a_picked_only_row_count (DIG-560): blank
+    // exactly where the server's is_counted_row is False. The case file pins the other three
+    // rows on both sides; a picked id lives only here, since the server's case runner prunes
+    // an id naming no debt
+    expect(isBlankPetitionRow({ car: 'yes' })).toBe(false);
+    expect(isBlankPetitionRow({ debt_id: '5' })).toBe(false);
+    expect(isBlankPetitionRow({ _key: 'new-1' })).toBe(true);
+    expect(isBlankPetitionRow({ name: '\t ' })).toBe(true);
   });
 });

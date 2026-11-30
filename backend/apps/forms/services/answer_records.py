@@ -8,7 +8,7 @@ never 0.00 and never a default, since blank means the filer has not answered.
 """
 
 import re
-from collections.abc import Callable
+from collections.abc import Callable, Mapping
 from datetime import datetime
 from decimal import Decimal
 
@@ -180,6 +180,17 @@ def is_plain_amount(value) -> bool:
         isinstance(value, str)
         and re.fullmatch(r"[0-9]+(\.[0-9]{1,2})?", value) is not None
         and Decimal(value) < 10**10
+    )
+
+
+def is_counted_row(row: object) -> bool:
+    """A row the filer gave something in: some cell other than the browser's own `_` keys
+    holds a string with more than spaces (DIG-560). A row holding only a tick or only a
+    picked debt id counts; one that isn't an object never does. Printing, sheets, check29,
+    the gaps and both too-long numberings read only these rows."""
+    return isinstance(row, Mapping) and any(
+        not cell.startswith("_") and isinstance(value, str) and bool(value.strip())
+        for cell, value in row.items()
     )
 
 
@@ -535,7 +546,8 @@ def record_value(session, binding: str) -> str | list[str]:
         if not isinstance(rows, list):
             return []
         printer = AFFAIRS_CELLS[key][attr]
-        return [printer(row) if isinstance(row, dict) else "" for row in rows]
+        # A blank row prints nowhere (DIG-560): only counted rows take a slot or a sheet row
+        return [printer(row) for row in rows if is_counted_row(row)]
     if not is_list:
         value = _text(answers.get(key))
         if namespace == "petition." and key in _DATED_KEYS and value.strip():
