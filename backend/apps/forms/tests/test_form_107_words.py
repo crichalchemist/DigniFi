@@ -240,3 +240,23 @@ def test_line_26s_statuses_on_the_step_are_the_ones_form_107_prints():
     assert _form_text_strings("FORM_107_L26_STATUSES") == [
         STATUS_WORDS[s] for s in AFFAIRS_STATUSES
     ]
+
+
+def test_line_27s_connections_on_the_step_are_the_boxes_form_107_ticks():
+    # R2-4, FR-TESTS: the step pairs each key with the form's words by position, and the form
+    # ticks the box the schema binds that key to. Each key's words on the step are that box's own,
+    # in the record's order, so a reordered list can't store and print an LLC as a partnership
+    from apps.forms.field_index import load_index
+    from apps.forms.schema import load_schema
+    from apps.intake.models import PropertyAffairsAnswers
+
+    keys = list(PropertyAffairsAnswers.TICK_KEYS)
+    step = (FRONTEND / "components" / "wizard" / "steps" / "LastFewYears2Step.tsx").read_text()
+    paired = re.search(r"^const L27_TICKS = \(\s*\[(.*?)\] as const", step, re.M | re.S)
+    assert paired, "LastFewYears2Step.tsx has no L27_TICKS"
+    assert re.findall(r"'(\w+)'", paired[1]) == keys
+    boxes = {f.binding: f.pdf_field for f in load_schema("form_107").fields}
+    index = load_index(TEMPLATE.name)
+    printed = [index[boxes[f"affairs.{key}"]][0].option_text for key in keys]
+    assert _form_text_strings("FORM_107_L27_CONNECTIONS") == printed
+    assert len(printed) == 5
