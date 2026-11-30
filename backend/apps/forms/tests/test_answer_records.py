@@ -39,6 +39,7 @@ from apps.intake.models import (
     IntakeSession,
     PropertyAffairsAnswers,
 )
+from apps.intake.tests.builders import answer_property_affairs
 from apps.intake.tests.test_petition_frontend_copy import PDFS
 
 User = get_user_model()
@@ -342,6 +343,19 @@ def test_an_unknown_part_2_cell_raises():
             record_value(SimpleNamespace(), binding)
 
 
+def test_a_blank_part_2_row_takes_no_slot_and_a_malformed_date_prints_blank(session):
+    # Lines 13-28's rows print through the same printers and counted-row filter as lines 1-12:
+    # the blank row takes no slot, and the unreadable date prints blank, stored as typed.
+    answer_property_affairs(
+        session,
+        l13_answer="yes",
+        l13_rows=[{"name": " "}, {"name": "Demo", "date_1": "13/40/2026"}],
+    )
+    session.refresh_from_db()
+    assert record_value(session, "affairs.l13_rows[].date_1") == [""]
+    assert record_value(session, "affairs.l13_rows[].name") == ["Demo"]
+
+
 def test_no_form_107_binding_reads_lines_13_to_28_yet():
     # R1-22: 4g-i prints lines 13-28 through their carried answer: bindings, so no field, sheet
     # column or covers entry reads them and the new raise can't reach a filer. [ii.2b] deletes
@@ -362,6 +376,10 @@ def test_line_26_status_ticks_only_its_own_box():
 def test_line_19_trust_splits_at_its_own_first_box():  # Ruling 4gi-4
     name = "Demo Family Irrevocable Living Trust of Demo Filer, dated 2019"
     assert split_at_box(name, FORM_107, "Name of trust1 19")[1]  # it overflows its first box
+    # The two boxes split this name differently, so the test can't pass on line 9's box.
+    assert split_at_box(name, FORM_107, "Case title1 9a") != split_at_box(
+        name, FORM_107, "Name of trust1 19"
+    )
     printers = AFFAIRS_CELLS["l19_rows"]
     first = printers["trust_1"]({"trust": name})
     second = printers["trust_2"]({"trust": name})
