@@ -20,7 +20,12 @@ from django.conf import settings
 from django.core.exceptions import ImproperlyConfigured
 
 from apps.intake import affairs
-from apps.intake.models import FinancialAffairsAnswers, IncomeInfo, IntakeSession
+from apps.intake.models import (
+    FinancialAffairsAnswers,
+    IncomeInfo,
+    IntakeSession,
+    PropertyAffairsAnswers,
+)
 from apps.intake.tests.builders import (
     answer_financial_affairs,
     answer_household,
@@ -30,6 +35,7 @@ from apps.intake.tests.test_petition_frontend_copy import FRONTEND, _copy_senten
 
 AFFAIRS_DIR = FRONTEND / "components" / "wizard" / "steps" / "affairs"
 GAPS_TS = AFFAIRS_DIR / "affairsGaps.ts"
+PROPERTY_GAPS_TS = AFFAIRS_DIR / "propertyGaps.ts"
 CASES = AFFAIRS_DIR / "affairsGapCases.json"
 PROPERTY_CASES = AFFAIRS_DIR / "propertyGapCases.json"
 LIMITS_TS = FRONTEND / "constants" / "affairsLimits.ts"
@@ -76,10 +82,10 @@ def _string_lists(text: str) -> list[list[str]]:
     return [re.findall(r"'(\w+)'", inner) for inner in re.findall(r"\[([^\[\]]*)\]", text)]
 
 
-def _entries(name: str) -> dict[str, str]:
-    """A record of plain keys in affairsGaps.ts, each key to its value's text, however prettier
-    wraps it."""
-    body = _record_body(GAPS_TS, name)
+def _entries(name: str, path=GAPS_TS) -> dict[str, str]:
+    """A record of plain keys in affairsGaps.ts (or `path`), each key to its value's text, however
+    prettier wraps it."""
+    body = _record_body(path, name)
     parts = re.split(r"^  (\w+):", body, flags=re.M)
     return dict(zip(parts[1::2], parts[2::2], strict=True))
 
@@ -116,10 +122,30 @@ def test_the_record_keys_and_cells_are_the_browsers():
     assert cells == FinancialAffairsAnswers.LIST_CELLS
 
 
+def test_the_part_2_keys_and_cells_are_the_browsers():
+    # Step 11 sends these keys and cells (propertyGaps.ts); one spelled differently is a 400 on
+    # every save of the step, and a key left out is an answer that never reaches the form
+    source = PROPERTY_GAPS_TS.read_text()
+    pattern = r"^export const PROPERTY_AFFAIRS_KEYS = \[(.*?)\] as const;"
+    keys = re.search(pattern, source, re.M | re.S)
+    assert keys, f"propertyGaps.ts has no match for {pattern}"
+    assert re.findall(r"'(\w+)'", keys[1]) == list(PropertyAffairsAnswers.KEYS)
+    assert len(PropertyAffairsAnswers.KEYS) == 37
+
+    cells = {
+        key: tuple(_string_lists(value)[0])
+        for key, value in _entries("PROPERTY_LIST_CELLS", PROPERTY_GAPS_TS).items()
+    }
+    assert list(cells) == list(PropertyAffairsAnswers.LIST_CELLS)
+    for name, listed in PropertyAffairsAnswers.LIST_CELLS.items():
+        assert cells[name] == listed, name
+    assert len(cells) == 16
+
+
 def _quoted_strings(name: str) -> list[str]:
-    """The quoted strings of a constant `const NAME = …;` in affairsGaps.ts, in order, however
-    prettier wraps it."""
-    match = re.search(rf"^const {name} = (.*?);$", GAPS_TS.read_text(), re.M | re.S)
+    """The quoted strings of a constant `const NAME = …;` in affairsGaps.ts, exported or not, in
+    order, however prettier wraps it."""
+    match = re.search(rf"^(?:export )?const {name} = (.*?);$", GAPS_TS.read_text(), re.M | re.S)
     assert match, f"affairsGaps.ts has no {name}"
     return re.findall(r"'(\w+)'", match[1])
 

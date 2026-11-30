@@ -13,4 +13,5 @@ export { affairsGate, openAffairsGaps } from './affairsGaps';
 export { CreditorPick } from './CreditorPick';
 export { IncomeGrid, PeriodGroups } from './IncomeGrid';
 export { LineSixQuestion } from './LineSixQuestion';
+export { openPropertyGaps, propertyGate } from './propertyGaps';
 export { YearPrompt } from './YearPrompt';

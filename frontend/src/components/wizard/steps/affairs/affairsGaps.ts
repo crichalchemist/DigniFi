@@ -46,6 +46,7 @@ import { isBlankPetitionRow } from '../petition/petitionGaps';
  * rule is copied too (FR-PICK-CAP). The browser can't run check(), so a text within its cap that
  * its box still refuses is named on Review alone. test_affairs_frontend_copy.py pins the tables to
  * the server's, and both sides run affairsGapCases.json (its too-long cases are length cases only).
+ * propertyGaps.ts copies these rules for step 11: a rule change goes in both copies (PF-84).
  */
 
 /** Every FinancialAffairsAnswers key the step sends, in line order (the server stamps l4_year) */
@@ -331,8 +332,8 @@ const L4_AMOUNT_KEYS = [
   'l4_prior_wages',
   'l4_prior_business',
 ] as const;
-const DATE_CELLS = new Set(['from', 'to', 'date_1', 'date_2', 'date_3', 'date']);
-const AMOUNT_CELLS = new Set([
+export const DATE_CELLS = new Set(['from', 'to', 'date_1', 'date_2', 'date_3', 'date']);
+export const AMOUNT_CELLS = new Set([
   'paid',
   'owed',
   'amount',
@@ -345,10 +346,10 @@ const AMOUNT_CELLS = new Set([
 ]);
 const DAYS_IN_MONTH = [31, 28, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31];
 
-const blank = (value: unknown) => typeof value !== 'string' || value.trim() === '';
+export const blank = (value: unknown) => typeof value !== 'string' || value.trim() === '';
 
 /** A real calendar date written MM/DD/YYYY: the server's `is_mm_dd_yyyy` (strptime) */
-function isMmDdYyyy(value: string): boolean {
+export function isMmDdYyyy(value: string): boolean {
   const match = /^(\d{2})\/(\d{2})\/(\d{4})$/.exec(value);
   if (!match) return false;
   const [month, day, year] = [Number(match[1]), Number(match[2]), Number(match[3])];
@@ -363,7 +364,7 @@ export function isPlainAmount(value: string): boolean {
 }
 
 /** Four ASCII digits: the server's `is_last_4` */
-function isLast4(value: string): boolean {
+export function isLast4(value: string): boolean {
   return /^[0-9]{4}$/.test(value);
 }
 
@@ -386,7 +387,7 @@ function lineIsYes(line: Line, answers: FinancialAffairs, debtNature: string | n
 }
 
 /** The rows that hold more than spaces in a cell the filer typed (not the browser's own keys) */
-function counted(rows: AffairsRow[] | null | undefined): AffairsRow[] {
+export function counted(rows: AffairsRow[] | null | undefined): AffairsRow[] {
   return (rows ?? []).filter((row) => !isBlankPetitionRow(row));
 }
 
@@ -396,7 +397,7 @@ function given(list: AffairsList, row: AffairsRow, cell: string): boolean {
   return !blank(row[cell]);
 }
 
-function misshapen(
+export function misshapen(
   rows: AffairsRow[],
   cells: Iterable<string>,
   shaped: (value: string) => boolean

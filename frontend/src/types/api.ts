@@ -51,6 +51,8 @@ export interface IntakeSession {
   intention_answers?: IntentionAnswers;
   /** Form 107 lines 1-12's answers, with the server's year label and dates (4f-i, R-42) */
   financial_affairs?: FinancialAffairsRead;
+  /** Form 107 lines 13-28's answers, with the date of the last change (4g-i) */
+  property_affairs?: PropertyAffairsRead;
   /** Read-only: each secured debt's Form 108 exempt state, by debt id (R-EXEMPT, 4e-R6) */
   intention_exempt?: Record<string, ExemptState>;
   /** Read-only: the employer's name a pay stub gave, or "" (4c-R10) */
@@ -885,6 +887,51 @@ export type FinancialAffairsRead = FinancialAffairs & {
   fill_year: number;
   answered_on: string | null;
 };
+
+/** Form 107 lines 13-28's answers as step 11 holds and sends them (4g-i) */
+export interface PropertyAffairs {
+  l13_answer?: AffairsYesNo | null;
+  l13_rows?: AffairsRow[] | null;
+  l14_answer?: AffairsYesNo | null;
+  l14_rows?: AffairsRow[] | null;
+  l15_answer?: AffairsYesNo | null;
+  l15_rows?: AffairsRow[] | null;
+  l16_answer?: AffairsYesNo | null;
+  l16_rows?: AffairsRow[] | null;
+  l17_answer?: AffairsYesNo | null;
+  l17_rows?: AffairsRow[] | null;
+  l18_answer?: AffairsYesNo | null;
+  l18_rows?: AffairsRow[] | null;
+  l19_answer?: AffairsYesNo | null;
+  l19_rows?: AffairsRow[] | null;
+  l20_answer?: AffairsYesNo | null;
+  l20_rows?: AffairsRow[] | null;
+  l21_answer?: AffairsYesNo | null;
+  l21_rows?: AffairsRow[] | null;
+  l22_answer?: AffairsYesNo | null;
+  l22_rows?: AffairsRow[] | null;
+  l23_answer?: AffairsYesNo | null;
+  l23_rows?: AffairsRow[] | null;
+  l24_answer?: AffairsYesNo | null;
+  l24_rows?: AffairsRow[] | null;
+  l25_answer?: AffairsYesNo | null;
+  l25_rows?: AffairsRow[] | null;
+  l26_answer?: AffairsYesNo | null;
+  l26_rows?: AffairsRow[] | null;
+  l27_answer?: AffairsYesNo | null;
+  /** Line 27's five connection boxes, each ticked or absent (R-19) */
+  l27_sole_proprietor?: 'yes' | null;
+  l27_llc?: 'yes' | null;
+  l27_partner?: 'yes' | null;
+  l27_officer?: 'yes' | null;
+  l27_owner?: 'yes' | null;
+  l27_rows?: AffairsRow[] | null;
+  l28_answer?: AffairsYesNo | null;
+  l28_rows?: AffairsRow[] | null;
+}
+
+/** The session read's Form 107 lines 13-28 answers, with the date of the last change */
+export type PropertyAffairsRead = PropertyAffairs & { answered_on?: string | null };
 
 /** A contract or codebtor the wizard holds: every field, and the browser's own key (3c2) */
 export type ContractRow = ExecutoryContract & { _key: string };
