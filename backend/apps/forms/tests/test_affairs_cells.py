@@ -31,7 +31,17 @@ from apps.forms.services.answer_records import (
 from apps.forms.services.derivations import PREDICATES
 from apps.forms.services.explain_split import split_at_box, split_explain
 from apps.forms.services.fill_resolver import is_money_binding
-from apps.intake.models import FinancialAffairsAnswers, IntakeSession
+from apps.intake.models import (
+    AFFAIRS_AMOUNT_CELLS,
+    AFFAIRS_DATE_CELLS,
+    AFFAIRS_SHAPED_CELLS,
+    AFFAIRS_TICK_CELLS,
+    AFFAIRS_YES_NO_CELLS,
+    FinancialAffairsAnswers,
+    IntakeSession,
+    PropertyAffairsAnswers,
+)
+from apps.intake.serializers import _affairs_cell_ok
 from apps.intake.tests.builders import answer_financial_affairs, answer_petition
 
 User = get_user_model()
@@ -58,6 +68,51 @@ def _stub(record, answers):
 
 def _reread(s):
     return IntakeSession.objects.get(pk=s.pk)
+
+
+# Each class's answer for "yes", "no", 33 characters and 501 characters (R-6).
+ACCEPTS = {
+    "tick": (True, False, False, False),
+    "yes_no": (True, True, False, False),
+    "status": (False, False, False, False),
+    "debt_id": (False, False, False, False),
+    "shaped": (True, True, False, False),  # amounts, dates and shaped cells: 32 at most
+    "statement": (True, True, True, True),  # 2000 at most
+    "text": (True, True, True, False),
+}
+
+
+def _class_of(cell):
+    if cell in AFFAIRS_TICK_CELLS:
+        return "tick"
+    if cell in AFFAIRS_YES_NO_CELLS:
+        return "yes_no"
+    if cell in ("status", "debt_id"):
+        return cell
+    if cell == "text":
+        return "statement"
+    if cell in AFFAIRS_AMOUNT_CELLS | AFFAIRS_DATE_CELLS | AFFAIRS_SHAPED_CELLS:
+        return "shaped"
+    return "text"
+
+
+@pytest.mark.parametrize(
+    "cell",
+    sorted(
+        {
+            c
+            for r in (FinancialAffairsAnswers, PropertyAffairsAnswers)
+            for cells in r.LIST_CELLS.values()
+            for c in cells
+        }
+    ),
+)
+def test_every_cell_name_means_one_thing_on_both_records(cell):
+    # A cell name is one class on every line of both records: the model's sets, the
+    # serializer's check and (Task 5) the printer agree, so a date can't print raw on a
+    # line that forgot to class it.
+    values = ("yes", "no", "x" * 33, "x" * 501)
+    assert tuple(_affairs_cell_ok(cell, v) for v in values) == ACCEPTS[_class_of(cell)]
 
 
 def test_the_printed_cell_table_is_the_records():

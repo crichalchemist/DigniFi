@@ -46,6 +46,12 @@ from .means_test import (
     PROPERTY_CHOICES,
 )
 from .models import (
+    AFFAIRS_AMOUNT_CELLS,
+    AFFAIRS_DATE_CELLS,
+    AFFAIRS_SHAPED_CELLS,
+    AFFAIRS_STATUSES,
+    AFFAIRS_TICK_CELLS,
+    AFFAIRS_YES_NO_CELLS,
     HOME_PAYMENT_LINES,
     YES_NO,
     AssetInfo,
@@ -66,6 +72,7 @@ from .models import (
     IntakeSession,
     IntentionAnswers,
     PetitionAnswers,
+    PropertyAffairsAnswers,
     ScheduleIAnswers,
     SpouseIncome,
 )
@@ -1032,6 +1039,7 @@ _INTAKE_DATA = {
     "schedule_i_answers",
     "intention_answers",
     "financial_affairs",
+    "property_affairs",
     "debts",
     "household",
     "spouse_income",
@@ -1176,6 +1184,17 @@ class FinancialAffairsField(serializers.DictField):
         return {**record.get_answers(), "answered_on": record.answered_on, "fill_year": fill_year}
 
 
+class PropertyAffairsField(serializers.DictField):
+    """The filer's Form 107 line 13-28 answers, read from the session's record, with the date of
+    the last change (read-only)."""
+
+    def get_attribute(self, instance):
+        record = getattr(instance, "property_affairs", None)
+        if record is None:
+            return {"answered_on": None}
+        return {**record.get_answers(), "answered_on": record.answered_on}
+
+
 def _save_schedule_i_answers(session: IntakeSession, data: dict) -> None:
     """Set each answer sent; a null removes it (4c)."""
     record, _ = ScheduleIAnswers.objects.get_or_create(session=session)
@@ -1205,6 +1224,15 @@ def _save_financial_affairs(session: IntakeSession, data: dict) -> None:
     record.merge(data, {d.pk for d in session.debts.confirmed()}, fill_date().year)
     record.save()
     session.financial_affairs = record
+
+
+def _save_property_affairs(session: IntakeSession, data: dict) -> None:
+    """Set each key sent; a null removes it. Nothing reads debts, so the order is free; it runs
+    last for one reading order."""
+    record, _ = PropertyAffairsAnswers.objects.get_or_create(session=session)
+    record.merge(data)
+    record.save()
+    session.property_affairs = record
 
 
 # An id is a debt's or a contract's pk: digits with no leading zero, below 10 ** 10 (4e-R17).
@@ -1247,7 +1275,7 @@ def _intention_entries_ok(key: str, entries) -> bool:
 # A picked debt's id is its pk: digits with no leading zero, below 10 ** 10.
 _AFFAIRS_DEBT_ID = re.compile(r"[1-9][0-9]{0,9}")
 # The cells whose "" is a blank choice, stored as absent ("yes" or absent, D§3).
-_AFFAIRS_CHOICE_CELLS = FinancialAffairsAnswers.TICK_CELLS | {"status", "debt_id"}
+_AFFAIRS_CHOICE_CELLS = AFFAIRS_TICK_CELLS | AFFAIRS_YES_NO_CELLS | {"status", "debt_id"}
 
 
 def _affairs_text_ok(value, ceiling: int) -> bool:
@@ -1263,27 +1291,32 @@ def _affairs_text_ok(value, ceiling: int) -> bool:
 
 
 def _affairs_cell_ok(cell: str, value: str) -> bool:
-    record = FinancialAffairsAnswers
-    if cell in record.TICK_CELLS:
+    """One cell's value, by the one class its name has on both of Form 107's records (R-6).
+    The two records' ceilings are equal, pinned by test_property_affairs_answers.py."""
+    if cell in AFFAIRS_TICK_CELLS:
         return value == "yes"
+    if cell in AFFAIRS_YES_NO_CELLS:
+        return value in ("yes", "no")
     if cell == "status":
-        return value in record.STATUSES
+        return value in AFFAIRS_STATUSES
     if cell == "debt_id":
         return _AFFAIRS_DEBT_ID.fullmatch(value) is not None
-    if cell in record.AMOUNT_CELLS | record.DATE_CELLS | record.SHAPED_CELLS:
-        return _affairs_text_ok(value, record.SHAPED_CEILING)
+    if cell in AFFAIRS_AMOUNT_CELLS | AFFAIRS_DATE_CELLS | AFFAIRS_SHAPED_CELLS:
+        return _affairs_text_ok(value, FinancialAffairsAnswers.SHAPED_CEILING)
     if cell == "text":
-        return _affairs_text_ok(value, record.STATEMENT_CEILING)
-    return _affairs_text_ok(value, record.TEXT_CEILING)
+        return _affairs_text_ok(value, FinancialAffairsAnswers.STATEMENT_CEILING)
+    return _affairs_text_ok(value, FinancialAffairsAnswers.TEXT_CEILING)
 
 
-def _affairs_rows(key: str, rows) -> list | None:
+def _affairs_rows(
+    record: type[FinancialAffairsAnswers] | type[PropertyAffairsAnswers], key: str, rows
+) -> list | None:
     """A list key's rows with each `_key` and blank cell dropped, or None when one is refused:
     at most ROW_CEILING objects, each of its own cells, every value a string (never a boolean or
     a number). Shapes are stored as typed (B47)."""
-    if not isinstance(rows, list) or len(rows) > FinancialAffairsAnswers.ROW_CEILING:
+    if not isinstance(rows, list) or len(rows) > record.ROW_CEILING:
         return None
-    allowed = FinancialAffairsAnswers.LIST_CELLS[key]
+    allowed = record.LIST_CELLS[key]
     cleaned = []
     for row in rows:
         if not isinstance(row, dict):
@@ -1366,6 +1399,7 @@ class IntakeSessionSerializer(serializers.ModelSerializer):
     schedule_i_answers = ScheduleIAnswersField(required=False)
     intention_answers = IntentionAnswersField(required=False)
     financial_affairs = FinancialAffairsField(required=False)
+    property_affairs = PropertyAffairsField(required=False)
     debts = NestedDebtInfoSerializer(many=True, required=False)
     household = HouseholdSerializer(required=False, allow_null=True)
     spouse_income = SpouseIncomeSerializer(required=False, allow_null=True)
@@ -1395,6 +1429,7 @@ class IntakeSessionSerializer(serializers.ModelSerializer):
             "schedule_i_answers",
             "intention_answers",
             "financial_affairs",
+            "property_affairs",
             "debts",
             "household",
             "spouse_income",
@@ -1517,7 +1552,7 @@ class IntakeSessionSerializer(serializers.ModelSerializer):
         for key, value in body.items():
             if value is not None:
                 if key in FinancialAffairsAnswers.LIST_CELLS:
-                    value = _affairs_rows(key, value)
+                    value = _affairs_rows(FinancialAffairsAnswers, key, value)
                     ok = value is not None
                 elif key in FinancialAffairsAnswers.YES_NO_KEYS:
                     ok = isinstance(value, str) and value in ("yes", "no")
@@ -1525,6 +1560,31 @@ class IntakeSessionSerializer(serializers.ModelSerializer):
                     ok = isinstance(value, str) and value in FinancialAffairsAnswers.BRANCHES
                 else:  # the six line 4 amounts
                     ok = _affairs_text_ok(value, FinancialAffairsAnswers.SHAPED_CEILING)
+                if not ok:
+                    raise serializers.ValidationError(f"Check the answer for {key}.")
+            answers[key] = value
+        return answers
+
+    # Set by the server or echoed by a read; never written from a body.
+    PROPERTY_AFFAIRS_READ_ONLY = ("answered_on",)
+
+    def validate_property_affairs(self, sent):
+        """Check every key before any write. A message names the key, never the value. Shapes,
+        the EIN included, are stored as typed (B47); line 27's five boxes take only "yes" (R-19)."""
+        body = {k: v for k, v in sent.items() if k not in self.PROPERTY_AFFAIRS_READ_ONLY}
+        for key in body:
+            if key not in PropertyAffairsAnswers.KEYS:
+                raise serializers.ValidationError(f"Not a Form 107 line 13-28 answer: {key}.")
+        answers = {}
+        for key, value in body.items():
+            if value is not None:
+                if key in PropertyAffairsAnswers.LIST_CELLS:
+                    value = _affairs_rows(PropertyAffairsAnswers, key, value)
+                    ok = value is not None
+                elif key in PropertyAffairsAnswers.YES_NO_KEYS:
+                    ok = isinstance(value, str) and value in ("yes", "no")
+                else:  # TICK_KEYS
+                    ok = isinstance(value, str) and value == "yes"
                 if not ok:
                     raise serializers.ValidationError(f"Check the answer for {key}.")
             answers[key] = value
@@ -1571,6 +1631,7 @@ class IntakeSessionSerializer(serializers.ModelSerializer):
         schedule_i_answers_data = validated_data.pop("schedule_i_answers", None)
         intention_answers_data = validated_data.pop("intention_answers", None)
         financial_affairs_data = validated_data.pop("financial_affairs", None)
+        property_affairs_data = validated_data.pop("property_affairs", None)
 
         # Create session
         session = IntakeSession.objects.create(**validated_data)
@@ -1618,6 +1679,9 @@ class IntakeSessionSerializer(serializers.ModelSerializer):
         if financial_affairs_data:
             _save_financial_affairs(session, financial_affairs_data)
 
+        if property_affairs_data:
+            _save_property_affairs(session, property_affairs_data)
+
         return session
 
     def update(self, instance, validated_data):
@@ -1643,6 +1707,9 @@ class IntakeSessionSerializer(serializers.ModelSerializer):
         if validated_data.get("financial_affairs") == {}:
             # Only echoed read-only keys, or nothing: no answer to save, so nothing reopens.
             del validated_data["financial_affairs"]
+        if validated_data.get("property_affairs") == {}:
+            # Only an echoed answered_on, or nothing: no answer to save, so nothing reopens.
+            del validated_data["property_affairs"]
         if _INTAKE_DATA.intersection(validated_data):
             instance.reopen()
 
@@ -1659,6 +1726,7 @@ class IntakeSessionSerializer(serializers.ModelSerializer):
         schedule_i_answers_data = validated_data.pop("schedule_i_answers", None)
         intention_answers_data = validated_data.pop("intention_answers", None)
         financial_affairs_data = validated_data.pop("financial_affairs", None)
+        property_affairs_data = validated_data.pop("property_affairs", None)
 
         # Update session fields
         for attr, value in validated_data.items():
@@ -1720,6 +1788,9 @@ class IntakeSessionSerializer(serializers.ModelSerializer):
         # deleted in the same PATCH loses its id (R-14).
         if financial_affairs_data is not None:
             _save_financial_affairs(instance, financial_affairs_data)
+
+        if property_affairs_data is not None:
+            _save_property_affairs(instance, property_affairs_data)
 
         return instance
 
