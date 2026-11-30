@@ -5177,7 +5177,7 @@
     "final_verdicts": ["correct"],
     "status": "confirmed",
     "correct_target": "account number 20b",
-    "evidence": "index p9 T27 'Last 4 digits of account number'; image check: label read 'XXXX–, the second account's row (the heading prints above the first row alone)'; value placed 'JZ'; crop p9_T27.png (build_form_107.py render). Row 2 of group f107_l20 prints affairs.l20_rows[].last_4 here, only under line 20's Yes (affairs_l20_rows; S:780), and rows past 2 on its sheet (R-7). Debtor 2's boxes, the \"Same as Debtor 1\" boxes, the case number and the amended-filing box stay unbound (P10, R-36). Read by test_form_107_schema.py, test_form_107_prints.py and tier 1."
+    "evidence": "index p9 T27 'Last 4 digits of account number'; image check: label read 'XXXX–, under Last 4 digits of account number, the second account's row (the heading prints above the first row alone)'; value placed 'JZ'; crop p9_T27.png (build_form_107.py render). Row 2 of group f107_l20 prints affairs.l20_rows[].last_4 here, only under line 20's Yes (affairs_l20_rows; S:780), and rows past 2 on its sheet (R-7). Debtor 2's boxes, the \"Same as Debtor 1\" boxes, the case number and the amended-filing box stay unbound (P10, R-36). Read by test_form_107_schema.py, test_form_107_prints.py and tier 1."
   },
   {
     "schema": "form_107",

@@ -607,22 +607,22 @@ GROUPS = {
             "title": AFFAIRS_SHEET_TITLE.format(n=16),
             "line_width": 42,
             # A word never wraps, so each column holds its widest ordinary word at 10 pt plus 4 pt
-            # of padding (Ruling 4gii-20): the website "www.democreditcounseling.example"
-            # (162.3 pt) in 167; "Carpentersville," (69.5) in the name and address's 74; the label's
-            # "Description" (50.0) in 55; a date (50.0) in 55; any amount up to 9999999.99 (52.8)
-            # in 57, as D's 58 took; "Hernandez" (48.9) in the payer's 54, D's. The website's
-            # 37 pt came from the name and address (26), the description (7), the dates (3) and
-            # the amounts (1).
+            # of padding (Ruling 4gii-20): the address "www.democounseling.example" (137.8 pt) in
+            # 145; "Carpentersville," (69.5) in the name and address's 74; "representation"
+            # (63.9) in the description's 68; a date (50.0) in 55; any amount up to 9999999.99
+            # (52.8) in 57, as D's 58 took; "Grandmother" (58.9) in the payer's 63. The payer's
+            # 9 pt and the description's 13 came from the email (FR-L16): a third payment from a
+            # grandmother, or for a lawyer's representation, must not refuse the form.
             "columns": [
                 _column(
                     "Person Who Was Paid", "l16_rows", "name_and_address", 74, ("name", *_ADDRESS)
                 ),
-                _column("Email or website address", "l16_rows", "email", 167),
+                _column("Email or website address", "l16_rows", "email", 145),
                 _column(
                     "Description and value of any property transferred",
                     "l16_rows",
                     "description",
-                    55,
+                    68,
                 ),
                 _column(
                     "Date payment or transfer was made",
@@ -632,7 +632,7 @@ GROUPS = {
                     ("date_1", "date_2"),
                 ),
                 _column("Amount of payment", "l16_rows", "amounts", 57, ("amount_1", "amount_2")),
-                _column("Person Who Made the Payment, if Not You", "l16_rows", "payer", 54),
+                _column("Person Who Made the Payment, if Not You", "l16_rows", "payer", 63),
             ],
         },
     },
@@ -1984,7 +1984,10 @@ SEEN = {
     (9, "T25"): "the line beside Other, under Type of account or instrument",
     # Page 9: line 20, the second account's row, under the headings printed above the first.
     (9, "T26"): "Name of Financial Institution, the second account's row",
-    (9, "T27"): "XXXX–, the second account's row (the heading prints above the first row alone)",
+    (9, "T27"): (
+        "XXXX–, under Last 4 digits of account number, the second account's row (the heading "
+        "prints above the first row alone)"
+    ),
     (9, "T28"): "Checking, the second account's row",
     (9, "T29"): (
         "the line under Date account was closed, sold, moved, or transferred, the second "

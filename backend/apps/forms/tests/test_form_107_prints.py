@@ -174,7 +174,8 @@ ORDINARY_CELLS = {
     "city": "Aurora",
     "state": "IL",
     "zip": "60505",
-    "email": "www.democreditcounseling.example",
+    # Within line 16's 145 pt email column (FR-L16), which holds one word up to 141 pt at 10 pt
+    "email": "www.democounseling.example",
     "description": "Credit counseling course fee",
     "insurance": "Credit counseling course fee",
     "exchange": "Credit counseling course fee",
@@ -207,13 +208,15 @@ ORDINARY_CELLS = {
     "still_have": "yes",
     "status": "on_appeal",
 }
-# Single words a sheet can't wrap, as wide as a filer ordinarily types: a common surname, a town
-# of the district (its address line adds the comma), the widest family word measured within the
+# Single words a sheet can't wrap, as wide as a filer ordinarily types: who paid for line 16's help
+# ("Grandmother", 58.9 pt) and what it bought ("representation", 63.9 pt; FR-L16), a town of the
+# district (its address line adds the comma), the widest family word measured within the
 # relationship cap ("Daughter-in-law", 70.6 pt; Rulings T3-REL, T3-PIN), and the widest amount D's
 # widths took (9999999.99; 10000000.00 is wider than D's 58 pt column too). A column narrower than
 # these refuses a row at Generate that the form's own boxes take.
 WIDE_WORDS = {
-    "payer": "Demo Hernandez",
+    "payer": "Grandmother",
+    "description": "representation",
     "city": "Carpentersville",
     "relationship": "Daughter-in-law",
     **dict.fromkeys(
@@ -600,7 +603,8 @@ def test_the_year_boxes_print_the_stored_label_after_the_year_changes(session, m
     assert _years(shown)["T22"] == "2024"
 
 
-# Each line's Yes/No pair, with the key that answers it.
+# Each line's Yes/No pair, with the key that answers it. Line 26's pair shares its name with the
+# status boxes, so it has a test of its own.
 ANSWER_BOXES = {
     "check2": "l2_answer",
     "check4": "l4_answer",
@@ -611,6 +615,9 @@ ANSWER_BOXES = {
     "check10": "l10_answer",
     "check11": "l11_answer",
     "check12": "l12_answer",
+    **{f"check{n}": f"l{n}_answer" for n in range(13, 26)},
+    "check27a": "l27_answer",
+    "check28": "l28_answer",
 }
 
 
@@ -619,9 +626,14 @@ ANSWER_BOXES = {
 @pytest.mark.parametrize("box", list(ANSWER_BOXES))
 def test_every_line_answer_prints_neither_box_while_unanswered(session, box, value):
     # Never a No the filer didn't give (S:773). check6b is line 6's consumer-debts question, the
-    # one this filer's Form 101 line 16 answer (consumer, answer_household's) shows.
+    # one this filer's Form 101 line 16 answer (consumer, answer_household's) shows. Lines 13-28
+    # are answered through their own record (R-3).
+    key = ANSWER_BOXES[box]
+    assert _part_2_answers(session) == set()  # no line starts answered (PF-81)
     if value is not None:
-        answer_financial_affairs(session, **{ANSWER_BOXES[box]: value})
+        line = int(key[1:].split("_")[0])
+        write = answer_property_affairs if line >= 13 else answer_financial_affairs
+        write(session, **{key: value})
 
     shown, _ = _drawn(session)
 
