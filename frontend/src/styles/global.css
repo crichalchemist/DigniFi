@@ -170,14 +170,14 @@ a {
   border-radius: var(--radius);
 }
 
-/* The title keeps the content column; the progress row below it is wider, so eleven step
+/* The title keeps the content column; the progress row below it is wider, so twelve step
    names fit at the 16px text floor. The row takes over the column's bottom padding. */
 .wizard-header .wizard-container {
   padding-bottom: 0;
 }
 
 .wizard-progress {
-  max-width: 1100px;
+  max-width: 1179px;
   margin: 0 auto;
   padding: 0 var(--space-4) var(--space-6);
 }
@@ -382,10 +382,10 @@ a {
   background-color: var(--color-gold);
 }
 
-/* The numbered row needs eleven columns as wide as "Complete" (92.52px at the 16px floor) with
-   about 3px to spare for each, plus the row's and the header's padding and a 17px scrollbar:
-   1152px. Narrower, the summary shows. */
-@media (max-width: 1151px) {
+/* The numbered row needs twelve columns as wide as "Complete" (92.52px at the 16px floor) with
+   about 3px to spare for each (95.5px, measured: 1179px row), plus the row's and the header's
+   padding and a 17px scrollbar: 1243px. Narrower, the summary shows. */
+@media (max-width: 1242px) {
   .wizard-progress {
     padding: 0 1.5rem;
   }
