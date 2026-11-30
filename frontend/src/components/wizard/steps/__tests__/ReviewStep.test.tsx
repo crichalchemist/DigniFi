@@ -1,6 +1,6 @@
 import { fireEvent, render, screen, within } from '@testing-library/react';
 import { vi } from 'vitest';
-import { ReviewStep } from '../ReviewStep';
+import { ReviewStep, laterIsoDate } from '../ReviewStep';
 import { fill } from '../claims/claimNames';
 import {
   INTENTION_GAP_NONE,
@@ -896,4 +896,24 @@ describe('ReviewStep expense lines', () => {
     );
     expect(screen.getByText(`${PRIORITY_TYPE_WORDS.other}: Demo deposit`)).toBeInTheDocument();
   });
+});
+
+it('laterIsoDate takes the later date or either one alone', () => {
+  // Review names the last day either of Form 107's two records changed (G6, R-32)
+  expect(laterIsoDate('2026-10-02', '2026-10-15')).toBe('2026-10-15');
+  expect(laterIsoDate('2026-10-15', '2026-10-02')).toBe('2026-10-15');
+  expect(laterIsoDate('2026-10-15', '2026-10-15')).toBe('2026-10-15');
+  expect(laterIsoDate('2026-10-02', null)).toBe('2026-10-02');
+  expect(laterIsoDate(null, '2026-10-15')).toBe('2026-10-15');
+  expect(laterIsoDate(null, null)).toBeNull();
+  // new Date('2026-10-01') is UTC midnight: September 30 for a filer west of UTC (R-30)
+  const savedTz = process.env.TZ;
+  process.env.TZ = 'America/Chicago';
+  try {
+    expect(laterIsoDate('2026-10-01', '2026-09-30')).toBe('2026-10-01');
+    expect(laterIsoDate('2026-09-30', '2026-10-01')).toBe('2026-10-01');
+  } finally {
+    if (savedTz === undefined) delete process.env.TZ;
+    else process.env.TZ = savedTz;
+  }
 });

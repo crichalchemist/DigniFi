@@ -138,6 +138,18 @@ function dateInWords(iso: string): string {
   return `${MONTHS[month - 1]} ${day}, ${year}`;
 }
 
+/**
+ * The later of two "YYYY-MM-DD" dates, or either one alone, or null: Form 107's two records each
+ * keep the day they last changed, and Review names the later (G6, R-32). The strings are compared
+ * as they are, since that form orders as dates, never through `new Date` (R-30).
+ */
+// eslint-disable-next-line react-refresh/only-export-components
+export function laterIsoDate(a: string | null, b: string | null): string | null {
+  if (a === null) return b;
+  if (b === null) return a;
+  return a > b ? a : b;
+}
+
 export function ReviewStep({
   debtorData,
   incomeData,
