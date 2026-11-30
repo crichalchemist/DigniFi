@@ -75,8 +75,9 @@ test.describe('Andrés Kettleby — Gig Driver', () => {
 
     // Step 10: The last few years, part 1 (Form 107, the persona's answers)
     await wizard.walkLastFewYears1(ANDRES);
+    await wizard.walkLastFewYears2(ANDRES);
 
-    // Step 11: Review & Complete
+    // Step 12: Review & Complete
     await wizard.fillReview();
     await wizard.completeIntake();
 

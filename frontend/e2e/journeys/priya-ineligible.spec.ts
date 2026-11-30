@@ -84,6 +84,7 @@ test.describe('Priya Sharma — Above the Median', () => {
 
     // Step 10: The last few years, part 1 (Form 107, the persona's answers)
     await wizard.walkLastFewYears1(PRIYA);
+    await wizard.walkLastFewYears2(PRIYA);
 
     await wizard.fillReview();
     await wizard.completeIntake();

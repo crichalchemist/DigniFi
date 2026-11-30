@@ -6,6 +6,7 @@
  */
 
 import { expect, type Locator, type Page } from '@playwright/test';
+import { LINE_16_COUNSELING_FEE } from '../fixtures/personas';
 import type {
   DeductionField,
   PersonaAssistance,
@@ -828,7 +829,73 @@ export class WizardPage {
     await this.nextStep();
   }
 
-  // ── Step 11: Review ─────────────────────────────────────────────
+  // ── Step 11: The last few years, part 2 ─────────────────────────
+
+  /**
+   * Form 107 lines 13-28 (4g-ii): every line No but the persona's Yes lines. Line 16 is Yes with
+   * the one credit counseling fee row when `counselingFeePaid`; line 27 is Yes with one business,
+   * its first connection box ticked, when `business` is given. The payment's date is three weeks
+   * before the fill date in Chicago, never stored (CODE-11). Each row is a fieldset found by its
+   * legend ("Payment 1", "Business 1"; e2e imports nothing from src/, so the words are literals).
+   */
+  async walkLastFewYears2(persona: Pick<PersonaData, 'lastFewYears2'>) {
+    const page = this.page;
+    const { counselingFeePaid, business } = persona.lastFewYears2;
+    const answer = (line: number, value: 'yes' | 'no') =>
+      page.locator(`input[name="l${line}_answer"][value="${value}"]`).check();
+
+    for (const line of [13, 14, 15]) await answer(line, 'no');
+
+    await answer(16, counselingFeePaid ? 'yes' : 'no');
+    if (counselingFeePaid) {
+      const fee = LINE_16_COUNSELING_FEE;
+      await page.getByRole('button', { name: 'Add a payment', exact: true }).click();
+      const row = page.getByRole('group', { name: 'Payment 1', exact: true });
+      await row.locator('input[name$="_name"]').fill(fee.name);
+      await row.locator('input[name$="_street"]').fill(fee.street);
+      await row.locator('input[name$="_city"]').fill(fee.city);
+      const state = row.locator('[name$="_state"]');
+      const tag = await state.evaluate((el) => el.tagName.toLowerCase());
+      if (tag === 'select') await state.selectOption(fee.state);
+      else await state.fill(fee.state);
+      await row.locator('input[name$="_zip"]').fill(fee.zip);
+      await row.locator('input[name$="_email"]').fill(fee.email);
+      await row.locator('textarea[name$="_description"]').fill(fee.description);
+      await row.locator('input[name$="_date_1"]').fill(daysBefore(21));
+      await row.locator('input[name$="_amount_1"]').fill(fee.amount);
+    }
+
+    for (const line of [17, 18, 19, 20, 21, 22, 23, 24, 25, 26]) await answer(line, 'no');
+
+    if (business) {
+      await page
+        .getByRole('checkbox', {
+          name: 'A sole proprietor or self-employed in a trade, profession, or other activity, either full-time or part-time',
+          exact: true,
+        })
+        .check();
+      await answer(27, 'yes');
+      await page.getByRole('button', { name: 'Add a business', exact: true }).click();
+      const row = page.getByRole('group', { name: 'Business 1', exact: true });
+      await row.locator('input[name$="_name"]').fill(business.name);
+      await row.locator('input[name$="_street"]').fill(business.street);
+      await row.locator('input[name$="_city"]').fill(business.city);
+      const state = row.locator('[name$="_state"]');
+      const tag = await state.evaluate((el) => el.tagName.toLowerCase());
+      if (tag === 'select') await state.selectOption(business.state);
+      else await state.fill(business.state);
+      await row.locator('input[name$="_zip"]').fill(business.zip);
+      await row.locator('textarea[name$="_nature"]').fill(business.nature);
+      await row.locator('input[name$="_from"]').fill(daysBefore(1095));
+    } else {
+      await answer(27, 'no');
+    }
+
+    await answer(28, 'no');
+    await this.nextStep();
+  }
+
+  // ── Step 12: Review ─────────────────────────────────────────────
 
   async fillReview() {
     // Review step may just need a confirmation/acknowledgment

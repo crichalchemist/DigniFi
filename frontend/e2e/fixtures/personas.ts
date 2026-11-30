@@ -231,6 +231,37 @@ export interface PersonaLastFewYears1 {
   l6: { creditor: string; tick: 'mortgage' | 'car' | 'credit_card'; payment: number }[];
 }
 
+/**
+ * Step 11, The last few years, part 2 (Form 107 lines 13-28), the persona's own answers for the
+ * demo (G1): every line No but line 16, Yes with the one credit counseling fee row when
+ * `counselingFeePaid` (a persona whose course fee was waived answers No), and line 27, Yes with
+ * one business for a persona who has one. The payment's date is never stored here (CODE-11): the
+ * walk types three weeks before the fill date in Chicago.
+ */
+export interface PersonaLastFewYears2 {
+  counselingFeePaid: boolean;
+  business: {
+    name: string;
+    street: string;
+    city: string;
+    state: string;
+    zip: string;
+    nature: string;
+  } | null;
+}
+
+/** Form 107 line 16's one row under `counselingFeePaid`, as the seed stores it (PF-46) */
+export const LINE_16_COUNSELING_FEE = {
+  name: 'Demo Credit Counseling',
+  street: '900 Demo Blvd',
+  city: 'Chicago',
+  state: 'IL',
+  zip: '60601',
+  email: 'www.democreditcounseling.example',
+  description: 'Credit counseling course fee',
+  amount: '25',
+};
+
 export interface PersonaCodebtor {
   name: string;
   relationship?: string;
@@ -389,6 +420,7 @@ export interface PersonaData {
    * answer, both lists empty when Form 108 doesn't apply */
   plans: { secured: PersonaIntention[]; leases: PersonaLeasePlan[] };
   lastFewYears1: PersonaLastFewYears1;
+  lastFewYears2: PersonaLastFewYears2;
   petition: PersonaPetition;
   filing_fee: PersonaFilingFee;
   exemptions: PersonaExemptions;
@@ -629,6 +661,7 @@ export const MARIA: PersonaData = {
   claim_answers: { contracts_answer: 'yes', codebtors_answer: 'no', community_lived: 'no' },
   // No secured debt and only a residential lease: Form 108 doesn't apply
   plans: { secured: [], leases: [] },
+  lastFewYears2: { counselingFeePaid: false, business: null },
   lastFewYears1: { l4: { kind: 'wages', monthly: 3200 }, l6: [] },
   filing_fee: {
     payment_choice: 'waiver',
@@ -799,6 +832,7 @@ export const JAMES: PersonaData = {
     secured: [{ creditor: 'Crestway Auto Credit', intention: 'retain_reaffirm' }],
     leases: [],
   },
+  lastFewYears2: { counselingFeePaid: true, business: null },
   lastFewYears1: {
     l4: { kind: 'wages', monthly: 5833 },
     l6: [
@@ -1074,6 +1108,7 @@ export const PRIYA: PersonaData = {
     secured: [{ creditor: 'Kestrel Auto Finance', intention: 'retain_redeem' }],
     leases: [],
   },
+  lastFewYears2: { counselingFeePaid: true, business: null },
   lastFewYears1: {
     l4: { kind: 'wages', monthly: 12000 },
     l6: [
@@ -1358,6 +1393,7 @@ export const DESHAWN: PersonaData = {
     leases: [],
   },
   // Line 4 is his Income step wages (4f-ii-R5)
+  lastFewYears2: { counselingFeePaid: true, business: null },
   lastFewYears1: {
     l4: { kind: 'wages', monthly: 3500 },
     l6: [{ creditor: 'Harrowgate Home Loans', tick: 'mortgage', payment: 1200 }],
@@ -1497,6 +1533,7 @@ export const SARAH: PersonaData = {
   claim_answers: { contracts_answer: 'yes', codebtors_answer: 'no', community_lived: 'no' },
   // No secured debt and only a residential lease: Form 108 doesn't apply
   plans: { secured: [], leases: [] },
+  lastFewYears2: { counselingFeePaid: false, business: null },
   lastFewYears1: { l4: { kind: 'wages', monthly: 2000 }, l6: [] },
   filing_fee: {
     payment_choice: 'waiver',
@@ -1829,6 +1866,17 @@ export const ANDRES: PersonaData = {
       },
     ],
     leases: [{ lessor: 'Northlight Auto Leasing', assumed: 'yes' }],
+  },
+  lastFewYears2: {
+    counselingFeePaid: true,
+    business: {
+      name: 'Rideshare and delivery driving',
+      street: '1418 Marquette Ave Apt 2',
+      city: 'Aurora',
+      state: 'IL',
+      zip: '60505',
+      nature: 'Rideshare and delivery driving',
+    },
   },
   lastFewYears1: { l4: { kind: 'business', monthly: 4200 }, l6: [] },
   filing_fee: { payment_choice: 'installments' },

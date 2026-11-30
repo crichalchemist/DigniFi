@@ -77,8 +77,9 @@ test.describe('Maria Torres — Happy Path', () => {
 
     // Step 10: The last few years, part 1 (Form 107, the persona's answers)
     await wizard.walkLastFewYears1(MARIA);
+    await wizard.walkLastFewYears2(MARIA);
 
-    // Step 11: Review & Complete
+    // Step 12: Review & Complete
     await wizard.fillReview();
     await wizard.completeIntake();
 
