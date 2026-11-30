@@ -2,12 +2,6 @@ import { isEinShaped, openPropertyGaps, propertyGate } from '../propertyGaps';
 import cases from '../propertyGapCases.json';
 import { AFFAIRS_ROW_NOUNS } from '../affairsGaps';
 import * as copy from '../../../../../constants/copy';
-import {
-  AFFAIRS_DETAIL_L13_NONE,
-  AFFAIRS_GATE_L13,
-  AFFAIRS_GATE_L28,
-  PETITION_DETAIL_TOO_LONG_ROW,
-} from '../../../../../constants/copy';
 import { AFFAIRS_CELL_LABELS, AFFAIRS_TEXT_LIMITS } from '../../../../../constants/affairsLimits';
 import type { PropertyAffairs } from '../../../../../types/api';
 import { fill } from '../../assets/assetGaps';
@@ -32,8 +26,8 @@ describe("the browser's gaps are the server's", () => {
 
 describe('propertyGate', () => {
   it('names the first unanswered line, for Continue', () => {
-    expect(propertyGate({})).toBe(AFFAIRS_GATE_L13);
-    expect(propertyGate({ ...allNo, l28_answer: null })).toBe(AFFAIRS_GATE_L28);
+    expect(propertyGate({})).toBe(copy.AFFAIRS_GATE_L13);
+    expect(propertyGate({ ...allNo, l28_answer: null })).toBe(copy.AFFAIRS_GATE_L28);
   });
 
   it('names only gates, never a too-long sentence (FR-PICK-CAP)', () => {
@@ -44,7 +38,7 @@ describe('propertyGate', () => {
       l13_answer: 'yes',
       l13_rows: [{ description: 'Demo gift', name, date_1: '01/02/2026', value_1: '700.00' }],
     };
-    const tooLong = fill(PETITION_DETAIL_TOO_LONG_ROW, {
+    const tooLong = fill(copy.PETITION_DETAIL_TOO_LONG_ROW, {
       label: AFFAIRS_CELL_LABELS['l13_rows.name'],
       noun: AFFAIRS_ROW_NOUNS.l13_rows,
       n: '1',
@@ -52,12 +46,14 @@ describe('propertyGate', () => {
     });
     expect(openPropertyGaps(answers)).toEqual([tooLong]);
     expect(propertyGate(answers)).toBeNull();
-    expect(propertyGate({ ...answers, l28_answer: null })).toBe(AFFAIRS_GATE_L28);
+    expect(propertyGate({ ...answers, l28_answer: null })).toBe(copy.AFFAIRS_GATE_L28);
   });
 
   it('lets Continue through once every line is answered, whatever a Yes leaves open', () => {
     expect(propertyGate({ ...allNo, l13_answer: 'yes' })).toBeNull();
-    expect(openPropertyGaps({ ...allNo, l13_answer: 'yes' })).toEqual([AFFAIRS_DETAIL_L13_NONE]);
+    expect(openPropertyGaps({ ...allNo, l13_answer: 'yes' })).toEqual([
+      copy.AFFAIRS_DETAIL_L13_NONE,
+    ]);
   });
 });
 
@@ -70,7 +66,7 @@ describe('openPropertyGaps', () => {
       date: '07/08/2026',
       balance: '12.50',
     };
-    const tooLong = fill(PETITION_DETAIL_TOO_LONG_ROW, {
+    const tooLong = fill(copy.PETITION_DETAIL_TOO_LONG_ROW, {
       label: AFFAIRS_CELL_LABELS['l20_rows.other_text'],
       noun: AFFAIRS_ROW_NOUNS.l20_rows,
       n: '1',

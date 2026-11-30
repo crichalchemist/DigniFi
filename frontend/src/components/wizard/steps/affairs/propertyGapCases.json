@@ -1885,5 +1885,142 @@
         "kind": "gate"
       }
     ]
+  },
+  {
+    "name": "line 20 Other words past the cap with Other not ticked: nothing",
+    "answers": {
+      "l13_answer": "no",
+      "l14_answer": "no",
+      "l15_answer": "no",
+      "l16_answer": "no",
+      "l17_answer": "no",
+      "l18_answer": "no",
+      "l19_answer": "no",
+      "l20_answer": "yes",
+      "l21_answer": "no",
+      "l22_answer": "no",
+      "l23_answer": "no",
+      "l24_answer": "no",
+      "l25_answer": "no",
+      "l26_answer": "no",
+      "l27_answer": "no",
+      "l28_answer": "no",
+      "l20_rows": [
+        {
+          "name": "Demo Bank",
+          "savings": "yes",
+          "other_text": "Health savings account",
+          "date": "07/08/2026",
+          "balance": "12.50"
+        }
+      ]
+    },
+    "gaps": []
+  },
+  {
+    "name": "a line detail comes before a too-long text on an earlier line",
+    "answers": {
+      "l13_answer": "yes",
+      "l14_answer": "yes",
+      "l15_answer": "no",
+      "l16_answer": "no",
+      "l17_answer": "no",
+      "l18_answer": "no",
+      "l19_answer": "no",
+      "l20_answer": "no",
+      "l21_answer": "no",
+      "l22_answer": "no",
+      "l23_answer": "no",
+      "l24_answer": "no",
+      "l25_answer": "no",
+      "l26_answer": "no",
+      "l27_answer": "no",
+      "l28_answer": "no",
+      "l13_rows": [
+        {
+          "description": "Demo gift",
+          "name": "DDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDD",
+          "date_1": "01/02/2026",
+          "value_1": "700.00"
+        }
+      ],
+      "l14_rows": [
+        {
+          "name": "Demo Charity"
+        }
+      ]
+    },
+    "gaps": [
+      {
+        "message": "Each gift on line 14 needs a description, the charity's name, a date and a value.",
+        "kind": "detail"
+      },
+      {
+        "message": "Your answer for line 13's name of the person who got the gift, in gift 1, is too long to fit on Form 107.",
+        "kind": "detail"
+      }
+    ]
+  },
+  {
+    "name": "two too-long texts on two lines and two rows: by line, then row, then cell",
+    "answers": {
+      "l13_answer": "yes",
+      "l14_answer": "yes",
+      "l15_answer": "no",
+      "l16_answer": "no",
+      "l17_answer": "no",
+      "l18_answer": "no",
+      "l19_answer": "no",
+      "l20_answer": "no",
+      "l21_answer": "no",
+      "l22_answer": "no",
+      "l23_answer": "no",
+      "l24_answer": "no",
+      "l25_answer": "no",
+      "l26_answer": "no",
+      "l27_answer": "no",
+      "l28_answer": "no",
+      "l13_rows": [
+        {
+          "description": "Demo gift",
+          "name": "DDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDD",
+          "date_1": "01/02/2026",
+          "value_1": "700.00"
+        }
+      ],
+      "l14_rows": [
+        {
+          "description": "Demo gift",
+          "date_1": "01/02/2026",
+          "value_1": "700.00",
+          "name": "DDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDD",
+          "street": "DDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDD"
+        },
+        {
+          "description": "Demo gift",
+          "date_1": "01/02/2026",
+          "value_1": "700.00",
+          "name": "DDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDD"
+        }
+      ]
+    },
+    "gaps": [
+      {
+        "message": "Your answer for line 13's name of the person who got the gift, in gift 1, is too long to fit on Form 107.",
+        "kind": "detail"
+      },
+      {
+        "message": "Your answer for line 14's charity's name, in gift 1, is too long to fit on Form 107.",
+        "kind": "detail"
+      },
+      {
+        "message": "Your answer for line 14's street, in gift 1, is too long to fit on Form 107.",
+        "kind": "detail"
+      },
+      {
+        "message": "Your answer for line 14's charity's name, in gift 2, is too long to fit on Form 107.",
+        "kind": "detail"
+      }
+    ]
   }
 ]

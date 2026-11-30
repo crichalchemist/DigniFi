@@ -123,6 +123,9 @@ export const PROPERTY_AFFAIRS_KEYS = [
   'l28_answer',
   'l28_rows',
 ] as const;
+// A key the type lacks (a misspelling, a dropped field) fails tsc here, not at a save
+const KEYS_ARE_PROPERTY_AFFAIRS: readonly (keyof PropertyAffairs)[] = PROPERTY_AFFAIRS_KEYS;
+void KEYS_ARE_PROPERTY_AFFAIRS;
 
 /** Each list's cells, as PropertyAffairsAnswers.LIST_CELLS stores them */
 export const PROPERTY_LIST_CELLS: Record<PropertyList, readonly string[]> = {

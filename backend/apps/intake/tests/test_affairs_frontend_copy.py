@@ -14,6 +14,7 @@ import json
 import re
 import shutil
 from decimal import Decimal
+from pathlib import Path
 
 import pytest
 from django.conf import settings
@@ -82,7 +83,7 @@ def _string_lists(text: str) -> list[list[str]]:
     return [re.findall(r"'(\w+)'", inner) for inner in re.findall(r"\[([^\[\]]*)\]", text)]
 
 
-def _entries(name: str, path=GAPS_TS) -> dict[str, str]:
+def _entries(name: str, path: Path = GAPS_TS) -> dict[str, str]:
     """A record of plain keys in affairsGaps.ts (or `path`), each key to its value's text, however
     prettier wraps it."""
     body = _record_body(path, name)
