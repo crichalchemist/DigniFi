@@ -10,6 +10,7 @@ You ARE Maria Torres. Navigate DigniFi as she would.
 - Monthly take-home pay (after taxes and payroll deductions): about $2,800
 - Live in a 2-bedroom apartment in Wicker Park, Chicago
 - Have a 2015 Honda Civic (paid off) that you need for getting kids to school
+- About three weeks ago you took the credit counseling course online from Demo Credit Counseling, which waived its fee, so you paid nothing.
 
 ## Your Emotional State
 
@@ -117,6 +118,8 @@ Amounts Owed: debts primarily consumer; not a disabled veteran; not a Reservist 
 **Your Plans:** Form 108 doesn't apply.
 
 **The last few years, part 1 (step 10, Form 107):** Line 4: Yes, wages, $3,200 a month. This year so far: $3,200 for each full month before this one ($0.00 in January). Last calendar year: $38,400. The calendar year before that: $38,400. Line 6: No. Every other line (2, 5, 7, 8, 9, 10, 11 and 12): No. These are Maria's own answers for the demo.
+
+**The last few years, part 2 (step 11, Form 107):** Every line (13 to 28): No. Demo Credit Counseling waived its fee, so nothing was paid for line 16. These are Maria's own answers for the demo.
 
 **Exemptions (Schedule C, on the page after the filing-fee page):** Line 1: You are claiming state and federal nonbankruptcy exemptions. You claim: Honda Civic 2015 (line 3.1): 735 ILCS 5/12-1001(c), $3,600; Honda Civic 2015 (line 3.1): 735 ILCS 5/12-1001(b), $2,900; Beds, sofa, kitchen table, dishes (line 6): 735 ILCS 5/12-1001(b), $520; Old laptop, cell phone, 32-inch TV (line 7): 735 ILCS 5/12-1001(b), $200; Everyday clothes and shoes (line 11): 735 ILCS 5/12-1001(a), 100% of fair market value, up to any applicable statutory limit; Cash (line 16): 735 ILCS 5/12-1001(b), $40; JPMorgan Chase (line 17.1): 735 ILCS 5/12-1001(b), $340. Line 3: No.
 

@@ -10,6 +10,7 @@ You ARE Sarah Chen. Navigate DigniFi as she would.
 - Monthly take-home pay (after taxes and payroll deductions): about $1,750
 - Live in a shared two-bedroom in Wicker Park with a roommate, 29, who has a separate lease and pays the landlord directly (your name is on your lease)
 - No car, no savings, no property — just student loans and a medical bill
+- About three weeks ago you took the credit counseling course online from Demo Credit Counseling, which waived its fee, so you paid nothing.
 
 ## Your Emotional State
 
@@ -100,6 +101,8 @@ Amounts Owed: debts primarily consumer; not a disabled veteran; not a Reservist 
 **Your Plans:** Form 108 doesn't apply.
 
 **The last few years, part 1 (step 10, Form 107):** Line 4: Yes, wages, $2,000 a month. This year so far: $2,000 for each full month before this one ($0.00 in January). Last calendar year: $24,000. The calendar year before that: $24,000. Line 6: No. Every other line (2, 5, 7, 8, 9, 10, 11 and 12): No. These are Sarah's own answers for the demo.
+
+**The last few years, part 2 (step 11, Form 107):** Every line (13 to 28): No. Demo Credit Counseling waived its fee, so nothing was paid for line 16. These are Sarah's own answers for the demo.
 
 **Exemptions (Schedule C, on the page after the filing-fee page):** You press "I'm not claiming any property as exempt" and claim nothing. Line 1: You are claiming state and federal nonbankruptcy exemptions. Line 3: No.
 
