@@ -20,6 +20,7 @@ import logging
 import unicodedata
 from datetime import date
 from decimal import Decimal
+from pathlib import Path
 from unittest.mock import patch
 
 import pytest
@@ -1835,3 +1836,33 @@ class TestClaimStepCheck:
             ),
             "step": "assets",
         }
+
+
+FILED_BEFORE_4G = Path(__file__).with_name("form_107_filed_before_4g.json")
+
+
+@pytest.mark.slow
+def test_a_form_107_filed_before_step_11_keeps_what_it_was_filed_with(
+    api_client, session_with_debtor, user
+):
+    # R2-5: a filed form prints what was filed, whatever the schema says later (DIG-155)
+    session = session_with_debtor
+    stored = json.loads(FILED_BEFORE_4G.read_text())
+    filed = _filed_form(session, user, "form_107", stored)
+    download = api_client.get(f"/api/forms/{filed.id}/download/")
+    everything = api_client.post(
+        "/api/forms/generate_all/", {"session_id": session.id}, format="json"
+    )
+    marked = api_client.post(f"/api/forms/{filed.id}/mark_filed/")
+
+    assert download.status_code == 200
+    drawn = read_drawn("form_107", download.content, stored["parts"])
+    street = [w.value for w in drawn if w.full_name == "Street address 1b Debtor 1"]
+    assert street == ["10 Demo Ct"]  # line 2's first street slot
+    ticked = [w.state for w in drawn if w.full_name == "check29" and w.state not in ("", "/Off")]
+    assert ticked == ["/no"]
+    returned = [f for f in everything.data["generated"] if f["form_type"] == "form_107"]
+    assert [(f["id"], f["status"]) for f in returned] == [(filed.id, "filed")]
+    assert (marked.status_code, marked.data["status"]) == (200, "filed")
+    filed.refresh_from_db()
+    assert (filed.status, json.loads(filed.field_values)) == ("filed", stored)
