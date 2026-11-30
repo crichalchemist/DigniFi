@@ -19,7 +19,11 @@ import pypdf
 from django.conf import settings
 
 from apps.forms.field_index import export_state, load_index
-from apps.forms.services.answer_records import AFFAIRS_COMPUTED_CELLS, PETITION_STEP_OF_KEY
+from apps.forms.services.answer_records import (
+    _AFFAIRS_LINE,
+    AFFAIRS_COMPUTED_CELLS,
+    PETITION_STEP_OF_KEY,
+)
 from apps.forms.services.widgets import (
     TemplateMismatch,
     TemplateWidget,
@@ -851,14 +855,21 @@ def _schedule_i_binding_error(binding: str) -> str | None:
 
 
 def _affairs_binding_error(binding: str) -> str | None:
-    """Why an affairs. binding names no value FinancialAffairsAnswers stores or composes, or None
-    when it does. Lines 13 to 28 have no record until 4g, so none of their keys passes."""
-    from apps.intake.models import FinancialAffairsAnswers  # here, as the two checks above
+    """Why an affairs. binding names no value its line's record stores or composes, or None
+    when it does: lines 1 to 12 are FinancialAffairsAnswers', 13 to 28 PropertyAffairsAnswers'
+    (4g-i, R-8). A key with no line, or another line, is checked against lines 1 to 12's."""
+    from apps.intake.models import (  # here, as the two checks above
+        FinancialAffairsAnswers,
+        PropertyAffairsAnswers,
+    )
 
     key, is_list, attr = binding.removeprefix("affairs.").partition("[].")
-    if key not in FinancialAffairsAnswers.KEYS:
-        return "not a key FinancialAffairsAnswers asks"
-    cells = FinancialAffairsAnswers.LIST_CELLS.get(key)
+    line = _AFFAIRS_LINE.match(key)
+    part_2 = line is not None and 13 <= int(line[1]) <= 28
+    record = PropertyAffairsAnswers if part_2 else FinancialAffairsAnswers
+    if key not in record.KEYS:
+        return f"not a key {record.__name__} asks"
+    cells = record.LIST_CELLS.get(key)
     if not is_list and cells is not None:
         return f"{key!r} is a row list, so its binding names a cell"
     if is_list and cells is None:

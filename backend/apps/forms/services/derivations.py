@@ -36,6 +36,7 @@ from apps.forms.services.answer_records import (
     branch_of,
     is_itin,
     is_plain_amount,
+    record_step,
     record_value,
 )
 from apps.intake.asset_lines import (
@@ -1429,7 +1430,7 @@ _SCHEDULE_I_PREDICATES: dict[str, Callable[..., bool]] = {
 
 
 def _affairs_answer(session: IntakeSession, key: str) -> str:
-    """A FinancialAffairsAnswers key as text; "" when unanswered or with no record (4f-i)."""
+    """A Form 107 answer key, read from the record its line names, as text; "" when unanswered or with no record (4f-i, 4g-i)."""
     return record_value(session, f"affairs.{key}")
 
 
@@ -1449,10 +1450,13 @@ def _affairs_l6_rows(session: IntakeSession, answer_cache=None) -> bool:
     )
 
 
-# Form 107 lines 2 and 5-11's rows print only under their own Yes (4f-i, D§5.3), and line 6's only
-# for the question they were given under; Form 107's row boxes and sheets name them (4f-ii).
+# Form 107 lines 2, 5, 7-11 and 13-28's rows print only under their own Yes (4f-i, 4g-i, D§4.3),
+# and line 6's only for the question they were given under.
 _AFFAIRS_PREDICATES: dict[str, Callable[..., bool]] = {
-    **{f"affairs_l{n}_rows": _affairs_rows_under_yes(n) for n in (2, 5, 7, 8, 9, 10, 11)},
+    **{
+        f"affairs_l{n}_rows": _affairs_rows_under_yes(n)
+        for n in (2, 5, 7, 8, 9, 10, 11, *range(13, 29))
+    },
     "affairs_l6_rows": _affairs_l6_rows,
 }
 
@@ -1541,16 +1545,31 @@ _AFFAIRS_RULES: dict[str, Callable[[IntakeSession], str]] = {
     "affairs_l5_last_year": _affairs_year(5, 1),
     "affairs_l5_prior_year": _affairs_year(5, 2),
     "affairs_line_5_no": lambda s: "true" if _affairs_answer(s, "l5_answer") == "no" else "",
+    "affairs_line_26_no": lambda s: "true" if _affairs_answer(s, "l26_answer") == "no" else "",
     "affairs_l6_consumer_answer": _affairs_l6_answer("consumer"),
     "affairs_l6_other_answer": _affairs_l6_answer("other"),
     "form_107_line_3_no": lambda s: "true" if _form_107_line_3(s) == "no" else "",
     "form_107_line_3_yes": lambda s: "true" if _form_107_line_3(s) == "yes" else "",
 }
-# Line 3's answers are Schedule H line 2's, asked on the Codebtors step; every other is step 10's.
-_AFFAIRS_FIXES: dict[str, dict[str, str]] = {
-    name: {"step": "codebtors"} if name.startswith("form_107_") else {"step": "last_few_years_1"}
-    for name in _AFFAIRS_RULES
-}
+# A Form 107 rule's line, from its name: affairs_l<n>_… or affairs_line_<n>_… (R-14).
+_AFFAIRS_RULE_LINE = re.compile(r"affairs_(?:line_|l)(\d+)_")
+
+
+def _affairs_fix(name: str) -> dict[str, str]:
+    """The step that asks a Form 107 rule's line: line 3's answers are Schedule H line 2's,
+    asked on the Codebtors step; every other is step 10's up to line 12 and step 11's above
+    (record_step's split). A name with no line is a defect, refused at import."""
+    if name.startswith("form_107_line_3_"):
+        return {"step": "codebtors"}
+    match = _AFFAIRS_RULE_LINE.match(name)
+    if match is None:
+        raise ValueError(f"no Form 107 line in the rule name {name!r}")
+    return {"step": record_step(f"affairs.l{match[1]}_answer")}
+
+
+# Line 3's answers are Schedule H line 2's, asked on the Codebtors step; every other rule's step
+# is the one that asks its line (R-14).
+_AFFAIRS_FIXES: dict[str, dict[str, str]] = {name: _affairs_fix(name) for name in _AFFAIRS_RULES}
 
 
 # ---------------------------------------------------------------------------

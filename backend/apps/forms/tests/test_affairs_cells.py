@@ -30,7 +30,7 @@ from apps.forms.services.answer_records import (
     branch_of,
     record_value,
 )
-from apps.forms.services.derivations import PREDICATES
+from apps.forms.services.derivations import DERIVATIONS, PREDICATES
 from apps.forms.services.explain_split import split_at_box, split_explain
 from apps.forms.services.fill_resolver import is_money_binding
 from apps.intake.models import (
@@ -45,7 +45,11 @@ from apps.intake.models import (
     PropertyAffairsAnswers,
 )
 from apps.intake.serializers import _affairs_cell_ok
-from apps.intake.tests.builders import answer_financial_affairs, answer_petition
+from apps.intake.tests.builders import (
+    answer_financial_affairs,
+    answer_petition,
+    answer_property_affairs,
+)
 
 User = get_user_model()
 
@@ -421,3 +425,30 @@ def test_an_affairs_money_cell_can_be_totalled():
 def test_split_explain_still_splits_form_108s_words_as_before():
     words = "My brother Mateo, the co-owner, keeps paying the loan."
     assert split_explain(words) == split_at_box(words, "form_b108.pdf", "Explain1 1a")
+
+
+@pytest.mark.parametrize("line", range(13, 29))
+def test_a_part_2_rows_predicate_is_its_lines_yes(line, session):
+    # A line 13-28 row prints only under its own line's Yes (D§4.3).
+    name = f"affairs_l{line}_rows"
+    assert PREDICATES[name](session) is False  # no record
+    answer_property_affairs(session, **{f"l{line}_answer": "no"})
+    assert PREDICATES[name](_reread(session)) is False
+    answer_property_affairs(session, **{f"l{line}_answer": "yes"})
+    assert PREDICATES[name](_reread(session)) is True
+
+
+def test_line_26s_no_ticks_only_under_no(session):
+    # R-15: the form's own No box, ticked only by the filer's No; never by absence.
+    rule = DERIVATIONS["affairs_line_26_no"]
+    assert rule(session) == ""
+    answer_property_affairs(session, l26_answer="yes")
+    assert rule(_reread(session)) == ""
+    answer_property_affairs(session, l26_answer="no")
+    assert rule(_reread(session)) == "true"
+
+
+def test_line_26s_no_rule_is_registered_for_a_derived_row():
+    # R1-3: a derived row's rule reaches DERIVATIONS through the splice; its step is
+    # asserted once, in test_rule_fixes.py (PF-42).
+    assert "affairs_line_26_no" in DERIVATIONS

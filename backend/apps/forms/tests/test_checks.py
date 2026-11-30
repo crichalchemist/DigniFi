@@ -17,7 +17,7 @@ from django.core.management.base import SystemCheckError
 
 from apps.forms.checks import validate_form
 from apps.forms.registry import get_all_form_types
-from apps.forms.schema import load_schema
+from apps.forms.schema import _affairs_binding_error, load_schema
 from apps.intake.asset_lines import PROPERTY_KINDS
 
 
@@ -1101,7 +1101,11 @@ def _rebind_d_part_1(name=None, amount=None):
             "affairs.l6_rows[].nmae",
             "'affairs.l6_rows[].nmae': 'nmae' is not a cell of the 'l6_rows' rows",
         ),
-        ("affairs.l13_answer", "'affairs.l13_answer': not a key FinancialAffairsAnswers asks"),
+        (
+            "affairs.l13_rows[].amount",
+            "'affairs.l13_rows[].amount': 'amount' is not a cell of the 'l13_rows' rows",
+        ),
+        ("affairs.l13_nmae", "'affairs.l13_nmae': not a key PropertyAffairsAnswers asks"),
     ],
 )
 def test_an_affairs_binding_naming_no_stored_or_computed_cell_is_a_startup_error(
@@ -1111,6 +1115,22 @@ def test_an_affairs_binding_naming_no_stored_or_computed_cell_is_a_startup_error
     # 107 would print an empty box for an answer the filer gave, or refuse the whole form (R-11).
     _edit(schedule_d_with_totals, "schedule_d", _rebind_d_part_1(name=binding))
     assert ("forms.E007", f"schedule_d: {error}") in _errors("schedule_d")
+
+
+@pytest.mark.parametrize(
+    "binding",
+    [
+        "affairs.l13_answer",
+        "affairs.l27_llc",
+        "affairs.l13_rows[].description",
+        "affairs.l26_rows[].status_pending",
+        "affairs.l19_rows[].trust_2",
+    ],
+)
+def test_a_part_2_key_its_record_holds_passes_the_affairs_check(binding):
+    # Lines 13 to 28 are PropertyAffairsAnswers' (R-8): a stored or composed cell of theirs
+    # passes E007, so 4g-ii's bindings meet the check the record actually holds.
+    assert _affairs_binding_error(binding) is None
 
 
 def test_a_misspelt_cell_in_a_covers_list_is_refused_and_a_computed_one_passes(

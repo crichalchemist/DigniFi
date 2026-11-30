@@ -16,8 +16,8 @@ from django.conf import settings
 from apps.eligibility.cmi import IncomeNotSplit
 from apps.forms.registry import get_all_form_types
 from apps.forms.schema import FieldSpec, load_schema
-from apps.forms.services.answer_records import NEW_STEP_KEYS
-from apps.forms.services.derivations import DERIVATIONS, RULE_FIXES
+from apps.forms.services.answer_records import NEW_STEP_KEYS, record_step
+from apps.forms.services.derivations import _AFFAIRS_RULES, DERIVATIONS, RULE_FIXES
 from apps.forms.services.fill_resolver import binding_fix, fix_for
 from apps.forms.views import IntakeNotFinished
 
@@ -296,3 +296,15 @@ def test_changing_a_refusals_fix_leaves_the_map_alone():
     fix = fix_for(_field("derived", rule="last_name"))
     fix["step"] = "review"
     assert RULE_FIXES["last_name"] == {"step": "debtor_info"}
+
+
+def test_each_form_107_rule_links_to_the_step_that_asks_its_line():
+    # R-14: a refusal from a line 13-28 rule must open step 11, where the line is asked;
+    # sending it to step 10 strands the filer on the wrong step.
+    assert RULE_FIXES["affairs_line_26_no"] == {"step": "last_few_years_2"}
+    assert RULE_FIXES["affairs_line_5_no"] == {"step": "last_few_years_1"}
+    assert RULE_FIXES["form_107_line_3_no"] == {"step": "codebtors"}
+    for name in _AFFAIRS_RULES:
+        match = re.match(r"affairs_(?:line_|l)(\d+)_", name)
+        if match:
+            assert RULE_FIXES[name] == {"step": record_step(f"affairs.l{match[1]}_answer")}, name
