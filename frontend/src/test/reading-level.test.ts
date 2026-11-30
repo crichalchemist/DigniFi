@@ -286,6 +286,24 @@ describe('Step 10 sentences as the filer reads them, values filled in', () => {
   });
 });
 
+describe('Step 11 sentences as the filer reads them, the step name filled in', () => {
+  const fillStep = (text: string): string => text.replace(/\{step\}/g, 'Your Information');
+  const sentences = Object.entries(copy).filter(
+    (entry): entry is [string, string] =>
+      /^AFFAIRS2_/.test(entry[0]) &&
+      typeof entry[1] === 'string' &&
+      extractWords(fillStep(entry[1])).length >= 5
+  );
+
+  it('finds the five step 11 sentences', () => {
+    expect(sentences.length).toBe(5);
+  });
+
+  it.each(sentences)(`%s is at or below grade ${MAX_GRADE}`, (_name, text) => {
+    expect(fleschKincaidGrade(fillStep(text))).toBeLessThanOrEqual(MAX_GRADE);
+  });
+});
+
 describe('Shared cases with the backend scorer', () => {
   // test_exemption_catalog.py scores the same file with the backend's formula (P9).
   const cases = JSON.parse(rawCases) as { text: string; grade: number }[];

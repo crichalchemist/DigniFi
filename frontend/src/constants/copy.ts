@@ -1784,8 +1784,9 @@ export const COUNSELING_REQUIREMENT_INTRO =
 export const VENUE_DIVISION_EASTERN = 'Your county is in the Eastern Division of this district.';
 // DRAFT: counsel C-40
 export const VENUE_DIVISION_WESTERN = 'Your county is in the Western Division of this district.';
+// DRAFT: counsel C-41
 export const LINE_12_FEEDS_107 =
-  'Form 107 line 27 asks about this business again. Your answer here will show there.';
+  'Form 107 line 27 asks about this business again, on a later step.';
 
 // Step 1's home ZIP box, five digits or nine (owner ruling Q7)
 export const HOME_ZIP_ERROR = 'Enter a 5-digit or 9-digit ZIP code.';
@@ -2173,6 +2174,116 @@ export const AFFAIRS_DETAIL_AMOUNT = 'Check each amount you entered on line {lin
 // DRAFT: counsel C-41
 export const AFFAIRS_DETAIL_L11_LAST_4 =
   'Line 11 asks for only the last 4 digits of the account number. Check what you typed.';
+
+// Step 11, The last few years, part 2: Form 107 lines 13-28 (4g-ii); {n} counts from 1
+// DRAFT: counsel C-41
+export const AFFAIRS2_TITLE = 'The last few years, part 2';
+// DRAFT: counsel C-41
+export const AFFAIRS2_INTRO =
+  "These questions are for Form 107, the Statement of Financial Affairs. They continue the questions from the last step. The court asks them of everyone who files. DigniFi doesn't answer them for you.";
+// DRAFT: counsel C-41
+export const AFFAIRS2_SHEET_INFO =
+  'If you add more rows than the form has boxes, the extra rows print on a page attached to the form.';
+// DRAFT: counsel C-41
+export const AFFAIRS2_L27_SOLE = 'On the Your Information step you said you are a sole proprietor.';
+// DRAFT: counsel C-41
+export const AFFAIRS2_L15_FRAMING = 'The form asks everyone this question.';
+// DRAFT: counsel C-41
+export const AFFAIRS_L13_ROW = 'Gift {n}';
+// DRAFT: counsel C-41
+export const AFFAIRS_L13_ADD = 'Add a gift';
+// DRAFT: counsel C-41
+export const AFFAIRS_L13_REMOVE = 'Remove gift {n}';
+// DRAFT: counsel C-41
+export const AFFAIRS_L14_ROW = 'Gift {n}';
+// DRAFT: counsel C-41
+export const AFFAIRS_L14_ADD = 'Add a gift or contribution';
+// DRAFT: counsel C-41
+export const AFFAIRS_L14_REMOVE = 'Remove gift {n}';
+// DRAFT: counsel C-41
+export const AFFAIRS_L15_ROW = 'Loss {n}';
+// DRAFT: counsel C-41
+export const AFFAIRS_L15_ADD = 'Add a loss';
+// DRAFT: counsel C-41
+export const AFFAIRS_L15_REMOVE = 'Remove loss {n}';
+// DRAFT: counsel C-41
+export const AFFAIRS_L16_ROW = 'Payment {n}';
+// DRAFT: counsel C-41
+export const AFFAIRS_L16_ADD = 'Add a payment';
+// DRAFT: counsel C-41
+export const AFFAIRS_L16_REMOVE = 'Remove payment {n}';
+// DRAFT: counsel C-41
+export const AFFAIRS_L17_ROW = 'Payment {n}';
+// DRAFT: counsel C-41
+export const AFFAIRS_L17_ADD = 'Add a payment';
+// DRAFT: counsel C-41
+export const AFFAIRS_L17_REMOVE = 'Remove payment {n}';
+// DRAFT: counsel C-41
+export const AFFAIRS_L18_ROW = 'Transfer {n}';
+// DRAFT: counsel C-41
+export const AFFAIRS_L18_ADD = 'Add a transfer';
+// DRAFT: counsel C-41
+export const AFFAIRS_L18_REMOVE = 'Remove transfer {n}';
+// DRAFT: counsel C-41
+export const AFFAIRS_L19_ROW = 'Transfer {n}';
+// DRAFT: counsel C-41
+export const AFFAIRS_L19_ADD = 'Add a transfer';
+// DRAFT: counsel C-41
+export const AFFAIRS_L19_REMOVE = 'Remove transfer {n}';
+// DRAFT: counsel C-41
+export const AFFAIRS_L20_ROW = 'Account {n}';
+// DRAFT: counsel C-41
+export const AFFAIRS_L20_ADD = 'Add an account';
+// DRAFT: counsel C-41
+export const AFFAIRS_L20_REMOVE = 'Remove account {n}';
+// DRAFT: counsel C-41
+export const AFFAIRS_L21_ROW = 'Safe deposit box {n}';
+// DRAFT: counsel C-41
+export const AFFAIRS_L21_ADD = 'Add a safe deposit box';
+// DRAFT: counsel C-41
+export const AFFAIRS_L21_REMOVE = 'Remove safe deposit box {n}';
+// DRAFT: counsel C-41
+export const AFFAIRS_L22_ROW = 'Storage unit {n}';
+// DRAFT: counsel C-41
+export const AFFAIRS_L22_ADD = 'Add a storage unit';
+// DRAFT: counsel C-41
+export const AFFAIRS_L22_REMOVE = 'Remove storage unit {n}';
+// DRAFT: counsel C-41
+export const AFFAIRS_L23_ROW = 'Property {n}';
+// DRAFT: counsel C-41
+export const AFFAIRS_L23_ADD = 'Add property';
+// DRAFT: counsel C-41
+export const AFFAIRS_L23_REMOVE = 'Remove property {n}';
+// DRAFT: counsel C-41
+export const AFFAIRS_L24_ROW = 'Site {n}';
+// DRAFT: counsel C-41
+export const AFFAIRS_L24_ADD = 'Add a site';
+// DRAFT: counsel C-41
+export const AFFAIRS_L24_REMOVE = 'Remove site {n}';
+// DRAFT: counsel C-41
+export const AFFAIRS_L25_ROW = 'Site {n}';
+// DRAFT: counsel C-41
+export const AFFAIRS_L25_ADD = 'Add a site';
+// DRAFT: counsel C-41
+export const AFFAIRS_L25_REMOVE = 'Remove site {n}';
+// DRAFT: counsel C-41
+export const AFFAIRS_L26_ROW = 'Case {n}';
+// DRAFT: counsel C-41
+export const AFFAIRS_L26_ADD = 'Add a case';
+// DRAFT: counsel C-41
+export const AFFAIRS_L26_REMOVE = 'Remove case {n}';
+// DRAFT: counsel C-41
+export const AFFAIRS_L27_ROW = 'Business {n}';
+// DRAFT: counsel C-41
+export const AFFAIRS_L27_ADD = 'Add a business';
+// DRAFT: counsel C-41
+export const AFFAIRS_L27_REMOVE = 'Remove business {n}';
+// DRAFT: counsel C-41
+export const AFFAIRS_L28_ROW = 'Financial statement {n}';
+// DRAFT: counsel C-41
+export const AFFAIRS_L28_ADD = 'Add a financial statement';
+// DRAFT: counsel C-41
+export const AFFAIRS_L28_REMOVE = 'Remove financial statement {n}';
 
 // The write-only numbers: the server says only whether one is saved (F-3, owner ruling Q3)
 export const SSN_SAVED = 'Your Social Security number is saved. You can replace it.';

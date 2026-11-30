@@ -11,6 +11,8 @@
 import { describe, expect, it } from 'vitest';
 import * as copy from '../constants/copy';
 import copySource from '../constants/copy.ts?raw';
+import { WIZARD_STEPS } from '../constants/wizardSteps';
+import { fill } from '../components/wizard/steps/assets/assetGaps';
 
 const ADVICE: RegExp[] = [
   /\bshould\b/i,
@@ -140,6 +142,61 @@ const APPROVED: Record<string, string> = {
   AFFAIRS_DETAIL_AMOUNT: 'Check each amount you entered on line 6.',
   AFFAIRS_DETAIL_L11_LAST_4:
     'Line 11 asks for only the last 4 digits of the account number. Check what you typed.',
+  AFFAIRS2_TITLE: 'The last few years, part 2',
+  AFFAIRS2_INTRO:
+    "These questions are for Form 107, the Statement of Financial Affairs. They continue the questions from the last step. The court asks them of everyone who files. DigniFi doesn't answer them for you.",
+  AFFAIRS2_SHEET_INFO:
+    'If you add more rows than the form has boxes, the extra rows print on a page attached to the form.',
+  AFFAIRS2_L27_SOLE: 'On the Your Information step you said you are a sole proprietor.',
+  AFFAIRS2_L15_FRAMING: 'The form asks everyone this question.',
+  AFFAIRS_L13_ROW: 'Gift {n}',
+  AFFAIRS_L13_ADD: 'Add a gift',
+  AFFAIRS_L13_REMOVE: 'Remove gift {n}',
+  AFFAIRS_L14_ROW: 'Gift {n}',
+  AFFAIRS_L14_ADD: 'Add a gift or contribution',
+  AFFAIRS_L14_REMOVE: 'Remove gift {n}',
+  AFFAIRS_L15_ROW: 'Loss {n}',
+  AFFAIRS_L15_ADD: 'Add a loss',
+  AFFAIRS_L15_REMOVE: 'Remove loss {n}',
+  AFFAIRS_L16_ROW: 'Payment {n}',
+  AFFAIRS_L16_ADD: 'Add a payment',
+  AFFAIRS_L16_REMOVE: 'Remove payment {n}',
+  AFFAIRS_L17_ROW: 'Payment {n}',
+  AFFAIRS_L17_ADD: 'Add a payment',
+  AFFAIRS_L17_REMOVE: 'Remove payment {n}',
+  AFFAIRS_L18_ROW: 'Transfer {n}',
+  AFFAIRS_L18_ADD: 'Add a transfer',
+  AFFAIRS_L18_REMOVE: 'Remove transfer {n}',
+  AFFAIRS_L19_ROW: 'Transfer {n}',
+  AFFAIRS_L19_ADD: 'Add a transfer',
+  AFFAIRS_L19_REMOVE: 'Remove transfer {n}',
+  AFFAIRS_L20_ROW: 'Account {n}',
+  AFFAIRS_L20_ADD: 'Add an account',
+  AFFAIRS_L20_REMOVE: 'Remove account {n}',
+  AFFAIRS_L21_ROW: 'Safe deposit box {n}',
+  AFFAIRS_L21_ADD: 'Add a safe deposit box',
+  AFFAIRS_L21_REMOVE: 'Remove safe deposit box {n}',
+  AFFAIRS_L22_ROW: 'Storage unit {n}',
+  AFFAIRS_L22_ADD: 'Add a storage unit',
+  AFFAIRS_L22_REMOVE: 'Remove storage unit {n}',
+  AFFAIRS_L23_ROW: 'Property {n}',
+  AFFAIRS_L23_ADD: 'Add property',
+  AFFAIRS_L23_REMOVE: 'Remove property {n}',
+  AFFAIRS_L24_ROW: 'Site {n}',
+  AFFAIRS_L24_ADD: 'Add a site',
+  AFFAIRS_L24_REMOVE: 'Remove site {n}',
+  AFFAIRS_L25_ROW: 'Site {n}',
+  AFFAIRS_L25_ADD: 'Add a site',
+  AFFAIRS_L25_REMOVE: 'Remove site {n}',
+  AFFAIRS_L26_ROW: 'Case {n}',
+  AFFAIRS_L26_ADD: 'Add a case',
+  AFFAIRS_L26_REMOVE: 'Remove case {n}',
+  AFFAIRS_L27_ROW: 'Business {n}',
+  AFFAIRS_L27_ADD: 'Add a business',
+  AFFAIRS_L27_REMOVE: 'Remove business {n}',
+  AFFAIRS_L28_ROW: 'Financial statement {n}',
+  AFFAIRS_L28_ADD: 'Add a financial statement',
+  AFFAIRS_L28_REMOVE: 'Remove financial statement {n}',
 };
 
 const filled = (name: string): string => (strings[name] as string).replace('{line}', '6');
@@ -158,9 +215,16 @@ describe("Step 10's sentences are the owner's approved words", () => {
 
   it('lists every AFFAIRS_ export of copy.ts (COV-5)', () => {
     const exported = Object.keys(copy).filter((k) =>
-      /^AFFAIRS_|^WHAT_DOES_(GARNISHED|CUSTODIAN)_MEAN$/.test(k)
+      /^AFFAIRS2?_|^WHAT_DOES_(GARNISHED|CUSTODIAN)_MEAN$/.test(k)
     );
     expect(exported.sort()).toEqual(Object.keys(APPROVED).sort());
+  });
+
+  it("builds the sole proprietor note from the step's own label (G5)", () => {
+    const step = WIZARD_STEPS.find((s) => s.key === 'debtor_info')!.label;
+    expect(fill(copy.AFFAIRS2_L27_SOLE, { step })).toBe(
+      'On the Your Information step you said you are a sole proprietor.'
+    );
   });
 
   it('carries counsel mark C-41 on the line above each', () => {

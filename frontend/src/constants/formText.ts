@@ -1068,6 +1068,316 @@ export const FORM_107_COL_LAST_4 = 'Last 4 digits of account number';
 export const FORM_107_LINE_12 =
   'Within 1 year before you filed for bankruptcy, was any of your property in the possession of an assignee for the benefit of creditors, a court-appointed receiver, a custodian, or another official?';
 
+// Page 6
+// DRAFT: counsel C-41
+export const FORM_107_PART_5 = 'Part 5: List Certain Gifts and Contributions';
+// Page 7
+// DRAFT: counsel C-41
+export const FORM_107_PART_6 = 'Part 6: List Certain Losses';
+// Page 7
+// DRAFT: counsel C-41
+export const FORM_107_PART_7 = 'Part 7: List Certain Payments or Transfers';
+// Page 9
+// DRAFT: counsel C-41
+export const FORM_107_PART_8 =
+  'Part 8: List Certain Financial Accounts, Instruments, Safe Deposit Boxes, and Storage Units';
+// Page 10
+// DRAFT: counsel C-41
+export const FORM_107_PART_9 = 'Part 9: Identify Property You Hold or Control for Someone Else';
+// Page 10
+// DRAFT: counsel C-41
+export const FORM_107_PART_10 = 'Part 10: Give Details About Environmental Information';
+// Page 11
+// DRAFT: counsel C-41
+export const FORM_107_PART_11 =
+  'Part 11: Give Details About Your Business or Connections to Any Business';
+// Page 6
+// DRAFT: counsel C-41
+export const FORM_107_LINE_13 =
+  'Within 2 years before you filed for bankruptcy, did you give any gifts with a total value of more than $600 per person?';
+// Page 6
+// DRAFT: counsel C-41
+export const FORM_107_LINE_13_YES = 'Fill in the details for each gift.';
+// Page 7
+// DRAFT: counsel C-41
+export const FORM_107_LINE_14 =
+  'Within 2 years before you filed for bankruptcy, did you give any gifts or contributions with a total value of more than $600 to any charity?';
+// Page 7
+// DRAFT: counsel C-41
+export const FORM_107_LINE_14_YES = 'Fill in the details for each gift or contribution.';
+// Page 7
+// DRAFT: counsel C-41
+export const FORM_107_LINE_15 =
+  'Within 1 year before you filed for bankruptcy or since you filed for bankruptcy, did you lose anything because of theft, fire, other disaster, or gambling?';
+// Page 7
+// DRAFT: counsel C-41
+export const FORM_107_LINE_16 =
+  'Within 1 year before you filed for bankruptcy, did you or anyone else acting on your behalf pay or transfer any property to anyone you consulted about seeking bankruptcy or preparing a bankruptcy petition?';
+// Page 7
+// DRAFT: counsel C-41
+export const FORM_107_LINE_16_INCLUDE =
+  'Include any attorneys, bankruptcy petition preparers, or credit counseling agencies for services required in your bankruptcy.';
+// Page 8
+// DRAFT: counsel C-41
+export const FORM_107_LINE_17 =
+  'Within 1 year before you filed for bankruptcy, did you or anyone else acting on your behalf pay or transfer any property to anyone who promised to help you deal with your creditors or to make payments to your creditors?';
+// Page 8
+// DRAFT: counsel C-41
+export const FORM_107_LINE_17_INCLUDE =
+  'Do not include any payment or transfer that you listed on line 16.';
+// Page 8
+// DRAFT: counsel C-41
+export const FORM_107_LINE_18 =
+  'Within 2 years before you filed for bankruptcy, did you sell, trade, or otherwise transfer any property to anyone, other than property transferred in the ordinary course of your business or financial affairs?';
+// Page 8
+// DRAFT: counsel C-41
+export const FORM_107_LINE_18_INCLUDE =
+  'Include both outright transfers and transfers made as security (such as the granting of a security interest or mortgage on your property). Do not include gifts and transfers that you have already listed on this statement.';
+// Page 9
+// DRAFT: counsel C-41
+export const FORM_107_LINE_19 =
+  'Within 10 years before you filed for bankruptcy, did you transfer any property to a self-settled trust or similar device of which you are a beneficiary? (These are often called asset-protection devices.)';
+// Page 9
+// DRAFT: counsel C-41
+export const FORM_107_LINE_20 =
+  'Within 1 year before you filed for bankruptcy, were any financial accounts or instruments held in your name, or for your benefit, closed, sold, moved, or transferred?';
+// Page 9
+// DRAFT: counsel C-41
+export const FORM_107_LINE_20_INCLUDE =
+  'Include checking, savings, money market, or other financial accounts; certificates of deposit; shares in banks, credit unions, brokerage houses, pension funds, cooperatives, associations, and other financial institutions.';
+// Page 9
+// DRAFT: counsel C-41
+export const FORM_107_LINE_21 =
+  'Do you now have, or did you have within 1 year before you filed for bankruptcy, any safe deposit box or other depository for securities, cash, or other valuables?';
+// Page 10
+// DRAFT: counsel C-41
+export const FORM_107_LINE_22 =
+  'Have you stored property in a storage unit or place other than your home within 1 year before you filed for bankruptcy?';
+// Page 10
+// DRAFT: counsel C-41
+export const FORM_107_LINE_23 =
+  'Do you hold or control any property that someone else owns? Include any property you borrowed from, are storing for, or hold in trust for someone.';
+// Page 10
+// DRAFT: counsel C-41
+export const FORM_107_LINE_24 =
+  'Has any governmental unit notified you that you may be liable or potentially liable under or in violation of an environmental law?';
+// Page 11
+// DRAFT: counsel C-41
+export const FORM_107_LINE_25 =
+  'Have you notified any governmental unit of any release of hazardous material?';
+// Page 11
+// DRAFT: counsel C-41
+export const FORM_107_LINE_26 =
+  'Have you been a party in any judicial or administrative proceeding under any environmental law? Include settlements and orders.';
+// Page 11
+// DRAFT: counsel C-41
+export const FORM_107_LINE_27 =
+  'Within 4 years before you filed for bankruptcy, did you own a business or have any of the following connections to any business?';
+// Page 11
+// DRAFT: counsel C-41
+export const FORM_107_LINE_27_NO = 'None of the above applies.';
+// Page 11
+// DRAFT: counsel C-41
+export const FORM_107_LINE_27_YES =
+  'Check all that apply above and fill in the details below for each business.';
+// Page 12
+// DRAFT: counsel C-41
+export const FORM_107_LINE_28 =
+  'Within 2 years before you filed for bankruptcy, did you give a financial statement to anyone about your business? Include all financial institutions, creditors, or other parties.';
+// Page 12
+// DRAFT: counsel C-41
+export const FORM_107_LINE_28_YES = 'Fill in the details below.';
+// Page 10
+// DRAFT: counsel C-41
+export const FORM_107_PART_10_LEAD = 'For the purpose of Part 10, the following definitions apply:';
+// Page 10
+// DRAFT: counsel C-41
+export const FORM_107_DEF_ENVIRONMENTAL_LAW =
+  'Environmental law means any federal, state, or local statute or regulation concerning pollution, contamination, releases of hazardous or toxic substances, wastes, or material into the air, land, soil, surface water, groundwater, or other medium, including statutes or regulations controlling the cleanup of these substances, wastes, or material.';
+// Page 10
+// DRAFT: counsel C-41
+export const FORM_107_DEF_SITE =
+  'Site means any location, facility, or property as defined under any environmental law, whether you now own, operate, or utilize it or used to own, operate, or utilize it, including disposal sites.';
+// Page 10
+// DRAFT: counsel C-41
+export const FORM_107_DEF_HAZARDOUS =
+  'Hazardous material means anything an environmental law defines as a hazardous waste, hazardous substance, toxic substance, hazardous material, pollutant, contaminant, or similar term.';
+// Page 10
+// DRAFT: counsel C-41
+export const FORM_107_PART_10_REPORT =
+  'Report all notices, releases, and proceedings that you know about, regardless of when they occurred.';
+// Page 6
+// DRAFT: counsel C-41
+export const FORM_107_GIFTS_HEAD = 'Gifts with a total value of more than $600 per person';
+// Page 7
+// DRAFT: counsel C-41
+export const FORM_107_CHARITY_HEAD =
+  'Gifts or contributions to charities that total more than $600';
+// Page 6
+// DRAFT: counsel C-41
+export const FORM_107_GIFT_PERSON = 'Person to Whom You Gave the Gift';
+// Page 6
+// DRAFT: counsel C-41
+export const FORM_107_COL_GIFTS = 'Describe the gifts';
+// Page 6
+// DRAFT: counsel C-41
+export const FORM_107_COL_GIFT_DATES = 'Dates you gave the gifts';
+// Page 6
+// DRAFT: counsel C-41
+export const FORM_107_VALUE = 'Value';
+// Page 6
+// DRAFT: counsel C-41
+export const FORM_107_RELATIONSHIP = 'Person’s relationship to you';
+// Page 7
+// DRAFT: counsel C-41
+export const FORM_107_CHARITY_NAME = 'Charity’s Name';
+// Page 7
+// DRAFT: counsel C-41
+export const FORM_107_COL_CONTRIBUTED = 'Describe what you contributed';
+// Page 7
+// DRAFT: counsel C-41
+export const FORM_107_COL_CONTRIBUTED_DATE = 'Date you contributed';
+// Page 7
+// DRAFT: counsel C-41
+export const FORM_107_COL_LOSS = 'Describe the property you lost and how the loss occurred';
+// Page 7
+// DRAFT: counsel C-41
+export const FORM_107_COL_INSURANCE = 'Describe any insurance coverage for the loss';
+// Page 7
+// DRAFT: counsel C-41
+export const FORM_107_INSURANCE_HELP =
+  'Include the amount that insurance has paid. List pending insurance claims on line 33 of Schedule A/B: Property.';
+// Page 7
+// DRAFT: counsel C-41
+export const FORM_107_COL_LOSS_DATE = 'Date of your loss';
+// Page 7
+// DRAFT: counsel C-41
+export const FORM_107_COL_LOSS_VALUE = 'Value of property lost';
+// Page 7
+// DRAFT: counsel C-41
+export const FORM_107_PERSON_PAID = 'Person Who Was Paid';
+// Page 7
+// DRAFT: counsel C-41
+export const FORM_107_EMAIL = 'Email or website address';
+// Page 7
+// DRAFT: counsel C-41
+export const FORM_107_COL_TRANSFERRED = 'Description and value of any property transferred';
+// Page 7
+// DRAFT: counsel C-41
+export const FORM_107_COL_PAYMENT_DATE = 'Date payment or transfer was made';
+// Page 7
+// DRAFT: counsel C-41
+export const FORM_107_COL_PAYMENT_AMOUNT = 'Amount of payment';
+// Page 7
+// DRAFT: counsel C-41
+export const FORM_107_PAYER = 'Person Who Made the Payment, if Not You';
+// Page 8
+// DRAFT: counsel C-41
+export const FORM_107_TRANSFEREE = 'Person Who Received Transfer';
+// Page 8
+// DRAFT: counsel C-41
+export const FORM_107_COL_PROPERTY_TRANSFERRED = 'Description and value of property transferred';
+// Page 8
+// DRAFT: counsel C-41
+export const FORM_107_COL_EXCHANGE =
+  'Describe any property or payments received or debts paid in exchange';
+// Page 8
+// DRAFT: counsel C-41
+export const FORM_107_COL_TRANSFER_DATE = 'Date transfer was made';
+// Page 9
+// DRAFT: counsel C-41
+export const FORM_107_TRUST_NAME = 'Name of trust';
+// Page 9
+// DRAFT: counsel C-41
+export const FORM_107_COL_TRUST_PROPERTY = 'Description and value of the property transferred';
+// Page 9
+// DRAFT: counsel C-41
+export const FORM_107_INSTITUTION_NAME = 'Name of Financial Institution';
+// Page 9
+// DRAFT: counsel C-41
+export const FORM_107_COL_ACCOUNT_TYPE = 'Type of account or instrument';
+// Page 9
+// DRAFT: counsel C-41
+export const FORM_107_L20_KINDS = ['Checking', 'Savings', 'Money market', 'Brokerage', 'Other'];
+// Page 9
+// DRAFT: counsel C-41
+export const FORM_107_COL_ACCOUNT_DATE = 'Date account was closed, sold, moved, or transferred';
+// Page 9
+// DRAFT: counsel C-41
+export const FORM_107_COL_LAST_BALANCE = 'Last balance before closing or transfer';
+// Page 9
+// DRAFT: counsel C-41
+export const FORM_107_ACCESS_21 = 'Who else had access to it?';
+// Page 9
+// DRAFT: counsel C-41
+export const FORM_107_COL_CONTENTS = 'Describe the contents';
+// Page 9
+// DRAFT: counsel C-41
+export const FORM_107_STILL_HAVE = 'Do you still have it?';
+// Page 10
+// DRAFT: counsel C-41
+export const FORM_107_STORAGE_NAME = 'Name of Storage Facility';
+// Page 10
+// DRAFT: counsel C-41
+export const FORM_107_ACCESS_22 = 'Who else has or had access to it?';
+// Page 10
+// DRAFT: counsel C-41
+export const FORM_107_OWNER_NAME = 'Owner’s Name';
+// Page 10
+// DRAFT: counsel C-41
+export const FORM_107_WHERE_PROPERTY = 'Where is the property?';
+// Page 10
+// DRAFT: counsel C-41
+export const FORM_107_SITE_NAME = 'Name of site';
+// Page 10
+// DRAFT: counsel C-41
+export const FORM_107_GOVERNMENTAL_UNIT = 'Governmental unit';
+// Page 10
+// DRAFT: counsel C-41
+export const FORM_107_ENVIRONMENTAL_LAW = 'Environmental law, if you know it';
+// Page 10
+// DRAFT: counsel C-41
+export const FORM_107_NOTICE_DATE = 'Date of notice';
+// Page 11
+// DRAFT: counsel C-41
+export const FORM_107_L26_STATUSES = ['Pending', 'On appeal', 'Concluded'];
+// Page 11
+// DRAFT: counsel C-41
+export const FORM_107_L27_CONNECTIONS = [
+  'A sole proprietor or self-employed in a trade, profession, or other activity, either full-time or part-time',
+  'A member of a limited liability company (LLC) or limited liability partnership (LLP)',
+  'A partner in a partnership',
+  'An officer, director, or managing executive of a corporation',
+  'An owner of at least 5% of the voting or equity securities of a corporation',
+];
+// Page 11
+// DRAFT: counsel C-41
+export const FORM_107_BUSINESS_NAME = 'Business Name';
+// Page 11
+// DRAFT: counsel C-41
+export const FORM_107_COL_BUSINESS_NATURE = 'Describe the nature of the business';
+// Page 11
+// DRAFT: counsel C-41
+export const FORM_107_EIN = 'Employer Identification number';
+// Page 11
+// DRAFT: counsel C-41
+export const FORM_107_EIN_WARNING = 'Do not include Social Security number or ITIN.';
+// Page 11
+// DRAFT: counsel C-41
+export const FORM_107_ACCOUNTANT = 'Name of accountant or bookkeeper';
+// Page 11
+// DRAFT: counsel C-41
+export const FORM_107_DATES_EXISTED = 'Dates business existed';
+// Page 12
+// DRAFT: counsel C-41
+export const FORM_107_NAME = 'Name';
+// Page 12
+// DRAFT: counsel C-41
+export const FORM_107_DATE_ISSUED = 'Date issued';
+// Page 12
+// DRAFT: counsel C-41
+export const FORM_107_DATE_FORMAT = 'MM / DD / YYYY';
+
 // The two definitions step 10 shows under "What does … mean on this form?" (4f-ii, F2, R-29),
 // pinned word for word by affairs-form-words.test.ts. Both fetched 2026-11-28, re-check before
 // 2027-11-28.
