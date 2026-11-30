@@ -1133,6 +1133,24 @@ def test_a_part_2_key_its_record_holds_passes_the_affairs_check(binding):
     assert _affairs_binding_error(binding) is None
 
 
+@pytest.mark.parametrize(
+    "binding,error",
+    [
+        ("affairs.l29_answer", "not a key FinancialAffairsAnswers asks"),
+        ("affairs.answer", "not a key FinancialAffairsAnswers asks"),
+        ("affairs.l0_answer", "not a key FinancialAffairsAnswers asks"),
+        (
+            "affairs.l6_rows[].description",
+            "'description' is not a cell of the 'l6_rows' rows",
+        ),
+    ],
+)
+def test_a_line_outside_13_to_28_is_never_checked_against_the_part_2_record(binding, error):
+    # Only lines 13 to 28 belong to PropertyAffairsAnswers (Ruling 4gi-3): a line past 28, a key
+    # with no line, or a part 1 list given a part 2 cell must not pass on the wrong record.
+    assert _affairs_binding_error(binding) == error
+
+
 def test_a_misspelt_cell_in_a_covers_list_is_refused_and_a_computed_one_passes(
     schedule_a_b_with_sheet,
 ):
