@@ -1884,6 +1884,16 @@ def test_a_form_107_filed_before_step_11_keeps_what_it_was_filed_with(
     assert street == ["10 Demo Ct"]  # line 2's first street slot
     ticked = [w.state for w in drawn if w.full_name == "check29" and w.state not in ("", "/Off")]
     assert ticked == ["/no"]
+    # Lines 13-28 as a pre-4g Form 107 stored them, under the carried schema's untagged names
+    # (FR-MINORS M15): this branch re-bound every one, and what was filed still prints
+    printed = {(w.full_name, w.value or w.state) for w in drawn}
+    assert {
+        ("Describe1 15", "Demo laptop stolen from car"),
+        ("Date1 18a", "04/05/2025"),
+        ("check Checking 20a", "/yes"),
+        ("Name of site 24a", "Demo Lot"),
+        ("Date to 27a", "05/06/2025"),
+    } <= printed
     returned = [f for f in everything.data["generated"] if f["form_type"] == "form_107"]
     assert [(f["id"], f["status"]) for f in returned] == [(filed.id, "filed")]
     assert (marked.status_code, marked.data["status"]) == (200, "filed")
@@ -1908,8 +1918,9 @@ def test_no_reply_log_or_message_carries_the_filers_number(
     # G14, Ruling 4gii-3: a line 27 EIN typed with the filer's own SSN or ITIN digits is named on
     # Review without them and prints blank, on its slot and on the sheet. No gap, reply, stored
     # value of Form 107, drawn page or log line carries the number in any spelling. Forms 101 and
-    # 121 print the filer's own numbers by design and are not read here. The session read still
-    # echoes the EIN as typed (B47, R-37): asserted last, so the scope shows.
+    # 121 print the filer's own numbers by design and are not read here. The session read, a
+    # session PATCH's reply and the successful Complete's reply still echo the EIN as typed (B47,
+    # R-37, Ruling 4gii-3): asserted last, so the scope shows.
     DebtorInfo.objects.create(
         session=session,
         first_name="Jane",
@@ -1950,7 +1961,7 @@ def test_no_reply_log_or_message_carries_the_filers_number(
     with caplog.at_level(logging.DEBUG):
         unanswered = api_client.get(f"{url}gaps/")
         refused = api_client.post(f"{url}complete/")
-        answer_property_affairs(session, l13_answer="no")
+        patched = api_client.patch(url, {"property_affairs": {"l13_answer": "no"}}, format="json")
         completed = api_client.post(f"{url}complete/")
         gaps = api_client.get(f"{url}gaps/")
         generate = api_client.post(
@@ -1971,6 +1982,7 @@ def test_no_reply_log_or_message_carries_the_filers_number(
         assert AFFAIRS_DETAIL_L27_EIN_SAME in [g["message"] for g in listed.data["gaps"]]
     assert refused.status_code == 400
     assert refused.data["errors"][0] == {"step": "last_few_years_2", "message": AFFAIRS_GATE_L13}
+    assert patched.status_code == 200
     assert completed.status_code == 200
     assert generate.status_code == 200
     assert (everything.status_code, everything.data["errors"]) == (200, [])
@@ -2000,5 +2012,12 @@ def test_no_reply_log_or_message_carries_the_filers_number(
     }
     for spelling in (typed.replace("-", ""), typed, ein):
         assert [where for where, text in collected.items() if spelling in text] == [], spelling
-    # The session read echoes what the filer typed (B47, R-37): the scope this test leaves open
-    assert read.data["property_affairs"]["l27_rows"][0]["ein"] == ein
+    # The replies that read the session back echo what the filer typed (B47, R-37, Ruling
+    # 4gii-3): the scope this test leaves open, each named (FR-MINORS M19)
+    echoes = {
+        "the session read": read.data,
+        "the PATCH reply": patched.data,
+        "the successful Complete": completed.data["session"],
+    }
+    for where, body in echoes.items():
+        assert body["property_affairs"]["l27_rows"][0]["ein"] == ein, where

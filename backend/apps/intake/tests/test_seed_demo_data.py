@@ -1226,10 +1226,14 @@ def test_each_personas_step_11_agrees_with_its_journey_and_brief():
     sessions = _seed_all()
 
     for persona, session in sessions.items():
-        # the persona's own object literal, then its lastFewYears2 block up to the next key
+        # the persona's own object literal, then its lastFewYears2 block up to the next key or the
+        # literal's end, failing with the persona's name when either is missing (FR-MINORS M20)
         start = rf"^export const {persona.upper()}: PersonaData = \{{\n"
-        literal = re.search(start + r"(.*?)^\};", personas_ts, re.S | re.M)[1]
-        block = re.search(r"^  lastFewYears2: (.*?)(?=^  \w+:)", literal, re.S | re.M)[1]
+        literal = re.search(start + r"(.*?)^\};", personas_ts, re.S | re.M)
+        assert literal, f"personas.ts has no {persona.upper()} literal"
+        block = re.search(r"^  lastFewYears2: (.*?)(?=^  \w+:|\Z)", literal[1], re.S | re.M)
+        assert block, f"{persona.upper()} in personas.ts has no lastFewYears2 block"
+        block = block[1]
         paid = re.search(r"counselingFeePaid: (true|false)", block)[1] == "true"
         assert paid is (persona in PAID_FOR_COUNSELING), persona
         expected = {f"l{n}_answer": "no" for n in range(13, 29)}

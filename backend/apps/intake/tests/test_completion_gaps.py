@@ -19,6 +19,7 @@ from rest_framework.test import APIClient
 from apps.districts.models import District
 from apps.intake import affairs
 from apps.intake.affairs import (
+    AFFAIRS_DETAIL_L2_NONE,
     AFFAIRS_GATE_L2,
     AFFAIRS_GATE_L4,
     AFFAIRS_GATE_L5,
@@ -58,6 +59,7 @@ from apps.intake.petition import (
 from apps.intake.schedule_i import DETAIL_EMPLOYMENT
 from apps.intake.tests.builders import (
     answer_asset_lines,
+    answer_financial_affairs,
     answer_household,
     answer_petition,
     complete_debt,
@@ -475,9 +477,11 @@ def test_the_gaps_endpoint_lists_step_10s_gaps_and_writes_nothing(filer, distric
 
 
 def test_step_11s_gaps_come_after_step_10s(filer, unfinished):
-    # Review lists the gaps in the wizard's order (4g-ii): step 11 comes after step 10, and the
-    # claims tail (a typed payment no link covers) stays last, out of wizard order on purpose (3c4).
+    # Review lists the gaps in the wizard's order (4g-ii): step 11 comes after step 10, its
+    # details included, and the claims tail (a typed payment no link covers) stays last, out of
+    # wizard order on purpose (3c4).
     ExpenseInfo.objects.create(session=unfinished, vehicle_payment=Decimal("500.00"))
+    answer_financial_affairs(unfinished, l2_answer="yes")  # a Yes with no row: a detail
 
     listed = [(g.step, str(g)) for g in completion_gaps(unfinished)]
 
@@ -486,6 +490,8 @@ def test_step_11s_gaps_come_after_step_10s(filer, unfinished):
     step_11 = [i for i, step in enumerate(steps) if step == "last_few_years_2"]
     assert step_10 and step_11
     assert max(step_10) < min(step_11)
+    # Step 10's detail comes after its own gates and before step 11's first gate (FR-MINORS M5)
+    assert listed[min(step_11) - 1] == ("last_few_years_1", AFFAIRS_DETAIL_L2_NONE)
     assert [listed[i][1] for i in step_11] == STEP_11_GATES
     assert step_11 == list(range(min(step_11), max(step_11) + 1))
     legacy = CLAIM_GAP_LEGACY_VEHICLE.format(typed="500.00", linked="0.00")

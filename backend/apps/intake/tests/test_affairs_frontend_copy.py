@@ -163,6 +163,23 @@ def test_the_boxes_each_detail_reads_are_the_servers():
     assert set(_quoted_strings("AMOUNT_CELLS")) == FinancialAffairsAnswers.AMOUNT_CELLS
 
 
+def test_the_browsers_ceilings_are_the_servers():
+    # Steps 10 and 11 stop typing at these (AffairsRows.tsx) and the server refuses a whole save
+    # past them, so a ceiling higher in the browser is a 400 on the filer's save (FR-MINORS M14)
+    source = (AFFAIRS_DIR / "AffairsRows.tsx").read_text()
+    found = {
+        name: int(value)
+        for name, value in re.findall(r"^const (\w+_CEILING) = (\d+);$", source, re.M)
+    }
+    shared = {"TEXT_CEILING", "SHAPED_CEILING", "ROW_CEILING"}
+    assert set(found) == shared | {"STATEMENT_CEILING"}
+    for record in (FinancialAffairsAnswers, PropertyAffairsAnswers):
+        for name in shared:
+            assert found[name] == getattr(record, name), (record.__name__, name)
+    # Line 12's statement is step 10's alone
+    assert found["STATEMENT_CEILING"] == FinancialAffairsAnswers.STATEMENT_CEILING
+
+
 def test_the_line_27_boxes_the_step_counts_are_the_servers():
     # A box left off the browser's list would show "Check each kind of connection…" on step 11
     # to a filer who ticked only that box, while Review listed nothing (FR-MINORS M4)
