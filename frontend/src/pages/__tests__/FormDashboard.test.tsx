@@ -6,6 +6,8 @@ import { server } from '../../test/mocks/server';
 import { IntakeProvider } from '../../context/IntakeContext';
 import { FormDashboard } from '../FormDashboard';
 import {
+  AFFAIRS_DETAIL_L13_NONE,
+  AFFAIRS_DETAIL_L2_NONE,
   DASHBOARD_ERROR,
   DASHBOARD_GATES_ONE,
   FORM_103A_LINK,
@@ -314,6 +316,41 @@ describe('FormDashboard', () => {
       expect(await within(card101).findByText(itin)).toBeInTheDocument();
       expect(within(card121).getByText(itin)).toBeInTheDocument();
       expect(screen.getAllByText(itin)).toHaveLength(3);
+    });
+
+    // FR-MINORS M18: Form 107 is asked on two steps, so its card carries each step's detail with
+    // a link to that step, and neither detail shows on another form's card
+    it('a step 10 and a step 11 detail both show on Form 107’s card, each with its own link', async () => {
+      gapsAre([
+        {
+          message: AFFAIRS_DETAIL_L2_NONE,
+          step: 'last_few_years_1',
+          kind: 'detail',
+          forms: ['form_107'],
+        },
+        {
+          message: AFFAIRS_DETAIL_L13_NONE,
+          step: 'last_few_years_2',
+          kind: 'detail',
+          forms: ['form_107'],
+        },
+      ]);
+      renderFormDashboard();
+
+      const card107 = await screen.findByRole('article', { name: 'Form 107 - Financial Affairs' });
+      expect(await within(card107).findByText(AFFAIRS_DETAIL_L2_NONE)).toBeInTheDocument();
+      expect(within(card107).getByText(AFFAIRS_DETAIL_L13_NONE)).toBeInTheDocument();
+      expect(
+        within(card107).getByRole('link', { name: 'Go to The last few years, part 1' })
+      ).toHaveAttribute('href', '/intake?step=last_few_years_1');
+      expect(
+        within(card107).getByRole('link', { name: 'Go to The last few years, part 2' })
+      ).toHaveAttribute('href', '/intake?step=last_few_years_2');
+      const card101 = screen.getByRole('article', { name: 'Form 101 - Voluntary Petition' });
+      expect(within(card101).queryByText(AFFAIRS_DETAIL_L13_NONE)).not.toBeInTheDocument();
+      // Each once on the card and once in the notice
+      expect(screen.getAllByText(AFFAIRS_DETAIL_L2_NONE)).toHaveLength(2);
+      expect(screen.getAllByText(AFFAIRS_DETAIL_L13_NONE)).toHaveLength(2);
     });
 
     it('a gate shows in the notice and on no card', async () => {

@@ -4,7 +4,7 @@ import userEvent from '@testing-library/user-event';
 import { axe } from 'vitest-axe';
 import { LastFewYears2Step } from '../LastFewYears2Step';
 import { propertyBody } from '../affairs/propertyBody';
-import { propertyGate } from '../affairs/propertyGaps';
+import { PROPERTY_LIST_CELLS, propertyGate } from '../affairs/propertyGaps';
 import type { PropertyList } from '../affairs/affairsGaps';
 import { fill } from '../assets/assetGaps';
 import { hiddenRowsSentence } from '../affairs/stepHelpers';
@@ -531,6 +531,55 @@ describe('The last few years, part 2', () => {
       expect(no).toHaveAttribute('name', `l${n}_rows_0_still_have`);
       expect(no).not.toBeChecked();
       expect(yes).not.toBeChecked();
+      // Each value sits under its own word, so pressing Yes stores Yes (FR-MINORS M12)
+      expect(within(question).getByRole('radio', { name: 'No' })).toHaveAttribute('value', 'no');
+      expect(within(question).getByRole('radio', { name: 'Yes' })).toHaveAttribute('value', 'yes');
+    }
+  });
+
+  it('shows one box for each cell a list stores, and no box for a cell it does not', () => {
+    // FR-TESTS: the server refuses a whole save holding a cell it doesn't know, and a cell with
+    // no box is a question the form asks that the step never does
+    render(
+      <Harness
+        initial={{
+          ...everyLineYes(),
+          l20_rows: [{ _key: 'loaded-0', ...ROWS.l20_rows, other: 'yes' }],
+        }}
+      />
+    );
+    const shown: Partial<Record<PropertyList, Set<string>>> = {};
+    for (const control of document.querySelectorAll('[name]')) {
+      const found = /^(l(?:1[3-9]|2[0-8])_rows)_0_(.+)$/.exec(control.getAttribute('name')!);
+      if (found) (shown[found[1] as PropertyList] ??= new Set()).add(found[2]);
+    }
+    for (const n of LINES) {
+      const list = listOf(n);
+      expect([...(shown[list] ?? [])].sort(), list).toEqual([...PROPERTY_LIST_CELLS[list]].sort());
+    }
+  });
+
+  it("groups lines 24 and 25's two addresses under the form's heads, so their boxes are told apart", () => {
+    // FR-MINORS M9: the site's and the governmental unit's boxes share their labels, so each block
+    // is a group named by the form's own words, and a box is found by its group, never by order
+    render(<Harness initial={everyLineYes()} />);
+    for (const n of [24, 25]) {
+      const blocks = [
+        [formText.FORM_107_SITE_NAME, 'site'],
+        [formText.FORM_107_GOVERNMENTAL_UNIT, 'unit'],
+      ] as const;
+      for (const [head, prefix] of blocks) {
+        const block = within(row(n, 'Site 1')).getByRole('group', { name: head });
+        for (const [label, part] of [
+          [formText.CLAIM_STREET_LABEL, 'street'],
+          [formText.AB_CITY_LABEL, 'city'],
+        ] as const) {
+          expect(within(block).getByRole('textbox', { name: label })).toHaveAttribute(
+            'name',
+            `l${n}_rows_0_${prefix}_${part}`
+          );
+        }
+      }
     }
   });
 

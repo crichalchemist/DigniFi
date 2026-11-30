@@ -591,7 +591,7 @@ export function ReviewStep({
         )}
       </section>
 
-      {/* Step 10 has no section of its own: its open answers are in the list above (R-REVIEW-ONCE) */}
+      {/* Steps 10 and 11 have no section of their own: their open answers are in the list above (R-REVIEW-ONCE) */}
       {affairsAnsweredOn && (
         <p className="form-help-text">
           {fill(AFFAIRS_REVIEW_ANSWERED_ON, { date: dateInWords(affairsAnsweredOn) })}

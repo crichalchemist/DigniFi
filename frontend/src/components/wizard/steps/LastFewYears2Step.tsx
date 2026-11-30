@@ -449,20 +449,29 @@ export function LastFewYears2Step({
       </>
     );
 
-  /** Lines 24 and 25's site and governmental unit, the law and the notice's date */
+  /**
+   * Lines 24 and 25's site and governmental unit, each block a group named by the form's head
+   * so their like-named boxes are told apart, then the law and the notice's date
+   */
   const siteRow =
     (list: 'l24_rows' | 'l25_rows'): RowBoxes =>
     (row, index, change, name) => (
       <>
-        {address(list, row, change, name, {
-          nameBox: { key: 'site_name', label: FORM_107_SITE_NAME },
-          prefix: 'site_',
-        })}
-        {address(list, row, change, name, {
-          nameBox: { key: 'unit_name', label: FORM_107_GOVERNMENTAL_UNIT },
-          prefix: 'unit_',
-          street2: false,
-        })}
+        <fieldset className="form-field">
+          <legend className="form-label">{FORM_107_SITE_NAME}</legend>
+          {address(list, row, change, name, {
+            nameBox: { key: 'site_name', label: FORM_107_SITE_NAME },
+            prefix: 'site_',
+          })}
+        </fieldset>
+        <fieldset className="form-field">
+          <legend className="form-label">{FORM_107_GOVERNMENTAL_UNIT}</legend>
+          {address(list, row, change, name, {
+            nameBox: { key: 'unit_name', label: FORM_107_GOVERNMENTAL_UNIT },
+            prefix: 'unit_',
+            street2: false,
+          })}
+        </fieldset>
         <AffairsText
           list={list}
           index={index}

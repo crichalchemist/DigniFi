@@ -3,7 +3,7 @@
  *
  * Each column must be as wide as "Complete" (92.52px at the 16px text floor) with about 3px to
  * spare, wherever the row shows. The row's `max-width` and the breakpoint below which the summary
- * takes its place are read from global.css, so a twelfth step that outgrows them fails here.
+ * takes its place are read from global.css, so a thirteenth step that outgrows them fails here.
  */
 import { describe, expect, it } from 'vitest';
 import css from '../styles/global.css?raw';
@@ -50,6 +50,6 @@ describe('the progress row', () => {
 
   it('the summary takes over before the row gets too narrow', () => {
     // The row's own 32px, the header's 48px and a 17px scrollbar come off the viewport.
-    expect(summaryBreakpoint() + 1).toBeGreaterThanOrEqual(WIZARD_STEPS.length * COLUMN_FLOOR + 96);
+    expect(summaryBreakpoint() + 1).toBeGreaterThanOrEqual(WIZARD_STEPS.length * COLUMN_FLOOR + 97);
   });
 });

@@ -300,7 +300,7 @@ const STEP_1_PETITION_KEYS = [
 
 describe('IntakeWizard handleComplete routing', { timeout: 30_000 }, () => {
   beforeEach(() => {
-    // POST (createSession) return step 11 (Review & Results — the last step)
+    // POST (createSession) return step 12 (Review & Results — the last step)
     server.use(
       http.get('http://localhost:8000/api/intake/sessions/:id/', () =>
         HttpResponse.json(sessionOnReview)
@@ -8367,6 +8367,45 @@ describe('IntakeWizard the last few years, part 2', { timeout: 30_000 }, () => {
       ['property_affairs'],
     ]);
     expect(stepUpdates).toEqual([11, 12]);
+  });
+
+  // Any property_affairs save reopens a completed intake, so showing step 11 from loaded rows
+  // sends nothing; one edit saves once, and the server's own date never goes back (FR-MINORS M13)
+  it('a visit to step 11 sends nothing', async () => {
+    const payment = { name: 'Demo Credit Counseling', date_1: '09/25/2026', amount_1: '25.00' };
+    const business = { name: 'Demo Shop', from: '01/02/2020' };
+    serveProperty(12, {
+      ...answeredProperty,
+      l16_answer: 'yes',
+      l16_rows: [payment],
+      l27_answer: 'yes',
+      l27_sole_proprietor: 'yes',
+      l27_rows: [business],
+      answered_on: '2026-10-01',
+    });
+    renderWizard('/intake?step=last_few_years_2');
+    await expectStep('The last few years, part 2');
+
+    vi.useFakeTimers();
+    try {
+      await waitSeconds(3);
+      expect(bodies).toEqual([]);
+
+      // An edit saves once, and the server's copy in its reply brings no second save
+      fireEvent.change(field('l16_rows_0_description'), {
+        target: { value: 'Credit counseling course' },
+      });
+      await waitSeconds(3);
+      await waitSeconds(3);
+    } finally {
+      vi.useRealTimers();
+    }
+    expect(bodies).toHaveLength(1);
+    expect(Object.keys(bodies[0])).toEqual(['property_affairs']);
+    const sent = bodies[0].property_affairs as Record<string, unknown>;
+    expect(sent.l16_rows).toEqual([{ ...payment, description: 'Credit counseling course' }]);
+    expect(sent.l27_rows).toEqual([business]);
+    expect(sent).not.toHaveProperty('answered_on');
   });
 
   // Ruling PF-1: the server refuses a whole save holding a row cell it doesn't know, and the
