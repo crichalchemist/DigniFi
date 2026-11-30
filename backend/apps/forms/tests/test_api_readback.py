@@ -23,6 +23,7 @@ from django.core.management import call_command
 from django.core.serializers.json import DjangoJSONEncoder
 from rest_framework.test import APIClient
 
+from apps.districts.dated_tables import fill_date
 from apps.districts.models import District
 from apps.forms.models import GeneratedForm
 from apps.forms.registry import build_parts, packet
@@ -30,6 +31,7 @@ from apps.forms.schema import load_schema
 from apps.intake.management.commands.seed_demo_data import (
     PERSONAS,
     _affairs,
+    _property_affairs,
     affairs_picked,
     asset_at,
     claim_links,
@@ -99,6 +101,29 @@ FORM_107_ANSWERS = {
     ),
     "sarah": ("wages", Decimal("2000"), ()),
     "andres": ("business", Decimal("4200"), ()),
+}
+
+# What each persona answers on step 11 (G1, PF-47), as the seed's _property_affairs arguments:
+# whether they paid the credit counseling course's fee (line 16; Maria's and Sarah's was waived),
+# then line 27's business or None. Written out here, not read from the seed, for the reason
+# FORM_108_CHOICES is.
+FORM_107_PART_2_ANSWERS = {
+    "maria": (False, None),
+    "james": (True, None),
+    "priya": (True, None),
+    "deshawn": (True, None),
+    "sarah": (False, None),
+    "andres": (
+        True,
+        {
+            "name": "Rideshare and delivery driving",
+            "street": "1418 Marquette Ave Apt 2",
+            "city": "Aurora",
+            "state": "IL",
+            "zip": "60505",
+            "nature": "Rideshare and delivery driving",
+        },
+    ),
 }
 
 
@@ -267,6 +292,13 @@ def _send_through_the_api(persona):
     # creditor's id and address on this session, found by name (CODE-16). Before Complete.
     sent = affairs_picked(_affairs(*FORM_107_ANSWERS[persona]), debts_by_name(session))
     response = client.patch(session_url, _sent({"financial_affairs": sent}), format="json")
+    assert response.status_code == 200, response.data
+
+    # Step 11's answers (Form 107 lines 13-28), as its body sends them. Before Complete, which
+    # waits for each of its lines (PF-47).
+    paid, business = FORM_107_PART_2_ANSWERS[persona]
+    sent = _property_affairs(fill_date(), counseling_fee_paid=paid, business=business)
+    response = client.patch(session_url, _sent({"property_affairs": sent}), format="json")
     assert response.status_code == 200, response.data
 
     # Complete Intake, then the pages that follow it. Their saves keep the intake complete.

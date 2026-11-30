@@ -240,7 +240,7 @@ def _built_part_2(user, district, answers: dict):
         session=session, marital_status="not_married", monthly_gross_wages=Decimal("3000.00")
     )
     # No step 10 record, and no step 11 record but the case's own
-    answer_household(session, financial_affairs=None)
+    answer_household(session, financial_affairs=None, property_affairs=None)
     if answers:
         answer_property_affairs(session, **answers)
     return session

@@ -230,7 +230,48 @@ ANDRES_BUSINESS = {
 }
 
 
-def _form_107(married, kind, this_year, a_year, line_6=None):
+# Form 107 line 16 (4g-ii, G1): the credit counseling course fee four personas paid, $25 three weeks
+# before the fill date (09/25/2026), the course's website in the email box; one row, so no sheet.
+LINE_16_COUNSELING_FEE = {
+    "check16": "/yes",
+    "Name to who you was paid 16a": "Demo Credit Counseling",
+    "address 16a": "900 Demo Blvd",
+    "Address2 16a": "",
+    "City 16a": "Chicago",
+    "State 16a": "IL",
+    "ZIP Code 16a": "60601",
+    "Email 16a": "www.democreditcounseling.example",
+    "Describe 16a": "Credit counseling course fee",
+    "Date1 16a": "09/25/2026",
+    "Date2 16a": "",
+    "Amount1 16a": "25.00",
+    "Amount2 16a": "",
+    "Person who paid 16a": "",
+    "Name to who you was paid 16b": "",
+}
+
+# Form 107 line 27 (4g-ii, G1): Andrés's driving, the business Form 101 line 12 names, run alone
+# (the first box) for three years (From 10/17/2023, 1095 days before the fill date) and still
+# running, with no EIN or accountant; his whole street on the upper street box.
+ANDRES_LINE_27 = {
+    "check27a": "/yes",
+    "check Sole Proprietor 27": "/yes",
+    "Business Name 27a": "Rideshare and delivery driving",
+    "address 27a": "1418 Marquette Ave Apt 2",
+    "Address2 27a": "",
+    "City 27a": "Aurora",
+    "State 27a": "IL",
+    "ZIP Code 27a": "60505",
+    "Describe nature 27a": "Rideshare and delivery driving",
+    "Debtor1.Employer Identification Number27a": "",
+    "Accountant Name 27a": "",
+    "Date from 27a": "10/17/2023",
+    "Date to 27a": "",
+    "Business Name 27b": "",
+}
+
+
+def _form_107(married, kind, this_year, a_year, line_6=None, *, counseling_fee, line_27=None):
     """
     Form 107 lines 1-12 for the step 10 answers every persona is seeded with (4f-ii, R-32): line
     1 from the Income step, line 3 from Codebtors' H line 2 (No), line 4 Yes with one kind of
@@ -240,6 +281,11 @@ def _form_107(married, kind, this_year, a_year, line_6=None):
     is twelve, labelled 2025 and 2024. Each No state is the index's own (check2 1:T8, check7
     4:T3, check8 4:T29, check9 5:T3, check10 5:T29, check11 6:T3, check12 6:T15, check29
     12:T27, each "no"); a line 4 tick's on-state is "no" too.
+
+    Lines 13-28 for the step 11 answers (4g-ii, G1, R1-32): every line No, but line 16 Yes with
+    the course fee when `counseling_fee` and line 27 Yes with `line_27`'s business when given.
+    Line 26's No is its own widget of check26 (11:T18, the rule affairs_line_26_no) and its Yes
+    another (11:T19); line 27's five connection boxes print only under its Yes.
     """
     ticked = ("a", "c", "e") if kind == "wages" else ("b", "d", "f")
     boxes = {
@@ -262,7 +308,27 @@ def _form_107(married, kind, this_year, a_year, line_6=None):
         **{f"check{n}": "/no" for n in range(7, 13)},
         "check29": "/no",
     }
-    return {**boxes, **(line_6 or {"Creditors Name 1": ""})}
+    part_2 = {
+        **{f"check{n}": "/no" for n in range(13, 26)},
+        "Name to who you was paid 16a": "",
+        "check26@11:T18": "/no",
+        "check26@11:T19": "",
+        "check27a": "/no",
+        "check Sole Proprietor 27": "",
+        "check LLC 27": "",
+        "check Partner 27": "",
+        "check Executive 27": "",
+        "check CorpOwner 27": "",
+        "Business Name 27a": "",
+        "check28": "/no",
+    }
+    return {
+        **boxes,
+        **(line_6 or {"Creditors Name 1": ""}),
+        **part_2,
+        **(LINE_16_COUNSELING_FEE if counseling_fee else {}),
+        **(line_27 or {}),
+    }
 
 
 # persona → form_type → full name → printed value
@@ -494,8 +560,9 @@ EXPECTED = {
             "creditor2.0.1": "",
         },
         # Form 107 (4f-ii): her wages, $3,200 a month; no line 6, her 90-day totals to each
-        # creditor ($255, $360) being under $600 (F1)
-        "form_107": _form_107(False, "wages", "28800.00", "38400.00"),
+        # creditor ($255, $360) being under $600 (F1). Lines 13-28 (4g-ii): every line No, the
+        # counseling fee waived.
+        "form_107": _form_107(False, "wages", "28800.00", "38400.00", counseling_fee=False),
     },
     "james": {
         "form_101": {
@@ -685,7 +752,7 @@ EXPECTED = {
             "creditor1.0.3": "",
         },
         # Form 107 (4f-ii): his wages, $5,833 a month, and line 6's three monthly payments to his
-        # card and his car loan
+        # card and his car loan. Lines 13-28 (4g-ii): line 16's course fee, every other line No.
         "form_107": _form_107(
             False,
             "wages",
@@ -706,6 +773,7 @@ EXPECTED = {
                 "check car 2": "/yes",
                 "Creditors Name 3": "",
             },
+            counseling_fee=True,
         ),
         # Form 108 (4e): his car loan, which he keeps and reaffirms (E5); the Camry's claim on
         # Schedule C ticks the exempt box Yes (R-EXEMPT). His apartment, a residential lease, is
@@ -1108,7 +1176,7 @@ EXPECTED = {
             "creditor2.0.2": "",
         },
         # Form 107 (4f-ii): her wages, $12,000 a month, and line 6's three monthly payments to her
-        # car loan and her card
+        # car loan and her card. Lines 13-28 (4g-ii): line 16's course fee, every other line No.
         "form_107": _form_107(
             True,
             "wages",
@@ -1125,6 +1193,7 @@ EXPECTED = {
                 "check credit card 2": "/no",
                 "Creditors Name 3": "",
             },
+            counseling_fee=True,
         ),
         # Form 108 (4e): her car loan, which she keeps and redeems (E5); the CR-V's claim on
         # Schedule C ticks the exempt box Yes (R-EXEMPT). Her apartment, a residential lease, is
@@ -1344,7 +1413,7 @@ EXPECTED = {
             "creditor2.0.1": "",
         },
         # Form 107 (4f-ii): his wages, $3,500 a month (4f-ii-R5), and line 6's three monthly
-        # mortgage payments (F8)
+        # mortgage payments (F8). Lines 13-28 (4g-ii): line 16's course fee, every other line No.
         "form_107": _form_107(
             True,
             "wages",
@@ -1360,6 +1429,7 @@ EXPECTED = {
                 "check mortgage 1": "/no",
                 "Creditors Name 2": "",
             },
+            counseling_fee=True,
         ),
         # Form 108 (4e): his mortgage, which he keeps and explains (E5); the home's claim on
         # Schedule C ticks the exempt box Yes (R-EXEMPT). His words, "I am current on the mortgage
@@ -1532,8 +1602,9 @@ EXPECTED = {
             "creditor1.0.3": "Damen Demo Flats LLC 90 Demo St Chicago, IL 60622",
             "creditor1.0.4": "",
         },
-        # Form 107 (4f-ii): her wages, $2,000 a month; no line 6
-        "form_107": _form_107(False, "wages", "18000.00", "24000.00"),
+        # Form 107 (4f-ii): her wages, $2,000 a month; no line 6. Lines 13-28 (4g-ii): every line
+        # No, the counseling fee waived.
+        "form_107": _form_107(False, "wages", "18000.00", "24000.00", counseling_fee=False),
     },
     # His driving is a business on line 5 and 8a since 3e2 (§11).
     "andres": {
@@ -1821,8 +1892,16 @@ EXPECTED = {
             "creditor1.0.5.5": "",
         },
         # Form 107 (4f-ii): his driving business, $4,200 a month; no line 6, since he pays $0 a
-        # month
-        "form_107": _form_107(False, "business", "37800.00", "50400.00"),
+        # month. Lines 13-28 (4g-ii): line 16's course fee and line 27's business, every other
+        # line No.
+        "form_107": _form_107(
+            False,
+            "business",
+            "37800.00",
+            "50400.00",
+            counseling_fee=True,
+            line_27=ANDRES_LINE_27,
+        ),
         # Form 108 (4e): his car loan, which he keeps and explains, and his vehicle lease, which
         # he assumes (E5); the Fit's claim on Schedule C ticks the exempt box Yes (R-EXEMPT). The
         # Fox Run apartment, a residential lease, is not on Form 108. His words, "My brother

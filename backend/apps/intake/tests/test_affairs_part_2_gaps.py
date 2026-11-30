@@ -91,7 +91,7 @@ def session(filer):
         session=session, marital_status="not_married", monthly_gross_wages=Decimal("3000.00")
     )
     # No step 10 record, and no step 11 record but each test's own
-    answer_household(session, financial_affairs=None)
+    answer_household(session, financial_affairs=None, property_affairs=None)
     return session
 
 

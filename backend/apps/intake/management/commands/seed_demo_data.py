@@ -41,6 +41,7 @@ from apps.intake.models import (
     IntentionAnswers,
     MeansTestAnswers,
     PetitionAnswers,
+    PropertyAffairsAnswers,
     ScheduleIAnswers,
     SecuredDebtAnswers,
     SpouseIncome,
@@ -284,6 +285,48 @@ def _affairs(
     return answers
 
 
+# Step 11's dates, counted back from the fill date (4g-ii, G1): the credit counseling course's fee,
+# paid three weeks before; and Andrés's business, run for three years, 1095 days, so February 29
+# never makes a bad date.
+COUNSELING_DAYS_BEFORE = 21
+BUSINESS_DAYS_BEFORE = 1095
+
+
+def _property_affairs(fill: date, *, counseling_fee_paid: bool, business: dict | None) -> dict:
+    """Step 11's answers, Form 107 lines 13-28 (4g-ii, G1), worked from the fill date.
+
+    Every line No, but line 16 Yes with one row, the credit counseling course's $25 fee paid
+    `COUNSELING_DAYS_BEFORE` days before the fill date, when `counseling_fee_paid` (a persona whose
+    fee was waived answers No); and line 27 Yes with `business` as its one row, its first box (a
+    sole proprietor) ticked and From `BUSINESS_DAYS_BEFORE` days before the fill date, when given.
+    """
+
+    def days_before(days: int) -> str:
+        return (fill - timedelta(days=days)).strftime("%m/%d/%Y")
+
+    answers = {f"l{n}_answer": "no" for n in range(13, 29)}
+    if counseling_fee_paid:
+        answers["l16_answer"] = "yes"
+        answers["l16_rows"] = [
+            {
+                "name": "Demo Credit Counseling",
+                "street": "900 Demo Blvd",
+                "city": "Chicago",
+                "state": "IL",
+                "zip": "60601",
+                "email": "www.democreditcounseling.example",
+                "description": "Credit counseling course fee",
+                "date_1": days_before(COUNSELING_DAYS_BEFORE),
+                "amount_1": "25",
+            }
+        ]
+    if business is not None:
+        answers["l27_answer"] = "yes"
+        answers["l27_sole_proprietor"] = "yes"
+        answers["l27_rows"] = [{**business, "from": days_before(BUSINESS_DAYS_BEFORE)}]
+    return answers
+
+
 def claim_links(session, pairs) -> list[dict]:
     """Each ("debt", creditor name) or ("contract", counterparty name) as {"kind", "id"}.
 
@@ -522,6 +565,10 @@ def _maria_torres() -> dict:
         # Step 10 (4f-ii): her wages; no line 6, since her 90-day totals to each creditor ($255,
         # $360) are under $600 (F1)
         "affairs": _affairs("wages", Decimal("3200")),
+        # Step 11 (4g-ii, G1): every line No; Demo Credit Counseling waived her course fee
+        "property_affairs": _property_affairs(
+            fill_date(), counseling_fee_paid=False, business=None
+        ),
         # Schedule I line 1 and lines 11, 13 and J 24 (4c): the job her brief names, renamed to
         # an invented employer.
         "schedule_i": _schedule_i(
@@ -685,6 +732,9 @@ def _james_washington() -> dict:
                 ("Crestway Auto Credit", "car", Decimal("350")),
             ],
         ),
+        # Step 11 (4g-ii, G1): his credit counseling course's $25 fee on line 16; every other line
+        # No
+        "property_affairs": _property_affairs(fill_date(), counseling_fee_paid=True, business=None),
         # Schedule I line 1 and lines 11, 13 and J 24 (4c)
         "schedule_i": _schedule_i(
             _employer(
@@ -936,6 +986,9 @@ def _priya_sharma() -> dict:
                 ("Silverpine Card Services", "credit_card", Decimal("500")),
             ],
         ),
+        # Step 11 (4g-ii, G1): her credit counseling course's $25 fee on line 16; every other line
+        # No
+        "property_affairs": _property_affairs(fill_date(), counseling_fee_paid=True, business=None),
         # Schedule I line 1, hers and her husband's, and lines 11, 13 and J 24 (4c)
         "schedule_i": _schedule_i(
             _employer(
@@ -1207,6 +1260,9 @@ def _deshawn_mitchell() -> dict:
         "affairs": _affairs(
             "wages", Decimal("3500"), [("Harrowgate Home Loans", "mortgage", Decimal("1200"))]
         ),
+        # Step 11 (4g-ii, G1): his credit counseling course's $25 fee on line 16; every other line
+        # No
+        "property_affairs": _property_affairs(fill_date(), counseling_fee_paid=True, business=None),
         # Schedule I line 1, his and his wife's, and lines 11, 13 and J 24 (4c)
         "schedule_i": _schedule_i(
             _employer(
@@ -1369,6 +1425,10 @@ def _sarah_chen() -> dict:
         "petition": _petition("yes"),
         # Step 10 (4f-ii): her wages; no line 6
         "affairs": _affairs("wages", Decimal("2000")),
+        # Step 11 (4g-ii, G1): every line No; Demo Credit Counseling waived her course fee
+        "property_affairs": _property_affairs(
+            fill_date(), counseling_fee_paid=False, business=None
+        ),
         # Schedule I line 1 and lines 11, 13 and J 24 (4c): her roommate pays the landlord
         # directly, so line 11 is No, and line 13's No matches her 103B line 4.
         "schedule_i": _schedule_i(
@@ -1706,6 +1766,20 @@ def _andres_kettleby() -> dict:
         ),
         # Step 10 (4f-ii): his driving business; no line 6, since he pays $0 a month on each debt
         "affairs": _affairs("business", Decimal("4200")),
+        # Step 11 (4g-ii, G1): his credit counseling course's $25 fee on line 16, and his driving
+        # on line 27, the sole proprietorship Form 101 line 12 names; every other line No
+        "property_affairs": _property_affairs(
+            fill_date(),
+            counseling_fee_paid=True,
+            business={
+                "name": "Rideshare and delivery driving",
+                "street": "1418 Marquette Ave Apt 2",
+                "city": "Aurora",
+                "state": "IL",
+                "zip": "60505",
+                "nature": "Rideshare and delivery driving",
+            },
+        ),
         # Schedule I line 1 and lines 11, 13 and J 24 (4c): he works for himself, so no employer
         # name (owner ruling P1), which leaves Schedule I's employer box blank, a detail.
         "schedule_i": _schedule_i(
@@ -1933,6 +2007,12 @@ class Command(BaseCommand):
             {d.pk for d in session.debts.confirmed()},
             fill_date().year,
         )
+        record.save()
+
+        # Step 11's answers (4g-ii, G1), after step 10's, stored as a session save stores them:
+        # merge keeps only the keys the record asks and stamps the answer date.
+        record, _ = PropertyAffairsAnswers.objects.get_or_create(session=session)
+        record.merge(data["property_affairs"])
         record.save()
 
         # The filing-fee page's answers, which every persona gives after Complete

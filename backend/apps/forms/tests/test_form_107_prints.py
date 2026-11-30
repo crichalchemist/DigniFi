@@ -298,8 +298,8 @@ def session(db):
         zip_code="60601",
     )
     IncomeInfo.objects.create(session=session)
-    # No step 10 record: each test stores the answers it prints
-    answer_household(session, financial_affairs=None)
+    # No step 10 or step 11 record: each test stores the answers it prints (PF-81)
+    answer_household(session, financial_affairs=None, property_affairs=None)
     return session
 
 
@@ -380,6 +380,13 @@ def _at_cap(length):
 def _capacity(group):
     """The group's slot capacity, read from the schema (R1-7), not from GROUPS."""
     return next(f.repeat_capacity for f in load_schema("form_107").fields if f.repeat == group)
+
+
+def _part_2_answers(session) -> set[str]:
+    """The lines 13-28 answers the session's record holds, read from the database (PF-81)."""
+    record = PropertyAffairsAnswers.objects.filter(session=session).first()
+    answers = record.get_answers() if record else {}
+    return {f"l{n}_answer" for n in range(13, 29)} & set(answers)
 
 
 @pytest.mark.slow
@@ -1040,7 +1047,9 @@ def test_a_yes_prints_only_its_own_lines_boxes(session, group):
     # a gift or a transfer in a line the filer never answered.
     key, _, _, row, _ = GROUPS[group]
     line = int(key[1:].split("_")[0])
+    assert _part_2_answers(session) == set()  # every other line starts unanswered (PF-81)
     _answer_rows(session, group, 1)
+    assert _part_2_answers(session) == {key}
 
     document = build_parts("form_107", session)
 
@@ -1071,6 +1080,7 @@ def test_a_yes_prints_only_its_own_lines_boxes(session, group):
 def test_rows_under_an_unanswered_line_print_nothing(session):
     # Rows an API client stored with no answer print nowhere: the filer has said neither Yes nor
     # No, so nothing they listed is sworn to yet (S:773, R2-3).
+    assert _part_2_answers(session) == set()  # no line starts answered (PF-81)
     for group, (_, _, capacity, _, _) in GROUPS.items():
         _answer_rows(session, group, capacity + 1, answer=None)
     answer_financial_affairs(session, l12_statement=[{"text": "Demo words"}])
