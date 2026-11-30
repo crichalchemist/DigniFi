@@ -724,32 +724,18 @@ def test_the_debtor_2_and_same_as_debtor_1_boxes_stay_unbound():
     assert bound & unbound == set()
 
 
-def test_lines_13_to_28_are_carried_as_they_were():
-    # Lines 13 to 28 and page 12 wait for step 11 (4g): until then they print exactly what they
-    # did at 228371f, from the frozen sidecar (R-18), and tier 2 still asserts the same cases.
-    from apps.forms.tests import test_oracle_tier2
-
-    carried_path = settings.BASE_DIR.parent / "data/forms/field_index/tools/form_107_carried.json"
-    carried = json.loads(carried_path.read_text())
+def test_page_12_keeps_its_signature_lines_and_the_paid_help_pair():
+    # Lines 13-28 have no binding until 4g-ii's later tasks place them (H4); page 12's four boxes
+    # stay as they were, written by the tool's PAGE_12_KEPT (R-2, R2-12).
+    tool = _tool()
     schema = json.loads((settings.FORM_SCHEMAS_DIRECTORY / "form_107.json").read_text())
-    names = {f["pdf_field"] for f in carried}
-    assert len(names) == len(carried) == 238
-    assert [f for f in schema["fields"] if f["pdf_field"] in names] == carried
-
-    lines = {}
-    for row in json.loads(
-        (settings.FORM_INDEX_DIRECTORY / "b_107_0425-form.index.json").read_text()
-    ):
-        lines.setdefault(row["full_name"], set()).add(row["line"])
-
-    def on_lines_13_to_28(name):
-        # A tier 2 case names its box's full name: check3, the year boxes and line 7's row b ZIP
-        # are each drawn on two of lines 1-12, so a box counts only when all its lines do.
-        return all(line.isdigit() and 13 <= int(line) <= 28 for line in lines[name])
-
-    later = [
-        p
-        for p in test_oracle_tier2.CASES
-        if p.values[0] == "form_107" and on_lines_13_to_28(p.values[1])
-    ]
-    assert len(later) == 96
+    by_name = {f["pdf_field"]: f for f in schema["fields"]}
+    assert by_name["check30"]["binding"] == "answer:form_101.paid_non_attorney_preparer"
+    assert by_name["Name of person agreed to pay"]["binding"] == "answer:form_101.preparer_name"
+    for name in ("Signature of Debtor 1", "Date signed Debtor 1"):
+        assert by_name[name]["binding"] is None
+        assert by_name[name]["source"] == "signature"
+    assert [f for f in schema["fields"] if f in tool.PAGE_12_KEPT] == tool.PAGE_12_KEPT
+    cropped = {crop.widget["full_name"] for crop in tool._crops(tool._index())}
+    assert {f["pdf_field"] for f in tool.PAGE_12_KEPT} & cropped == set()
+    assert [f for f in schema["fields"] if str(f["binding"]).startswith("answer:form_107.")] == []

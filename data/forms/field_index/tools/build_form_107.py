@@ -28,9 +28,9 @@ Lines 1-12 are written from the tables below. Each box is found in the committed
 export state is read from its index on-state, never spelt by hand (CODE-5); a Yes/No pair's
 answers are told apart by the words the form prints beside each box. Lines 2 and 5-11 print
 `affairs.<list>[]` rows in the form's boxes, then on an attached sheet numbered by the line
-(R-7); line 12's statement prints on a sheet alone. Lines 13-28 and page 12 are carried byte for
-byte from `form_107_carried.json`, frozen from the 228371f schema (R-18), until step 11 (4g)
-writes them. Debtor 2's 41 boxes on lines 1-12, the four "Same as Debtor 1" boxes, Debtor 2's
+(R-7); line 12's statement prints on a sheet alone. The tool writes lines 1-12 and page 12
+(`PAGE_12_KEPT`: the two signature lines and the paid-help pair, as they were before 4g), and
+lines 13-28 as Tasks 3-5 of 4g-ii add them. Debtor 2's 41 boxes on lines 1-12, the four "Same as Debtor 1" boxes, Debtor 2's
 name, the case number and the amended-filing box stay unbound (P10, R-36).
 
 The caps (4f-ii-R9) are one per labelled row cell, keyed "<list>.<cell>", each measured on every
@@ -57,7 +57,6 @@ INDEX_DIR = ROOT / "data" / "forms" / "field_index"
 SCHEMAS_DIR = ROOT / "data" / "forms" / "schemas"
 PDFS = ROOT / "data" / "forms" / "pdfs"
 ADDENDUM = INDEX_DIR / "audit" / "step2_verification.json"
-CARRIED = Path(__file__).resolve().with_name("form_107_carried.json")
 
 FORM_TYPE = "form_107"
 TEMPLATE = "b_107_0425-form.pdf"
@@ -510,8 +509,86 @@ YEAR_BOXES = {
     ),
 }
 
+# Page 12's four boxes, byte for byte as the carried file held them (R-2, R2-12): the two
+# signature lines (wet ink, unbound) and the paid-help pair. They are no placement: they stay out
+# of `_placed`, `_crops` and `SEEN`.
+PAGE_12_KEPT = [
+    {
+        "pdf_field": "Signature of Debtor 1",
+        "type": "text",
+        "source": "signature",
+        "page": 12,
+        "label": "Signature of Debtor 1",
+        "required": False,
+        "conditional_on": None,
+        "value": None,
+        "rule": None,
+        "ingest_key": None,
+        "binding": None,
+        "repeat": None,
+        "repeat_capacity": None,
+        "row": None,
+        "legal_review": False,
+    },
+    {
+        "pdf_field": "Date signed Debtor 1",
+        "type": "text",
+        "source": "signature",
+        "page": 12,
+        "label": "Date signed by Debtor 1",
+        "required": False,
+        "conditional_on": None,
+        "value": None,
+        "rule": None,
+        "ingest_key": None,
+        "binding": None,
+        "repeat": None,
+        "repeat_capacity": None,
+        "row": None,
+        "legal_review": False,
+    },
+    {
+        "pdf_field": "check30",
+        "type": "checkbox",
+        "source": "asked",
+        "choices": {"yes": "/yes", "no": "/no"},
+        "page": 12,
+        "label": (
+            "Did you pay or agree to pay someone who is not an attorney to help you fill out"
+            " bankruptcy forms?"
+        ),
+        "required": False,
+        "conditional_on": None,
+        "value": None,
+        "rule": None,
+        "ingest_key": None,
+        "binding": "answer:form_101.paid_non_attorney_preparer",
+        "repeat": None,
+        "repeat_capacity": None,
+        "row": None,
+        "legal_review": False,
+    },
+    {
+        "pdf_field": "Name of person agreed to pay",
+        "type": "text",
+        "source": "asked",
+        "page": 12,
+        "label": "Name of person to help fill out forms (not an attorney)",
+        "required": False,
+        "conditional_on": None,
+        "value": None,
+        "rule": None,
+        "ingest_key": None,
+        "binding": "answer:form_101.preparer_name",
+        "repeat": None,
+        "repeat_capacity": None,
+        "row": None,
+        "legal_review": False,
+    },
+]
+
 # The rows written before 4f-ii, re-emitted as they were: the header's name and page 12's paid-help
-# pair, which the carried bindings keep. Line 6's check6 pair (4d) is image-checked with lines
+# pair, which PAGE_12_KEPT keeps. Line 6's check6 pair (4d) is image-checked with lines
 # 1-12, its basis in BASIS.
 KEPT_EVIDENCE = {
     ("check30", "asked:answer:form_101.paid_non_attorney_preparer"): (
@@ -1191,15 +1268,15 @@ def _attached_pages(index):
     return {"box": ATTACHED_PAGES_BOX, "yes": states["yes"], "no": states["no"]}
 
 
-def schema(index, template_sha256, carried):
-    """Form 107's schema: the header and lines 1-12, then lines 13-28 and page 12 as carried."""
+def schema(index, template_sha256):
+    """Form 107's schema: the header and lines 1-12, then page 12's kept boxes."""
     return {
         "form_type": FORM_TYPE,
         "template_filename": TEMPLATE,
         "template_version": template_sha256,
         "groups": GROUPS,
         "attached_pages": _attached_pages(index),
-        "fields": [*(spec for spec, _ in _placed(index)), *carried],
+        "fields": [*(spec for spec, _ in _placed(index)), *PAGE_12_KEPT],
     }
 
 
@@ -1394,10 +1471,10 @@ def _row(spec, evidence):
     }
 
 
-def addendum_rows(index, carried):
+def addendum_rows(index):
     """One confirmed addendum row a binding this tool writes, keyed by (box, the whole binding
-    key), in the schema's order; the district keeps its audit row, and of the carried bindings
-    only page 12's paid-help pair has a row of its own. The attached-pages box is cropped and
+    key), in the schema's order; the district keeps its audit row, and of PAGE_12_KEPT only the
+    paid-help pair has a row of its own. The attached-pages box is cropped and
     read, but it is no binding, so it has no row."""
     crops = _crops(index)
     for crop in crops:
@@ -1416,7 +1493,7 @@ def addendum_rows(index, carried):
         producer = _producer(spec)
         kept = KEPT_EVIDENCE.get((spec["pdf_field"], producer))
         rows.append(_row(spec, kept or _evidence(spec, of_binding[(_values_key(spec), producer)])))
-    for spec in carried:
+    for spec in PAGE_12_KEPT:
         kept = KEPT_EVIDENCE.get((spec["pdf_field"], _producer(spec)))
         if kept:
             rows.append(_row(spec, kept))
@@ -1432,8 +1509,7 @@ def build():
     _setup_django()
     index = _index()
     sha256 = hashlib.sha256((PDFS / TEMPLATE).read_bytes()).hexdigest()
-    carried = json.loads(CARRIED.read_text())
-    return schema(index, sha256, carried), addendum_rows(index, carried)
+    return schema(index, sha256), addendum_rows(index)
 
 
 def owned(row):
