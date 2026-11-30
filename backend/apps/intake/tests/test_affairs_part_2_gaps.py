@@ -432,27 +432,35 @@ def test_a_labelled_cell_with_no_slot_never_breaks_complete(session):
                 assert sentence in messages, (key, n)
 
 
-def test_every_labelled_part_2_cell_has_a_slot_on_each_row_within_capacity():
-    # R-13, PF-24: a labelled cell measured in a slot row with no box of its own would be refused
-    # by none, so its text would reach Generate unmeasured
+def test_every_labelled_cell_has_a_slot_on_each_row_within_capacity_and_a_sheet_column():
+    # R-13, PF-24: the measure finds a slot box, and a sheet column, by lookup that treats a
+    # missing one as refusing nothing, for step 10's lists and step 11's alike. A labelled cell
+    # with no box on a slot row, or no column on its group's sheet, would be measured nowhere
+    # there, so its text would reach Generate unmeasured.
     slots, capacity, groups = affairs_fit._slot_index(load_schema("form_107"))
     missing = []
+    no_column = []
     for key in CAPS:
         list_name, cell = key.split(".")
-        if list_name not in LIST_CELLS:
-            continue
+        assert cell in affairs._LIST_CELLS.get(list_name, ()), key
+        printed = affairs_fit._PRINTED_AS.get((list_name, cell), cell)
         if affairs_fit._SPLIT.get(list_name) == cell:
             names = (f"{cell}_1", f"{cell}_2")
         else:
-            names = (affairs_fit._PRINTED_AS.get((list_name, cell), cell),)
+            names = (printed,)
         assert capacity.get(list_name, 0) >= 1, list_name
         assert list_name in groups, list_name
         for row in range(1, capacity[list_name] + 1):
             missing += [
                 (list_name, name, row) for name in names if (list_name, name, row) not in slots
             ]
+        binding = f"affairs.{list_name}[].{printed}"
+        columns = groups[list_name].sheet.columns if groups[list_name].sheet else ()
+        if not any(c.binding == binding or binding in (c.covers or ()) for c in columns):
+            no_column.append(key)
 
     assert missing == []
+    assert no_column == []
 
 
 def test_line_19s_trust_is_measured_across_both_boxes(session):
