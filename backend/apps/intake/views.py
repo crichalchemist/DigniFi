@@ -161,6 +161,7 @@ class IntakeSessionViewSet(viewsets.ModelViewSet):
                 "exemption_answers",
                 "intention_answers",
                 "financial_affairs",
+                "property_affairs",
             )
             .prefetch_related(
                 "assets", "debts", "ingested_aggregates", "exemption_claims", "executory_contracts"

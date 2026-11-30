@@ -278,7 +278,17 @@ const L4_AMOUNT_KEYS = [
   'l4_prior_business',
 ] as const;
 const DATE_CELLS = new Set(['from', 'to', 'date_1', 'date_2', 'date_3', 'date']);
-const AMOUNT_CELLS = new Set(['paid', 'owed', 'amount', 'value']);
+const AMOUNT_CELLS = new Set([
+  'paid',
+  'owed',
+  'amount',
+  'value',
+  'value_1',
+  'value_2',
+  'amount_1',
+  'amount_2',
+  'balance',
+]);
 const DAYS_IN_MONTH = [31, 28, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31];
 
 const blank = (value: unknown) => typeof value !== 'string' || value.trim() === '';
@@ -407,7 +417,7 @@ function lineDetails(line: Line, answers: FinancialAffairs): string[] {
 
 /**
  * Each text past its box's cap in a row that prints, in the server's words and order: by list in
- * line order, then row, then cell, each row numbered by its place in its list. Only a labelled cell
+ * line order, then row, then cell, each row numbered by its place among the counted rows, as the server numbers it (DIG-560). Only a labelled cell
  * is counted, and line 6's Other words only beside a ticked Other (`affairs.measured_cells`). The
  * server's `len(value) > cap` counts characters, as `Array.from` does, untrimmed.
  */
@@ -416,7 +426,7 @@ function tooLongDetails(answers: FinancialAffairs, debtNature: string | null): s
   for (const line of LINES) {
     if (line === 4 || line === 12 || !lineIsYes(line, answers, debtNature)) continue;
     for (const list of LISTS_OF_LINE[line]) {
-      (answers[list] ?? []).forEach((row, index) => {
+      counted(answers[list]).forEach((row, index) => {
         for (const cell of AFFAIRS_LIST_CELLS[list]) {
           const key = `${list}.${cell}`;
           const value = row[cell];

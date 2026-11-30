@@ -29,6 +29,7 @@ from apps.forms.field_index import export_state, load_index, option_text
 from apps.forms.models import GeneratedForm
 from apps.forms.registry import build_parts
 from apps.forms.schema import load_schema
+from apps.forms.services.answer_records import record_value
 from apps.forms.services.pdf_filler import PDFFormFiller
 from apps.forms.tests.pdf_readback import read_drawn
 from apps.intake.models import DebtorInfo, IncomeInfo, IntakeSession
@@ -193,9 +194,68 @@ def _sheets(document, group):
     return [p for p in document["parts"] if p["kind"] == "sheet" and p["group"] == group]
 
 
-def _answer_rows(session, group, count, answer="yes"):
+def _answer_rows(session, group, count, answer="yes", tail=()):
     key, rows, _, row, _ = GROUPS[group]
-    answer_financial_affairs(session, **{key: answer, rows: [dict(row) for _ in range(count)]})
+    stored = [dict(row) for _ in range(count)] + [dict(extra) for extra in tail]
+    answer_financial_affairs(session, **{key: answer, rows: stored})
+
+
+def _capacity(group):
+    """The group's slot capacity, read from the schema (R1-7), not from GROUPS."""
+    return next(f.repeat_capacity for f in load_schema("form_107").fields if f.repeat == group)
+
+
+@pytest.mark.slow
+@pytest.mark.parametrize("group", list(GROUPS))
+def test_a_blank_row_stored_past_the_boxes_makes_no_sheet(session, group):
+    # DIG-560: an API client's all-blank row past the boxes is no row: no sheet of empty
+    # numbered rows, and check29 says no page is attached (T3-R34).
+    blank = {next(iter(GROUPS[group][3])): "   "}  # each GROUPS row's first cell is text
+    _answer_rows(session, group, _capacity(group), tail=[blank])
+    document = build_parts("form_107", session)
+    PDFFormFiller().check("form_107", document)
+    assert _sheets(document, group) == []
+    assert document["parts"][0]["values"]["check29"] == "/no"
+
+
+@pytest.mark.slow
+def test_a_blank_statement_row_prints_no_sheet_row(session):
+    answer_financial_affairs(
+        session, l12_answer="yes", l12_statement=[{"text": "Demo words"}, {"text": "  "}]
+    )
+    (sheet,) = _sheets(build_parts("form_107", session), "f107_l12")
+    assert [r["line"] for r in sheet["rows"]] == ["12.1"]
+
+
+@pytest.mark.slow
+def test_a_leading_blank_row_shifts_no_sheet_number(session):
+    # R2-20: a blank row stored first shifts nothing: the one sheet row is the third real
+    # row, numbered 7.3, and no real row is lost from the slots or the sheet.
+    real = [dict(L7_ROW, name=f"Demo Insider {n}") for n in (1, 2, 3)]
+    answer_financial_affairs(session, l7_answer="yes", l7_rows=[{"name": "   "}, *real])
+    document = build_parts("form_107", session)
+    PDFFormFiller().check("form_107", document)
+    (sheet,) = _sheets(document, "f107_l7")
+    assert [r["line"] for r in sheet["rows"]] == ["7.3"]
+    assert any("Demo Insider 3" in cell for cell in sheet["rows"][0]["cells"])
+    assert record_value(session, "affairs.l7_rows[].name") == [
+        "Demo Insider 1",
+        "Demo Insider 2",
+        "Demo Insider 3",
+    ]
+    assert document["parts"][0]["values"]["check29"] == "/yes"
+    answer_financial_affairs(
+        session,
+        l7_answer=None,
+        l7_rows=None,
+        l12_answer="yes",
+        l12_statement=[{"text": "  "}, {"text": "First"}, {"text": "Second"}],
+    )
+    (statement,) = _sheets(build_parts("form_107", session), "f107_l12")
+    assert [(r["line"], r["cells"]) for r in statement["rows"]] == [
+        ("12.1", ["First"]),
+        ("12.2", ["Second"]),
+    ]
 
 
 @pytest.mark.slow

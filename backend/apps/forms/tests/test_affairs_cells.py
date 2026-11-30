@@ -16,8 +16,10 @@ from apps.districts.models import District
 from apps.forms.field_index import export_state, load_index, option_text
 from apps.forms.services.answer_records import (
     _DATE_CELLS,
+    _EIN_CELLS,
     _STATUSES,
     _TICK_CELLS,
+    _YES_NO_CELLS,
     AFFAIRS_CELLS,
     AFFAIRS_COMPUTED_CELLS,
     AFFAIRS_LIST_CELLS,
@@ -28,11 +30,26 @@ from apps.forms.services.answer_records import (
     branch_of,
     record_value,
 )
-from apps.forms.services.derivations import PREDICATES
+from apps.forms.services.derivations import DERIVATIONS, PREDICATES
 from apps.forms.services.explain_split import split_at_box, split_explain
 from apps.forms.services.fill_resolver import is_money_binding
-from apps.intake.models import FinancialAffairsAnswers, IntakeSession
-from apps.intake.tests.builders import answer_financial_affairs, answer_petition
+from apps.intake.models import (
+    AFFAIRS_AMOUNT_CELLS,
+    AFFAIRS_DATE_CELLS,
+    AFFAIRS_SHAPED_CELLS,
+    AFFAIRS_STATUSES,
+    AFFAIRS_TICK_CELLS,
+    AFFAIRS_YES_NO_CELLS,
+    FinancialAffairsAnswers,
+    IntakeSession,
+    PropertyAffairsAnswers,
+)
+from apps.intake.serializers import _affairs_cell_ok
+from apps.intake.tests.builders import (
+    answer_financial_affairs,
+    answer_petition,
+    answer_property_affairs,
+)
 
 User = get_user_model()
 
@@ -60,18 +77,117 @@ def _reread(s):
     return IntakeSession.objects.get(pk=s.pk)
 
 
+# Each class's answer for "yes", "no", 33 characters and 501 characters (R-6).
+ACCEPTS = {
+    "tick": (True, False, False, False),
+    "yes_no": (True, True, False, False),
+    "status": (False, False, False, False),
+    "debt_id": (False, False, False, False),
+    "shaped": (True, True, False, False),  # amounts, dates and shaped cells: 32 at most
+    "statement": (True, True, True, True),  # 2000 at most
+    "text": (True, True, True, False),
+}
+
+
+def _class_of(cell):
+    if cell in AFFAIRS_TICK_CELLS:
+        return "tick"
+    if cell in AFFAIRS_YES_NO_CELLS:
+        return "yes_no"
+    if cell in ("status", "debt_id"):
+        return cell
+    if cell == "text":
+        return "statement"
+    if cell in AFFAIRS_AMOUNT_CELLS | AFFAIRS_DATE_CELLS | AFFAIRS_SHAPED_CELLS:
+        return "shaped"
+    return "text"
+
+
+@pytest.mark.parametrize(
+    "cell",
+    sorted(
+        {
+            c
+            for r in (FinancialAffairsAnswers, PropertyAffairsAnswers)
+            for cells in r.LIST_CELLS.values()
+            for c in cells
+        }
+    ),
+)
+def test_every_cell_name_means_one_thing_on_both_records(cell):
+    # A cell name is one class on every line of both records: the model's sets, the
+    # serializer's check and the printer agree, so a date can't print raw on a
+    # line that forgot to class it.
+    values = ("yes", "no", "x" * 33, "x" * 501)
+    assert tuple(_affairs_cell_ok(cell, v) for v in values) == ACCEPTS[_class_of(cell)]
+    # What the class prints for a well-formed and a malformed value (R-6, R-10).
+    PRINTS = {
+        "tick": (("yes", "true"), ("no", "")),
+        "yes_no": (("no", "no"), ("maybe", "")),
+        "status": (("on_appeal", "on_appeal"), ("open", "")),
+        "amount": (("12.5", "12.50"), ("12.345", "")),
+        "date": (("01/02/2026", "01/02/2026"), ("13/40/2026", "")),
+        "last_4": (("1234", "1234"), ("12a4", "")),
+        "ein": (("12-3456789", "123456789"), ("ab123456789", "")),
+        "as_typed": (("Illinois", "Illinois"), ("6060A", "6060A")),  # state, zip, text
+    }
+    # Every list of both records that holds the cell, so a part 2 list the printers lack fails.
+    lists = [
+        key
+        for key, cells in {
+            **FinancialAffairsAnswers.LIST_CELLS,
+            **PropertyAffairsAnswers.LIST_CELLS,
+        }.items()
+        if cell in cells
+    ]
+    assert lists
+    for key in lists:
+        for typed, printed in PRINTS[_print_class_of(cell)]:
+            assert AFFAIRS_CELLS[key][cell]({cell: typed}) == printed, (key, typed)
+
+
+def _print_class_of(cell):
+    if cell in AFFAIRS_TICK_CELLS:
+        return "tick"
+    if cell in AFFAIRS_YES_NO_CELLS:
+        return "yes_no"
+    if cell == "status":
+        return "status"
+    if cell in AFFAIRS_AMOUNT_CELLS:
+        return "amount"
+    if cell in AFFAIRS_DATE_CELLS:
+        return "date"
+    if cell == "last_4":
+        return "last_4"
+    if cell in AFFAIRS_SHAPED_CELLS - {"state", "zip", "last_4"}:
+        return "ein"
+    return "as_typed"
+
+
 def test_the_printed_cell_table_is_the_records():
-    assert AFFAIRS_LIST_CELLS == FinancialAffairsAnswers.LIST_CELLS
+    # Lines 1-12's lists, then lines 13-28's: one table over two records whose keys never meet,
+    # so the line in a key names the one record that holds it (R-3).
+    assert AFFAIRS_LIST_CELLS == {
+        **FinancialAffairsAnswers.LIST_CELLS,
+        **PropertyAffairsAnswers.LIST_CELLS,
+    }
+    assert not set(FinancialAffairsAnswers.KEYS) & set(PropertyAffairsAnswers.KEYS)
+    for key, cells in AFFAIRS_LIST_CELLS.items():
+        # A computed cell named like a stored one would hide the stored cell's printer.
+        assert set(AFFAIRS_COMPUTED_CELLS.get(key, ())) & set(cells) == set(), key
 
 
 def test_each_kind_of_cell_prints_as_the_record_stores_it():
-    # The printers keep their own copies of the record's kinds, so the module imports no model.
-    # A cell the record gains as an amount, a date, a tick or a status must print as one: left
-    # out of a copy, it would print as typed, a malformed amount or date included.
-    assert AFFAIRS_MONEY_CELLS == FinancialAffairsAnswers.AMOUNT_CELLS
-    assert _TICK_CELLS == FinancialAffairsAnswers.TICK_CELLS
-    assert _DATE_CELLS == FinancialAffairsAnswers.DATE_CELLS
-    assert _STATUSES == FinancialAffairsAnswers.STATUSES
+    # The printers keep their own copies of the one class table both records share, so the
+    # module imports no model. A cell the records gain as an amount, a date, a tick, a yes/no, a
+    # status or an EIN must print as one: left out of a copy, it would print as typed, a
+    # malformed amount or date included.
+    assert AFFAIRS_MONEY_CELLS == AFFAIRS_AMOUNT_CELLS
+    assert _TICK_CELLS == AFFAIRS_TICK_CELLS
+    assert _DATE_CELLS == AFFAIRS_DATE_CELLS
+    assert _STATUSES == AFFAIRS_STATUSES
+    assert _YES_NO_CELLS == AFFAIRS_YES_NO_CELLS
+    assert _EIN_CELLS == AFFAIRS_SHAPED_CELLS - {"state", "zip", "last_4"}
 
 
 def test_a_state_and_a_zip_print_as_typed():  # Ruling FR-STATE
@@ -309,3 +425,30 @@ def test_an_affairs_money_cell_can_be_totalled():
 def test_split_explain_still_splits_form_108s_words_as_before():
     words = "My brother Mateo, the co-owner, keeps paying the loan."
     assert split_explain(words) == split_at_box(words, "form_b108.pdf", "Explain1 1a")
+
+
+@pytest.mark.parametrize("line", range(13, 29))
+def test_a_part_2_rows_predicate_is_its_lines_yes(line, session):
+    # A line 13-28 row prints only under its own line's Yes (D§4.3).
+    name = f"affairs_l{line}_rows"
+    assert PREDICATES[name](session) is False  # no record
+    answer_property_affairs(session, **{f"l{line}_answer": "no"})
+    assert PREDICATES[name](_reread(session)) is False
+    answer_property_affairs(session, **{f"l{line}_answer": "yes"})
+    assert PREDICATES[name](_reread(session)) is True
+
+
+def test_line_26s_no_ticks_only_under_no(session):
+    # R-15: the form's own No box, ticked only by the filer's No; never by absence.
+    rule = DERIVATIONS["affairs_line_26_no"]
+    assert rule(session) == ""
+    answer_property_affairs(session, l26_answer="yes")
+    assert rule(_reread(session)) == ""
+    answer_property_affairs(session, l26_answer="no")
+    assert rule(_reread(session)) == "true"
+
+
+def test_line_26s_no_rule_is_registered_for_a_derived_row():
+    # R1-3: a derived row's rule reaches DERIVATIONS through the splice; its step is
+    # asserted once, in test_rule_fixes.py (PF-42).
+    assert "affairs_line_26_no" in DERIVATIONS

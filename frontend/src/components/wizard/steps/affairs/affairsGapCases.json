@@ -1383,5 +1383,141 @@
       "l12_answer": "no"
     },
     "gaps": []
+  },
+  {
+    "name": "a date written with another script's digits is a date detail (DIG-561: ASCII digits only, on both sides)",
+    "debt_nature": "consumer",
+    "answers": {
+      "l2_answer": "yes",
+      "l2_rows": [
+        {
+          "street": "1 Demo Way",
+          "city": "Chicago",
+          "state": "IL",
+          "zip": "60601",
+          "from": "01/02/٢٠٢٦",
+          "to": "03/04/2026"
+        }
+      ],
+      "l4_answer": "no",
+      "l5_answer": "no",
+      "l6_answer": "no",
+      "l6_branch": "consumer",
+      "l7_answer": "no",
+      "l8_answer": "no",
+      "l9_answer": "no",
+      "l10_answer": "no",
+      "l11_answer": "no",
+      "l12_answer": "no"
+    },
+    "gaps": [
+      {
+        "message": "A date is written as MM/DD/YYYY. Check the dates on line 2.",
+        "kind": "detail"
+      }
+    ]
+  },
+  {
+    "name": "a leading blank row takes no number: a too-long name in the second stored row is insider payment 1 (DIG-560)",
+    "debt_nature": "consumer",
+    "answers": {
+      "l2_answer": "no",
+      "l4_answer": "no",
+      "l5_answer": "no",
+      "l6_answer": "no",
+      "l6_branch": "consumer",
+      "l7_answer": "yes",
+      "l8_answer": "no",
+      "l9_answer": "no",
+      "l10_answer": "no",
+      "l11_answer": "no",
+      "l12_answer": "no",
+      "l7_rows": [
+        {
+          "name": "\t "
+        },
+        {
+          "name": "Demo Kettleby Family Holdings Limited Liability Company",
+          "date_1": "09/01/2026",
+          "paid": "700"
+        }
+      ]
+    },
+    "gaps": [
+      {
+        "message": "Your answer for line 7's insider's name, in insider payment 1, is too long to fit on Form 107.",
+        "kind": "detail"
+      }
+    ]
+  },
+  {
+    "name": "a row holding only the browser's _key takes no number and needs nothing: the too-long name is insider payment 1 (DIG-560)",
+    "debt_nature": "consumer",
+    "answers": {
+      "l2_answer": "no",
+      "l4_answer": "no",
+      "l5_answer": "no",
+      "l6_answer": "no",
+      "l6_branch": "consumer",
+      "l7_answer": "yes",
+      "l8_answer": "no",
+      "l9_answer": "no",
+      "l10_answer": "no",
+      "l11_answer": "no",
+      "l12_answer": "no",
+      "l7_rows": [
+        {
+          "_key": "new-1"
+        },
+        {
+          "name": "Demo Kettleby Family Holdings Limited Liability Company",
+          "date_1": "09/01/2026",
+          "paid": "700"
+        }
+      ]
+    },
+    "gaps": [
+      {
+        "message": "Your answer for line 7's insider's name, in insider payment 1, is too long to fit on Form 107.",
+        "kind": "detail"
+      }
+    ]
+  },
+  {
+    "name": "a row holding only a tick counts: it needs its boxes, and the too-long name is creditor 2 (DIG-560)",
+    "debt_nature": "consumer",
+    "answers": {
+      "l2_answer": "no",
+      "l4_answer": "no",
+      "l5_answer": "no",
+      "l6_answer": "yes",
+      "l6_branch": "consumer",
+      "l7_answer": "no",
+      "l8_answer": "no",
+      "l9_answer": "no",
+      "l10_answer": "no",
+      "l11_answer": "no",
+      "l12_answer": "no",
+      "l6_rows": [
+        {
+          "car": "yes"
+        },
+        {
+          "name": "Demo Northside Community Credit Union of Chicago",
+          "date_1": "09/01/2026",
+          "paid": "700"
+        }
+      ]
+    },
+    "gaps": [
+      {
+        "message": "Each creditor on line 6 needs its name, a date of payment and the total amount paid.",
+        "kind": "detail"
+      },
+      {
+        "message": "Your answer for line 6's creditor's name, in creditor 2, is too long to fit on Form 107.",
+        "kind": "detail"
+      }
+    ]
   }
 ]

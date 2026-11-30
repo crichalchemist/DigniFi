@@ -1227,6 +1227,36 @@ class IntentionAnswers(models.Model):
             self.answered_on = fill_date().isoformat()
 
 
+# Form 107's cell classes: one cell name, one class, on both of its records
+# (FinancialAffairsAnswers for lines 1-12, PropertyAffairsAnswers for lines 13-28). Every other
+# cell is text.
+AFFAIRS_TICK_CELLS: frozenset[str] = frozenset(
+    {
+        "mortgage",
+        "car",
+        "credit_card",
+        "loan",
+        "vendors",
+        "other",
+        "repossessed",
+        "foreclosed",
+        "garnished",
+        "attached",
+        "checking",
+        "savings",
+        "money_market",
+        "brokerage",
+    }
+)  # each "yes" or absent
+AFFAIRS_YES_NO_CELLS: frozenset[str] = frozenset({"still_have"})  # "yes"/"no" or absent
+AFFAIRS_STATUSES: tuple[str, ...] = ("pending", "on_appeal", "concluded")
+AFFAIRS_AMOUNT_CELLS: frozenset[str] = frozenset(
+    {"paid", "owed", "amount", "value", "value_1", "value_2", "amount_1", "amount_2", "balance"}
+)
+AFFAIRS_DATE_CELLS: frozenset[str] = frozenset({"from", "to", "date_1", "date_2", "date_3", "date"})
+AFFAIRS_SHAPED_CELLS: frozenset[str] = frozenset({"state", "zip", "last_4", "ein"})
+
+
 class FinancialAffairsAnswers(models.Model):
     """The filer's own answers to Form 107 lines 1 to 12, Statement of Financial Affairs (4f-i).
 
@@ -1349,27 +1379,12 @@ class FinancialAffairsAnswers(models.Model):
         ),
         "l12_statement": ("text",),
     }
-    # Each "yes" or absent.
-    TICK_CELLS: ClassVar[frozenset[str]] = frozenset(
-        {
-            "mortgage",
-            "car",
-            "credit_card",
-            "loan",
-            "vendors",
-            "other",
-            "repossessed",
-            "foreclosed",
-            "garnished",
-            "attached",
-        }
-    )
-    STATUSES: ClassVar[tuple[str, ...]] = ("pending", "on_appeal", "concluded")
-    AMOUNT_CELLS: ClassVar[frozenset[str]] = frozenset({"paid", "owed", "amount", "value"})
-    DATE_CELLS: ClassVar[frozenset[str]] = frozenset(
-        {"from", "to", "date_1", "date_2", "date_3", "date"}
-    )
-    SHAPED_CELLS: ClassVar[frozenset[str]] = frozenset({"state", "zip", "last_4"})
+    # The cell classes are shared with lines 13-28's record (PropertyAffairsAnswers).
+    TICK_CELLS: ClassVar[frozenset[str]] = AFFAIRS_TICK_CELLS
+    STATUSES: ClassVar[tuple[str, ...]] = AFFAIRS_STATUSES
+    AMOUNT_CELLS: ClassVar[frozenset[str]] = AFFAIRS_AMOUNT_CELLS
+    DATE_CELLS: ClassVar[frozenset[str]] = AFFAIRS_DATE_CELLS
+    SHAPED_CELLS: ClassVar[frozenset[str]] = AFFAIRS_SHAPED_CELLS
     TEXT_CEILING: ClassVar[int] = 500
     STATEMENT_CEILING: ClassVar[int] = 2000
     SHAPED_CEILING: ClassVar[int] = 32
@@ -1442,6 +1457,238 @@ class FinancialAffairsAnswers(models.Model):
         return any(
             counts(row.get("amount")) for key in cls.L5_LIST_KEYS for row in answers.get(key, [])
         )
+
+
+class PropertyAffairsAnswers(models.Model):
+    """The filer's own answers to Form 107 lines 13 to 28, Statement of Financial Affairs (4g-i).
+
+    A sibling of FinancialAffairsAnswers: one encrypted JSON object keyed by line (`KEYS`); a key
+    that is absent is unanswered. Every value is a string the filer sent or a list of rows of
+    strings. Shapes (dates, amounts, last 4) are stored as typed and flagged by the gaps (B47).
+    The class sets (ticks, statuses, amounts, dates, shaped cells) are shared with lines 1-12's
+    record. It has no debt prune and no year label, and dates only its own answers.
+    """
+
+    KEYS: ClassVar[tuple[str, ...]] = (
+        "l13_answer",
+        "l13_rows",
+        "l14_answer",
+        "l14_rows",
+        "l15_answer",
+        "l15_rows",
+        "l16_answer",
+        "l16_rows",
+        "l17_answer",
+        "l17_rows",
+        "l18_answer",
+        "l18_rows",
+        "l19_answer",
+        "l19_rows",
+        "l20_answer",
+        "l20_rows",
+        "l21_answer",
+        "l21_rows",
+        "l22_answer",
+        "l22_rows",
+        "l23_answer",
+        "l23_rows",
+        "l24_answer",
+        "l24_rows",
+        "l25_answer",
+        "l25_rows",
+        "l26_answer",
+        "l26_rows",
+        "l27_answer",
+        "l27_sole_proprietor",
+        "l27_llc",
+        "l27_partner",
+        "l27_officer",
+        "l27_owner",
+        "l27_rows",
+        "l28_answer",
+        "l28_rows",
+    )
+    YES_NO_KEYS: ClassVar[tuple[str, ...]] = tuple(k for k in KEYS if k.endswith("_answer"))
+    # Line 27's form-wide connection boxes, each "yes" or absent (R-19).
+    TICK_KEYS: ClassVar[tuple[str, ...]] = (
+        "l27_sole_proprietor",
+        "l27_llc",
+        "l27_partner",
+        "l27_officer",
+        "l27_owner",
+    )
+    _ADDRESS_CELLS = ("street", "street_2", "city", "state", "zip")
+    _ACCESS_CELLS = (
+        "access_name",
+        "access_street",
+        "access_city",
+        "access_state",
+        "access_zip",
+        "contents",
+        "still_have",
+    )
+    _STORAGE_CELLS = (
+        "site_name",
+        "site_street",
+        "site_street_2",
+        "site_city",
+        "site_state",
+        "site_zip",
+        "unit_name",
+        "unit_street",
+        "unit_city",
+        "unit_state",
+        "unit_zip",
+        "law",
+        "date",
+    )
+    LIST_CELLS: ClassVar[dict[str, tuple[str, ...]]] = {
+        "l13_rows": (
+            "description",
+            "name",
+            *_ADDRESS_CELLS,
+            "relationship",
+            "date_1",
+            "value_1",
+            "date_2",
+            "value_2",
+        ),
+        "l14_rows": (
+            "description",
+            "name",
+            *_ADDRESS_CELLS,
+            "date_1",
+            "value_1",
+            "date_2",
+            "value_2",
+        ),
+        "l15_rows": ("description", "insurance", "date", "value"),
+        "l16_rows": (
+            "name",
+            *_ADDRESS_CELLS,
+            "email",
+            "description",
+            "date_1",
+            "amount_1",
+            "date_2",
+            "amount_2",
+            "payer",
+        ),
+        "l17_rows": (
+            "name",
+            *_ADDRESS_CELLS,
+            "description",
+            "date_1",
+            "amount_1",
+            "date_2",
+            "amount_2",
+        ),
+        "l18_rows": (
+            "name",
+            *_ADDRESS_CELLS,
+            "relationship",
+            "description",
+            "exchange",
+            "date",
+        ),
+        "l19_rows": ("trust", "description", "date"),
+        "l20_rows": (
+            "name",
+            *_ADDRESS_CELLS,
+            "last_4",
+            "checking",
+            "savings",
+            "money_market",
+            "brokerage",
+            "other",
+            "other_text",
+            "date",
+            "balance",
+        ),
+        "l21_rows": ("name", *_ADDRESS_CELLS, *_ACCESS_CELLS),
+        "l22_rows": ("name", *_ADDRESS_CELLS, *_ACCESS_CELLS),
+        "l23_rows": (
+            "name",
+            *_ADDRESS_CELLS,
+            "where_street",
+            "where_street_2",
+            "where_city",
+            "where_state",
+            "where_zip",
+            "description",
+            "value",
+        ),
+        "l24_rows": _STORAGE_CELLS,
+        "l25_rows": _STORAGE_CELLS,
+        "l26_rows": (
+            "case_title",
+            "case_number",
+            "nature",
+            "court_name",
+            "court_street",
+            "court_city",
+            "court_state",
+            "court_zip",
+            "status",
+        ),
+        "l27_rows": (
+            "name",
+            *_ADDRESS_CELLS,
+            "nature",
+            "ein",
+            "accountant",
+            "from",
+            "to",
+        ),
+        "l28_rows": ("name", *_ADDRESS_CELLS, "date"),
+    }
+    TICK_CELLS: ClassVar[frozenset[str]] = AFFAIRS_TICK_CELLS
+    YES_NO_CELLS: ClassVar[frozenset[str]] = AFFAIRS_YES_NO_CELLS
+    STATUSES: ClassVar[tuple[str, ...]] = AFFAIRS_STATUSES
+    AMOUNT_CELLS: ClassVar[frozenset[str]] = AFFAIRS_AMOUNT_CELLS
+    DATE_CELLS: ClassVar[frozenset[str]] = AFFAIRS_DATE_CELLS
+    SHAPED_CELLS: ClassVar[frozenset[str]] = AFFAIRS_SHAPED_CELLS
+    TEXT_CEILING: ClassVar[int] = 500
+    SHAPED_CEILING: ClassVar[int] = 32
+    ROW_CEILING: ClassVar[int] = 100
+
+    session = models.OneToOneField(
+        IntakeSession, on_delete=models.CASCADE, related_name="property_affairs"
+    )
+    answers = EncryptedTextField(default="{}")
+    answered_on = EncryptedCharField(max_length=10, null=True, blank=True)
+    created_at = models.DateTimeField(auto_now_add=True)
+    updated_at = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        db_table = "property_affairs_answers"
+
+    def __str__(self) -> str:
+        return f"PropertyAffairsAnswers (Session: {self.session_id})"
+
+    def get_answers(self) -> dict:
+        return json.loads(self.answers)
+
+    def merge(self, sent: Mapping[str, Any]) -> None:
+        """Replace each sent key whole (a null removes it); the fill date is stamped when the
+        stored object changed.
+
+        Every key is checked before any is set: an unknown key raises KeyError naming it.
+        Doesn't save.
+        """
+        for key in sent:
+            if key not in self.KEYS:
+                raise KeyError(key)
+        stored = self.get_answers()
+        answers = dict(stored)
+        for key, value in sent.items():
+            if value is None:
+                answers.pop(key, None)
+            else:
+                answers[key] = value
+        if answers != stored:
+            self.answers = json.dumps(answers)
+            self.answered_on = fill_date().isoformat()
 
 
 class DebtInfoQuerySet(models.QuerySet):

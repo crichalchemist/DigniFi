@@ -622,6 +622,12 @@ WRITES = {
         {"financial_affairs": {"l2_answer": "no"}},
         200,
     ),
+    "property_affairs PATCH": lambda s, r: (
+        "patch",
+        _session_url(s),
+        {"property_affairs": {"l13_answer": "no"}},
+        200,
+    ),
     "Continue to step 7": lambda s, r: (
         "post",
         _session_url(s, "update_step/"),
