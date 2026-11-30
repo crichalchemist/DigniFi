@@ -327,6 +327,25 @@ def test_a_too_long_text_names_its_row_by_number_where_it_prints(session):
     assert _too_long(session) == [sentence.format(n=3)]
 
 
+def test_a_blank_row_in_front_moves_no_too_long_row(session):
+    # DIG-560: the measure and the gap list number the same counted rows, so a blank row stored
+    # in front (only an API client stores one) neither hides a name too wide for its box from
+    # Review, leaving Generate to refuse it, nor moves it from its slot to the sheet.
+    a, b = ({**ROWS["l7_rows"], "name": f"Demo Insider {x}"} for x in "AB")
+    blank = {"name": "  "}
+    wide = _wide("l7_rows.name")
+    sentence = TOO_LONG.format(label="line 7's insider's name", noun="insider payment", n="{n}")
+
+    answer_financial_affairs(session, **_yes(7, l7_rows=[blank, {**a, "name": wide}]))
+    assert affairs_fit.too_long(session) == [("l7_rows", "name", 1)]
+    assert _too_long(session) == [sentence.format(n=1)]
+
+    # Counted row 2 prints in the form's last slot, so its box measures it, not the sheet
+    answer_financial_affairs(session, l7_rows=[blank, a, {**b, "name": wide}])
+    assert affairs_fit.too_long(session) == [("l7_rows", "name", 2)]
+    assert _too_long(session) == [sentence.format(n=2)]
+
+
 def _wide(key: str) -> str:
     """Within the cell's cap (a cap counts digit-wide letters), too wide for its slot box."""
     return ("WW " * 200)[: CAPS[key]].rstrip()
