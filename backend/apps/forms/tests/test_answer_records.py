@@ -20,6 +20,7 @@ from apps.forms.services.answer_records import (
     NEW_STEP_KEYS,
     PETITION_STEP_OF_KEY,
     evicted_renter,
+    is_mm_dd_yyyy,
     landlord_missing,
     record_step,
     record_value,
@@ -58,6 +59,26 @@ def session(db):
 
 def _stub(record, answers):
     return SimpleNamespace(**{record: SimpleNamespace(get_answers=lambda: answers)})
+
+
+def test_a_date_written_in_another_scripts_digits_prints_blank():
+    # DIG-561: the sworn form prints a date only as the browser accepts it, MM/DD/YYYY in
+    # ASCII digits; the typed value stays stored, and the gaps name it.
+    assert is_mm_dd_yyyy("01/02/2026") is True
+    assert is_mm_dd_yyyy("01/02/٢٠٢٦") is False
+    stub = _stub("financial_affairs", {"l2_rows": [{"street": "1 Demo Way", "from": "01/02/٢٠٢٦"}]})
+    assert record_value(stub, "affairs.l2_rows[].from") == [""]
+
+
+def test_a_petition_case_date_in_another_scripts_digits_prints_blank():
+    # Form 101 shares the function: an earlier case's date and a Supp service date
+    # written so print blank too, as a date the form can't read does today (PF2-2, 4d-R9).
+    rows = _stub(
+        "petition_answers", {"prior_cases": [{"district": "Demo", "filed_on": "01/02/٢٠٢٦"}]}
+    )
+    assert record_value(rows, "petition.prior_cases[].filed_on") == [""]
+    dated = _stub("petition_answers", {"duty_released_on": "01/02/٢٠٢٦"})
+    assert record_value(dated, "petition.duty_released_on") == ""
 
 
 def test_a_session_with_no_record_reads_blank_and_empty(session):

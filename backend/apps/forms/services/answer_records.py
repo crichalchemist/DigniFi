@@ -150,7 +150,11 @@ def is_itin(value) -> bool:
 
 
 def is_mm_dd_yyyy(value) -> bool:
-    if not isinstance(value, str) or not re.fullmatch(r"\d{2}/\d{2}/\d{4}", value):
+    """
+    ASCII digits only, as the browser reads a date: Python's `\\d` and `strptime`'s `%Y` also
+    take other scripts' digits, which the form would print (DIG-561).
+    """
+    if not isinstance(value, str) or not re.fullmatch(r"[0-9]{2}/[0-9]{2}/[0-9]{4}", value):
         return False
     try:
         datetime.strptime(value, "%m/%d/%Y")

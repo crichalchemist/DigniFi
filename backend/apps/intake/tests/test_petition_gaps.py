@@ -780,6 +780,35 @@ def test_a_neither_with_no_words_is_a_form_101_detail(filer):
     assert _debts(session, debt_nature="neither", debt_nature_text="Demo fines") == []
 
 
+@pytest.mark.parametrize("typed,shown", [("01/02/٢٠٢٦", True), ("01/02/2026", False)])
+def test_a_case_or_service_date_in_another_scripts_digits_is_a_detail(filer, typed, shown):
+    # DIG-561 (R2-6): a date the forms now print blank is named, never a 422 or a 500.
+    _, session = filer
+    base = {**NO, "venue_choice": "lived_here"}
+    prior = {
+        **base,
+        "prior_bankruptcy_answer": "yes",
+        "prior_cases": [{"district": "Demo", "filed_on": typed}],
+    }
+    pending = {
+        **base,
+        "pending_case_answer": "yes",
+        "pending_cases": [{"debtor": "Demo Partner", "filed_on": typed}],
+    }
+    assert [(k, t) for _, k, t in _gaps(session, prior)] == (
+        [("detail", DETAIL_PRIOR_DATE)] if shown else []
+    )
+    assert [(k, t) for _, k, t in _gaps(session, pending)] == (
+        [("detail", DETAIL_PENDING_DATE)] if shown else []
+    )
+    assert _debts(session, **CALLED, duty_category="2", duty_released_on=typed) == (
+        [("detail", DETAIL_DUTY_RELEASED)] if shown else []
+    )
+    assert _debts(session, **CALLED, duty_category="4", duty_ended_on=typed) == (
+        [("detail", DETAIL_DUTY_ENDED)] if shown else []
+    )
+
+
 def test_a_date_that_isnt_mm_dd_yyyy_is_a_detail_under_its_category_only(filer):
     _, session = filer
     bad, good = "2021-03-04", "03/04/2021"

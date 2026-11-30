@@ -1383,5 +1383,38 @@
       "l12_answer": "no"
     },
     "gaps": []
+  },
+  {
+    "name": "a date written with another script's digits is a date detail (DIG-561: ASCII digits only, on both sides)",
+    "debt_nature": "consumer",
+    "answers": {
+      "l2_answer": "yes",
+      "l2_rows": [
+        {
+          "street": "1 Demo Way",
+          "city": "Chicago",
+          "state": "IL",
+          "zip": "60601",
+          "from": "01/02/٢٠٢٦",
+          "to": "03/04/2026"
+        }
+      ],
+      "l4_answer": "no",
+      "l5_answer": "no",
+      "l6_answer": "no",
+      "l6_branch": "consumer",
+      "l7_answer": "no",
+      "l8_answer": "no",
+      "l9_answer": "no",
+      "l10_answer": "no",
+      "l11_answer": "no",
+      "l12_answer": "no"
+    },
+    "gaps": [
+      {
+        "message": "A date is written as MM/DD/YYYY. Check the dates on line 2.",
+        "kind": "detail"
+      }
+    ]
   }
 ]
