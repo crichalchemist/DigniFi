@@ -1,6 +1,6 @@
 # Court-form field index
 
-Ground truth for every fillable box on the 20 templates in `../pdfs/` that the app fills. Form 122B has no fillable fields. Built 2026-10-09.
+Ground truth for every fillable box on the 21 templates in `../pdfs/` that the app fills. Form 122B has no fillable fields. Built 2026-10-09.
 
 ## Files
 
@@ -56,6 +56,12 @@ Ground truth for every fillable box on the 20 templates in `../pdfs/` that the a
 - **The template.** `../pdfs/form_b108.pdf` is the court's Form 108, Statement of Intention for Individuals Filing Under Chapter 7, read on 2026-11-24 from https://www.uscourts.gov/sites/default/files/form_b108.pdf, 87,667 bytes, sha256 `fe51d222d87f461b8695e3d9b7a061e768b2a75824511d167cfba736ca35e8fe`. 2 pages, 83 widgets (39 text, 39 check boxes, 1 combo, 4 push buttons) under 58 full names. Every widget has a tooltip, so no vision run was needed.
 - **The method.** As for Form 101A: `tools/build_form_108_index.py render <dir>` tags the widgets on the page image, and `index` writes one row each from a hand table keyed by page and rectangle (PyMuPDF's normalised rectangle), basis `adjudicated`; the four push buttons are `form_control` rows. `form_b108.index.json` is written by the tool and never hand-edited.
 - **Traps.** Kids share names: the four intention boxes of a creditor row share `check1 1<row>`, its No and Yes share `check2 1<row>`, and a lease row's No and Yes share `check2<row>` (one space apart from Part 1's, and a different question). Only the rectangle names a kid, so each carries the form's own words in `option_text`. In Part 1's row d the Yes box sits above the redeem box, the other way round in rows a to c. `Explain1 <row>` (50.5 pt) and `Explain2 <row>` (169.8 pt) are the two boxes of one wrapped line.
+
+## Form 103A (12/15)
+
+- **The template.** `../pdfs/form_b103a.pdf` is the court's Form 103A, Application for Individuals to Pay the Filing Fee in Installments, committed with the other court templates on 2026-06-05: 101,213 bytes, sha256 `0f25f8fc11c6b562c551c3efdf326672f9dc3c8f9c4ec5cb51ba38651ea6ba5b`, and page 1 reads "Official Form 103A … 12/15". The court's page for B 103A, https://www.uscourts.gov/forms-rules/forms/application-individuals-pay-filing-fee-installments-0, read on 2026-11-30, says "Effective on December 1, 2015" and links https://www.uscourts.gov/sites/default/files/form_b103a.pdf; the committed bytes were not compared with a fresh download. 2 pages, 51 widgets (32 text, 13 check boxes, 2 combos, 4 push buttons) under 37 full names. Every widget has a tooltip, so no vision run was needed.
+- **The method.** As for Form 108: `tools/build_form_103a_index.py render <dir>` tags the widgets on the page images and writes one crop per widget (`p<page>-T<n>.png`, a band the page's width around the box), and `index` writes one row each from a hand table keyed by page and rectangle (PyMuPDF's normalised rectangle), basis `adjudicated`; the four push buttons are `form_control` rows. All 51 crops were viewed. `form_b103a.index.json` is written by the tool and never hand-edited, and `backend/apps/forms/tests/test_form_103a_template.py` fails on any difference.
+- **Traps.** Page 2 is the court's order, and it repeats page 1's names, states and tooltips. Its two "[ ]" boxes (T9, T10) are `Application.Fee.Amt.1st.When` with the states `WithPetition` and `OtherDate` and the tooltip "When are you sending 1st installment?", yet they are the judge's choice between "may pay … on the terms proposed" and "must pay … according to the following terms". So every page 2 row below the caption (T1–T8) but the push buttons is labelled "Court's order: …", and the tool exits on one that isn't. Page 1's own first-payment choice is the same name's T10 (`WithPetition`) and T13 (`OtherDate`), so a binding names each by its tag. Page 1's payment boxes end in `.0` (`Install.1.0`, `1st.Date.0`, `Ttl.0`) and the order's in `.1`. Page 2's four `Filing Chapter1` boxes overlap their neighbours by 4.5–5 pt, less than half a box, so none is the second of a stacked pair.
 
 ## Filling facts
 
