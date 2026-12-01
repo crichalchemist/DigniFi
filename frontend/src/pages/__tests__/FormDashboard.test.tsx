@@ -10,12 +10,11 @@ import {
   AFFAIRS_DETAIL_L2_NONE,
   DASHBOARD_ERROR,
   DASHBOARD_GATES_ONE,
-  FORM_103A_LINK,
+  FEE_NO_FEE,
   PETITION_DETAIL_DUTY_ENDED,
   PETITION_DETAIL_DUTY_RELEASED,
   PETITION_DETAIL_LANDLORD,
 } from '../../constants/copy';
-import { FORM_103A_URL } from '../../constants/copy';
 import {
   MEANS_DEBTS_STEP_PHRASE,
   MEANS_FILED_BEFORE_122A1,
@@ -40,7 +39,12 @@ import {
   MEANS_SUPP_PAIR_NOTICE,
   MEANS_TABLE_MISSING,
 } from '../../constants/copy';
-import { FORM_122A1SUPP_AMENDED, PRESUMPTION_INSTRUCTIONS } from '../../constants/formText';
+import {
+  FORM_122A1SUPP_AMENDED,
+  LINE_8_INSTALLMENTS_ATTACH,
+  PRESUMPTION_INSTRUCTIONS,
+} from '../../constants/formText';
+import { FORM_TYPE_METADATA } from '../../types/api';
 import dashboardSource from '../FormDashboard.tsx?raw';
 import appSource from '../../App.tsx?raw';
 
@@ -619,6 +623,108 @@ describe('FormDashboard', () => {
     expect(screen.getByTestId('where-now')).toHaveTextContent('/intake?step=last_few_years_1');
   });
 
+  // Form 103A is in the packet of a filer paying in installments only (4h); its schedule is asked
+  // on the filing-fee page, and it has no `/ask` page that asks anything (R-27)
+  describe('Form 103A on the dashboard', () => {
+    // The card is named by its label (R-28)
+    const card103A = () => FORM_TYPE_METADATA.form_103a.label;
+
+    function packetWith103A() {
+      server.use(
+        http.get('http://localhost:8000/api/forms/packet/', () =>
+          HttpResponse.json({ session: 1, form_types: ['form_101', 'form_103a', 'form_121'] })
+        )
+      );
+    }
+
+    /** Opens Generate All, or one card's Generate, and confirms it through the UPL notice */
+    async function confirmed(button: HTMLElement) {
+      await userEvent.click(button);
+      await userEvent.click(screen.getByRole('checkbox'));
+      await userEvent.click(screen.getByRole('button', { name: /continue/i }));
+    }
+
+    it("Form 103A's pending card answers on the filing-fee page", async () => {
+      packetWith103A();
+      localStorage.setItem('current_session_id', '1');
+      render(
+        <MemoryRouter>
+          <IntakeProvider>
+            <FormDashboard />
+            <WhereNow />
+          </IntakeProvider>
+        </MemoryRouter>
+      );
+
+      const card = await screen.findByRole('article', { name: card103A() });
+      await userEvent.click(within(card).getByRole('button', { name: 'Answer Questions' }));
+
+      expect(screen.getByTestId('where-now')).toHaveTextContent('/filing-fee');
+    });
+
+    it("labels Form 103A's card in the owner's approved words", () => {
+      // OC §1.4, approved as written (H9): the form's own title, and DigniFi's twin of 103B's
+      expect(FORM_TYPE_METADATA.form_103a.label).toBe(
+        'Form 103A - Application for Individuals to Pay the Filing Fee in Installments'
+      );
+      expect(FORM_TYPE_METADATA.form_103a.description).toBe(
+        'Request to pay the filing fee in installments'
+      );
+    });
+
+    // Generate All lists its refusals above the cards and clears every card's own; a refusal sits
+    // inside a card when that card's Generate is refused (R2-6)
+    it("shows Form 103A's refusal on its card with the filing-fee link, and the no-fee refusal with none", async () => {
+      const STALE = { form_type: 'form_103a', error: 'The date for payment 2 is before today.' };
+      const GO_TO = 'Go to How you will pay the filing fee';
+      packetWith103A();
+      server.use(
+        http.post('http://localhost:8000/api/forms/generate_all/', () =>
+          HttpResponse.json({
+            generated: [],
+            errors: [{ ...STALE, page: '/filing-fee' }],
+            total_generated: 0,
+            total_errors: 1,
+          })
+        )
+      );
+      const listed = renderFormDashboard();
+      await confirmed(await screen.findByRole('button', { name: /generate all/i }));
+      const entry = within(await screen.findByRole('alert')).getByRole('listitem');
+      expect(entry).toHaveTextContent(`${card103A()}: ${STALE.error}`);
+      expect(within(entry).getByRole('link', { name: GO_TO })).toHaveAttribute(
+        'href',
+        '/filing-fee'
+      );
+      listed.unmount();
+
+      const refuseGenerate = (body: Record<string, string>) =>
+        server.use(
+          http.post('http://localhost:8000/api/forms/generate/', () =>
+            HttpResponse.json(body, { status: 422 })
+          )
+        );
+      packetWith103A();
+      refuseGenerate({ ...STALE, page: '/filing-fee' });
+      const stale = renderFormDashboard();
+      const card = await screen.findByRole('article', { name: card103A() });
+      await confirmed(within(card).getByRole('button', { name: 'Generate' }));
+      expect(await within(card).findByText(STALE.error)).toBeInTheDocument();
+      expect(within(card).getByRole('button', { name: GO_TO })).toBeInTheDocument();
+      stale.unmount();
+
+      // No fee row in force names no fix the filer can make
+      packetWith103A();
+      refuseGenerate({ form_type: 'form_103a', error: FEE_NO_FEE });
+      renderFormDashboard();
+      const noFee = await screen.findByRole('article', { name: card103A() });
+      await confirmed(within(noFee).getByRole('button', { name: 'Generate' }));
+      expect(await within(noFee).findByText(FEE_NO_FEE)).toBeInTheDocument();
+      expect(within(noFee).queryByRole('button', { name: GO_TO })).not.toBeInTheDocument();
+      expect(within(noFee).queryByRole('link', { name: GO_TO })).not.toBeInTheDocument();
+    }, 15000);
+  });
+
   describe('the median table notice', () => {
     const aprilTable = {
       name: 'Census median income',
@@ -807,19 +913,21 @@ describe('FormDashboard', () => {
       }
     });
 
-    it('tells a filer paying in installments to get Form 103A from the court', async () => {
+    // H8: Form 101 line 8's own sentence, right after the answer it follows, replaces the notice
+    it("under installments shows Form 101 line 8's own sentence", async () => {
       packetWith('installments');
       renderFormDashboard();
 
       const block = await answerBlock();
-      expect(within(block).getByText(INSTALLMENTS)).toBeInTheDocument();
+      const answer = within(block).getByText(INSTALLMENTS);
+      const attach = within(block).getByText(LINE_8_INSTALLMENTS_ATTACH);
       expect(
-        within(block).getByText(/DigniFi doesn't prepare Form 103A yet\./)
-      ).toBeInTheDocument();
-      expect(within(block).getByRole('link', { name: FORM_103A_LINK })).toHaveAttribute(
-        'href',
-        FORM_103A_URL
-      );
+        answer.compareDocumentPosition(attach) & Node.DOCUMENT_POSITION_FOLLOWING
+      ).toBeTruthy();
+      expect(within(block).queryByRole('link', { name: /Form 103A/ })).not.toBeInTheDocument();
+      expect(
+        within(block).getByRole('link', { name: 'Change how you will pay the fee' })
+      ).toHaveAttribute('href', '/filing-fee');
     });
 
     it.each([

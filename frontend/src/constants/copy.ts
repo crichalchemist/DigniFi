@@ -1080,16 +1080,6 @@ export const FEE_LINE_5_NOTE =
 export const FEE_OTHER_LINES_NOTE =
   'DigniFi leaves Part 3 of Form 103B blank. Part 3 says to attach copies of Schedule A/B if you have already filled it out. Schedule A/B is in your packet.';
 
-// Form 103A's title is printed plain: one string can't carry italics
-export const INSTALLMENTS_NOTICE =
-  "To pay in installments, you also file Form 103A, Application for Individuals to Pay the Filing Fee in Installments. DigniFi doesn't prepare Form 103A yet. You can get it from the court.";
-
-export const FORM_103A_LINK = 'Get Form 103A from the U.S. Courts website';
-
-// The current Official Form 103A page. The URL without "-0" is the superseded Form 3A.
-export const FORM_103A_URL =
-  'https://www.uscourts.gov/forms-rules/forms/application-individuals-pay-filing-fee-installments-0';
-
 export const FEE_CHOICE_MISSING = 'Choose how you will pay the filing fee.';
 
 export const FEE_READ_FAILED =

@@ -1,0 +1,189 @@
+{
+  "cases": [
+    {
+      "name": "No, No, No: a name and an amount typed under a No stay out of the body",
+      "answers": {
+        "paid_anyone_answer": "no",
+        "paid_whom": ["someone_else"],
+        "paid_other_name": "Demo Typing Service",
+        "paid_amount": "150.00",
+        "promised_to_pay_answer": "no",
+        "promised_whom": null,
+        "promised_other_name": "",
+        "promised_amount": "",
+        "someone_paid_answer": "no",
+        "someone_paid_whom": null,
+        "someone_paid_other_name": "",
+        "someone_paid_by": null,
+        "someone_paid_by_other_name": "",
+        "someone_paid_amount": ""
+      },
+      "body": {
+        "paid_anyone_answer": "no",
+        "promised_to_pay_answer": "no",
+        "someone_paid_answer": "no"
+      },
+      "stored": {
+        "paid_anyone_answer": "no",
+        "paid_whom": null,
+        "paid_other_name": "",
+        "paid_amount": "",
+        "promised_to_pay_answer": "no",
+        "promised_whom": null,
+        "promised_other_name": "",
+        "promised_amount": "",
+        "someone_paid_answer": "no",
+        "someone_paid_whom": null,
+        "someone_paid_other_name": "",
+        "someone_paid_by": null,
+        "someone_paid_by_other_name": "",
+        "someone_paid_amount": ""
+      }
+    },
+    {
+      "name": "line 17 Yes: an attorney and someone else",
+      "answers": {
+        "paid_anyone_answer": "yes",
+        "paid_whom": ["someone_else", "attorney"],
+        "paid_other_name": "Demo Typing Service",
+        "paid_amount": "150.00",
+        "promised_to_pay_answer": "no",
+        "promised_whom": null,
+        "promised_other_name": "",
+        "promised_amount": "",
+        "someone_paid_answer": "no",
+        "someone_paid_whom": null,
+        "someone_paid_other_name": "",
+        "someone_paid_by": null,
+        "someone_paid_by_other_name": "",
+        "someone_paid_amount": ""
+      },
+      "body": {
+        "paid_anyone_answer": "yes",
+        "paid_whom": ["someone_else", "attorney"],
+        "paid_other_name": "Demo Typing Service",
+        "paid_amount": "150.00",
+        "promised_to_pay_answer": "no",
+        "someone_paid_answer": "no"
+      },
+      "stored": {
+        "paid_anyone_answer": "yes",
+        "paid_whom": ["attorney", "someone_else"],
+        "paid_other_name": "Demo Typing Service",
+        "paid_amount": "150.00",
+        "promised_to_pay_answer": "no",
+        "promised_whom": null,
+        "promised_other_name": "",
+        "promised_amount": "",
+        "someone_paid_answer": "no",
+        "someone_paid_whom": null,
+        "someone_paid_other_name": "",
+        "someone_paid_by": null,
+        "someone_paid_by_other_name": "",
+        "someone_paid_amount": ""
+      }
+    },
+    {
+      "name": "line 18 Yes: a preparer, $0, and a name typed with Someone else unticked",
+      "answers": {
+        "paid_anyone_answer": "no",
+        "paid_whom": null,
+        "paid_other_name": "",
+        "paid_amount": "",
+        "promised_to_pay_answer": "yes",
+        "promised_whom": ["preparer"],
+        "promised_other_name": "Demo Helper",
+        "promised_amount": "0",
+        "someone_paid_answer": "no",
+        "someone_paid_whom": null,
+        "someone_paid_other_name": "",
+        "someone_paid_by": null,
+        "someone_paid_by_other_name": "",
+        "someone_paid_amount": ""
+      },
+      "body": {
+        "paid_anyone_answer": "no",
+        "promised_to_pay_answer": "yes",
+        "promised_whom": ["preparer"],
+        "promised_amount": "0",
+        "someone_paid_answer": "no"
+      },
+      "stored": {
+        "paid_anyone_answer": "no",
+        "paid_whom": null,
+        "paid_other_name": "",
+        "paid_amount": "",
+        "promised_to_pay_answer": "yes",
+        "promised_whom": ["preparer"],
+        "promised_other_name": "",
+        "promised_amount": "0",
+        "someone_paid_answer": "no",
+        "someone_paid_whom": null,
+        "someone_paid_other_name": "",
+        "someone_paid_by": null,
+        "someone_paid_by_other_name": "",
+        "someone_paid_amount": ""
+      }
+    },
+    {
+      "name": "line 19 Yes: both lists, stored in the form's order, the amount trimmed",
+      "answers": {
+        "paid_anyone_answer": "no",
+        "paid_whom": null,
+        "paid_other_name": "",
+        "paid_amount": "",
+        "promised_to_pay_answer": "no",
+        "promised_whom": null,
+        "promised_other_name": "",
+        "promised_amount": "",
+        "someone_paid_answer": "yes",
+        "someone_paid_whom": ["preparer", "someone_else"],
+        "someone_paid_other_name": "Demo Helper",
+        "someone_paid_by": ["clergy", "parent", "someone_else"],
+        "someone_paid_by_other_name": "Demo Friend",
+        "someone_paid_amount": " 75.00"
+      },
+      "body": {
+        "paid_anyone_answer": "no",
+        "promised_to_pay_answer": "no",
+        "someone_paid_answer": "yes",
+        "someone_paid_whom": ["preparer", "someone_else"],
+        "someone_paid_other_name": "Demo Helper",
+        "someone_paid_by": ["clergy", "parent", "someone_else"],
+        "someone_paid_by_other_name": "Demo Friend",
+        "someone_paid_amount": "75.00"
+      },
+      "stored": {
+        "paid_anyone_answer": "no",
+        "paid_whom": null,
+        "paid_other_name": "",
+        "paid_amount": "",
+        "promised_to_pay_answer": "no",
+        "promised_whom": null,
+        "promised_other_name": "",
+        "promised_amount": "",
+        "someone_paid_answer": "yes",
+        "someone_paid_whom": ["preparer", "someone_else"],
+        "someone_paid_other_name": "Demo Helper",
+        "someone_paid_by": ["parent", "clergy", "someone_else"],
+        "someone_paid_by_other_name": "Demo Friend",
+        "someone_paid_amount": "75.00"
+      }
+    }
+  ],
+  "amounts": [
+    { "value": "", "page_error": false, "server_error": false },
+    { "value": "0", "page_error": false, "server_error": false },
+    { "value": "0.00", "page_error": false, "server_error": false },
+    { "value": "12.5", "page_error": false, "server_error": false },
+    { "value": "9999999999.99", "page_error": false, "server_error": false },
+    { "value": "0000000000084.50", "page_error": false, "server_error": false },
+    { "value": " 12.50", "page_error": false, "server_error": true },
+    { "value": " 0000000000084.50", "page_error": false, "server_error": true },
+    { "value": "12.345", "page_error": true, "server_error": true },
+    { "value": "١٢", "page_error": true, "server_error": true },
+    { "value": "10000000000", "page_error": true, "server_error": true },
+    { "value": "00000000000084.50", "page_error": true, "server_error": true },
+    { "value": "0000000000000084.50", "page_error": true, "server_error": true }
+  ]
+}

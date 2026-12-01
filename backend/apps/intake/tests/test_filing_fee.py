@@ -11,10 +11,12 @@ never sends a completed intake back to be completed again, and another filer's s
 never found.
 """
 
+import json
 from datetime import date
 from decimal import Decimal
 
 import pytest
+from django.conf import settings
 from django.db import connection
 from rest_framework.test import APIClient
 
@@ -53,6 +55,9 @@ ANSWER_FIELDS = (
     "someone_paid_by_other_name",
     "someone_paid_amount",
 )
+# Form 103B lines 17-19's 14 columns, as the fee page holds them
+PAYMENT_LINE_FIELDS = ANSWER_FIELDS[ANSWER_FIELDS.index("paid_anyone_answer") :]
+FRONTEND = settings.BASE_DIR.parent / "frontend" / "src"
 # Andrés's schedule (owner H5): with the petition, then a week apart, each a business day after
 # the pinned fill date, Friday 2026-10-16, and adding up to the $338.00 fee.
 ANDRES_SCHEDULE = [
@@ -471,6 +476,51 @@ def test_a_typed_zero_saves(sarah):
     assert reply.status_code == 200
     assert reply.json()["paid_amount"] == "0"
     assert FilingFee.objects.get(session=session).paid_amount == "0"
+
+
+def _payment_line_cases() -> dict:
+    """The page's lines 17-19 case file, read by path. Only compose's backend mount, which has no
+    frontend, skips it; anywhere else a missing file fails, never an empty list (Ruling 4h-3)."""
+    if not FRONTEND.is_dir():
+        pytest.skip("the frontend's source isn't here (compose's backend mounts backend/ only)")
+    case_file = FRONTEND / "pages" / "filingFee" / "paymentLinesCases.json"
+    assert case_file.is_file(), case_file
+    return json.loads(case_file.read_text())
+
+
+def test_every_body_the_page_sends_for_lines_17_to_19_is_stored_as_it_reads_back(sarah):
+    # No journey answers Yes on lines 17-19 (H11), so the page's literals meet the server's here:
+    # each body the page builds (paymentLines.test.ts runs the same file) saves and reads back as
+    # the case says (Ruling 4h-14).
+    client, session = sarah
+    cases = _payment_line_cases()["cases"]
+    assert cases
+    for case in cases:
+        fresh = IntakeSession.objects.create(
+            user=session.user, district=session.district, status="completed", current_step=9
+        )
+        reply = _put(client, fresh, {"payment_choice": "waiver", **case["body"]})
+        assert reply.status_code == 200, case["name"]
+        read = client.get(_url(fresh)).json()
+        assert {name: read[name] for name in PAYMENT_LINE_FIELDS} == case["stored"], case["name"]
+
+
+def test_every_amount_in_the_shared_file_is_refused_or_saved_as_the_page_expects(sarah):
+    # The page trims a "How much" before it sends it and the server checks it as sent, so the page
+    # never holds back what the server takes, and never sends what the server refuses.
+    client, session = sarah
+    amounts = _payment_line_cases()["amounts"]
+    assert amounts
+    for amount in amounts:
+        reply = _put(client, session, {"paid_anyone_answer": "yes", "paid_amount": amount["value"]})
+        if amount["server_error"]:
+            assert reply.status_code == 400, amount["value"]
+            assert reply.json() == {"paid_amount": [serializers.FEE_AMOUNT_SHAPE]}, amount["value"]
+        else:
+            assert reply.status_code == 200, amount["value"]
+        if not amount["page_error"]:
+            sent = {"paid_anyone_answer": "yes", "paid_amount": amount["value"].strip()}
+            assert _put(client, session, sent).status_code == 200, amount["value"]
 
 
 @pytest.mark.parametrize(

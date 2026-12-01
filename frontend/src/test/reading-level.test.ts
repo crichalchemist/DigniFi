@@ -125,7 +125,6 @@ describe('Reading Level Validation', () => {
       'COURT_FORM_101A_URL',
       'COURT_FORM_101B_URL',
       'COURT_INSTALLMENT_INFO_URL',
-      'FORM_103A_URL',
     ]);
   });
 

@@ -27,12 +27,6 @@ export class FilingFeePage {
   async answer(choice: PaymentChoice, waiver?: PersonaWaiverAnswers) {
     await this.waitForLoad();
     await this.page.locator(`input[name="payment_choice"][value="${choice}"]`).check();
-    if (choice === 'installments') {
-      // §6.3: the page says where to get Form 103A, which DigniFi doesn't prepare yet
-      await expect(
-        this.page.getByRole('link', { name: 'Get Form 103A from the U.S. Courts website' })
-      ).toBeVisible();
-    }
     if (waiver) {
       const questions = ['income_change_answer', 'others_covered_answer', 'expense_change_answer'];
       for (const name of questions as (keyof PersonaWaiverAnswers)[]) {
