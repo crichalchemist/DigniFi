@@ -111,6 +111,30 @@ The fix is to add the new row, as above. If HHS hasn't published the new guideli
 
 ---
 
+## Chapter 7 filing fee
+
+The installment schedule on the "How you will pay the filing fee" page and Form 103A add up to the Chapter 7 filing fee. The fee is one national figure, so the table has no district. It is stored as `FilingFeeSchedule`, one row per fee, each loaded by a data migration.
+
+### Where it is posted
+
+- The court's fee schedule page: https://www.ilnb.uscourts.gov/fee-schedule
+- The Judicial Conference's miscellaneous fee schedule, which sets Items 8 and 9.
+- 28 U.S.C. § 1930(a)(1)(A), which sets the $245 part.
+
+The court's page shows two date columns: the schedule edition (12/01/23) and a column "FEES Effective 12/01/26". Both show $338 today.
+
+### How to add a row
+
+1. Run `python manage.py makemigrations districts --empty -n filing_fee_schedule_<year>`. Write it as `0013_filing_fee_schedule_2023.py` is written: a `RunPython` that creates one `FilingFeeSchedule` row with the new total, and a reverse that deletes it by its `effective_date`.
+2. In the same migration, set the old row's `valid_through` to the day before the new row's `effective_date`, and restore it in the reverse.
+3. Add a test that pins the new row to the court's page.
+
+### A check each December 1
+
+The Judicial Conference's fees change on December 1. Open the court's page each December 1 and compare its total with the row in force.
+
+---
+
 ## Illinois and federal exemption laws
 
 The exemptions page (`/exemptions`, after the filing-fee page) lists the Illinois and federal laws a filer may cite for the property they claim as exempt on Schedule C, each with its citation and the law's own limit sentence. DigniFi never chooses a law or an amount for the filer. The list is Illinois and federal law that applies across the whole state, so it has no district. It holds 25 laws.
