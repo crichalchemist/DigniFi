@@ -15,7 +15,7 @@ import pytest
 from django.contrib.auth import get_user_model
 
 from apps.districts.models import District
-from apps.forms.services.derivations import DERIVATIONS
+from apps.forms.services.derivations import DERIVATIONS, RULE_FIXES
 from apps.intake.models import FilingFee, IntakeSession
 from apps.intake.tests.builders import answer_installments
 
@@ -57,6 +57,13 @@ def session(db):
 
 def printed(session) -> dict[str, str]:
     return {name: DERIVATIONS[name](session) for name in RULES}
+
+
+def test_a_refused_box_sends_the_filer_to_the_filing_fee_page():
+    # The schedule is typed on /filing-fee, so a refusal of any of its boxes links there.
+    assert {name: RULE_FIXES[name] for name in RULES} == dict.fromkeys(
+        RULES, {"page": "/filing-fee"}
+    )
 
 
 def test_each_payment_prints_to_the_cent_and_the_total_adds_them(session):
