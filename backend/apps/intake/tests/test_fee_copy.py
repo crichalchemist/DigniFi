@@ -12,9 +12,24 @@ import pytest
 from django.conf import settings
 
 from apps.districts import fee_schedule
-from apps.intake import serializers
+from apps.intake import installments, serializers
 
 FRONTEND = settings.BASE_DIR.parent / "frontend" / "src"
+# Form 103A's schedule sentences the page shows beside a row (OC §2.3).
+SCHEDULE_SENTENCES = (
+    "FEE_ROW_AMOUNT_MISSING",
+    "FEE_ROW_AMOUNT_SHAPE",
+    "FEE_ROW_AMOUNT_ZERO",
+    "FEE_ROW_WHEN_MISSING",
+    "FEE_ROW_DATE_MISSING",
+    "FEE_ROW_DATE_SHAPE",
+    "FEE_ROW_DATE_PAST",
+    "FEE_ROW_DATE_LATE",
+    "FEE_BUSINESS_DAY_WEEKEND",
+    "FEE_BUSINESS_DAY_HOLIDAY",
+    "FEE_BUSINESS_DAY_OBSERVED",
+    "FEE_TOTAL_NOT_FEE",
+)
 
 
 def _source(*parts: str) -> str:
@@ -44,6 +59,8 @@ def test_the_servers_fee_sentences_are_the_pages():
     # One approved sentence under two names (OC §2.2): the server's NO_FILING_FEE is the
     # page's FEE_NO_FEE.
     assert fee_schedule.NO_FILING_FEE == _copy_sentence("FEE_NO_FEE")
+    for name in SCHEDULE_SENTENCES:
+        assert getattr(installments, name) == _copy_sentence(name), name
 
 
 def test_the_pages_tick_values_are_the_servers():

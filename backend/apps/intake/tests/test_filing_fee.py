@@ -18,6 +18,7 @@ import pytest
 from django.db import connection
 from rest_framework.test import APIClient
 
+from apps.districts.fee_schedule import NO_FILING_FEE
 from apps.districts.models import District, FilingFeeSchedule, PovertyGuideline
 from apps.forms.services.derivations import DERIVATIONS
 from apps.forms.services.pdf_filler import PDFFormFiller, ValueTooLong
@@ -323,6 +324,108 @@ def test_a_browser_only_key_is_dropped_from_a_row(sarah):
     assert reply.status_code == 200
     assert reply.json()["installments"] == ANDRES_SCHEDULE
     assert FilingFee.objects.get(session=session).get_json("installments") == ANDRES_SCHEDULE
+
+
+def _with_row_2_on(day):
+    """Andrés's schedule with payment 2 moved to `day`."""
+    return [ANDRES_SCHEDULE[0], {"amount": "84.50", "on": day}, *ANDRES_SCHEDULE[2:]]
+
+
+def test_the_save_refuses_a_broken_schedule_row_by_row(sarah):
+    # The PUT is the page's backstop (H3): a reason keyed by the row it belongs to, so the page
+    # shows it beside that row. 10/17/2026 is the Saturday after the fill date.
+    client, session = sarah
+    reply = _put(client, session, {"installments": _with_row_2_on("10/17/2026")})
+    assert reply.status_code == 400
+    assert reply.json() == {
+        "installments": {"1": ["Form 103A asks for business days. 10/17/2026 is a Saturday."]}
+    }
+    assert not FilingFee.objects.filter(session=session).exists()
+
+
+def test_five_payments_are_refused_whole(sarah):
+    # Only an API client sends a fifth row: the page stops at four, as Form 103A does.
+    client, session = sarah
+    days = ("with_petition", "10/23/2026", "10/30/2026", "11/06/2026", "11/13/2026")
+    reply = _put(client, session, {"installments": [{"amount": "67.60", "on": d} for d in days]})
+    assert reply.status_code == 400
+    assert reply.json() == {"installments": ["Form 103A takes up to four payments."]}
+    assert not FilingFee.objects.filter(session=session).exists()
+
+
+def test_a_total_short_of_the_fee_names_both_figures(sarah):
+    client, session = sarah
+    reply = _put(client, session, {"installments": ANDRES_SCHEDULE[:3]})
+    assert reply.status_code == 400
+    assert reply.json() == {
+        "installments": [
+            "Your payments add up to $253.50. Form 103A asks for a total equal to the entire fee, "
+            "$338.00."
+        ]
+    }
+    assert not FilingFee.objects.filter(session=session).exists()
+
+
+def test_a_schedule_is_refused_while_no_fee_is_in_force_but_an_empty_one_saves(sarah):
+    # R1-10: with no fee to add up to, a schedule can't be checked, and the filer reads why
+    # instead of a server error; clearing the schedule needs no fee.
+    client, session = sarah
+    FilingFeeSchedule.objects.all().delete()
+    reply = _put(client, session, {"installments": ANDRES_SCHEDULE})
+    assert reply.status_code == 400
+    assert reply.json() == {"installments": [NO_FILING_FEE]}
+    assert not FilingFee.objects.filter(session=session).exists()
+    cleared = _put(client, session, {"installments": None})
+    assert cleared.status_code == 200
+    assert cleared.json()["installments"] is None
+
+
+def test_payment_1_alone_may_be_paid_with_the_petition(sarah):
+    client, session = sarah
+    twice = [{"amount": "169.00", "on": "with_petition"}] * 2
+    reply = _put(client, session, {"installments": twice})
+    assert reply.status_code == 400
+    assert reply.json() == {
+        "installments": {
+            "1": ["Form 103A offers With the filing of the petition for payment 1 only."]
+        }
+    }
+    assert not FilingFee.objects.filter(session=session).exists()
+
+
+def test_a_schedule_sent_with_another_choice_is_checked_and_kept(sarah):
+    # The check reads no choice (R-10): a schedule kept for a return to installments is held to
+    # the form's limits whenever it is sent.
+    client, session = sarah
+    body = {"payment_choice": "pay_in_full", "installments": ANDRES_SCHEDULE}
+    assert _put(client, session, body).status_code == 200
+    assert FilingFee.objects.get(session=session).get_json("installments") == ANDRES_SCHEDULE
+
+    broken = {"payment_choice": "pay_in_full", "installments": _with_row_2_on("10/17/2026")}
+    assert _put(client, session, broken).status_code == 400
+    assert FilingFee.objects.get(session=session).get_json("installments") == ANDRES_SCHEDULE
+
+
+@pytest.mark.parametrize(
+    "rows,refusal",
+    [
+        # R-11: no "when" chosen for payment 1, against "On or before this date" with no date.
+        (
+            [{"amount": "338.00"}],
+            "For payment 1, choose With the filing of the petition or On or before this date.",
+        ),
+        ([{"amount": "338.00", "on": ""}], "Type the date for payment 1."),
+        # The server never drops a row: the page drops a blank one before it sends.
+        ([{"amount": "", "on": ""}], "Type an amount for payment 1."),
+    ],
+    ids=["no_when", "no_date", "blank_row"],
+)
+def test_payment_1s_when_and_a_blank_row_are_checked_as_sent(sarah, rows, refusal):
+    client, session = sarah
+    reply = _put(client, session, {"installments": rows})
+    assert reply.status_code == 400
+    assert reply.json() == {"installments": {"0": [refusal]}}
+    assert not FilingFee.objects.filter(session=session).exists()
 
 
 def test_ticks_are_stored_once_in_the_forms_order(sarah):

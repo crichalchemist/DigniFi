@@ -14,6 +14,7 @@ from rest_framework import serializers
 
 from apps.districts.counties import ILND_COUNTIES
 from apps.districts.dated_tables import fill_date
+from apps.districts.fee_schedule import NoFilingFee, filing_fee_in_force
 from apps.eligibility.cmi import answered_window, income_step_gaps, income_window
 from apps.forms.registry import SSN_PATTERN
 from apps.forms.services.answer_records import is_itin, is_nine_digits, is_plain_amount
@@ -37,6 +38,7 @@ from .household import (
     count_fee_waiver_household,
 )
 from .income import ENTRY_KINDS, MAX_ENTRIES
+from .installments import schedule_gaps
 from .means_test import (
     MAX_ROWS,
     MEANS_EXPLANATION_TOO_LONG,
@@ -1918,7 +1920,11 @@ class FilingFeeSerializer(serializers.Serializer):
 
     def validate_installments(self, value):
         """The rows as sent, with each browser-only key (one starting with "_") dropped, or
-        None for null or []. A row holds only an amount and an "on", each a string."""
+        None for null or []. A row holds only an amount and an "on", each a string. The rows
+        are then held to Form 103A's limits on the fill date and against the fee in force, as
+        the page holds them (H3): a row's reason keyed by its place, a reason about the whole
+        schedule as a list (R-14). The choice is not read, so a schedule kept for a return to
+        installments is checked whenever it is sent (R-10)."""
         if value is None or value == []:
             return None
         if not isinstance(value, list):
@@ -1933,6 +1939,15 @@ class FilingFeeSerializer(serializers.Serializer):
             ):
                 raise serializers.ValidationError(NOT_A_FILING_FEE_ANSWER)
             rows.append(kept)
+        try:
+            fee = filing_fee_in_force().amount
+        except NoFilingFee:
+            fee = None  # refused in its own sentence, never a 500 (R1-10)
+        gaps = schedule_gaps(rows, fill_date(), fee)
+        if gaps and gaps[0].row is None:
+            raise serializers.ValidationError([gaps[0].message])
+        if gaps:
+            raise serializers.ValidationError({str(gap.row): [gap.message] for gap in gaps})
         return rows
 
     def validate_paid_whom(self, value):

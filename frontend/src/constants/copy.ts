@@ -1105,6 +1105,51 @@ export const FEE_AMOUNT_SHAPE =
 export const FEE_NO_FEE =
   "DigniFi doesn't have the filing fee for today's date yet, so it can't check your payments or prepare Form 103A.";
 
+// Form 103A's schedule, row by row and then the total: the page shows each beside its row, and
+// the server sends the same words (backend/apps/intake/installments.py, pinned equal to these)
+// DRAFT: counsel C-38
+export const FEE_ROW_AMOUNT_MISSING = 'Type an amount for payment {n}.';
+
+// DRAFT: counsel C-38
+export const FEE_ROW_AMOUNT_SHAPE =
+  'Check the amount for payment {n}. Use only numbers, with a period before the cents.';
+
+// DRAFT: counsel C-38
+export const FEE_ROW_AMOUNT_ZERO = 'Type an amount above $0 for payment {n}.';
+
+// DRAFT: counsel C-38
+export const FEE_ROW_WHEN_MISSING =
+  'For payment 1, choose With the filing of the petition or On or before this date.';
+
+// DRAFT: counsel C-38
+export const FEE_ROW_DATE_MISSING = 'Type the date for payment {n}.';
+
+// DRAFT: counsel C-38
+export const FEE_ROW_DATE_SHAPE =
+  'A date is written as MM/DD/YYYY. Check the date for payment {n}.';
+
+// DRAFT: counsel C-38
+export const FEE_ROW_DATE_PAST = 'The date for payment {n} is before today.';
+
+// DRAFT: counsel C-38
+export const FEE_ROW_DATE_LATE =
+  "The date for payment {n} is more than 120 days after today. DigniFi counts from today because it doesn't know the day you will file.";
+
+// DRAFT: counsel C-38
+export const FEE_BUSINESS_DAY_WEEKEND = 'Form 103A asks for business days. {date} is a {weekday}.';
+
+// DRAFT: counsel C-38
+export const FEE_BUSINESS_DAY_HOLIDAY =
+  'Form 103A asks for business days. {date} is a federal holiday. It is {holiday}.';
+
+// DRAFT: counsel C-38
+export const FEE_BUSINESS_DAY_OBSERVED =
+  'Form 103A asks for business days. {date} is a federal holiday. It is the day off for {holiday}.';
+
+// DRAFT: counsel C-38
+export const FEE_TOTAL_NOT_FEE =
+  'Your payments add up to {total}. Form 103A asks for a total equal to the entire fee, {fee}.';
+
 // ============================================================================
 // Assets step (Schedule A/B)
 // ============================================================================
