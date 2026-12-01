@@ -34,12 +34,14 @@ from apps.intake.asset_lines import LINE_BY_KEY, ordered_assets, rows_on, shown_
 from apps.intake.claim_rows import claim_rows
 from apps.intake.claims import claim_step_gaps, total_monthly_expenses
 from apps.intake.completion import Gap, completion_gaps
+from apps.intake.installments import schedule_gaps
 from apps.intake.intentions import claim_text_gaps, intention_step_gaps
 from apps.intake.management.commands.seed_demo_data import (
     BUSINESS_DAYS_BEFORE,
     COUNSELING_DAYS_BEFORE,
     PERSONAS,
     _andres_kettleby,
+    _schedule,
     affairs_picked,
     asset_at,
     claim_links,
@@ -56,7 +58,7 @@ from apps.intake.models import (
 )
 from apps.intake.petition import STEP_1_GATES, petition_step_gaps
 from apps.intake.schedule_i import DETAIL_EMPLOYER, schedule_i_step_gaps
-from apps.intake.tests.builders import answer_petition, finish_intake
+from apps.intake.tests.builders import answer_petition, default_installments, finish_intake
 from apps.users.models import User
 
 
@@ -263,6 +265,68 @@ def test_the_seed_gives_each_persona_their_stored_answers(
     # the sworn monthly total adds the 29 typed lines and the payments linked on Amounts Owed
     # and Contracts & Leases
     assert total_monthly_expenses(session) == Decimal(EXPENSE_TOTAL[persona])
+
+
+# Form 103A's schedules (H5) at the pinned fill date, Friday 2026-10-16: every target is a
+# Friday and a business day, so none moves (D§0.2).
+H5_SCHEDULES = {
+    "deshawn": [
+        {"amount": "84.50", "on": "10/30/2026"},
+        {"amount": "84.50", "on": "11/13/2026"},
+        {"amount": "84.50", "on": "11/27/2026"},
+        {"amount": "84.50", "on": "12/11/2026"},
+    ],
+    "andres": [
+        {"amount": "84.50", "on": "with_petition"},
+        {"amount": "84.50", "on": "10/23/2026"},
+        {"amount": "84.50", "on": "10/30/2026"},
+        {"amount": "84.50", "on": "11/06/2026"},
+    ],
+}
+# The 2023 Chapter 7 fee the schedules add up to.
+FEE = Decimal("338.00")
+
+
+def _schedule_dates(rows):
+    return [
+        datetime.strptime(r["on"], "%m/%d/%Y").date() for r in rows if r["on"] != "with_petition"
+    ]
+
+
+@pytest.mark.django_db
+@pytest.mark.parametrize("persona", list(H5_SCHEDULES))
+def test_deshawn_and_andres_seed_the_schedules_h5_names(persona):
+    session = _seed(persona)
+
+    rows = FilingFee.objects.get(session=session).get_json("installments")
+
+    assert rows == H5_SCHEDULES[persona]
+    assert all(day <= fill_date() + timedelta(days=120) for day in _schedule_dates(rows))
+    assert schedule_gaps(rows, fill_date(), FEE) == []
+
+
+@pytest.mark.parametrize(
+    "today",
+    [
+        date(2026, 11, 19),  # +7 is Thanksgiving
+        date(2026, 12, 6),  # a Sunday
+        date(2026, 12, 18),  # +7 is Christmas, a Friday, so the Monday after
+        date(2027, 1, 11),  # +7 is Martin Luther King, Jr. Day
+        date(2027, 6, 11),  # +7 is the day off for Juneteenth
+    ],
+)
+def test_the_seeded_schedules_stay_valid_on_any_fill_date(monkeypatch, today):
+    # The schedules are built from the day the seed or the test runs, so a demo seeded on any
+    # day stands Form 103A's check that day (R-37, R1-13).
+    monkeypatch.setattr("apps.districts.dated_tables._today", lambda: today)
+
+    for rows in (
+        _schedule(True, (7, 14, 21)),
+        _schedule(False, (14, 28, 42, 56)),
+        default_installments(),
+    ):
+        assert schedule_gaps(rows, today, FEE) == []
+        assert all(today <= day <= today + timedelta(days=120) for day in _schedule_dates(rows))
 
 
 # The owner's split of each persona's utilities and insurance across the form's lines (PF-4c2-E):

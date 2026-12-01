@@ -14,6 +14,7 @@ default to No (FINANCIAL_AFFAIRS_DEFAULTS), and so do step 11's (PROPERTY_AFFAIR
 
 import json
 from collections.abc import Iterable, Mapping, Sequence
+from datetime import timedelta
 from decimal import Decimal
 from types import MappingProxyType
 
@@ -21,6 +22,7 @@ from apps.districts.dated_tables import fill_date
 from apps.eligibility.means_inputs import counted_debts, vehicle_rows
 from apps.forms.services.answer_records import branch_of
 from apps.intake.asset_lines import shown_lines
+from apps.intake.business_days import next_business_day
 from apps.intake.claims import is_form_108_lease
 from apps.intake.means_test import PER_DEBT_KEYS
 from apps.intake.models import (
@@ -251,6 +253,35 @@ def answer_household(
     elif property_affairs is not None:
         answer_property_affairs(session, **property_affairs)
     return household
+
+
+def default_installments() -> list[dict[str, str]]:
+    """Andrés's Form 103A schedule (H5) from the fill date of the call: $84.50 with the filing
+    of the petition, then $84.50 on the first business day on or after 7, 14 and 21 days later.
+    Built at call time, never at import, so it follows the tests' pinned day (R-47, R1-13)."""
+    today = fill_date()
+    later = [
+        next_business_day(today + timedelta(days=days)).strftime("%m/%d/%Y") for days in (7, 14, 21)
+    ]
+    return [{"amount": "84.50", "on": "with_petition"}] + [
+        {"amount": "84.50", "on": on} for on in later
+    ]
+
+
+def answer_installments(session, rows: list | None = None) -> FilingFee:
+    """Choose installments on Form 101 line 8 and store Form 103A's schedule as given, with no
+    check, so a test can store one the page would refuse (R-47). None stores
+    default_installments(); [] stores no schedule, as the PUT stores [].
+
+    The session's FilingFee is made if missing, through the session's own relation, and every
+    other answer on it stays, so a test can read Form 101 under another choice and then build
+    Form 103A from the same session object (PF-47).
+    """
+    fee = getattr(session, "filing_fee", None) or FilingFee(session=session)
+    fee.payment_choice = "installments"
+    fee.set_json("installments", (default_installments() if rows is None else rows) or None)
+    fee.save()
+    return fee
 
 
 def finish_intake(session, **expense_over) -> None:

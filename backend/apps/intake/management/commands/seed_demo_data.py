@@ -22,6 +22,7 @@ from apps.eligibility.services.means_test_calculator import MeansTestCalculator
 from apps.forms.registry import build_field_values, packet
 from apps.forms.services.answer_records import branch_of
 from apps.intake.asset_lines import ordered_assets, rows_on, shown_lines
+from apps.intake.business_days import next_business_day
 from apps.intake.models import (
     AssetInfo,
     AssetLineAnswers,
@@ -283,6 +284,19 @@ def _affairs(
             for creditor, tick, payment in l6
         ]
     return answers
+
+
+def _schedule(with_petition: bool, days: tuple[int, ...]) -> list[dict[str, str]]:
+    """Form 103A's payment schedule (H5, R-37), worked from the fill date: $84.50 a payment, the
+    first with the filing of the petition when `with_petition`, then one on the first business
+    day on or after each count of `days` from the fill date. Called inside a persona's factory,
+    never at import, so the dates follow the run's fill date (R1-13)."""
+    today = fill_date()
+    first = [{"amount": "84.50", "on": "with_petition"}] if with_petition else []
+    return first + [
+        {"amount": "84.50", "on": next_business_day(today + timedelta(days=n)).strftime("%m/%d/%Y")}
+        for n in days
+    ]
 
 
 # Step 11's dates, counted back from the fill date (4g-ii, G1): the credit counseling course's fee,
@@ -1298,8 +1312,11 @@ def _deshawn_mitchell() -> dict:
                 _exempt("21.1", "il_735_5_12_1006"),
             ],
         },
-        # Form 101 line 8, and for the waiver 103B lines 4, 5, 7 and 9 (3f spec §10)
-        "filing_fee": {"payment_choice": "installments"},
+        # Form 101 line 8 (3f spec §10), and for installments Form 103A's schedule (H5)
+        "filing_fee": {
+            "payment_choice": "installments",
+            "installments": _schedule(False, (14, 28, 42, 56)),
+        },
     }
 
 
@@ -1804,8 +1821,11 @@ def _andres_kettleby() -> dict:
                 ),
             ],
         },
-        # Form 101 line 8, and for the waiver 103B lines 4, 5, 7 and 9 (3f spec §10)
-        "filing_fee": {"payment_choice": "installments"},
+        # Form 101 line 8 (3f spec §10), and for installments Form 103A's schedule (H5)
+        "filing_fee": {
+            "payment_choice": "installments",
+            "installments": _schedule(True, (7, 14, 21)),
+        },
     }
 
 
@@ -2015,8 +2035,15 @@ class Command(BaseCommand):
         record.merge(data["property_affairs"])
         record.save()
 
-        # The filing-fee page's answers, which every persona gives after Complete
-        FilingFee.objects.create(session=session, **data["filing_fee"])
+        # The filing-fee page's answers, which every persona gives after Complete. A list (Form
+        # 103A's schedule) is stored as JSON text through set_json; the persona keeps the list,
+        # which the API readback test PUTs as the page sends it (R1-1).
+        fee_answers = dict(data["filing_fee"])
+        lists = {c: fee_answers.pop(c) for c in FilingFee.JSON_FIELDS if c in fee_answers}
+        fee = FilingFee(session=session, **fee_answers)
+        for column, value in lists.items():
+            fee.set_json(column, value)
+        fee.save()
 
         # Schedule C's answers and claims. They come before the means test and the packet
         # loop below, which builds every form.
