@@ -82,7 +82,11 @@ test.describe('Andrés Kettleby — Gig Driver', () => {
     await wizard.completeIntake();
 
     // He pays in installments; the page says where to get Form 103A, then continues to the exemptions page
-    await filingFee.answer(ANDRES.filing_fee.payment_choice);
+    await filingFee.answer(
+      ANDRES.filing_fee.payment_choice,
+      ANDRES.filing_fee.waiver,
+      ANDRES.filing_fee.schedule
+    );
     // Below the median, he never sees the Form 122A-2 page. The page replaces itself with /forms
     // in the same document, which Playwright still reports as a navigation, so this watches what
     // he would see: whether the page's heading is ever drawn between Continue and /forms.

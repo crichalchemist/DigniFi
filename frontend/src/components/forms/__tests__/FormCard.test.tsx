@@ -174,6 +174,16 @@ describe('FormCard', () => {
     expect(screen.getByRole('button', { name: 'Go to Your Information' })).toBeInTheDocument();
   });
 
+  it("shows a refusal as the paragraph E2E's fail-fast reads", () => {
+    const { container } = render(
+      <MemoryRouter>
+        <FormCard {...defaultProps} refusal={refusal} />
+      </MemoryRouter>
+    );
+
+    expect(container.querySelector('.form-card-refusal p')).toHaveTextContent(refusal.message);
+  });
+
   it('a refused generated card keeps the region’s link', () => {
     render(
       <MemoryRouter>

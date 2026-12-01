@@ -81,7 +81,11 @@ test.describe('DeShawn Mitchell — Assets', () => {
     await wizard.completeIntake();
 
     // DeShawn pays in installments (3f spec §10), so Form 103B leaves his packet
-    await filingFee.answer(DESHAWN.filing_fee.payment_choice);
+    await filingFee.answer(
+      DESHAWN.filing_fee.payment_choice,
+      DESHAWN.filing_fee.waiver,
+      DESHAWN.filing_fee.schedule
+    );
     await exemptions.answer(DESHAWN.exemptions);
 
     // The filing-fee page continues to the exemptions page (DIG-149), and the forms dashboard

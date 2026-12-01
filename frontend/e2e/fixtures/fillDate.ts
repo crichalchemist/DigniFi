@@ -4,6 +4,8 @@
  * which is already tomorrow on a Chicago evening (CODE-11).
  */
 
+import { firstBusinessDayFrom } from '../../src/pages/filingFee/businessDays';
+
 /** Today in America/Chicago, read from the time zone's own calendar parts (month 1 is January) */
 export function chicagoToday(now: Date = new Date()): { year: number; month: number; day: number } {
   const parts = new Intl.DateTimeFormat('en-US', {
@@ -15,6 +17,17 @@ export function chicagoToday(now: Date = new Date()): { year: number; month: num
   const part = (type: 'year' | 'month' | 'day') =>
     Number(parts.find((candidate) => candidate.type === type)?.value);
   return { year: part('year'), month: part('month'), day: part('day') };
+}
+
+/**
+ * The first business day on or after Chicago's day plus `days`, as MM/DD/YYYY: the date a journey
+ * types for a Form 103A payment (R-9). It uses the page's own rule, and throws past +120 days.
+ */
+export function businessDayAfter(days: number, now: Date = new Date()): string {
+  const { year, month, day } = chicagoToday(now);
+  const today = `${year}-${String(month).padStart(2, '0')}-${String(day).padStart(2, '0')}`;
+  const [y, m, d] = firstBusinessDayFrom(today, days).split('-');
+  return `${m}/${d}/${y}`;
 }
 
 /** The Chicago day `days` days before today, as MM/DD/YYYY: worked in UTC from Chicago's parts */
