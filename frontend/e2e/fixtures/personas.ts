@@ -1412,10 +1412,10 @@ export const DESHAWN: PersonaData = {
   filing_fee: {
     payment_choice: 'installments',
     schedule: [
-      { amount: '84.50', on: 'with_petition' },
       { amount: '84.50', on: 14 },
       { amount: '84.50', on: 28 },
       { amount: '84.50', on: 42 },
+      { amount: '84.50', on: 56 },
     ],
   },
   petition: gates('no'),
