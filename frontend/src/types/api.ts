@@ -1172,6 +1172,24 @@ export interface FilingFeeInformation {
   family_income_monthly: string;
 }
 
+// Form 103B lines 17-19's ticks, in the form's order (the server's closed sets)
+export type ServiceChoice = 'attorney' | 'preparer' | 'someone_else';
+export type PayerChoice = 'parent' | 'sibling' | 'friend' | 'clergy' | 'someone_else';
+
+// One Form 103A payment: an amount as typed, and "with_petition" (payment 1 only) or a
+// MM/DD/YYYY date; `on` is left out until a "when" is chosen
+export interface FeeInstallment {
+  amount: string;
+  on?: string;
+}
+
+// The Chapter 7 fee in force on the fill date, as a decimal string, and where it comes from
+export interface FilingFeeAmount {
+  amount: string;
+  source_url: string;
+  effective_date: string;
+}
+
 // The session's filing-fee record, as GET and PUT .../filing-fee/ return it. Null is unanswered.
 export interface FilingFee {
   payment_choice: PaymentChoice | null;
@@ -1182,8 +1200,27 @@ export interface FilingFee {
   others_covered_who: string;
   expense_change_answer: YesNo | null;
   expense_change_explanation: string;
+  installments: FeeInstallment[] | null;
+  paid_anyone_answer: YesNo | null;
+  paid_whom: ServiceChoice[] | null;
+  paid_other_name: string;
+  paid_amount: string;
+  promised_to_pay_answer: YesNo | null;
+  promised_whom: ServiceChoice[] | null;
+  promised_other_name: string;
+  promised_amount: string;
+  someone_paid_answer: YesNo | null;
+  someone_paid_whom: ServiceChoice[] | null;
+  someone_paid_other_name: string;
+  someone_paid_by: PayerChoice[] | null;
+  someone_paid_by_other_name: string;
+  someone_paid_amount: string;
   information: FilingFeeInformation | null;
   information_gap: 'income' | 'no_table' | null;
+  // Null while no fee row is in force on the fill date
+  fee: FilingFeeAmount | null;
+  // The day the server checks the schedule against, ISO (YYYY-MM-DD)
+  fill_date: string;
 }
 
 // ============================================================================

@@ -1097,6 +1097,14 @@ export const FEE_READ_FAILED =
 
 export const FEE_SAVE_FAILED = "We couldn't save your answer just now. Please try again.";
 
+// DRAFT: counsel C-38
+export const FEE_AMOUNT_SHAPE =
+  'Check this amount. Use only numbers, with a period before the cents.';
+
+// DRAFT: counsel C-38
+export const FEE_NO_FEE =
+  "DigniFi doesn't have the filing fee for today's date yet, so it can't check your payments or prepare Form 103A.";
+
 // ============================================================================
 // Assets step (Schedule A/B)
 // ============================================================================

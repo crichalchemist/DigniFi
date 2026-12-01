@@ -1937,10 +1937,11 @@ class DebtInfo(models.Model):
 
 class FilingFee(models.Model):
     """
-    How the filer will pay the filing fee (Form 101 line 8), and Form 103B's own
-    questions 4, 5, 7 and 9 for a filer who asks for a waiver (3f spec §4). Every answer
-    is encrypted; null means unanswered. It is not intake data: saving it never reopens
-    a completed intake.
+    How the filer will pay the filing fee (Form 101 line 8), Form 103A's payment schedule
+    for a filer who pays in installments, and Form 103B's own questions 4, 5, 7, 9 and 17-19
+    for a filer who asks for a waiver (3f spec §4, 4h). Every answer is encrypted; null means
+    unanswered. The schedule and the tick lists are JSON text, read and written through
+    get_json and set_json. It is not intake data: saving it never reopens a completed intake.
     """
 
     session = models.OneToOneField(
@@ -1954,22 +1955,61 @@ class FilingFee(models.Model):
     others_covered_who = EncryptedTextField(blank=True, default="")
     expense_change_answer = EncryptedCharField(max_length=3, null=True, blank=True)
     expense_change_explanation = EncryptedTextField(blank=True, default="")
+    # Form 103A: one to four {amount, on} rows, null while unanswered.
+    installments = EncryptedTextField(null=True, blank=True)
+    # Form 103B lines 17, 18 and 19: the answer, who (ticks in the form's order), the
+    # "Someone else" name and "How much" as typed ("" unanswered); line 19 also asks who paid.
+    paid_anyone_answer = EncryptedCharField(max_length=3, null=True, blank=True)
+    paid_whom = EncryptedTextField(null=True, blank=True)
+    paid_other_name = EncryptedTextField(blank=True, default="")
+    paid_amount = EncryptedCharField(max_length=16, blank=True, default="")
+    promised_to_pay_answer = EncryptedCharField(max_length=3, null=True, blank=True)
+    promised_whom = EncryptedTextField(null=True, blank=True)
+    promised_other_name = EncryptedTextField(blank=True, default="")
+    promised_amount = EncryptedCharField(max_length=16, blank=True, default="")
+    someone_paid_answer = EncryptedCharField(max_length=3, null=True, blank=True)
+    someone_paid_whom = EncryptedTextField(null=True, blank=True)
+    someone_paid_other_name = EncryptedTextField(blank=True, default="")
+    someone_paid_by = EncryptedTextField(null=True, blank=True)
+    someone_paid_by_other_name = EncryptedTextField(blank=True, default="")
+    someone_paid_amount = EncryptedCharField(max_length=16, blank=True, default="")
     created_at = models.DateTimeField(auto_now_add=True)
     updated_at = models.DateTimeField(auto_now=True)
 
     PAYMENT_CHOICES: ClassVar[tuple[str, ...]] = ("pay_in_full", "installments", "waiver")
+    # Form 103B lines 17-19's ticks, in the form's order.
+    SERVICE_CHOICES: ClassVar[tuple[str, ...]] = ("attorney", "preparer", "someone_else")
+    PAYER_CHOICES: ClassVar[tuple[str, ...]] = (
+        "parent",
+        "sibling",
+        "friend",
+        "clergy",
+        "someone_else",
+    )
     YES_NO_FIELDS: ClassVar[tuple[str, ...]] = (
         "income_change_answer",
         "others_covered_answer",
         "expense_change_answer",
     )
-    # Measured against 103B's `4 type`, `5 Type`, `undefined_8` and `undefined_10`
-    # (PDFFormFiller.check at the smallest font, rounded down to a multiple of 10).
+    JSON_FIELDS: ClassVar[tuple[str, ...]] = (
+        "installments",
+        "paid_whom",
+        "promised_whom",
+        "someone_paid_whom",
+        "someone_paid_by",
+    )
+    # Measured against 103B's `4 type`, `5 Type`, `undefined_8`, `undefined_10`, `undefined_32`,
+    # `undefined_34`, `paralegal or typing service` and `undefined_36` (PDFFormFiller.check of
+    # digits at the smallest font, rounded down to a multiple of 10).
     TEXT_LIMITS: ClassVar[dict[str, int]] = {
         "income_change_explanation": 520,
         "installments_explanation": 520,
         "others_covered_who": 420,
         "expense_change_explanation": 420,
+        "paid_other_name": 40,
+        "promised_other_name": 40,
+        "someone_paid_other_name": 20,
+        "someone_paid_by_other_name": 20,
     }
 
     class Meta:
@@ -1977,6 +2017,17 @@ class FilingFee(models.Model):
 
     def __str__(self) -> str:
         return f"Filing fee (Session: {self.session_id})"
+
+    def get_json(self, name: str) -> list | None:
+        """The stored list of a JSON_FIELDS column, or None while unanswered."""
+        value = getattr(self, name)
+        if value is None:
+            return None
+        return json.loads(value)
+
+    def set_json(self, name: str, value: list | None) -> None:
+        """Store a JSON_FIELDS column's list, or None. Doesn't save."""
+        setattr(self, name, None if value is None else json.dumps(value))
 
 
 class ExemptionAnswers(models.Model):

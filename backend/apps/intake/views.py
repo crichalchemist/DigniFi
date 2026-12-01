@@ -27,7 +27,7 @@ from .asset_lines import asset_step_gaps
 from .claims import claim_step_gaps
 from .completion import WIZARD_STEP_COUNT, Gap, completion_gaps
 from .exemptions import ordered_claims
-from .filing_fee import filing_fee_information
+from .filing_fee import fee_reply, filing_fee_information
 from .locking import lock_session
 from .means_page import means_page, save_means_answers
 from .means_test import (
@@ -535,9 +535,11 @@ class IntakeSessionViewSet(viewsets.ModelViewSet):
     def filing_fee(self, request, pk=None):
         """GET or PUT /api/intake/sessions/{id}/filing-fee/ (3f spec §6.5).
 
-        In any status. A PUT sets only the answers it sends, under the session lock, and never
-        reopens a completed intake: how the fee is paid is not intake data. Both reply with the
-        eight answers, information and information_gap.
+        In any status. A PUT checks what it sends before it takes the session lock, then sets
+        only those answers, and never reopens a completed intake: how the fee is paid is not
+        intake data. Both reply with every answer (the schedule and the tick lists as lists),
+        information and information_gap, fee (the Chapter 7 fee in force, or null while none
+        is) and fill_date (the day the page checks the schedule against, ISO).
         """
         session = self.get_object()  # another user's session is a 404
         if request.method == "PUT":
@@ -547,12 +549,21 @@ class IntakeSessionViewSet(viewsets.ModelViewSet):
                 lock_session(session.pk)
                 row, _ = FilingFee.objects.get_or_create(session=session)
                 for name, value in serializer.validated_data.items():
-                    setattr(row, name, value)
+                    if name in FilingFee.JSON_FIELDS:
+                        row.set_json(name, value)
+                    else:
+                        setattr(row, name, value)
                 row.save()
         row = FilingFee.objects.filter(session=session).first() or FilingFee(session=session)
         information, gap = filing_fee_information(session)
         return Response(
-            {**FilingFeeSerializer(row).data, "information": information, "information_gap": gap}
+            {
+                **FilingFeeSerializer(row).data,
+                "information": information,
+                "information_gap": gap,
+                "fee": fee_reply(),
+                "fill_date": fill_date().isoformat(),
+            }
         )
 
     @action(detail=True, methods=["get", "put"], url_path="exemptions", url_name="exemptions")
