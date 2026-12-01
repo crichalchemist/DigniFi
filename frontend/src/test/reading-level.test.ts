@@ -117,11 +117,14 @@ describe('Reading Level Validation', () => {
     expect(scorableTexts.length).toBeGreaterThan(0);
   });
 
-  it('leaves unscored only the three court pages linked by name', () => {
+  it('leaves unscored only the court pages linked by name', () => {
     // A new address is a deliberate edit here, so no sentence can slip past the score as a link
     expect(UNSCORED_URLS.sort()).toEqual([
+      'COURT_ADMIN_ORDERS_URL',
+      'COURT_FEES_URL',
       'COURT_FORM_101A_URL',
       'COURT_FORM_101B_URL',
+      'COURT_INSTALLMENT_INFO_URL',
       'FORM_103A_URL',
     ]);
   });

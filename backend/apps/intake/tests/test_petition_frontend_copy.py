@@ -217,6 +217,21 @@ def test_the_revision_the_wizard_names_is_the_one_the_template_prints():
         page_107,
     )
     assert mark_107, "Form 107's page 1 has no title line with an edition mark"
+    # The title is printed once beside "page 1" with no mark, so the pattern takes the title
+    # followed by the mark (4h)
+    with fitz.open(PDFS / "form_b103a.pdf") as doc_103a:
+        page_103a = " ".join(doc_103a[0].get_text().split())
+    mark_103a = re.search(
+        r"Application for Individuals to Pay the Filing Fee in Installments\s+(\d{2}/\d{2})",
+        page_103a,
+    )
+    assert mark_103a, "Form 103A's page 1 has no title line with an edition mark"
+    with fitz.open(PDFS / "form_b103b.pdf") as doc_103b:
+        page_103b = " ".join(doc_103b[0].get_text().split())
+    mark_103b = re.search(
+        r"Application to Have the Chapter 7 Filing Fee Waived\s+(\d{2}/\d{2})", page_103b
+    )
+    assert mark_103b, "Form 103B's page 1 has no title line with an edition mark"
     form_text = FRONTEND / "constants" / "formText.ts"
     assert _string_record(form_text, "FORM_REVISIONS") == {
         "form_101": mark.group(1),
@@ -224,6 +239,8 @@ def test_the_revision_the_wizard_names_is_the_one_the_template_prints():
         "form_122a1_supp": mark_supp.group(1),
         "form_108": mark_108.group(1),
         "form_107": mark_107.group(1),
+        "form_103a": mark_103a.group(1),
+        "form_103b": mark_103b.group(1),
     }
 
 

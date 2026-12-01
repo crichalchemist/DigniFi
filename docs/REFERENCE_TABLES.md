@@ -133,6 +133,16 @@ The court's page shows two date columns: the schedule edition (12/01/23) and a c
 
 The Judicial Conference's fees change on December 1. Open the court's page each December 1 and compare its total with the row in force.
 
+The same day, open the three court pages the fee page links by name and check that each address still loads. They are `COURT_ADMIN_ORDERS_URL`, `COURT_FEES_URL` and `COURT_INSTALLMENT_INFO_URL` in `frontend/src/constants/copy.ts`.
+
+### The words that name what DigniFi read
+
+Two sentences in `copy.ts` carry the date DigniFi read the court's pages, and the owner approved them with that date (H9).
+
+- `FEE_AMOUNT` and `FEE_TERMS_READ` both say "November 30, 2026". A re-read of the court's pages changes both together. `upl-fee-copy.test.ts` pins the two dates equal.
+- `FEE_TERMS_READ`'s second sentence names the edition of Local Rule 1006-1 DigniFi read ("the rules dated September 1, 2024"). A new edition of the rule changes that sentence.
+- Either change is new words. They go to the owner and to counsel (C-38) before they ship, since H9 approved these words only.
+
 ---
 
 ## Illinois and federal exemption laws

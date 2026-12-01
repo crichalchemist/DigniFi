@@ -212,7 +212,7 @@ export const LINE_8_LABEL = 'How you will pay the fee';
 export const PAYMENT_CHOICE_WORDS: Record<PaymentChoice, string> = {
   // Cut: "Please check with the clerk's office..." to the end
   pay_in_full: 'I will pay the entire fee when I file my petition.',
-  // Cut: "If you choose this option, sign and attach..."
+  // Cut: "If you choose this option, sign and attach..." (LINE_8_INSTALLMENTS_ATTACH)
   installments: 'I need to pay the fee in installments.',
   // Cut: the parenthesis and "If you choose this option...". No period, as in the index.
   waiver: 'I request that my fee be waived',
@@ -246,6 +246,95 @@ export const WAIVER_LINE_9_EXPLAIN = 'Explain';
 
 // Form 103B line 7, cut: "Yes."
 export const WAIVER_IDENTIFY_WHO = 'Identify who';
+
+// Form 101 line 8 (page 3): the sentence PAYMENT_CHOICE_WORDS.installments cuts. The template's
+// capital "The" stays.
+export const LINE_8_INSTALLMENTS_ATTACH =
+  'If you choose this option, sign and attach the Application for Individuals to Pay The Filing Fee in Installments (Official Form 103A).';
+
+// Form 103A (form_b103a.pdf, 12/15, page 1), shown on the schedule block under "installments".
+// Cut: the line numbers, the dot leaders, the arrow and the bullet glyph. test_fee_form_words.py
+// pins each string to the page. The date box's format is FORM_101_DATE_FORMAT.
+export const FORM_103A_TITLE = 'Application for Individuals to Pay the Filing Fee in Installments';
+
+export const FORM_103A_PART_1 = 'Part 1: Specify Your Proposed Payment Timetable';
+
+// Line 2's first paragraph, cut: "2."
+export const FORM_103A_LINE_2 =
+  'You may apply to pay the filing fee in up to four installments. Fill in the amounts you propose to pay and the dates you plan to pay them. Be sure all dates are business days. Then add the payments you propose to pay.';
+
+// Line 2's second paragraph, printed apart on the form
+export const FORM_103A_LINE_2_DEADLINE =
+  'You must propose to pay the entire fee no later than 120 days after you file this bankruptcy case. If the court approves your application, the court will set your final payment timetable.';
+
+// The column head, also each amount box's label; keeps the form's ellipsis (U+2026)
+export const FORM_103A_YOU_PROPOSE = 'You propose to pay…';
+
+export const FORM_103A_WITH_PETITION = 'With the filing of the petition';
+
+// Cut: the dot leaders
+export const FORM_103A_ON_OR_BEFORE = 'On or before this date';
+
+export const FORM_103A_TOTAL = 'Total';
+
+// Cut: the arrow
+export const FORM_103A_TOTAL_NOTE =
+  'Your total must equal the entire fee for the chapter you checked in line 1.';
+
+export const FORM_103A_PART_2_LEAD =
+  'By signing here, you state that you are unable to pay the full filing fee at once, that you want to pay the fee in installments, and that you understand that:';
+
+// The three bullets in the form's order, cut: the bullet glyph
+export const FORM_103A_PART_2_BULLETS = [
+  'You must pay your entire filing fee before you make any more payments or transfer any more property to an attorney, bankruptcy petition preparer, or anyone else for services in connection with your bankruptcy case.',
+  'You must pay the entire fee no later than 120 days after you first file for bankruptcy, unless the court later extends your deadline. Your debts will not be discharged until your entire fee is paid.',
+  'If you do not make any payment when it is due, your bankruptcy case may be dismissed, and your rights in other bankruptcy proceedings may be affected.',
+];
+
+// Form 103B (form_b103b.pdf, 12/15, page 3, Part 4), lines 17 to 19. Cut: the line numbers,
+// "Yes." and, where the legend stands alone, "Check all that apply:"
+export const WAIVER_PART_4 = 'Part 4: Answer These Additional Questions';
+
+export const WAIVER_LINE_17_QUESTION =
+  'Have you paid anyone for services for this case, including filling out this application, the bankruptcy filing package, or the schedules?';
+
+export const WAIVER_LINE_17_WHOM = 'Whom did you pay?';
+
+// Once under each tick list's question
+export const WAIVER_CHECK_ALL = 'Check all that apply:';
+
+// Lines 17 and 18, and line 19's "Who was paid on your behalf?", print these three each time
+export const WAIVER_SERVICE_CHOICES = [
+  'An attorney',
+  'A bankruptcy petition preparer, paralegal, or typing service',
+  'Someone else',
+];
+
+export const WAIVER_LINE_17_HOW_MUCH = 'How much did you pay?';
+
+export const WAIVER_LINE_18_QUESTION =
+  'Have you promised to pay or do you expect to pay someone for services for your bankruptcy case?';
+
+export const WAIVER_LINE_18_WHOM = 'Whom do you expect to pay?';
+
+export const WAIVER_LINE_18_HOW_MUCH = 'How much do you expect to pay?';
+
+export const WAIVER_LINE_19_QUESTION =
+  'Has anyone paid someone on your behalf for services for this case?';
+
+export const WAIVER_LINE_19_WHO_WAS_PAID = 'Who was paid on your behalf?';
+
+export const WAIVER_LINE_19_WHO_PAID = 'Who paid?';
+
+export const WAIVER_PAYER_CHOICES = [
+  'Parent',
+  'Brother or sister',
+  'Friend',
+  'Pastor or clergy',
+  'Someone else',
+];
+
+export const WAIVER_LINE_19_HOW_MUCH = 'How much did someone else pay?';
 
 // Schedule A/B (form_b106ab.pdf), asked on the Assets step. Never the field index's labels, which
 // read "No" on lines 12-14 and 26-28. Apostrophes are written as ', not the template's typographic
@@ -1522,6 +1611,10 @@ export const FORM_REVISIONS: Record<string, string> = {
   form_122a1_supp: '12/15',
   form_108: '12/15',
   form_107: '04/25',
+  // 4h: form_103a is a forward reference until the type joins the registry; this record is
+  // never assumed to hold the registry's keys
+  form_103a: '12/15',
+  form_103b: '12/15',
 };
 
 // Line 1, the label under the suffix box

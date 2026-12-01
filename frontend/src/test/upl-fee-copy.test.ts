@@ -63,6 +63,43 @@ const APPROVED: Record<string, string> = {
     'Form 103A asks for business days. {date} is a federal holiday. It is the day off for {holiday}.',
   FEE_TOTAL_NOT_FEE:
     'Your payments add up to {total}. Form 103A asks for a total equal to the entire fee, {fee}.',
+  // The schedule block and the information beside it (OC §2.1, §2.2)
+  FEE_INSTALLMENT_INTRO:
+    "Form 103A asks for the payments you propose. DigniFi doesn't fill them in for you.",
+  FEE_INSTALLMENT_LATER:
+    'You can leave the payments for later. DigniFi prepares Form 103A once they are filled in.',
+  FEE_INSTALLMENT_ROW: 'Payment {n}',
+  FEE_INSTALLMENT_ADD: 'Add a payment',
+  FEE_INSTALLMENT_REMOVE: 'Remove payment {n}',
+  FORM_103A_SAYS: 'Form 103A says:',
+  FEE_AMOUNT:
+    "The Chapter 7 filing fee is {fee}. This is the amount on the court's fee schedule, which DigniFi read on November 30, 2026.",
+  FEE_120_DAYS:
+    "Form 103A allows 120 days after you file. DigniFi doesn't know the day you will file, so it counts from today. If you file later, the form's 120 days end later too.",
+  FEE_COURT_CLOSES:
+    "The court also closes on days it announces in its orders, and DigniFi doesn't check for those.",
+  FEE_TERMS_RULE:
+    "Under the court's Local Rule 1006-1(D), the clerk may enter an installment order for the judge. That order must require half the fee within 60 days after you file. It must also require the whole fee in four payments or fewer, with the last within 120 days after you file.",
+  FEE_TERMS_JUDGE:
+    "The court's Installment Information page lists the rule's terms. It says a judge reviews the application if the terms are not met.",
+  FEE_TERMS_FEES_PAGE:
+    "The court's Fees page also says the fee is to be paid in four equal payments, with the first within 30 days.",
+  FEE_TERMS_READ:
+    'DigniFi read the rule and these two pages on November 30, 2026. It read the rules dated September 1, 2024.',
+  FEE_TERMS_NOT_CHECKED:
+    'DigniFi checks your payments against Form 103A only, not against these terms.',
+  FEE_NAME_BOX_ROOM: 'Form 103B has room for {room} characters here.',
+  // Form 103B's Part 3 note (OC §3); its mark moved from C-42 to C-38
+  FEE_OTHER_LINES_NOTE:
+    'DigniFi leaves Part 3 of Form 103B blank. Part 3 says to attach copies of Schedule A/B if you have already filled it out. Schedule A/B is in your packet.',
+};
+
+// The three court pages the sentences link by phrase, no mark (an address, not a sentence)
+const APPROVED_URLS: Record<string, string> = {
+  COURT_ADMIN_ORDERS_URL:
+    'https://www.ilnb.uscourts.gov/court-info/local-rules-and-orders/administrative-orders',
+  COURT_FEES_URL: 'https://www.ilnb.uscourts.gov/fees',
+  COURT_INSTALLMENT_INFO_URL: 'https://www.ilnb.uscourts.gov/installment-information',
 };
 
 // The values each sentence is filled with, and no other: a renamed or stray placeholder would
@@ -82,11 +119,54 @@ const PLACEHOLDERS: Record<string, string[]> = {
   FEE_BUSINESS_DAY_HOLIDAY: ['date', 'holiday'],
   FEE_BUSINESS_DAY_OBSERVED: ['date', 'holiday'],
   FEE_TOTAL_NOT_FEE: ['fee', 'total'],
+  FEE_INSTALLMENT_INTRO: [],
+  FEE_INSTALLMENT_LATER: [],
+  FEE_INSTALLMENT_ROW: ['n'],
+  FEE_INSTALLMENT_ADD: [],
+  FEE_INSTALLMENT_REMOVE: ['n'],
+  FORM_103A_SAYS: [],
+  FEE_AMOUNT: ['fee'],
+  FEE_120_DAYS: [],
+  FEE_COURT_CLOSES: [],
+  FEE_TERMS_RULE: [],
+  FEE_TERMS_JUDGE: [],
+  FEE_TERMS_FEES_PAGE: [],
+  FEE_TERMS_READ: [],
+  FEE_TERMS_NOT_CHECKED: [],
+  FEE_NAME_BOX_ROOM: ['room'],
+  FEE_OTHER_LINES_NOTE: [],
 };
 
 describe("The fee page's sentences are the owner's approved words", () => {
+  it('checks the 29 word constants of OC section 2 and the Part 3 note', () => {
+    // 14 from Tasks 3-4, 15 from this task, so a table that lost a name can't pass quietly
+    expect(Object.keys(APPROVED)).toHaveLength(30);
+  });
+
   it.each(Object.entries(APPROVED))('%s is the owner words', (name, words) => {
     expect(strings[name]).toBe(words);
+  });
+
+  it.each(Object.entries(APPROVED_URLS))('%s is the court page named', (name, url) => {
+    expect(strings[name]).toBe(url);
+  });
+
+  it('read the court pages on one date, in the fee sentence and the terms sentence alike', () => {
+    const date = /November 30, 2026/;
+    expect(copy.FEE_AMOUNT).toMatch(date);
+    expect(copy.FEE_TERMS_READ).toMatch(date);
+    const dates = (text: string) => text.match(/[A-Z][a-z]+ \d{1,2}, \d{4}/g)?.[0];
+    expect(dates(copy.FEE_AMOUNT)).toBe(dates(copy.FEE_TERMS_READ));
+  });
+
+  it('ships nothing H9 held back', () => {
+    expect(strings).not.toHaveProperty('FEE_PUBLIC_NAMES');
+    expect(strings).not.toHaveProperty('FEE_NO_PAYMENTS_RULE');
+    for (const [name, value] of Object.entries(strings)) {
+      if (!name.startsWith('FEE_') || typeof value !== 'string') continue;
+      expect(value, name).not.toMatch(/1006\(b\)\(3\)/);
+      expect(value, name).not.toMatch(/including these names/);
+    }
   });
 
   it('carries counsel mark C-38 on the line directly above each', () => {
