@@ -10,16 +10,17 @@ It reads only the repo (the committed index and template), so it needs no Django
 `form_103a.json` or its rows: change this tool and run it again. test_form_103a_generator.py fails
 on any difference.
 
-The boxes are found in the committed index (`form_b103a.index.json`) by full name, and a box whose
-name page 2 repeats with the same states by its page and tag. Page 2 is the court's order: it
-repeats the chapter boxes and payment 1's two "when" boxes under page 1's names and states, so a
-binding of one of those names names page 1's widget by its tag, or the judge's boxes would print the
-filer's answer too. The filer's name and the court print on both pages through one untagged binding
-each. Page 1 prints Chapter 7, payment 1's "when", each payment's amount and date, and the total,
-through the `installment_*` rules (Task 9), each blank until the filer gave it. Debtor 2, the case
-number, the amended-filing box, both signatures and both dates, the attorney's signature and date,
-and every other page 2 box stay unbound: DigniFi ticks nothing the filer didn't choose, fills
-nothing the court decides and nothing they sign in ink.
+The boxes are found in the committed index (`form_b103a.index.json`) by full name. Page 2 is the
+court's order under a caption that repeats page 1's: the filer's name, the court and Chapter 7
+print in both captions through one untagged binding each (Chapter 7's box has the same name and
+state on both pages, and R-22's spike read no neighbour ticked). The order repeats payment 1's two
+"when" boxes under page 1's name and states, so those two bindings name page 1's widgets by their
+tags, or the court's "[ ]" choices would print the filer's answer too. Page 1 prints payment 1's
+"when", each payment's amount and date, and the total, through the `installment_*` rules (Task 9),
+each blank until the filer gave it. Debtor 2, the case number, the amended-filing box, both
+signatures and both dates, the attorney's signature and date, and every box of page 2's order stay
+unbound: DigniFi ticks nothing the filer didn't choose, fills nothing the court decides and nothing
+they sign in ink.
 
 Like the other schema tools it copies `export_state()`, `field()` and `dumps()`
 (`build_form_108.py`) rather than importing them: the tools folder isn't a package.
@@ -40,9 +41,6 @@ ADDENDUM = INDEX_DIR / "audit" / "step2_verification.json"
 FORM_TYPE = "form_103a"
 TEMPLATE = "form_b103a.pdf"
 
-# Page 1's Chapter 7 box. Page 2's T5 has the same name and state, /7, so an untagged binding
-# ticked it too (Task 10's spike read it on the drawn page): the binding names T6 by its tag.
-CHAPTER_TAG = "T6"
 WHEN = "Application.Fee.Amt.1st.When"
 # Payment n's amount and date boxes, page 1's copies (page 2's, the court's order, end in .1).
 AMOUNTS = [f"Application.Fee.Amt.Install.{n}.0" for n in range(1, 5)]
@@ -97,7 +95,8 @@ def _named(index, name, page=None, tag=None):
 
 def _box(index, name, *, words=None, rule=None, value=None, state=None, tag=None):
     """(field, the index rows it fills) for one box. A tagged box names page 1's widget; `state`
-    is the answer the box takes, mapped to the widget's own on-state."""
+    is the answer the box takes, mapped to the widget's own on-state. An untagged box ticks each
+    widget of its name whose on-state is the answer (Chapter 7 on both pages)."""
     widgets = _named(index, name, page=1 if tag else None, tag=tag)
     kinds = {w["type"] for w in widgets}
     if len(kinds) != 1:
@@ -105,8 +104,10 @@ def _box(index, name, *, words=None, rule=None, value=None, state=None, tag=None
     kind = KIND[kinds.pop()]
     choices = None
     if kind == "checkbox":
-        (widget,) = widgets
-        choices = {state: export_state(widget["on_state"])}
+        if tag is None:
+            widgets = [w for w in widgets if w["on_state"] == state]
+        (on_state,) = {w["on_state"] for w in widgets}
+        choices = {state: export_state(on_state)}
     label = words or widgets[0]["label"]
     spec = field(
         name, kind, widgets[0]["page"], label, rule=rule, value=value, choices=choices, tag=tag
@@ -126,7 +127,7 @@ def _placed(index):
         ),
     ]
     placed += [
-        _box(index, "Filing Chapter1", value="7", state="7", tag=CHAPTER_TAG),
+        _box(index, "Filing Chapter1", value="7", state="7"),
         _box(index, WHEN, rule="installment_with_petition", state="true", tag="T10"),
         _box(index, AMOUNTS[0], rule="installment_amount_1"),
         _box(index, DATES[0], rule="installment_date_1"),
@@ -173,7 +174,7 @@ def _evidence(spec, widgets):
         )
     return (
         f"{cite} {basis} Debtor 2, the case number, the amended-filing box, the signatures and "
-        "the dates, and every page 2 box (the court's order) stay unbound. Read by "
+        "the dates, and every box of page 2's court order stay unbound. Read by "
         "test_form_103a_schema.py, test_form_103a_prints.py and tier 1."
     )
 

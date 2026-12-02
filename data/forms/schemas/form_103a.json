@@ -40,7 +40,6 @@
     },
     {
       "pdf_field": "Filing Chapter1",
-      "tag": "T6",
       "type": "checkbox",
       "source": "constant",
       "choices": {

@@ -335,18 +335,18 @@ def _form_103a(name, first_date, later_dates):
     """
     Form 103A for a persona seeded with H5's schedule (4h): four payments of $84.50, the $338.00
     fee, payment 1 with the filing of the petition when `first_date` is None, else on or before
-    it, then `later_dates`. Chapter 7 ticks page 1's T6 alone: the bare "Filing Chapter1" is page
-    1's other chapter boxes and page 2's four (T5-T8), and the bare "Application.Fee.Amt.1st.When"
-    is page 2's two "[ ]" boxes (T9, T10), all the court's or never chosen, so all blank, as are
-    page 2's order rows, the judge's lines, Debtor 2, the case number and every signing line.
+    it, then `later_dates`. Chapter 7 ticks in both captions (page 1's T6, page 2's T5) and no
+    other chapter box does, so "Filing Chapter1" shows /7 alone. The bare
+    "Application.Fee.Amt.1st.When" is page 2's two "[ ]" boxes (T9, T10), the court's, so blank,
+    as are page 2's order rows, the judge's lines, Debtor 2, the case number and every signing
+    line.
     """
     with_petition = first_date is None
     second, third, fourth = later_dates
     return {
         "Debtor 1": name,
         "Bankruptcy District Information": "Northern District of Illinois",
-        "Filing Chapter1@1:T6": "/7",
-        "Filing Chapter1": "",
+        "Filing Chapter1": "/7",
         "Application.Fee.Amt.1st.When@1:T10": "/WithPetition" if with_petition else "",
         "Application.Fee.Amt.1st.When@1:T13": "" if with_petition else "/OtherDate",
         "Application.Fee.Amt.1st.When": "",
