@@ -125,7 +125,7 @@ dignifi/
 │   │   ├── users/          # Authentication & profiles
 │   │   ├── audit/          # UPL compliance + analytics logging
 │   │   ├── districts/      # District-specific rules & data
-│   │   ├── intake/         # Data collection (9-step wizard)
+│   │   ├── intake/         # Data collection (12-step wizard)
 │   │   ├── eligibility/    # Means test calculator
 │   │   ├── documents/      # Document scanning pipeline (OCR → draft debts)
 │   │   └── forms/          # 21 court forms: registry, fill engine, PDF filler
