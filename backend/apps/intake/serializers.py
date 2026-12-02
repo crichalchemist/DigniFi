@@ -1939,11 +1939,12 @@ class FilingFeeSerializer(serializers.Serializer):
             ):
                 raise serializers.ValidationError(NOT_A_FILING_FEE_ANSWER)
             rows.append(kept)
+        today = fill_date()  # read once, for the dates and the fee alike
         try:
-            fee = filing_fee_in_force().amount
+            fee = filing_fee_in_force(today).amount
         except NoFilingFee:
             fee = None  # refused in its own sentence, never a 500 (R1-10)
-        gaps = schedule_gaps(rows, fill_date(), fee)
+        gaps = schedule_gaps(rows, today, fee)
         if gaps and gaps[0].row is None:
             raise serializers.ValidationError([gaps[0].message])
         if gaps:

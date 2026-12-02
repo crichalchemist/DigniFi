@@ -8,12 +8,19 @@ the page it names, as written: a word changed on the page would put words in the
 import re
 
 import fitz
+import pytest
 
 from apps.intake.tests.test_petition_frontend_copy import FRONTEND, PDFS, _form_text_strings
 
 TEMPLATE_103A = "form_b103a.pdf"
 TEMPLATE_103B = "form_b103b.pdf"
 TEMPLATE_101 = "form_b101.pdf"
+
+
+@pytest.fixture(autouse=True)
+def _frontend_is_here():
+    if not FRONTEND.is_dir():
+        pytest.skip("the frontend's source isn't here (compose's backend mounts backend/ only)")
 
 
 def _page_words(template: str, number: int) -> str:

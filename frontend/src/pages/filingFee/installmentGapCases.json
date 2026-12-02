@@ -232,6 +232,25 @@
       "gaps": [{ "row": 0, "message": "Type an amount for payment 1." }]
     },
     {
+      "name": "an amount: left out, which only an API client sends (R1-7)",
+      "fill_date": "2026-10-16",
+      "fee": "338.00",
+      "rows": [{ "on": "with_petition" }],
+      "gaps": [{ "row": 0, "message": "Type an amount for payment 1." }]
+    },
+    {
+      "name": "an amount: spaces only, checked as sent, which only an API client sends (R1-7)",
+      "fill_date": "2026-10-16",
+      "fee": "338.00",
+      "rows": [{ "amount": "   ", "on": "with_petition" }],
+      "gaps": [
+        {
+          "row": 0,
+          "message": "Check the amount for payment 1. Use only numbers, with a period before the cents."
+        }
+      ]
+    },
+    {
       "name": "an amount: three places",
       "fill_date": "2026-10-16",
       "fee": "338.00",

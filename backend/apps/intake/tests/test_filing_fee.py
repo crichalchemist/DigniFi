@@ -348,6 +348,23 @@ def test_the_save_refuses_a_broken_schedule_row_by_row(sarah):
     assert not FilingFee.objects.filter(session=session).exists()
 
 
+def test_a_padded_amount_is_checked_as_sent_never_trimmed(sarah):
+    # R1-7: the page trims before it sends, so only an API client sends a padded amount, and the
+    # PUT refuses it beside its row in the page's words rather than storing what it trimmed.
+    client, session = sarah
+    padded = [ANDRES_SCHEDULE[0], {"amount": " 84.50 ", "on": "10/23/2026"}, *ANDRES_SCHEDULE[2:]]
+    reply = _put(client, session, {"installments": padded})
+    assert reply.status_code == 400
+    assert reply.json() == {
+        "installments": {
+            "1": [
+                "Check the amount for payment 2. Use only numbers, with a period before the cents."
+            ]
+        }
+    }
+    assert not FilingFee.objects.filter(session=session).exists()
+
+
 def test_five_payments_are_refused_whole(sarah):
     # Only an API client sends a fifth row: the page stops at four, as Form 103A does.
     client, session = sarah
