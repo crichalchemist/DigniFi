@@ -196,6 +196,18 @@ export function FilingFeePage() {
   const set = <K extends keyof Answers>(key: K, value: Answers[K]) =>
     setAnswers((current) => (current ? { ...current, [key]: value } : current));
 
+  // A 103B amount's server reason goes once that amount changes, as a row's does (Ruling 4h-16)
+  const setLine = <K extends keyof Answers>(key: K, value: Answers[K]) => {
+    if ((AMOUNT_KEYS as string[]).includes(key)) {
+      setAmountErrors((current) => {
+        const next = { ...current };
+        delete next[key as AmountKey];
+        return next;
+      });
+    }
+    set(key, value);
+  };
+
   // A row's server reason goes once that row changes or is removed (Ruling 4h-16); an unchanged
   // row keeps its object, so a changed one is a new object under the same key
   const changeRows = (next: InstallmentRow[]) => {
@@ -385,7 +397,7 @@ export function FilingFeePage() {
               />
               {yesNoQuestion(answers, LINE_7)}
               {yesNoQuestion(answers, LINE_9)}
-              <PaymentLines answers={answers} onChange={set} serverErrors={amountErrors} />
+              <PaymentLines answers={answers} onChange={setLine} serverErrors={amountErrors} />
               <p className="form-help-text">{FEE_OTHER_LINES_NOTE}</p>
             </>
           )}

@@ -36,8 +36,13 @@ import {
 import type { FilingFeeAmount } from '../../types/api';
 import { isPlainAmount } from '../../components/wizard/steps/affairs/affairsGaps';
 import { fill } from '../../components/wizard/steps/assets/assetGaps';
-import { formatFigure } from '../../components/wizard/steps/claims/linkedPayments';
-import { scheduleGaps, sentInstallments, type InstallmentRow } from './installmentGaps';
+import {
+  cents,
+  money,
+  scheduleGaps,
+  sentInstallments,
+  type InstallmentRow,
+} from './installmentGaps';
 
 /**
  * The server's refusals from the last save's 400, built by the page: a row's by its `_key` (the
@@ -73,14 +78,6 @@ function Linked({ sentence, phrase, href }: { sentence: string; phrase: string; 
     </p>
   );
 }
-
-/** A plain amount in whole cents ("84.5" is 8450), read only once isPlainAmount says so */
-function cents(amount: string): number {
-  const [dollars, part = ''] = amount.split('.');
-  return Number(dollars) * 100 + Number(part.padEnd(2, '0'));
-}
-
-const dollars = (inCents: number) => `$${formatFigure(inCents / 100)}`;
 
 /**
  * Form 103A's payment schedule on the filing-fee page, under "installments" (R-33): the form's
@@ -229,13 +226,13 @@ export function InstallmentRows({
 
       {total !== null && (
         <p>
-          {FORM_103A_TOTAL}: <span>{dollars(total)}</span>
+          {FORM_103A_TOTAL}: <span>{money(total)}</span>
         </p>
       )}
       <p>{FORM_103A_TOTAL_NOTE}</p>
       {fee ? (
         <Linked
-          sentence={fill(FEE_AMOUNT, { fee: dollars(cents(fee.amount)) })}
+          sentence={fill(FEE_AMOUNT, { fee: money(cents(fee.amount)) })}
           phrase="fee schedule"
           href={fee.source_url}
         />

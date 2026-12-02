@@ -63,12 +63,13 @@ export function sentInstallments(rows: InstallmentRow[]): {
 }
 
 /** A plain amount in whole cents, never a float: "84.5" is 8450 */
-function cents(amount: string): number {
+export function cents(amount: string): number {
   const [dollars, part = ''] = amount.split('.');
   return Number(dollars) * 100 + Number(part.padEnd(2, '0'));
 }
 
-function money(value: number): string {
+/** Whole cents as the filer reads them in a sentence: 125300 is "$1,253.00" */
+export function money(value: number): string {
   return `$${formatFigure(value / 100)}`;
 }
 

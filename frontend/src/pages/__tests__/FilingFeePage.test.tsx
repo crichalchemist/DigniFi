@@ -826,6 +826,30 @@ describe("Form 103A's schedule, under installments", () => {
       expect(screen.queryByText(FEE_SAVE_FAILED)).not.toBeInTheDocument();
     });
 
+    it("drops a Form 103B amount's server reason once that amount changes", async () => {
+      // As a row's does (4h-16): a backstop reason never sits beside an amount since retyped
+      serve(record());
+      refuse({ paid_amount: [FEE_AMOUNT_SHAPE] });
+      renderPage();
+      await userEvent.click(await choice('waiver'));
+      await userEvent.click(
+        within(group(WAIVER_LINE_17_QUESTION)).getByRole('radio', { name: 'Yes' })
+      );
+      const box = within(group(WAIVER_LINE_17_QUESTION)).getByRole('textbox', {
+        name: WAIVER_LINE_17_HOW_MUCH,
+      });
+      await userEvent.type(box, '150.00');
+      await pressContinue();
+      expect(
+        await within(group(WAIVER_LINE_17_QUESTION)).findByText(FEE_AMOUNT_SHAPE)
+      ).toBeInTheDocument();
+      // A plain amount, which the page's own check lets through, so only the server's words remain
+      await userEvent.clear(box);
+      await userEvent.type(box, '151.00');
+      expect(screen.queryByText(FEE_AMOUNT_SHAPE)).not.toBeInTheDocument();
+      expect(box).not.toHaveAccessibleDescription(FEE_AMOUNT_SHAPE);
+    });
+
     it("drops a row's server reason once that row changes", async () => {
       // 4h-16: a backstop reason never sits beside a row the filer has since edited
       serve(record({ payment_choice: 'installments', installments: ANDRES }));
