@@ -25,12 +25,13 @@ export class DashboardPage {
       .getByRole('button', { name: /continue/i })
       .click();
 
-    // Wait until every form in the packet has generated, or a card shows a refusal: a refusal
-    // fails at once with its words, instead of the progress text timing out (T5.2b)
+    // Wait until every form in the packet has generated, or Generate All shows a refusal: it
+    // lists a form's refusal (or a whole-call one) in the dashboard's alert, not on the card, and
+    // a refusal fails at once with its words, instead of the progress text timing out (T5.2b)
     const progress = this.page
       .locator('.form-dashboard-progress-text')
       .filter({ hasText: `${expectedCount} of ${expectedCount}` });
-    const refusal = this.page.locator('.form-card-refusal p').first();
+    const refusal = this.page.locator('.form-dashboard-error').first();
     await expect(progress.or(refusal)).toBeVisible({ timeout: 60000 });
     if (await refusal.isVisible()) {
       throw new Error(`A form was refused: ${await refusal.innerText()}`);

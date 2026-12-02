@@ -81,7 +81,7 @@ test.describe('Andrés Kettleby — Gig Driver', () => {
     await wizard.fillReview();
     await wizard.completeIntake();
 
-    // He pays in installments; the page says where to get Form 103A, then continues to the exemptions page
+    // He pays in installments; he types the payments he proposes for Form 103A, then the page continues to the exemptions page
     await filingFee.answer(
       ANDRES.filing_fee.payment_choice,
       ANDRES.filing_fee.waiver,

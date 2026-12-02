@@ -1119,6 +1119,37 @@ describe('FormDashboard', () => {
     ).toBeInTheDocument();
   });
 
+  // The E2E journeys' generateAllForms reads `.form-dashboard-error li` to fail fast on a
+  // refused form, so a Generate All refusal must land there (not on the card), with the form's
+  // label and the server's sentence
+  it('shows a Generate All refusal in the .form-dashboard-error list the journeys read', async () => {
+    const SENTENCE = 'Type the payments you propose for Form 103A.';
+    server.use(
+      http.post('http://localhost:8000/api/forms/generate_all/', () =>
+        HttpResponse.json({
+          generated: [],
+          errors: [{ form_type: 'form_103a', error: SENTENCE }],
+          total_generated: 0,
+          total_errors: 1,
+        })
+      )
+    );
+
+    const { container } = renderFormDashboard();
+    await userEvent.click(await screen.findByRole('button', { name: /generate all/i }));
+    await userEvent.click(screen.getByRole('checkbox'));
+    await userEvent.click(screen.getByRole('button', { name: /continue/i }));
+
+    await waitFor(() => {
+      const item = container.querySelector('.form-dashboard-error li');
+      expect(item).not.toBeNull();
+      expect(item).toHaveTextContent(SENTENCE);
+    });
+    expect(container.querySelector('.form-dashboard-error li')).toHaveTextContent(
+      FORM_TYPE_METADATA.form_103a.label
+    );
+  });
+
   // ---------------------------------------------------------------------------
   // A refusal of the whole call (forms step 2 §5.6, DIG-156)
   // ---------------------------------------------------------------------------
