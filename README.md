@@ -164,9 +164,9 @@ dignifi/
 
 - Document scanning (v2): drag-and-drop upload → OCR by the configured provider (OpenAI GPT-4o by default) → credit reports extract tradelines into debt drafts (with "From scan" badge); a pay stub fills the employer's name on Schedule I
 - User authentication with JWT (access in memory, refresh in localStorage)
-- 9-step intake wizard: Your Information → Income → Take-home pay → Expenses → Assets → Amounts Owed → Contracts & Leases → Codebtors → Review & Results
+- 12-step intake wizard: Your Information → Income → Take-home pay → Expenses → Assets → Amounts Owed → Contracts & Leases → Codebtors → Your Plans → The last few years, part 1 → The last few years, part 2 → Review & Results
 - Chapter 7 means test calculator (11 U.S.C. § 707(b) — annualized CMI vs. Census median by household size)
-- Filing fee (Form 101 line 8): the filer chooses how to pay. A waiver request adds Form 103B, filled from the intake. The court's limit (150% of the HHS poverty guideline) and the filer's own Form 103B figure are shown as information (28 U.S.C. § 1930(f)).
+- Filing fee (Form 101 line 8): the filer chooses how to pay. An installments answer adds Form 103A, filled from the payment schedule the filer types on the filing-fee page. A waiver request adds Form 103B, filled from the intake. The court's limit (150% of the HHS poverty guideline) and the filer's own Form 103B figure are shown as information (28 U.S.C. § 1930(f)).
 - 21 court forms (Form 101 through Schedules A/B–J, and the court's List of Creditors); each filer's packet holds 15–19 of them
 - PDF download — each form's schema fills its official AO court template via pypdf
 - UPL confirmation modal gates all form generation
