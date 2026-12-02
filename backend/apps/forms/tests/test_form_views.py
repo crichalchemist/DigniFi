@@ -80,6 +80,10 @@ WAIVER = {
     "installments_explanation": "I have no savings.",
     "others_covered_answer": "no",
     "expense_change_answer": "no",
+    # Lines 17-19 hold 103B back until answered (H4)
+    "paid_anyone_answer": "no",
+    "promised_to_pay_answer": "no",
+    "someone_paid_answer": "no",
 }
 
 

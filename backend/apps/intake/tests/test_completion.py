@@ -1260,8 +1260,9 @@ def test_a_write_that_loaded_the_intake_before_complete_still_reopens_it(complet
 
 
 def test_form_answers_leave_a_completed_intake_complete(filer, completed):
-    # A waiver filer answers 103B lines 17-19 at /ask/form_103b after Complete; that must not
-    # send them back to the wizard.
+    # Form answers posted after Complete must not send the filer back to the wizard. (A waiver
+    # filer answers 103B lines 17-19 on the filing-fee page since 4h; the bulk endpoint still
+    # stores any answer: binding.)
     client, _ = filer
 
     answers = client.post(

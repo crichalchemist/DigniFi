@@ -2371,10 +2371,10 @@ describe('FormDashboard', () => {
         ).toHaveTextContent('/ask/form_122a1');
       });
 
-      it('a 103B card still goes to its own questions', async () => {
+      it('a 103B card answers on the filing-fee page', async () => {
         expect(
           await answerQuestionsOf('Form 103B - Fee Waiver Application', [...PAIR, 'form_103b'])
-        ).toHaveTextContent('/ask/form_103b');
+        ).toHaveTextContent('/filing-fee');
       });
     });
 

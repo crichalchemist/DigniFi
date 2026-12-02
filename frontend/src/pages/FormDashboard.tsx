@@ -465,9 +465,10 @@ export function FormDashboard() {
   // Form 108's questions are on the Your Plans step: it has no `/ask` page (4e)
   // Form 107's questions are on steps 10 and 11: `/ask/form_107` serves none since 4g-ii (R-33)
   // Form 103A's schedule is asked on the filing-fee page: it has no `/ask` page (4h, R-27)
+  // Form 103B's lines 17-19 are asked there too, with its lines 4, 5, 7 and 9 (4h, R-27)
   const answerPathOf = (formType: FormType): string | undefined => {
     if (formType === 'form_101a') return '/intake?step=contracts';
-    if (formType === 'form_103a') return '/filing-fee';
+    if (formType === 'form_103a' || formType === 'form_103b') return '/filing-fee';
     if (formType === 'form_122a1_supp') return '/intake?step=debts';
     if (formType === 'form_108') return '/intake?step=plans';
     if (formType === 'form_107') return '/intake?step=last_few_years_1';

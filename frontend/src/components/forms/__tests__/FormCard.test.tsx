@@ -131,12 +131,12 @@ describe('FormCard', () => {
 
     render(
       <MemoryRouter>
-        <FormCard {...defaultProps} formType="form_103b" />
+        <FormCard {...defaultProps} formType="form_106dec" />
         <Where />
       </MemoryRouter>
     );
     await user.click(screen.getByRole('button', { name: 'Answer Questions' }));
-    expect(screen.getByTestId('where')).toHaveTextContent('/ask/form_103b');
+    expect(screen.getByTestId('where')).toHaveTextContent('/ask/form_106dec');
   });
 
   const refusal = {

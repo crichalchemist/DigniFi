@@ -135,6 +135,39 @@ def _lines_11_and_13_no(specify_8f=""):
 LINE_24_NO = {"check24": "/no", "Other 24": ""}
 # Form 103B line 8, from Schedule I line 11's No: its own No box, and no amount.
 LINE_8_NO = {"Check 8": "/no", "Yes How much do you regularly receive as contributions": ""}
+# Form 103B lines 17-19, answered No, No, No on the filing-fee page (owner H4): each line's No
+# box, and nothing in the 21 boxes under the three Yeses.
+LINES_17_TO_19_NO = {
+    "check_17": "/no",
+    "check_18": "/no",
+    "check_19": "/no",
+    **dict.fromkeys(
+        (
+            "An attorney",
+            "A bankruptcy petition preparer paralegal or typing service",
+            "Someone else",
+            "undefined_32",
+            "undefined_31",
+            "An attorney_2",
+            "A bankruptcy petition preparer paralegal or typing service_2",
+            "Someone else_2",
+            "undefined_34",
+            "undefined_33",
+            "An attorney_3",
+            "A bankruptcy petition preparer",
+            "Someone else_3",
+            "paralegal or typing service",
+            "Parent",
+            "Brother or sister",
+            "Friend",
+            "Pastor or clergy",
+            "Someone else_4",
+            "undefined_36",
+            "undefined_35",
+        ),
+        "",
+    ),
+}
 
 
 def _deductions(**amounts):
@@ -401,6 +434,7 @@ EXPECTED = {
             "check_20": "/no",
             "undefined_37": "",
             **LINE_8_NO,
+            **LINES_17_TO_19_NO,
         },
         # Her Form 121 line 3: she answered No to having an ITIN, so the box says so and the
         # number's comb prints nothing; she used no other Social Security number.
@@ -1526,6 +1560,7 @@ EXPECTED = {
             "check_20": "/no",
             # Line 8: her roommate pays the landlord directly, so her Schedule I line 11 is No.
             **LINE_8_NO,
+            **LINES_17_TO_19_NO,
         },
         # She walked every line and answered No to each: nothing owned, every total 0.00.
         "schedule_a_b": {

@@ -249,13 +249,17 @@ def test_the_seed_gives_each_persona_their_stored_answers(
     # their own answer to how they will pay the fee
     fee = FilingFee.objects.get(session=session)
     line_5 = {"maria": MARIA_LINE_5, "sarah": SARAH_LINE_5}.get(persona)
-    waiver = ("no", line_5, "no", "no") if line_5 else (None, "", None, None)
+    # 103B lines 4, 5, 7 and 9, then lines 17-19 (owner H4: No, No, No)
+    waiver = ("no", line_5, "no", "no", "no", "no", "no") if line_5 else (None, "", *[None] * 5)
     assert (
         fee.payment_choice,
         fee.income_change_answer,
         fee.installments_explanation,
         fee.others_covered_answer,
         fee.expense_change_answer,
+        fee.paid_anyone_answer,
+        fee.promised_to_pay_answer,
+        fee.someone_paid_answer,
     ) == (LINE_8[persona], *waiver)
     assert (
         fee.income_change_explanation,

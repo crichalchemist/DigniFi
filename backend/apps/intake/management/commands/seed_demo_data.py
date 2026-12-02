@@ -605,7 +605,8 @@ def _maria_torres() -> dict:
                 _exempt("17.1", "il_735_5_12_1001_b", amount=340),
             ],
         },
-        # Form 101 line 8, and for the waiver 103B lines 4, 5, 7 and 9 (3f spec §10)
+        # Form 101 line 8, and for the waiver 103B lines 4, 5, 7 and 9 (3f spec §10) and 17-19
+        # (owner H4: No, No, No)
         "filing_fee": {
             "payment_choice": "waiver",
             "income_change_answer": "no",
@@ -616,6 +617,9 @@ def _maria_torres() -> dict:
             ),
             "others_covered_answer": "no",
             "expense_change_answer": "no",
+            "paid_anyone_answer": "no",
+            "promised_to_pay_answer": "no",
+            "someone_paid_answer": "no",
         },
     }
 
@@ -1460,7 +1464,8 @@ def _sarah_chen() -> dict:
             "no_claims": True,
             "claims": [],
         },
-        # Form 101 line 8, and for the waiver 103B lines 4, 5, 7 and 9 (3f spec §10)
+        # Form 101 line 8, and for the waiver 103B lines 4, 5, 7 and 9 (3f spec §10) and 17-19
+        # (owner H4: No, No, No)
         "filing_fee": {
             "payment_choice": "waiver",
             "income_change_answer": "no",
@@ -1470,6 +1475,9 @@ def _sarah_chen() -> dict:
             ),
             "others_covered_answer": "no",
             "expense_change_answer": "no",
+            "paid_anyone_answer": "no",
+            "promised_to_pay_answer": "no",
+            "someone_paid_answer": "no",
         },
     }
 

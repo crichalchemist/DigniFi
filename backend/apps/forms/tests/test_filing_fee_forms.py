@@ -33,6 +33,10 @@ WAIVER = {
     "installments_explanation": MARIA_LINE_5,
     "others_covered_answer": "no",
     "expense_change_answer": "no",
+    # Lines 17-19 hold 103B back until answered (H4)
+    "paid_anyone_answer": "no",
+    "promised_to_pay_answer": "no",
+    "someone_paid_answer": "no",
 }
 LINES_4_TO_9 = ("Check 4", "4 type", "5 Type", "Check 7", "undefined_8", "Check 9", "undefined_10")
 
