@@ -125,7 +125,7 @@ Amounts Owed: debts primarily consumer; not a disabled veteran; not a Reservist 
 
 **Exemptions (Schedule C, on the page after the filing-fee page):** Line 1: You are claiming state and federal nonbankruptcy exemptions. You claim: Honda Fit 2017 (line 3.2): 735 ILCS 5/12-1001(c), 100% of fair market value, up to any applicable statutory limit; Beds, couch, table, kitchen things (line 6): 735 ILCS 5/12-1001(a), $1,200; Phone, TV (line 7): 735 ILCS 5/12-1001(a), $400; Clothes (line 11): 735 ILCS 5/12-1001(a), $300; Cash (line 16): 735 ILCS 5/12-1001(b), $60; Harborline Bank (line 17.1): 735 ILCS 5/12-1001(b), $412; Prairie Line Credit Union (line 17.3): 735 ILCS 5/12-1001(b), $85; Driving payouts already earned, not yet paid by the apps (line 38): 735 ILCS 5/12-1001(b), $310, shorter description "Driving payouts earned"; Insulated delivery bags, phone mount, dash camera (line 40): 735 ILCS 5/12-1001(d), $150, shorter description "Delivery bags, mount, dash cam". Line 3: No.
 
-**The fee:** you mean to pay the filing fee in installments. After Complete, DigniFi asks how you will pay the fee: choose "I need to pay the fee in installments." and go on.
+**The fee (after Complete, Form 101 line 8 and Form 103A):** you mean to pay the $338 filing fee in installments. After Complete, DigniFi asks how you will pay the fee: choose "I need to pay the fee in installments." Then type the four payments you propose for Form 103A, $84.50 each: Payment 1 "With the filing of the petition"; Payments 2, 3 and 4 "On or before this date", typed as MM/DD/YYYY, each the first business day (not a weekend or a federal holiday) on or after 7, 14 and 21 days after the day you fill in the forms. The total is $338.00. This is Andrés's own schedule for the demo, not a recommended one.
 
 **Why these are your answers:**
 
@@ -139,4 +139,3 @@ Amounts Owed: debts primarily consumer; not a disabled veteran; not a Reservist 
 - Can you report what you keep from driving without the app calling it wages?
 - Does anything say what will happen to your lease, or push you on it?
 - Can you enter ten amounts owed on your phone without losing work?
-- When you choose installments, does the page say what else you file and where to get it?

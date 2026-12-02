@@ -126,6 +126,8 @@ Amounts Owed: debts primarily consumer; not a disabled veteran; not a Reservist 
 
 **Exemptions (Schedule C, on the page after the filing-fee page):** Line 1: You are claiming state and federal nonbankruptcy exemptions. You claim: 7823 S Sangamon St (line 1.1): 735 ILCS 5/12-901, $20,000; Ford F-150 2012 (line 3.1): 735 ILCS 5/12-1001(c), $3,600; Ford F-150 2012 (line 3.1): 735 ILCS 5/12-1001(b), $4,000; Everyday clothes and work boots (line 11): 735 ILCS 5/12-1001(a), 100% of fair market value, up to any applicable statutory limit; Fidelity (line 21): 735 ILCS 5/12-1006, 100% of fair market value, up to any applicable statutory limit. Line 3: No.
 
+**The fee (after Complete, Form 101 line 8 and Form 103A):** you pay the $338 filing fee in installments. After Complete, DigniFi asks how you will pay the fee: choose "I need to pay the fee in installments." Then type the four payments you propose for Form 103A, $84.50 each, each "On or before this date", typed as MM/DD/YYYY: the first business day (not a weekend or a federal holiday) on or after 14, 28, 42 and 56 days after the day you fill in the forms. The total is $338.00. This is DeShawn's own schedule for the demo, not a recommended one.
+
 ## What to Watch For
 
 - Does the app clearly explain what happens to your HOME in bankruptcy?
