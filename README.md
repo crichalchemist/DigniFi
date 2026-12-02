@@ -128,7 +128,7 @@ dignifi/
 │   │   ├── intake/         # Data collection (9-step wizard)
 │   │   ├── eligibility/    # Means test calculator
 │   │   ├── documents/      # Document scanning pipeline (OCR → draft debts)
-│   │   └── forms/          # 19 court forms: registry, fill engine, PDF filler
+│   │   └── forms/          # 21 court forms: registry, fill engine, PDF filler
 │   ├── config/             # Django settings (base, dev, prod)
 │   └── requirements/       # Python dependencies
 ├── frontend/               # React 19 + TypeScript SPA
@@ -167,7 +167,7 @@ dignifi/
 - 9-step intake wizard: Your Information → Income → Take-home pay → Expenses → Assets → Amounts Owed → Contracts & Leases → Codebtors → Review & Results
 - Chapter 7 means test calculator (11 U.S.C. § 707(b) — annualized CMI vs. Census median by household size)
 - Filing fee (Form 101 line 8): the filer chooses how to pay. A waiver request adds Form 103B, filled from the intake. The court's limit (150% of the HHS poverty guideline) and the filer's own Form 103B figure are shown as information (28 U.S.C. § 1930(f)).
-- 19 court forms (Form 101 through Schedules A/B–J, and the court's List of Creditors); each filer's packet holds 15–18 of them
+- 21 court forms (Form 101 through Schedules A/B–J, and the court's List of Creditors); each filer's packet holds 15–19 of them
 - PDF download — each form's schema fills its official AO court template via pypdf
 - UPL confirmation modal gates all form generation
 - Post-task usability survey (3 Likert + 2 open text)
