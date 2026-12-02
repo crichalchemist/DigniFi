@@ -754,12 +754,13 @@ def _fee_other_name(answer: str, column: str, name: str) -> Callable[[IntakeSess
 
 def _fee_amount(answer: str, name: str) -> Callable[[IntakeSession], str]:
     """A "How much" to the cent under the line's Yes, a typed 0 as 0.00; blank under a No,
-    while blank, or for an amount the form can't print."""
+    while blank, or for an amount the form can't print. Read as stored, never trimmed, as the
+    PUT checks it (R1-7)."""
 
     def rule(session: IntakeSession) -> str:
         if not _fee_yes(session, answer):
             return ""
-        value = (getattr(_filing_fee(session), name) or "").strip()
+        value = getattr(_filing_fee(session), name) or ""
         return _fmt(Decimal(value)) if is_plain_amount(value) else ""
 
     return rule
@@ -771,9 +772,11 @@ def _fee_amount(answer: str, name: str) -> Callable[[IntakeSession], str]:
 
 
 def _installment_rows(session: IntakeSession) -> list:
-    """The stored schedule's rows, [] with no FilingFee row or no schedule."""
+    """The stored schedule's rows, [] with no FilingFee row, no schedule or a stored value that
+    isn't a list (only a stored value can be one: the PUT refuses it)."""
     fee = _filing_fee(session)
-    return (fee.get_json("installments") if fee is not None else None) or []
+    rows = fee.get_json("installments") if fee is not None else None
+    return rows if isinstance(rows, list) else []
 
 
 def _installment_cell(session: IntakeSession, n: int, key: str):

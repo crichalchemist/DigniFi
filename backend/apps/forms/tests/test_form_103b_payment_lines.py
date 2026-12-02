@@ -239,18 +239,31 @@ def test_each_tick_prints_in_its_own_box_by_rectangle(session, tick):
     assert (widget.page, widget.tag) == (3, tag)
 
 
-def test_a_name_prints_only_beside_its_ticked_someone_else(session):
-    line_19 = {
-        **YES["someone_paid_answer"],
-        "someone_paid_whom": ["someone_else"],
-        "someone_paid_other_name": "Pat Doe",
-    }
-    values = build_field_values("form_103b", _store(session, **line_19))
-    assert values["paralegal or typing service"] == "Pat Doe"
+# Each "Someone else" name stored with words of its own, so a box reading another line's name
+# prints the wrong words.
+EVERY_NAME = {
+    "paid_other_name": "Demo Typist",
+    "promised_other_name": "Demo Helper",
+    "someone_paid_other_name": "Demo Paralegal",
+    "someone_paid_by_other_name": "Demo Friend",
+}
 
-    # Someone else unticked: the name stays stored and prints nothing (read through the rule).
-    unticked = _store(session, **{**line_19, "someone_paid_whom": ["attorney"]})
-    assert DERIVATIONS["fee_waiver_was_paid_other_name"](unticked) == ""
+
+@pytest.mark.parametrize("ticked", [True, False], ids=["ticked", "unticked"])
+@pytest.mark.parametrize("name", NAMES)
+def test_a_name_prints_only_beside_its_own_ticked_someone_else(session, name, ticked):
+    # Every name stored and one line's Yes: ticked, that list's Someone else prints its own name
+    # in its own box and no other; unticked (another box ticked), the name stays stored and every
+    # name box is blank. Read without 103B's requires, as the ticks are.
+    box, column = NAMES[name]
+    tick = "someone_else" if ticked else ("parent" if column == "someone_paid_by" else "attorney")
+    answers = {**EVERY_NAME, **YES[LINE_OF[column]], column: [tick]}
+    values = resolve(load_schema("form_103b"), _store(session, **answers))
+
+    boxes = [b for b, _ in NAMES.values()]
+    assert {b: values.get(b, "") for b in boxes} == {
+        b: EVERY_NAME[name] if ticked and b == box else "" for b in boxes
+    }
 
 
 def test_details_under_a_no_print_nothing(session):

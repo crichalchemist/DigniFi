@@ -59,6 +59,7 @@ from apps.intake.models import (
 from apps.intake.petition import STEP_1_GATES, petition_step_gaps
 from apps.intake.schedule_i import DETAIL_EMPLOYER, schedule_i_step_gaps
 from apps.intake.tests.builders import answer_petition, default_installments, finish_intake
+from apps.intake.tests.test_installments import h5_rows
 from apps.users.models import User
 
 
@@ -272,22 +273,10 @@ def test_the_seed_gives_each_persona_their_stored_answers(
     assert total_monthly_expenses(session) == Decimal(EXPENSE_TOTAL[persona])
 
 
-# Form 103A's schedules (H5) at the pinned fill date, Friday 2026-10-16: every target is a
-# Friday and a business day, so none moves (D§0.2).
-H5_SCHEDULES = {
-    "deshawn": [
-        {"amount": "84.50", "on": "10/30/2026"},
-        {"amount": "84.50", "on": "11/13/2026"},
-        {"amount": "84.50", "on": "11/27/2026"},
-        {"amount": "84.50", "on": "12/11/2026"},
-    ],
-    "andres": [
-        {"amount": "84.50", "on": "with_petition"},
-        {"amount": "84.50", "on": "10/23/2026"},
-        {"amount": "84.50", "on": "10/30/2026"},
-        {"amount": "84.50", "on": "11/06/2026"},
-    ],
-}
+# Form 103A's schedules (H5) at the pinned fill date, Friday 2026-10-16, read from the case file
+# the page and the server share (PF-85): every target is a Friday and a business day, so none
+# moves (D§0.2).
+H5_PERSON = {"deshawn": "DeShawn", "andres": "Andrés"}
 # The 2023 Chapter 7 fee the schedules add up to.
 FEE = Decimal("338.00")
 
@@ -299,13 +288,14 @@ def _schedule_dates(rows):
 
 
 @pytest.mark.django_db
-@pytest.mark.parametrize("persona", list(H5_SCHEDULES))
+@pytest.mark.parametrize("persona", list(H5_PERSON))
 def test_deshawn_and_andres_seed_the_schedules_h5_names(persona):
+    expected = h5_rows(H5_PERSON[persona])
     session = _seed(persona)
 
     rows = FilingFee.objects.get(session=session).get_json("installments")
 
-    assert rows == H5_SCHEDULES[persona]
+    assert rows == expected
     assert all(day <= fill_date() + timedelta(days=120) for day in _schedule_dates(rows))
     assert schedule_gaps(rows, fill_date(), FEE) == []
 

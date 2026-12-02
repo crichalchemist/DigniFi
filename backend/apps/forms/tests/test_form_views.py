@@ -46,6 +46,7 @@ from apps.forms.services.pdf_filler import (
 from apps.forms.tests.pdf_readback import read_drawn, read_sheet_part
 from apps.intake.affairs import AFFAIRS_DETAIL_L27_EIN_SAME, AFFAIRS_GATE_L2, AFFAIRS_GATE_L13
 from apps.intake.completion import EXPENSES_STEP_NEVER_SAVED, Gap
+from apps.intake.installments import FORM_103A_NO_SCHEDULE
 from apps.intake.models import (
     AssetInfo,
     DebtorInfo,
@@ -648,8 +649,12 @@ class TestGenerateAllEndpoint:
         assert "form_103b" in [f["form_type"] for f in first.data["generated"]]
 
         _filing_fee(api_client, session, {"payment_choice": "installments"})
-        api_client.post(self.URL, {"session_id": session.id}, format="json")
+        moved = api_client.post(self.URL, {"session_id": session.id}, format="json")
         assert not GeneratedForm.objects.filter(session=session, form_type="form_103b").exists()
+        # Installments with no schedule typed yet: 103A asks for the payments on the fee page
+        assert moved.data["errors"] == [
+            {"form_type": "form_103a", "error": FORM_103A_NO_SCHEDULE, "page": "/filing-fee"}
+        ]
 
         _filing_fee(api_client, session, {"payment_choice": "waiver"})  # only line 8 sent
         again = api_client.post(self.URL, {"session_id": session.id}, format="json")

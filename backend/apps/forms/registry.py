@@ -86,12 +86,13 @@ def _needs_installments(session: IntakeSession) -> None:
     """Form 103A's schedule, checked again at every prepare against today and the fee in force
     (H2), so a schedule saved valid is held back once a date passes or the fee changes.
 
-    No schedule saved (no record, null or [], PF-21) is refused first. A missing fee raises
-    NoFilingFee, which links nowhere: the filing-fee page can't fix it (R1-3).
+    No schedule saved (no record, null or [], PF-21) is refused first, and so is a stored value
+    that isn't a list of objects, which only a stored value can be (the PUT refuses it). A
+    missing fee raises NoFilingFee, which links nowhere: the filing-fee page can't fix it (R1-3).
     """
     fee = getattr(session, "filing_fee", None)
-    rows = (fee.get_json("installments") if fee is not None else None) or []
-    if not rows:
+    rows = fee.get_json("installments") if fee is not None else None
+    if not rows or not isinstance(rows, list) or not all(isinstance(r, dict) for r in rows):
         raise PreconditionMissing(FORM_103A_NO_SCHEDULE, page="/filing-fee")
     today = fill_date()  # read once, for the dates and the fee alike
     # schedule_gaps' order (PF-85): the rows, then the fee in force, then the total.

@@ -39,6 +39,7 @@ from apps.intake.installments import (
 )
 from apps.intake.models import FilingFee, IntakeSession
 from apps.intake.tests.builders import answer_installments, default_installments
+from apps.intake.tests.test_installments import h5_rows
 
 User = get_user_model()
 
@@ -46,19 +47,20 @@ AMOUNTS = [f"installment_amount_{n}" for n in range(1, 5)]
 DATES = [f"installment_date_{n}" for n in range(1, 5)]
 RULES = [*AMOUNTS, *DATES, "installment_with_petition", "installment_on_date", "installment_total"]
 
-# H5's schedules at the pinned fill date, Friday 2026-10-16, as Task 4's case file spells them.
-ANDRES = [
-    {"amount": "84.50", "on": "with_petition"},
-    {"amount": "84.50", "on": "10/23/2026"},
-    {"amount": "84.50", "on": "10/30/2026"},
-    {"amount": "84.50", "on": "11/06/2026"},
-]
-DESHAWN = [
-    {"amount": "84.50", "on": "10/30/2026"},
-    {"amount": "84.50", "on": "11/13/2026"},
-    {"amount": "84.50", "on": "11/27/2026"},
-    {"amount": "84.50", "on": "12/11/2026"},
-]
+
+@pytest.fixture
+def andres():
+    """H5's schedule for Andrés at the pinned fill date, Friday 2026-10-16, from the case file
+    the page and the server share (PF-85)."""
+    return h5_rows("Andrés")
+
+
+@pytest.fixture
+def deshawn():
+    """H5's schedule for DeShawn at the pinned fill date, from the same case file."""
+    return h5_rows("DeShawn")
+
+
 # 10/23/2026 in Arabic-Indic digits: a real date the form's ASCII boxes can't print (DIG-561).
 ARABIC_INDIC_DATE = "١٠/٢٣/٢٠٢٦"
 
@@ -87,32 +89,27 @@ def test_a_refused_box_sends_the_filer_to_the_filing_fee_page():
     )
 
 
-def test_each_payment_prints_to_the_cent_and_the_total_adds_them(session):
-    answer_installments(session, DESHAWN)
+def test_each_payment_prints_to_the_cent_and_the_total_adds_them(session, deshawn):
+    answer_installments(session, deshawn)
 
     shown = printed(session)
 
     assert [shown[name] for name in AMOUNTS] == ["84.50"] * 4
-    assert [shown[name] for name in DATES] == [
-        "10/30/2026",
-        "11/13/2026",
-        "11/27/2026",
-        "12/11/2026",
-    ]
+    assert [shown[name] for name in DATES] == [row["on"] for row in deshawn]
     assert shown["installment_total"] == "338.00"
     assert shown["installment_on_date"] == "true"
     assert shown["installment_with_petition"] == ""
 
 
-def test_row_1s_date_is_blank_when_paid_with_the_petition(session):
-    answer_installments(session, ANDRES)
+def test_row_1s_date_is_blank_when_paid_with_the_petition(session, andres):
+    answer_installments(session, andres)
 
     shown = printed(session)
 
     assert shown["installment_date_1"] == ""
     assert shown["installment_with_petition"] == "true"
     assert shown["installment_on_date"] == ""
-    assert [shown[name] for name in DATES[1:]] == ["10/23/2026", "10/30/2026", "11/06/2026"]
+    assert [shown[name] for name in DATES[1:]] == [row["on"] for row in andres[1:]]
 
 
 def test_a_shorter_schedule_leaves_its_later_rows_blank(session):
@@ -172,14 +169,20 @@ def test_a_stored_date_the_form_cant_print_is_blank(session):
     ],
     ids=["on_blank", "on_not_a_date", "on_left_out"],
 )
-def test_row_1_ticks_no_first_payment_box_without_a_date_the_form_can_print(session, first):
-    answer_installments(session, [first, *DESHAWN[1:]])
+def test_row_1_ticks_no_first_payment_box_without_a_date_the_form_can_print(
+    session, deshawn, first
+):
+    answer_installments(session, [first, *deshawn[1:]])
 
     shown = printed(session)
 
     assert shown["installment_with_petition"] == ""
     assert shown["installment_on_date"] == ""
     assert shown["installment_date_1"] == ""
+    # Row 1's date blanks itself alone: its amount and rows 2-4 still print, and all four count.
+    assert [shown[name] for name in DATES[1:]] == [row["on"] for row in deshawn[1:]]
+    assert [shown[name] for name in AMOUNTS] == ["84.50"] * 4
+    assert shown["installment_total"] == "338.00"
 
 
 def test_a_stored_amount_the_form_cant_print_is_blank_and_left_out_of_the_total(session):
@@ -220,6 +223,20 @@ def test_a_stored_row_that_is_not_an_object_prints_nothing_and_raises_nothing(se
     assert shown["installment_total"] == "84.50"
 
 
+@pytest.mark.parametrize(
+    "stored",
+    [{"amount": "84.50", "on": "with_petition"}, 84.5, "84.50"],
+    ids=["an_object", "a_number", "a_string"],
+)
+def test_a_stored_schedule_that_is_not_a_list_prints_nothing_and_raises_nothing(session, stored):
+    # Only a stored value can hold one (the PUT refuses it): it reads as no schedule at all.
+    fee = answer_installments(session, [])
+    fee.set_json("installments", stored)
+    fee.save()
+
+    assert printed(session) == dict.fromkeys(RULES, "")
+
+
 def test_no_schedule_prints_nothing_and_raises_nothing(session):
     assert printed(session) == dict.fromkeys(RULES, "")
 
@@ -228,7 +245,7 @@ def test_no_schedule_prints_nothing_and_raises_nothing(session):
     assert printed(session) == dict.fromkeys(RULES, "")
 
 
-def test_a_schedule_stored_after_another_choice_prints_through_the_same_session(session):
+def test_a_schedule_stored_after_another_choice_prints_through_the_same_session(session, andres):
     # PF-47: a test reads Form 101 under another choice first, then stores the schedule on the
     # same session object and builds Form 103A from it.
     FilingFee.objects.create(
@@ -241,11 +258,11 @@ def test_a_schedule_stored_after_another_choice_prints_through_the_same_session(
     assert DERIVATIONS["fee_choice_installments"](session) == "true"
     shown = printed(session)
     assert shown["installment_with_petition"] == "true"  # the default is Andrés's schedule
-    assert [shown[name] for name in DATES[1:]] == ["10/23/2026", "10/30/2026", "11/06/2026"]
+    assert [shown[name] for name in DATES[1:]] == [row["on"] for row in andres[1:]]
     assert shown["installment_total"] == "338.00"
     stored = FilingFee.objects.get(session=session)
     assert stored.payment_choice == "installments"
-    assert stored.get_json("installments") == ANDRES
+    assert stored.get_json("installments") == andres
     assert stored.installments_explanation == "Demo words"
 
 
@@ -298,6 +315,28 @@ def test_installments_with_no_schedule_asks_for_the_payments(session, stored):
         if stored == "empty_list":
             fee.set_json("installments", [])
             fee.save()
+    session = IntakeSession.objects.get(pk=session.pk)
+
+    assert _refused(session) == (FORM_103A_NO_SCHEDULE, None, PAGE)
+
+
+@pytest.mark.parametrize(
+    "stored",
+    [
+        {"amount": "84.50", "on": "with_petition"},
+        84.5,
+        "84.5",
+        ["84.50", {"amount": "84.50", "on": "10/23/2026"}],
+        [{"amount": "84.50", "on": "with_petition"}, None],
+    ],
+    ids=["an_object", "a_number", "a_string", "a_row_that_is_a_string", "a_row_that_is_null"],
+)
+def test_a_stored_schedule_of_the_wrong_shape_asks_for_the_payments(session, stored):
+    # Only a stored value can take a shape the PUT refuses (T9(c)): it is no schedule, refused in
+    # the page's words with the page that asks it, never a server error.
+    fee = answer_installments(session, [])
+    fee.set_json("installments", stored)
+    fee.save()
     session = IntakeSession.objects.get(pk=session.pk)
 
     assert _refused(session) == (FORM_103A_NO_SCHEDULE, None, PAGE)

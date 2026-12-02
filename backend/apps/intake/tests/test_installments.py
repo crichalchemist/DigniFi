@@ -13,6 +13,7 @@ from decimal import Decimal
 import pytest
 from django.conf import settings
 
+from apps.districts.dated_tables import fill_date
 from apps.intake.installments import InstallmentGap, money, schedule_gaps
 
 FRONTEND = settings.BASE_DIR.parent / "frontend" / "src"
@@ -26,6 +27,15 @@ def _cases() -> dict:
     case_file = FRONTEND / "pages" / "filingFee" / "installmentGapCases.json"
     assert case_file.is_file(), case_file
     return json.loads(case_file.read_text())
+
+
+def h5_rows(person: str) -> list[dict[str, str]]:
+    """H5's schedule for `person` ("Andrés" or "DeShawn") as the case file spells it, for a test
+    that runs on the case's own day (the pinned fill date, Friday 2026-10-16). The seed's and
+    Form 103A's tests read the rows here rather than retype them (PF-85)."""
+    (case,) = [c for c in _cases()["cases"] if c["name"].startswith(f"H5: {person}'s schedule")]
+    assert case["fill_date"] == fill_date().isoformat(), case["name"]
+    return case["rows"]
 
 
 def test_every_schedule_case_gives_the_same_gaps_on_the_server():
