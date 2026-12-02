@@ -7,17 +7,38 @@ as MM/DD/YYYY in ASCII digits, payment 1's box only for the choice the filer mad
 of the amounts that print. A stored value the form can't print leaves its own box blank and no
 other, and none raises, since a form can be resolved without its preconditions. Every session
 here is synthetic, its schedule stored through answer_installments with no check.
+
+Form 103A is in the packet exactly when the filer chose installments on Form 101 line 8, and every
+prepare checks the stored schedule again against today and the fee in force (H2): a schedule saved
+valid can go stale, and an unfiled 103A is then held back with the reason and the page that fixes
+it, while a filed one keeps what it was filed with.
 """
 
+import json
+from datetime import date
 from decimal import Decimal
 
 import pytest
 from django.contrib.auth import get_user_model
+from django.urls import reverse
+from rest_framework import status
 
-from apps.districts.models import District
+from apps.districts.fee_schedule import NO_FILING_FEE
+from apps.districts.models import District, FilingFeeSchedule
+from apps.forms.models import GeneratedForm
+from apps.forms.registry import PreconditionMissing, build_parts, packet
 from apps.forms.services.derivations import DERIVATIONS, RULE_FIXES
+from apps.intake.installments import (
+    FEE_ROW_AMOUNT_SHAPE,
+    FEE_ROW_AMOUNT_ZERO,
+    FEE_ROW_DATE_LATE,
+    FEE_ROW_DATE_SHAPE,
+    FEE_ROW_WITH_PETITION_NOT_FIRST,
+    FEE_TOO_MANY,
+    FORM_103A_NO_SCHEDULE,
+)
 from apps.intake.models import FilingFee, IntakeSession
-from apps.intake.tests.builders import answer_installments
+from apps.intake.tests.builders import answer_installments, default_installments
 
 User = get_user_model()
 
@@ -226,3 +247,211 @@ def test_a_schedule_stored_after_another_choice_prints_through_the_same_session(
     assert stored.payment_choice == "installments"
     assert stored.get_json("installments") == ANDRES
     assert stored.installments_explanation == "Demo words"
+
+
+# ── In the packet, and held back until its schedule stands (H2) ──────
+
+PAGE = "/filing-fee"
+# Payment 2 of Andrés's schedule is 10/23/2026, so on Saturday 10/24 it has passed.
+STALE_DAY = date(2026, 10, 24)
+
+
+def _refused(session) -> tuple[str, str | None, str | None]:
+    """(sentence, step, page) of build_parts' refusal of Form 103A."""
+    with pytest.raises(PreconditionMissing) as refused:
+        build_parts("form_103a", session)
+    return str(refused.value), refused.value.step, refused.value.page
+
+
+def _schedule_with(index: int, **cells) -> list[dict[str, str]]:
+    """Andrés's schedule on the pinned day with row `index` changed, or added at its end."""
+    rows = default_installments()
+    if index == len(rows):
+        rows.append({})
+    rows[index] = {**rows[index], **cells}
+    return rows
+
+
+def _finished_session(generated_form_factory):
+    """A completed intake ready for its forms, with no filing-fee answer beyond pay in full."""
+    return generated_form_factory(status="generated").session
+
+
+def _save_fee(client, session, body):
+    """Save on the filing-fee page, which checks the schedule against today and the fee."""
+    resp = client.put(f"/api/intake/sessions/{session.id}/filing-fee/", body, format="json")
+    assert resp.status_code == status.HTTP_200_OK, resp.data
+
+
+@pytest.mark.parametrize("choice", [None, "pay_in_full", "waiver", "installments"])
+def test_103a_is_in_the_packet_exactly_when_the_filer_pays_in_installments(session, choice):
+    FilingFee.objects.create(session=session, payment_choice=choice)
+    forms = packet(IntakeSession.objects.get(pk=session.pk))
+    assert ("form_103a" in forms) is (choice == "installments")
+
+
+@pytest.mark.parametrize("stored", ["no_record", "null", "empty_list"])
+def test_installments_with_no_schedule_asks_for_the_payments(session, stored):
+    # PF-21: no record, a stored null (the PUT stores [] as null) and an empty list alike.
+    if stored != "no_record":
+        fee = answer_installments(session, [])
+        if stored == "empty_list":
+            fee.set_json("installments", [])
+            fee.save()
+    session = IntakeSession.objects.get(pk=session.pk)
+
+    assert _refused(session) == (FORM_103A_NO_SCHEDULE, None, PAGE)
+
+
+@pytest.mark.parametrize(
+    "index,cells,sentence",
+    [
+        (1, {"on": "10/17/2026"}, "Form 103A asks for business days. 10/17/2026 is a Saturday."),
+        (
+            1,
+            {"on": "11/26/2026"},
+            "Form 103A asks for business days. 11/26/2026 is a federal holiday. "
+            "It is Thanksgiving Day.",
+        ),
+        (1, {"amount": "84.555"}, FEE_ROW_AMOUNT_SHAPE.format(n=2)),
+        (1, {"on": "13/40/2026"}, FEE_ROW_DATE_SHAPE.format(n=2)),
+        (1, {"amount": "0"}, FEE_ROW_AMOUNT_ZERO.format(n=2)),
+        (3, {"on": "02/16/2027"}, FEE_ROW_DATE_LATE.format(n=4)),
+        (4, {"amount": "84.50", "on": "11/13/2026"}, FEE_TOO_MANY),
+        (1, {"on": "with_petition"}, FEE_ROW_WITH_PETITION_NOT_FIRST),
+        (0, {"on": ""}, "Type the date for payment 1."),
+    ],
+    ids=[
+        "weekend",
+        "holiday",
+        "amount_shape",
+        "date_shape",
+        "amount_zero",
+        "past_day_120",
+        "five_rows",
+        "petition_on_row_2",
+        "row_1_date_blank",
+    ],
+)
+def test_a_stored_schedule_breaking_any_rule_holds_103a_back_with_its_reason(
+    session, index, cells, sentence
+):
+    # R1-5: a schedule stored past the PUT's check (an API client's, or one saved before a rule
+    # changed) meets the same rules at every prepare, in the same words.
+    answer_installments(session, rows=_schedule_with(index, **cells))
+
+    assert _refused(session) == (sentence, None, PAGE)
+
+
+def test_a_broken_row_is_named_before_a_missing_fee(session):
+    # The rows come first, as on the page, so the filer can fix them while the fee is missing.
+    FilingFeeSchedule.objects.all().delete()
+    answer_installments(session, rows=_schedule_with(1, on="10/17/2026"))
+
+    assert _refused(session) == (
+        "Form 103A asks for business days. 10/17/2026 is a Saturday.",
+        None,
+        PAGE,
+    )
+
+
+def test_a_fee_changed_since_the_save_names_both_figures(session):
+    answer_installments(session)  # $338.00 in four payments, valid on the day it was saved
+    FilingFeeSchedule.objects.create(
+        effective_date=date(2026, 10, 16),
+        amount=Decimal("350.00"),
+        source_url="https://www.ilnb.uscourts.gov/fee-schedule",
+    )
+
+    assert _refused(session) == (
+        "Your payments add up to $338.00. Form 103A asks for a total equal to the entire fee, "
+        "$350.00.",
+        None,
+        PAGE,
+    )
+
+
+def test_no_fee_in_force_refuses_103a_with_no_page(api_client_authed, generated_form_factory):
+    # R1-3: the fee page can't fix a missing fee, so the refusal links nowhere, in its own words.
+    session = _finished_session(generated_form_factory)
+    _save_fee(
+        api_client_authed,
+        session,
+        {"payment_choice": "installments", "installments": default_installments()},
+    )
+    FilingFeeSchedule.objects.all().delete()
+
+    resp = api_client_authed.post(
+        "/api/forms/generate/", {"session_id": session.id, "form_type": "form_103a"}, format="json"
+    )
+
+    assert resp.status_code == status.HTTP_422_UNPROCESSABLE_ENTITY
+    assert resp.data == {"form_type": "form_103a", "error": NO_FILING_FEE}
+
+
+@pytest.mark.parametrize("caller", ["generate_all", "generate", "regenerate", "download"])
+def test_a_schedule_saved_valid_is_refused_once_one_of_its_dates_has_passed(
+    api_client_authed, generated_form_factory, monkeypatch, caller
+):
+    # H2, R2-2: every caller of _prepare checks the schedule again on the day it runs.
+    client = api_client_authed
+    session = _finished_session(generated_form_factory)
+    _save_fee(
+        client, session, {"payment_choice": "installments", "installments": default_installments()}
+    )
+    made = client.post(
+        "/api/forms/generate/", {"session_id": session.id, "form_type": "form_103a"}, format="json"
+    )
+    assert made.status_code == status.HTTP_200_OK, made.data  # prepared on 2026-10-16
+    form = GeneratedForm.objects.get(session=session, form_type="form_103a")
+    monkeypatch.setattr("apps.districts.dated_tables._today", lambda: STALE_DAY)
+    refusal = {
+        "form_type": "form_103a",
+        "error": "The date for payment 2 is before today.",
+        "page": PAGE,
+    }
+
+    if caller == "generate_all":
+        resp = client.post("/api/forms/generate_all/", {"session_id": session.id}, format="json")
+        assert resp.status_code == status.HTTP_200_OK
+        assert resp.data["errors"] == [refusal]
+        others = set(packet(IntakeSession.objects.get(pk=session.pk))) - {"form_103a"}
+        assert {f["form_type"] for f in resp.data["generated"]} == others
+        return
+    if caller == "generate":
+        resp = client.post(
+            "/api/forms/generate/",
+            {"session_id": session.id, "form_type": "form_103a"},
+            format="json",
+        )
+    elif caller == "regenerate":
+        resp = client.post(reverse("generated-forms-regenerate", kwargs={"pk": form.pk}))
+    else:
+        resp = client.get(reverse("generated-forms-download", kwargs={"pk": form.pk}))
+    assert resp.status_code == status.HTTP_422_UNPROCESSABLE_ENTITY
+    assert resp.data == refusal
+
+
+def test_a_long_filer_name_prints_whole_on_form_103a(api_client_authed, generated_form_factory):
+    # R2-19: each Debtor 1 box is 256.9 pt wide at /Helv 12, so a 60-letter name fits at 6 pt.
+    session = _finished_session(generated_form_factory)
+    debtor = session.debtor_info
+    debtor.first_name, debtor.middle_name = "Maximiliana Josefina", "Evangeline"
+    debtor.last_name = "Delacroix-Montgomery Whitley"
+    debtor.save()
+    name = "Maximiliana Josefina Evangeline Delacroix-Montgomery Whitley"
+    assert len(name) == 60
+    _save_fee(
+        api_client_authed,
+        session,
+        {"payment_choice": "installments", "installments": default_installments()},
+    )
+
+    resp = api_client_authed.post(
+        "/api/forms/generate/", {"session_id": session.id, "form_type": "form_103a"}, format="json"
+    )
+
+    assert resp.status_code == status.HTTP_200_OK, resp.data
+    stored = GeneratedForm.objects.get(session=session, form_type="form_103a")
+    (part,) = json.loads(stored.field_values)["parts"]
+    assert part["values"]["Debtor 1"] == name

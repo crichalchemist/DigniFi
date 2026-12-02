@@ -331,6 +331,48 @@ def _form_107(married, kind, this_year, a_year, line_6=None, *, counseling_fee, 
     }
 
 
+def _form_103a(name, first_date, later_dates):
+    """
+    Form 103A for a persona seeded with H5's schedule (4h): four payments of $84.50, the $338.00
+    fee, payment 1 with the filing of the petition when `first_date` is None, else on or before
+    it, then `later_dates`. Chapter 7 ticks page 1's T6 alone: the bare "Filing Chapter1" is page
+    1's other chapter boxes and page 2's four (T5-T8), and the bare "Application.Fee.Amt.1st.When"
+    is page 2's two "[ ]" boxes (T9, T10), all the court's or never chosen, so all blank, as are
+    page 2's order rows, the judge's lines, Debtor 2, the case number and every signing line.
+    """
+    with_petition = first_date is None
+    second, third, fourth = later_dates
+    return {
+        "Debtor 1": name,
+        "Bankruptcy District Information": "Northern District of Illinois",
+        "Filing Chapter1@1:T6": "/7",
+        "Filing Chapter1": "",
+        "Application.Fee.Amt.1st.When@1:T10": "/WithPetition" if with_petition else "",
+        "Application.Fee.Amt.1st.When@1:T13": "" if with_petition else "/OtherDate",
+        "Application.Fee.Amt.1st.When": "",
+        **{f"Application.Fee.Amt.Install.{n}.0": "84.50" for n in range(1, 5)},
+        "Application.Fee.Amt.1st.Date.0": first_date or "",
+        "Application.Fee.Amt.2nd.Date.0": second,
+        "Application.Fee.Amt.3rd.Date.0": third,
+        "Application.Fee.Amt.4th.Date.0": fourth,
+        "Application.Fee.Amt.Ttl.0": "338.00",
+        **{f"Application.Fee.Amt.Install.{n}.1": "" for n in range(1, 5)},
+        **{f"Application.Fee.Amt.{nth}.Date.1": "" for nth in ("1st", "2nd", "3rd", "4th")},
+        "Application.Fee.Amt.Ttl.1": "",
+        "Judge date.0": "",
+        "Judge Sig.0": "",
+        "Debtor 2": "",
+        "Case number": "",
+        "Check if this is an amended filing": "",
+        "Debtor Sig.1": "",
+        "Debtor date.1": "",
+        "Debtor Sig.2": "",
+        "Debtor date.2": "",
+        "Debtor attorney Sig.1": "",
+        "Debtor attorney date.1": "",
+    }
+
+
 # persona → form_type → full name → printed value
 EXPECTED = {
     "maria": {
@@ -1219,6 +1261,10 @@ EXPECTED = {
             PAY_IN_FULL: "",
             WAIVER: "",
         },
+        # H5: on or before 14, 28, 42 and 56 days after Friday 10/16/2026, each a business day.
+        "form_103a": _form_103a(
+            "DeShawn R Mitchell", "10/30/2026", ("11/13/2026", "11/27/2026", "12/11/2026")
+        ),
         # Schedule A/B totals, hand-worked: 55 = 180,000 (home); 5 = 8,000 (F-150); 15 = 1,500+400+300+600; 36 = 60+640+12,000; 62 = 8,000+2,800+12,700; 63 = 180,000+23,500
         "schedule_a_b": {
             "undefined_26": "8000.00",
@@ -1615,6 +1661,10 @@ EXPECTED = {
             WAIVER: "",
             **_petition_boxes(rents=True, business=ANDRES_BUSINESS),
         },
+        # H5: with the petition, then on or before 7, 14 and 21 days after Friday 10/16/2026.
+        "form_103a": _form_103a(
+            "Andrés J Kettleby", None, ("10/23/2026", "10/30/2026", "11/06/2026")
+        ),
         # Schedule A/B totals, hand-worked: 5 = 0 (leased Corolla) + 4,300 (his half of the Fit); 15 = 1,200+400+300; 36 = 60+412+85; 45 = 310+150 = 460; 62 = 63 = 4,300+1,900+557+460
         "schedule_a_b": {
             "undefined_26": "4300.00",

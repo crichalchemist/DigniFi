@@ -4,7 +4,7 @@
  * Self-employed rideshare and delivery driver, below median, eleven amounts owed.
  * His driving is a business he adds on the Income step ($4,200 from the apps less
  * $830 of driving costs), so it prints on 122A-1 line 5 and Schedule I line 8a. He pays the
- * fee in installments, so his packet has no Form 103B.
+ * fee in installments, so his packet has Form 103A and no Form 103B.
  */
 
 import { test, expect } from '@playwright/test';
@@ -111,10 +111,10 @@ test.describe('Andrés Kettleby — Gig Driver', () => {
     const seen = await page.evaluate(() => (window as unknown as WatchedWindow).meansTitleSeen);
     expect(seen).toBe(false);
 
-    // He pays in installments, so no Form 103B; below median, so no Form 122A-2; his car loan
-    // and his car lease bring Form 108
-    await dashboard.generateAllForms(16);
+    // He pays in installments, so Form 103A and no Form 103B; below median, so no Form 122A-2;
+    // his car loan and his car lease bring Form 108
+    await dashboard.generateAllForms(17);
     const count = await dashboard.getGeneratedCount();
-    expect(count).toBe(16);
+    expect(count).toBe(17);
   });
 });

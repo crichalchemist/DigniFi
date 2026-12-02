@@ -102,6 +102,7 @@ def test_registry_is_the_chapter_7_forms_in_filing_order():
     assert get_all_form_types() == [
         "form_101",
         "form_101a",
+        "form_103a",
         "form_103b",
         "form_106dec",
         "form_106sum",

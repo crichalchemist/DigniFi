@@ -5,7 +5,8 @@ Each form_type maps to applies(session), which says whether the form is part
 of this filer's packet and never raises, and requires(session), which raises
 PreconditionMissing when data the form can't be filled without is absent.
 Form 101 and 103B also need the filer's answers on the filing-fee page (forms step 3f
-spec §7): line 8, and for a waiver 103B lines 4, 5, 7 and 9.
+spec §7): line 8, and for a waiver 103B lines 4, 5, 7 and 9. Form 103A, under installments,
+needs the payment schedule typed there (forms step 4h).
 build_parts() is the path the views take from a session to a form's printed values: the
 parts document they check, store and draw. build_field_values() returns the form's
 {key: value}.
@@ -18,6 +19,7 @@ from dataclasses import dataclass
 
 from apps.districts.dated_tables import fill_date
 from apps.districts.exemptions import exemption_catalog_in_force
+from apps.districts.fee_schedule import filing_fee_in_force
 from apps.eligibility.cmi import MARRIAGE_UNANSWERED, is_above_median
 from apps.eligibility.means_inputs import page_answers, read_inputs, read_tables
 from apps.eligibility.means_lines import (
@@ -33,6 +35,7 @@ from apps.forms.services.fill_resolver import resolve, resolve_parts
 from apps.forms.services.pdf_filler import PDFFormFiller
 from apps.intake.claim_rows import claim_rows
 from apps.intake.exemptions import exemption_gaps
+from apps.intake.installments import FORM_103A_NO_SCHEDULE, row_gaps, total_gap
 from apps.intake.means_test import means_test_gaps
 from apps.intake.models import IntakeSession
 
@@ -73,6 +76,31 @@ def payment_choice(session: IntakeSession) -> str | None:
 
 def _asks_fee_waiver(session: IntakeSession) -> bool:
     return payment_choice(session) == "waiver"
+
+
+def _asks_installments(session: IntakeSession) -> bool:
+    return payment_choice(session) == "installments"
+
+
+def _needs_installments(session: IntakeSession) -> None:
+    """Form 103A's schedule, checked again at every prepare against today and the fee in force
+    (H2), so a schedule saved valid is held back once a date passes or the fee changes.
+
+    No schedule saved (no record, null or [], PF-21) is refused first. A missing fee raises
+    NoFilingFee, which links nowhere: the filing-fee page can't fix it (R1-3).
+    """
+    fee = getattr(session, "filing_fee", None)
+    rows = (fee.get_json("installments") if fee is not None else None) or []
+    if not rows:
+        raise PreconditionMissing(FORM_103A_NO_SCHEDULE, page="/filing-fee")
+    today = fill_date()  # read once, for the dates and the fee alike
+    # schedule_gaps' order (PF-85): the rows, then the fee in force, then the total.
+    gaps = row_gaps(rows, today)
+    if gaps:
+        raise PreconditionMissing(gaps[0].message, page="/filing-fee")
+    gap = total_gap(rows, filing_fee_in_force(today).amount)
+    if gap is not None:
+        raise PreconditionMissing(gap.message, page="/filing-fee")
 
 
 def petition_answers_of(session: IntakeSession) -> dict:
@@ -310,6 +338,7 @@ def _needs_supp_answers(session: IntakeSession) -> None:
 FORM_REGISTRY: dict[str, PacketForm] = {
     "form_101": PacketForm(_always, _needs_debtor_info_county_and_fee_choice),
     "form_101a": PacketForm(_evicted_renter, _needs_landlord),
+    "form_103a": PacketForm(_asks_installments, _needs_installments),
     "form_103b": PacketForm(_asks_fee_waiver, _needs_fee_waiver_answers),
     "form_106dec": PacketForm(_always, _nothing),
     "form_106sum": PacketForm(_always, _nothing),

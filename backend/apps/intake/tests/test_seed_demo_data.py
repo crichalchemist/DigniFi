@@ -141,7 +141,7 @@ LINE_8 = {
     "james": "pay_in_full",
     "priya": "pay_in_full",
 }
-PACKET_SIZE = {"maria": 16, "sarah": 16, "deshawn": 16, "andres": 16, "james": 16, "priya": 17}
+PACKET_SIZE = {"maria": 16, "sarah": 16, "deshawn": 17, "andres": 17, "james": 16, "priya": 17}
 
 
 EXPENSE_TOTAL = {
@@ -244,6 +244,7 @@ def test_the_seed_gives_each_persona_their_stored_answers(
     forms = packet(session)
     assert ("form_122a2" in forms) is (persona == "priya")
     assert ("form_103b" in forms) is (persona in {"maria", "sarah"})
+    assert ("form_103a" in forms) is (persona in {"deshawn", "andres"})
 
     # their own answer to how they will pay the fee
     fee = FilingFee.objects.get(session=session)
@@ -379,17 +380,19 @@ def test_no_persona_carries_the_words_saved_before_the_split(persona):
 
 
 @pytest.mark.django_db
-def test_103b_follows_each_personas_line_8_answer_so_only_deshawns_packet_shrinks():
-    # One test over all six, so it fails first on DeShawn's 15 (a test per persona would
-    # pass before the change for the five whose packets don't move).
+def test_the_fee_forms_follow_each_personas_line_8_answer():
+    # Each persona's packet holds the fee form its line 8 answer names and no other (R2-14):
+    # 103B under the waiver, 103A under installments, neither when paying in full. One test over
+    # all six, so a packet that gains or loses a fee form fails on its size too.
     call_command("loaddata", "ilnd_2025_data", verbosity=0)
     packets = {}
     for persona in PACKET_SIZE:
         call_command("seed_demo_data", persona=persona, stdout=StringIO())
         forms = packet(IntakeSession.objects.get(user__username=f"demo_{persona}"))
-        packets[persona] = (len(forms), "form_103b" in forms)
+        packets[persona] = (len(forms), "form_103b" in forms, "form_103a" in forms)
     assert packets == {
-        persona: (size, LINE_8[persona] == "waiver") for persona, size in PACKET_SIZE.items()
+        persona: (size, LINE_8[persona] == "waiver", LINE_8[persona] == "installments")
+        for persona, size in PACKET_SIZE.items()
     }
 
 
@@ -426,7 +429,7 @@ def test_a_gig_drivers_business_entry_leaves_his_debts_as_he_classed_them_and_he
 
     assert classed == [d["consumer_business_classification"] for d in _andres_kettleby()["debts"]]
     assert classed.count("business") == 2
-    assert len(packet(session)) == 16
+    assert len(packet(session)) == 17
 
 
 @pytest.mark.django_db

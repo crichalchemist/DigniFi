@@ -63,6 +63,7 @@ from apps.intake.tests.builders import (
     answer_petition,
     answer_property_affairs,
     complete_debt,
+    default_installments,
     finish_intake,
 )
 
@@ -669,6 +670,82 @@ class TestGenerateAllEndpoint:
         returned = [f for f in resp.data["generated"] if f["form_type"] == "form_103b"]
         assert [(f["id"], f["status"]) for f in returned] == [(filed.id, "filed")]
 
+    def test_moving_off_installments_withdraws_an_unfiled_103a_and_moving_back_prepares_it_from_the_kept_schedule(
+        self, api_client, session_with_debtor
+    ):
+        session = session_with_debtor
+        installments = {"payment_choice": "installments", "installments": default_installments()}
+        _filing_fee(api_client, session, installments)
+        first = api_client.post(self.URL, {"session_id": session.id}, format="json")
+        assert first.data["errors"] == []
+        assert "form_103a" in [f["form_type"] for f in first.data["generated"]]
+
+        _filing_fee(api_client, session, WAIVER)
+        api_client.post(self.URL, {"session_id": session.id}, format="json")
+        assert not GeneratedForm.objects.filter(session=session, form_type="form_103a").exists()
+        assert GeneratedForm.objects.filter(session=session, form_type="form_103b").exists()
+
+        _filing_fee(api_client, session, {"payment_choice": "installments"})  # only line 8 sent
+        again = api_client.post(self.URL, {"session_id": session.id}, format="json")
+        assert again.data["errors"] == []
+        application = GeneratedForm.objects.get(session=session, form_type="form_103a")
+        (part,) = json.loads(application.field_values)["parts"]
+        values = part["values"]  # a box left blank is left out
+        assert (
+            values.get("Application.Fee.Amt.1st.Date.0", ""),
+            values["Application.Fee.Amt.2nd.Date.0"],
+        ) == ("", "10/23/2026")
+
+    def test_a_filed_103a_stays_when_the_filer_moves_off_installments(
+        self, api_client, session_with_debtor, user
+    ):
+        session = session_with_debtor
+        _filing_fee(
+            api_client,
+            session,
+            {"payment_choice": "installments", "installments": default_installments()},
+        )
+        listed = api_client.get("/api/forms/packet/", {"session": session.id})
+        assert "form_103a" in listed.data["form_types"]  # installments put it in the packet
+        filed = _filed_form(
+            session, user, "form_103a", {"Application.Fee.Amt.2nd.Date.0": "10/23/2026"}
+        )
+        _filing_fee(api_client, session, {"payment_choice": "pay_in_full"})
+        resp = api_client.post(self.URL, {"session_id": session.id}, format="json")
+        returned = [f for f in resp.data["generated"] if f["form_type"] == "form_103a"]
+        assert [(f["id"], f["status"]) for f in returned] == [(filed.id, "filed")]
+
+    def test_a_filed_103a_keeps_what_it_was_filed_with_after_its_dates_pass(
+        self, api_client, session_with_debtor, user, monkeypatch
+    ):
+        # H2 holds an unfiled 103A back once a date passes; a filed one is what the court has.
+        session = session_with_debtor
+        _filing_fee(
+            api_client,
+            session,
+            {"payment_choice": "installments", "installments": default_installments()},
+        )
+        stored = {"Application.Fee.Amt.2nd.Date.0": "10/23/2026"}
+        filed = _filed_form(session, user, "form_103a", stored)
+        monkeypatch.setattr("apps.districts.dated_tables._today", lambda: date(2026, 10, 24))
+
+        resp = api_client.post(self.URL, {"session_id": session.id}, format="json")
+        download = api_client.get(f"/api/forms/{filed.id}/download/")
+
+        assert resp.status_code == status.HTTP_200_OK
+        returned = [f for f in resp.data["generated"] if f["form_type"] == "form_103a"]
+        assert [(f["id"], f["status"]) for f in returned] == [(filed.id, "filed")]
+        assert [e for e in resp.data["errors"] if e["form_type"] == "form_103a"] == []
+        filed.refresh_from_db()
+        assert (filed.status, json.loads(filed.field_values)) == ("filed", stored)
+        assert download.status_code == status.HTTP_200_OK
+        printed = {
+            w.value
+            for w in read_drawn("form_103a", download.content)
+            if w.full_name == "Application.Fee.Amt.2nd.Date.0"
+        }
+        assert printed == {"10/23/2026"}
+
     def test_generates_every_form_in_the_packet(self, api_client, session_with_debtor):
         """One form's missing data is reported and doesn't undo the others."""
         filing_fee = session_with_debtor.filing_fee
@@ -1092,6 +1169,7 @@ class TestPacketEndpoint:
         assert resp.status_code == status.HTTP_200_OK
         assert resp.data["payment_choice"] == answer
         assert ("form_103b" in resp.data["form_types"]) is (answer == "waiver")
+        assert ("form_103a" in resp.data["form_types"]) is (answer == "installments")
 
     def test_a_filer_with_no_filing_fee_record_is_shown_no_answer(
         self, api_client, session_with_debtor

@@ -85,6 +85,15 @@ def test_103b_is_in_the_packet_exactly_when_the_filer_asks_for_the_waiver(sessio
     assert held == [False, False, False, True, False, True]
 
 
+def test_103a_is_in_the_packet_exactly_when_the_filer_pays_in_installments(session):
+    # The same choices in turn, installments taking the waiver's place: choosing, moving off,
+    # and choosing again.
+    held = ["form_103a" in packet(session)]
+    for choice in (None, "waiver", "installments", "pay_in_full", "installments"):
+        held.append("form_103a" in packet(_line_8(session, choice)))
+    assert held == [False, False, False, True, False, True]
+
+
 def test_a_waiver_filer_above_the_median_still_gets_103b(session):
     # The filer chooses; the packet never second-guesses the choice on a computed figure.
     MeansTest.objects.create(
