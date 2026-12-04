@@ -1,6 +1,6 @@
 """
 Models for the Bankruptcy Districts app.
-Defines District, MedianIncome, PovertyGuideline, ExemptionCatalog, ExemptionLaw,
+Defines District, MedianIncome, PovertyGuideline, FilingFeeSchedule, ExemptionCatalog, ExemptionLaw,
 MeansStandards, MeansFigure, MeansArea, Section104Amounts, and LocalRule.
 """
 
@@ -169,6 +169,34 @@ class PovertyGuideline(DatedTable):
 
     def __str__(self):
         return f"HHS Poverty Guidelines ({self.effective_date})"
+
+
+class FilingFeeSchedule(DatedTable):
+    """
+    The Chapter 7 filing fee in force from a day, the total the court collects.
+
+    National public data, so it has no district and is not encrypted. Each row is loaded by a
+    data migration (docs/REFERENCE_TABLES.md).
+
+    Fields:
+        amount (Decimal): The Chapter 7 total, in dollars.
+    """
+
+    amount = models.DecimalField(
+        max_digits=8, decimal_places=2, help_text="The Chapter 7 filing fee in dollars."
+    )
+
+    class Meta:
+        verbose_name = "Chapter 7 filing fee"
+        ordering = ["-effective_date"]
+        constraints = [
+            models.UniqueConstraint(
+                fields=["effective_date"], name="unique_filing_fee_effective_date"
+            )
+        ]
+
+    def __str__(self):
+        return f"Chapter 7 filing fee ({self.effective_date})"
 
 
 class ExemptionCatalog(DatedTable):

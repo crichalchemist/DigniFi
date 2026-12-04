@@ -516,7 +516,7 @@ export const intakeAPI = {
       apiFetch<FilingFee>(`/intake/sessions/${sessionId}/filing-fee/`),
     put: async (
       sessionId: number,
-      body: Partial<Omit<FilingFee, 'information' | 'information_gap'>>
+      body: Partial<Omit<FilingFee, 'information' | 'information_gap' | 'fee' | 'fill_date'>>
     ): Promise<FilingFee> =>
       apiFetch<FilingFee>(`/intake/sessions/${sessionId}/filing-fee/`, {
         method: 'PUT',

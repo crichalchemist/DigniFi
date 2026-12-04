@@ -14,9 +14,10 @@ from rest_framework import serializers
 
 from apps.districts.counties import ILND_COUNTIES
 from apps.districts.dated_tables import fill_date
+from apps.districts.fee_schedule import NoFilingFee, filing_fee_in_force
 from apps.eligibility.cmi import answered_window, income_step_gaps, income_window
 from apps.forms.registry import SSN_PATTERN
-from apps.forms.services.answer_records import is_itin, is_nine_digits
+from apps.forms.services.answer_records import is_itin, is_nine_digits, is_plain_amount
 from apps.forms.services.exemption_items import fits_description, fits_law
 from apps.forms.services.means_fit import LIST_ANSWERS, merge_row_errors, shown_box_refusals
 
@@ -37,6 +38,7 @@ from .household import (
     count_fee_waiver_household,
 )
 from .income import ENTRY_KINDS, MAX_ENTRIES
+from .installments import schedule_gaps
 from .means_test import (
     MAX_ROWS,
     MEANS_EXPLANATION_TOO_LONG,
@@ -1807,10 +1809,34 @@ class IntakeSessionSerializer(serializers.ModelSerializer):
         return data
 
 
+# The page shows the same sentence beside the box (copy.ts FEE_AMOUNT_SHAPE).
+# DRAFT: counsel C-38
+FEE_AMOUNT_SHAPE = "Check this amount. Use only numbers, with a period before the cents."
+# A key or a shape that only an API client sends (R-14): the page never shows it.
+NOT_A_FILING_FEE_ANSWER = "This is not one of the filing-fee answers."
+_INSTALLMENT_CELLS = frozenset({"amount", "on"})
+
+
+def _fee_amount(value: str) -> str:
+    """A Form 103B "How much" as sent: blank, or a plain amount (ASCII digits with at most two
+    places, under $10,000,000,000) no longer than its 16-character column."""
+    too_long = len(value) > FilingFee._meta.get_field("paid_amount").max_length
+    if value and (not is_plain_amount(value) or too_long):
+        raise serializers.ValidationError(FEE_AMOUNT_SHAPE)
+    return value
+
+
+def _in_form_order(choices: tuple[str, ...], ticks: list[str] | None) -> list[str] | None:
+    """The ticks sent, each once, in the form's order."""
+    return None if ticks is None else [choice for choice in choices if choice in ticks]
+
+
 class FilingFeeSerializer(serializers.Serializer):
-    """The filing-fee page's answers (3f spec §6.5). A PUT sets only the keys it sends.
-    DRF drops an unknown key silently, so validate() refuses it by name: a page that sent
-    an answer under the wrong name gets a 400 instead of losing it."""
+    """The filing-fee page's answers (3f spec §6.5): Form 101 line 8, Form 103A's schedule and
+    Form 103B's own lines. A PUT sets only the keys it sends. DRF drops an unknown key
+    silently, so validate() refuses it by name: a page that sent an answer under the wrong
+    name gets a 400 instead of losing it. Each schedule row and each tick list is checked for
+    its shape, and each "How much" for an amount the form can print."""
 
     payment_choice = serializers.ChoiceField(choices=FilingFee.PAYMENT_CHOICES, required=False)
     income_change_answer = serializers.ChoiceField(choices=YES_NO, allow_null=True, required=False)
@@ -1834,14 +1860,128 @@ class FilingFeeSerializer(serializers.Serializer):
         allow_blank=True,
         required=False,
     )
+    # Form 103A's schedule: {amount, on} rows, replaced whole; [] is stored as None.
+    installments = serializers.JSONField(required=False, allow_null=True)
+    # Form 103B lines 17, 18 and 19.
+    paid_anyone_answer = serializers.ChoiceField(choices=YES_NO, allow_null=True, required=False)
+    promised_to_pay_answer = serializers.ChoiceField(
+        choices=YES_NO, allow_null=True, required=False
+    )
+    someone_paid_answer = serializers.ChoiceField(choices=YES_NO, allow_null=True, required=False)
+    paid_whom = serializers.ListField(
+        child=serializers.ChoiceField(choices=FilingFee.SERVICE_CHOICES),
+        allow_null=True,
+        required=False,
+    )
+    promised_whom = serializers.ListField(
+        child=serializers.ChoiceField(choices=FilingFee.SERVICE_CHOICES),
+        allow_null=True,
+        required=False,
+    )
+    someone_paid_whom = serializers.ListField(
+        child=serializers.ChoiceField(choices=FilingFee.SERVICE_CHOICES),
+        allow_null=True,
+        required=False,
+    )
+    someone_paid_by = serializers.ListField(
+        child=serializers.ChoiceField(choices=FilingFee.PAYER_CHOICES),
+        allow_null=True,
+        required=False,
+    )
+    paid_other_name = serializers.CharField(
+        max_length=FilingFee.TEXT_LIMITS["paid_other_name"], allow_blank=True, required=False
+    )
+    promised_other_name = serializers.CharField(
+        max_length=FilingFee.TEXT_LIMITS["promised_other_name"], allow_blank=True, required=False
+    )
+    someone_paid_other_name = serializers.CharField(
+        max_length=FilingFee.TEXT_LIMITS["someone_paid_other_name"],
+        allow_blank=True,
+        required=False,
+    )
+    someone_paid_by_other_name = serializers.CharField(
+        max_length=FilingFee.TEXT_LIMITS["someone_paid_by_other_name"],
+        allow_blank=True,
+        required=False,
+    )
+    # Checked as sent, untrimmed (R1-7), and with no max_length, so DRF's own length sentence
+    # never reaches the page: _fee_amount refuses in the page's words (4h-13).
+    paid_amount = serializers.CharField(allow_blank=True, required=False, trim_whitespace=False)
+    promised_amount = serializers.CharField(allow_blank=True, required=False, trim_whitespace=False)
+    someone_paid_amount = serializers.CharField(
+        allow_blank=True, required=False, trim_whitespace=False
+    )
 
     def validate(self, attrs):
         unknown = sorted(set(self.initial_data) - set(self.fields))
         if unknown:
-            raise serializers.ValidationError(
-                {name: ["This is not one of the filing-fee answers."] for name in unknown}
-            )
+            raise serializers.ValidationError({name: [NOT_A_FILING_FEE_ANSWER] for name in unknown})
         return attrs
+
+    def validate_installments(self, value):
+        """The rows as sent, with each browser-only key (one starting with "_") dropped, or
+        None for null or []. A row holds only an amount and an "on", each a string. The rows
+        are then held to Form 103A's limits on the fill date and against the fee in force, as
+        the page holds them (H3): a row's reason keyed by its place, a reason about the whole
+        schedule as a list (R-14). The choice is not read, so a schedule kept for a return to
+        installments is checked whenever it is sent (R-10)."""
+        if value is None or value == []:
+            return None
+        if not isinstance(value, list):
+            raise serializers.ValidationError(NOT_A_FILING_FEE_ANSWER)
+        rows = []
+        for row in value:
+            if not isinstance(row, dict):
+                raise serializers.ValidationError(NOT_A_FILING_FEE_ANSWER)
+            kept = {key: cell for key, cell in row.items() if not key.startswith("_")}
+            if not set(kept) <= _INSTALLMENT_CELLS or not all(
+                isinstance(cell, str) for cell in kept.values()
+            ):
+                raise serializers.ValidationError(NOT_A_FILING_FEE_ANSWER)
+            rows.append(kept)
+        today = fill_date()  # read once, for the dates and the fee alike
+        try:
+            fee = filing_fee_in_force(today).amount
+        except NoFilingFee:
+            fee = None  # refused in its own sentence, never a 500 (R1-10)
+        gaps = schedule_gaps(rows, today, fee)
+        if gaps and gaps[0].row is None:
+            raise serializers.ValidationError([gaps[0].message])
+        if gaps:
+            raise serializers.ValidationError({str(gap.row): [gap.message] for gap in gaps})
+        return rows
+
+    def validate_paid_whom(self, value):
+        return _in_form_order(FilingFee.SERVICE_CHOICES, value)
+
+    def validate_promised_whom(self, value):
+        return _in_form_order(FilingFee.SERVICE_CHOICES, value)
+
+    def validate_someone_paid_whom(self, value):
+        return _in_form_order(FilingFee.SERVICE_CHOICES, value)
+
+    def validate_someone_paid_by(self, value):
+        return _in_form_order(FilingFee.PAYER_CHOICES, value)
+
+    def validate_paid_amount(self, value):
+        return _fee_amount(value)
+
+    def validate_promised_amount(self, value):
+        return _fee_amount(value)
+
+    def validate_someone_paid_amount(self, value):
+        return _fee_amount(value)
+
+    def to_representation(self, instance):
+        """Each JSON_FIELDS column as its list (get_json), every other answer as stored."""
+        return {
+            name: (
+                instance.get_json(name)
+                if name in FilingFee.JSON_FIELDS
+                else getattr(instance, name)
+            )
+            for name in self.fields
+        }
 
 
 LAW_AND_OTHER_LAW_REFUSAL = "Choose a law or type another law, not both."

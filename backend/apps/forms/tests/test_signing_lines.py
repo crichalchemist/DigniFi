@@ -9,6 +9,9 @@ blank.
 Form 101 (11/26) holds its signature lines as `/Sig` fields, which no binding can fill
 (`schema.py` has no `Signature` binding type), so they stay blank by construction; its
 dated lines are the plain boxes below.
+
+Form 103A needs answer_installments (Priya pays in full), as Form 101A needs the eviction pair;
+each changes Form 101, so both are built after it.
 """
 
 from functools import cache
@@ -22,12 +25,12 @@ from apps.forms.services.pdf_filler import PDFFormFiller
 from apps.forms.services.widgets import template_widgets
 from apps.forms.tests.pdf_readback import read_drawn
 from apps.intake.models import IntakeSession
-from apps.intake.tests.builders import answer_petition
+from apps.intake.tests.builders import answer_installments, answer_petition
 
 # Each form's Debtor 1 signature line and signing date, left blank for wet ink. Form 101's
 # six are its 11/26 Part 7 date and its notice page's signature line and date.
-# Priya's packet holds every form below, 122A-2 and Form 108 (her car loan) included, and Form
-# 101A once the test answers the eviction pair.
+# Priya's packet holds every form below, 122A-2 and Form 108 (her car loan) included, Form
+# 101A once the test answers the eviction pair, and Form 103A once it chooses installments.
 SIGNING_LINES = {
     "form_101": ["MM", "DD", " YYYY", "MM  DD_2", " YYYY_4", "undefined_23"],
     "form_106dec": ["Debtor1.signature", "Executed on"],
@@ -43,6 +46,15 @@ SIGNING_LINES = {
         "Date signed Debtor 1",
         "Date signed Debtor 2",
     ],
+    # Form 103A's Part 2: both debtors' and the attorney's signature lines and dates (4h).
+    "form_103a": [
+        "Debtor Sig.1",
+        "Debtor date.1",
+        "Debtor Sig.2",
+        "Debtor date.2",
+        "Debtor attorney Sig.1",
+        "Debtor attorney date.1",
+    ],
 }
 
 # Boxes on the same form that must still print, so a blank signing line can't come from
@@ -55,6 +67,7 @@ STILL_PRINTS = {
     "form_122a2": {"Debtor1.Name": "Priya Sharma"},
     "form_101a": {"Debtor 1": "Priya Sharma", "Name of landlord": "Demo Property Holdings LLC"},
     "form_108": {"Debtor 1": "Priya Sharma", "Creditors Name 1a": "Kestrel Auto Finance"},
+    "form_103a": {"Debtor 1": "Priya Sharma"},
 }
 
 LANDLORD = {
@@ -79,8 +92,11 @@ def _printed():
     session = IntakeSession.objects.get(user__username="demo_priya")
     printed = {}
     # Form 101A needs the eviction pair, which changes other forms (Form 101's line 11 eviction
-    # box), so every other form is built first and 101A last.
+    # box), so every other form is built first and 101A last. Form 103A needs installments, which
+    # changes Form 101's line 8, so it comes after Form 101 too (PF-47).
     for form_type in sorted(SIGNING_LINES, key=lambda form_type: form_type == "form_101a"):
+        if form_type == "form_103a":
+            answer_installments(session)
         if form_type == "form_101a":
             answer_petition(session, rents_residence="yes", eviction_judgment="yes", **LANDLORD)
         values = build_field_values(form_type, session)

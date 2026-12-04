@@ -34,12 +34,14 @@ from apps.intake.asset_lines import LINE_BY_KEY, ordered_assets, rows_on, shown_
 from apps.intake.claim_rows import claim_rows
 from apps.intake.claims import claim_step_gaps, total_monthly_expenses
 from apps.intake.completion import Gap, completion_gaps
+from apps.intake.installments import schedule_gaps
 from apps.intake.intentions import claim_text_gaps, intention_step_gaps
 from apps.intake.management.commands.seed_demo_data import (
     BUSINESS_DAYS_BEFORE,
     COUNSELING_DAYS_BEFORE,
     PERSONAS,
     _andres_kettleby,
+    _schedule,
     affairs_picked,
     asset_at,
     claim_links,
@@ -56,7 +58,8 @@ from apps.intake.models import (
 )
 from apps.intake.petition import STEP_1_GATES, petition_step_gaps
 from apps.intake.schedule_i import DETAIL_EMPLOYER, schedule_i_step_gaps
-from apps.intake.tests.builders import answer_petition, finish_intake
+from apps.intake.tests.builders import answer_petition, default_installments, finish_intake
+from apps.intake.tests.test_installments import h5_rows
 from apps.users.models import User
 
 
@@ -139,7 +142,7 @@ LINE_8 = {
     "james": "pay_in_full",
     "priya": "pay_in_full",
 }
-PACKET_SIZE = {"maria": 16, "sarah": 16, "deshawn": 16, "andres": 16, "james": 16, "priya": 17}
+PACKET_SIZE = {"maria": 16, "sarah": 16, "deshawn": 17, "andres": 17, "james": 16, "priya": 17}
 
 
 EXPENSE_TOTAL = {
@@ -242,17 +245,22 @@ def test_the_seed_gives_each_persona_their_stored_answers(
     forms = packet(session)
     assert ("form_122a2" in forms) is (persona == "priya")
     assert ("form_103b" in forms) is (persona in {"maria", "sarah"})
+    assert ("form_103a" in forms) is (persona in {"deshawn", "andres"})
 
     # their own answer to how they will pay the fee
     fee = FilingFee.objects.get(session=session)
     line_5 = {"maria": MARIA_LINE_5, "sarah": SARAH_LINE_5}.get(persona)
-    waiver = ("no", line_5, "no", "no") if line_5 else (None, "", None, None)
+    # 103B lines 4, 5, 7 and 9, then lines 17-19 (owner H4: No, No, No)
+    waiver = ("no", line_5, "no", "no", "no", "no", "no") if line_5 else (None, "", *[None] * 5)
     assert (
         fee.payment_choice,
         fee.income_change_answer,
         fee.installments_explanation,
         fee.others_covered_answer,
         fee.expense_change_answer,
+        fee.paid_anyone_answer,
+        fee.promised_to_pay_answer,
+        fee.someone_paid_answer,
     ) == (LINE_8[persona], *waiver)
     assert (
         fee.income_change_explanation,
@@ -263,6 +271,57 @@ def test_the_seed_gives_each_persona_their_stored_answers(
     # the sworn monthly total adds the 29 typed lines and the payments linked on Amounts Owed
     # and Contracts & Leases
     assert total_monthly_expenses(session) == Decimal(EXPENSE_TOTAL[persona])
+
+
+# Form 103A's schedules (H5) at the pinned fill date, Friday 2026-10-16, read from the case file
+# the page and the server share (PF-85): every target is a Friday and a business day, so none
+# moves (D§0.2).
+H5_PERSON = {"deshawn": "DeShawn", "andres": "Andrés"}
+# The 2023 Chapter 7 fee the schedules add up to.
+FEE = Decimal("338.00")
+
+
+def _schedule_dates(rows):
+    return [
+        datetime.strptime(r["on"], "%m/%d/%Y").date() for r in rows if r["on"] != "with_petition"
+    ]
+
+
+@pytest.mark.django_db
+@pytest.mark.parametrize("persona", list(H5_PERSON))
+def test_deshawn_and_andres_seed_the_schedules_h5_names(persona):
+    expected = h5_rows(H5_PERSON[persona])
+    session = _seed(persona)
+
+    rows = FilingFee.objects.get(session=session).get_json("installments")
+
+    assert rows == expected
+    assert all(day <= fill_date() + timedelta(days=120) for day in _schedule_dates(rows))
+    assert schedule_gaps(rows, fill_date(), FEE) == []
+
+
+@pytest.mark.parametrize(
+    "today",
+    [
+        date(2026, 11, 19),  # +7 is Thanksgiving
+        date(2026, 12, 6),  # a Sunday
+        date(2026, 12, 18),  # +7 is Christmas, a Friday, so the Monday after
+        date(2027, 1, 11),  # +7 is Martin Luther King, Jr. Day
+        date(2027, 6, 11),  # +7 is the day off for Juneteenth
+    ],
+)
+def test_the_seeded_schedules_stay_valid_on_any_fill_date(monkeypatch, today):
+    # The schedules are built from the day the seed or the test runs, so a demo seeded on any
+    # day stands Form 103A's check that day (R-37, R1-13).
+    monkeypatch.setattr("apps.districts.dated_tables._today", lambda: today)
+
+    for rows in (
+        _schedule(True, (7, 14, 21)),
+        _schedule(False, (14, 28, 42, 56)),
+        default_installments(),
+    ):
+        assert schedule_gaps(rows, today, FEE) == []
+        assert all(today <= day <= today + timedelta(days=120) for day in _schedule_dates(rows))
 
 
 # The owner's split of each persona's utilities and insurance across the form's lines (PF-4c2-E):
@@ -315,17 +374,19 @@ def test_no_persona_carries_the_words_saved_before_the_split(persona):
 
 
 @pytest.mark.django_db
-def test_103b_follows_each_personas_line_8_answer_so_only_deshawns_packet_shrinks():
-    # One test over all six, so it fails first on DeShawn's 15 (a test per persona would
-    # pass before the change for the five whose packets don't move).
+def test_the_fee_forms_follow_each_personas_line_8_answer():
+    # Each persona's packet holds the fee form its line 8 answer names and no other (R2-14):
+    # 103B under the waiver, 103A under installments, neither when paying in full. One test over
+    # all six, so a packet that gains or loses a fee form fails on its size too.
     call_command("loaddata", "ilnd_2025_data", verbosity=0)
     packets = {}
     for persona in PACKET_SIZE:
         call_command("seed_demo_data", persona=persona, stdout=StringIO())
         forms = packet(IntakeSession.objects.get(user__username=f"demo_{persona}"))
-        packets[persona] = (len(forms), "form_103b" in forms)
+        packets[persona] = (len(forms), "form_103b" in forms, "form_103a" in forms)
     assert packets == {
-        persona: (size, LINE_8[persona] == "waiver") for persona, size in PACKET_SIZE.items()
+        persona: (size, LINE_8[persona] == "waiver", LINE_8[persona] == "installments")
+        for persona, size in PACKET_SIZE.items()
     }
 
 
@@ -362,7 +423,7 @@ def test_a_gig_drivers_business_entry_leaves_his_debts_as_he_classed_them_and_he
 
     assert classed == [d["consumer_business_classification"] for d in _andres_kettleby()["debts"]]
     assert classed.count("business") == 2
-    assert len(packet(session)) == 16
+    assert len(packet(session)) == 17
 
 
 @pytest.mark.django_db

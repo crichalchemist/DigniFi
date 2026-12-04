@@ -432,18 +432,26 @@ export interface PersonaData {
 /** Form 101 line 8, answered on the filing-fee page */
 export type PaymentChoice = 'pay_in_full' | 'installments' | 'waiver';
 
-/** 103B lines 4, 5, 7 and 9, answered under the waiver. Every persona answers No to 4, 7 and 9. */
+/** 103B lines 4, 5, 7, 9 and 17-19, answered under the waiver. Every persona answers No to each yes/no. */
 export interface PersonaWaiverAnswers {
   income_change_answer: 'no';
   installments_explanation: string;
   others_covered_answer: 'no';
   expense_change_answer: 'no';
+  paid_anyone_answer: 'no';
+  promised_to_pay_answer: 'no';
+  someone_paid_answer: 'no';
 }
+
+/** One Form 103A payment: `on` is 'with_petition' (payment 1 only) or the days after the fill date */
+export type PersonaInstallment = { amount: string; on: 'with_petition' | number };
 
 /** What a persona answers on the filing-fee page (3f spec §10) */
 export interface PersonaFilingFee {
   payment_choice: PaymentChoice;
   waiver?: PersonaWaiverAnswers;
+  /** Form 103A's payments, typed under "installments" */
+  schedule?: PersonaInstallment[];
 }
 
 /** One Schedule C claim, as the exemptions page shows it: an option's text, never a key */
@@ -671,6 +679,9 @@ export const MARIA: PersonaData = {
         "I support two children on what I earn. After rent, food, the car and the children's costs, there is not enough left each month to pay the fee, even in parts.",
       others_covered_answer: 'no',
       expense_change_answer: 'no',
+      paid_anyone_answer: 'no',
+      promised_to_pay_answer: 'no',
+      someone_paid_answer: 'no',
     },
   },
   petition: gates('yes'),
@@ -1398,7 +1409,15 @@ export const DESHAWN: PersonaData = {
     l6: [{ creditor: 'Harrowgate Home Loans', tick: 'mortgage', payment: 1200 }],
   },
   lastFewYears2: { counselingFeePaid: true, business: null },
-  filing_fee: { payment_choice: 'installments' },
+  filing_fee: {
+    payment_choice: 'installments',
+    schedule: [
+      { amount: '84.50', on: 14 },
+      { amount: '84.50', on: 28 },
+      { amount: '84.50', on: 42 },
+      { amount: '84.50', on: 56 },
+    ],
+  },
   petition: gates('no'),
   exemptions: {
     line_1: 'state_and_federal',
@@ -1543,6 +1562,9 @@ export const SARAH: PersonaData = {
         'I have no savings. My pay covers rent, food and my bus pass, and what is left each month goes to bills I already owe.',
       others_covered_answer: 'no',
       expense_change_answer: 'no',
+      paid_anyone_answer: 'no',
+      promised_to_pay_answer: 'no',
+      someone_paid_answer: 'no',
     },
   },
   petition: gates('yes'),
@@ -1879,7 +1901,15 @@ export const ANDRES: PersonaData = {
       nature: 'Rideshare and delivery driving',
     },
   },
-  filing_fee: { payment_choice: 'installments' },
+  filing_fee: {
+    payment_choice: 'installments',
+    schedule: [
+      { amount: '84.50', on: 'with_petition' },
+      { amount: '84.50', on: 7 },
+      { amount: '84.50', on: 14 },
+      { amount: '84.50', on: 21 },
+    ],
+  },
   petition: {
     ...gates('yes'),
     sole_proprietor_answer: 'yes',

@@ -7,7 +7,9 @@ Business intent: whether the debts are primarily consumer debts (Form 101 line 1
 help with the forms (101 Part 7, 106Dec, 107 Part 12, with that person's name) are the
 filer's own sworn answers. DigniFi never answers them. Each form prints exactly what
 the filer said, and a question the filer hasn't answered stays blank. Form 103B lines
-17-19 ask three different payment questions, and each prints its own answer.
+17-19 ask three different payment questions, and each prints its own answer: they are asked on
+the filing-fee page (4h), so their tests plant the answers on the filing-fee record, on a waiver
+with lines 4, 5, 7 and 9 answered.
 
 The consumer debts answer is Form 101 line 16, asked once on the Amounts Owed step and stored
 in `PetitionAnswers`, which every form that asks reads (4d). Until 4i asks about paid help
@@ -28,7 +30,14 @@ from apps.forms.services.derivations import ANSWER_BOX_RULES
 from apps.forms.services.fill_resolver import resolve
 from apps.forms.services.pdf_filler import PDFFormFiller
 from apps.forms.tests.pdf_readback import read_drawn
-from apps.intake.models import DebtorInfo, FormAnswer, IncomeInfo, IntakeSession, PetitionAnswers
+from apps.intake.models import (
+    DebtorInfo,
+    FilingFee,
+    FormAnswer,
+    IncomeInfo,
+    IntakeSession,
+    PetitionAnswers,
+)
 from apps.intake.tests.builders import answer_household
 
 User = get_user_model()
@@ -74,11 +83,29 @@ HELPER_NAME = {
     "form_106dec": "Name of person payed to help file",
     "form_107": "Name of person agreed to pay",
 }
-# Form 103B line → (its answer key, its box).
+# Form 103B line → (its answer on the filing-fee record, its box).
 PAYMENT_LINES = {
-    "17": ("paid_anyone_for_services", "check_17"),
-    "18": ("promised_to_pay_for_services", "check_18"),
-    "19": ("someone_paid_on_your_behalf", "check_19"),
+    "17": ("paid_anyone_answer", "check_17"),
+    "18": ("promised_to_pay_answer", "check_18"),
+    "19": ("someone_paid_answer", "check_19"),
+}
+# Each line's details under its Yes: whom (a tick list) and how much.
+PAYMENT_DETAILS = {
+    "17": {"paid_whom": ["attorney"], "paid_amount": "150.00"},
+    "18": {"promised_whom": ["preparer"], "promised_amount": "100.00"},
+    "19": {
+        "someone_paid_whom": ["attorney"],
+        "someone_paid_by": ["parent"],
+        "someone_paid_amount": "75.00",
+    },
+}
+# 103B lines 4, 5, 7 and 9 answered on the waiver, as the filing-fee page saves them.
+WAIVER = {
+    "payment_choice": "waiver",
+    "income_change_answer": "no",
+    "installments_explanation": "I have no savings.",
+    "others_covered_answer": "no",
+    "expense_change_answer": "no",
 }
 
 
@@ -116,6 +143,18 @@ def session(db):
 
 def _answer(session, key, value, form_type="form_101"):
     FormAnswer.objects.create(session=session, form_type=form_type, field_key=key, value=value)
+
+
+def _fee_page_says(session, **answers):
+    """Form 103B's answers on the session's filing-fee record (the builder made it): the waiver
+    with lines 4, 5, 7 and 9 answered, then the given lines 17-19 columns, a tick list as JSON."""
+    fee = session.filing_fee
+    for name, value in {**WAIVER, **answers}.items():
+        if name in FilingFee.JSON_FIELDS:
+            fee.set_json(name, value)
+        else:
+            setattr(fee, name, value)
+    fee.save()
 
 
 # The petition's own record of the answers 106Dec and 107 still read from FormAnswer rows until
@@ -265,8 +304,8 @@ def test_form_107_names_the_helper_the_filer_named_once_for_every_form(session):
 @pytest.mark.parametrize("yes_line", PAYMENT_LINES)
 def test_each_form_103b_payment_question_prints_its_own_answer(session, yes_line):
     # Lines 17-19 ask three different things, so a "yes" to one ticks Yes on that line only.
-    for line, (key, _) in PAYMENT_LINES.items():
-        _answer(session, key, "yes" if line == yes_line else "no", form_type="form_103b")
+    answers = {key: "yes" if line == yes_line else "no" for line, (key, _) in PAYMENT_LINES.items()}
+    _fee_page_says(session, **answers, **PAYMENT_DETAILS[yes_line])
     filled = _filled(session, "form_103b")
     assert {line: filled.get(box) for line, (_, box) in PAYMENT_LINES.items()} == {
         line: {"/yes" if line == yes_line else "/no"} for line in PAYMENT_LINES
@@ -316,6 +355,8 @@ def test_the_prior_cases_print_the_same_on_form_101_and_103b(session):
 
 @pytest.mark.slow
 def test_a_question_the_filer_has_not_answered_prints_nothing(session):
+    # A waiver filer with 103B lines 4, 5, 7 and 9 answered, and lines 17-19 not yet.
+    _fee_page_says(session)
     boxes = {
         "form_101": [
             *CONSUMER_DEBTS["form_101"][0],

@@ -131,12 +131,12 @@ describe('FormCard', () => {
 
     render(
       <MemoryRouter>
-        <FormCard {...defaultProps} formType="form_103b" />
+        <FormCard {...defaultProps} formType="form_106dec" />
         <Where />
       </MemoryRouter>
     );
     await user.click(screen.getByRole('button', { name: 'Answer Questions' }));
-    expect(screen.getByTestId('where')).toHaveTextContent('/ask/form_103b');
+    expect(screen.getByTestId('where')).toHaveTextContent('/ask/form_106dec');
   });
 
   const refusal = {
@@ -172,6 +172,16 @@ describe('FormCard', () => {
     expect(screen.queryAllByRole('link', { name: 'Go to Your Information' })).toEqual([]);
     expect(container.querySelector('.form-card-refusal')).toHaveTextContent(refusal.message);
     expect(screen.getByRole('button', { name: 'Go to Your Information' })).toBeInTheDocument();
+  });
+
+  it("shows a refusal as the paragraph E2E's fail-fast reads", () => {
+    const { container } = render(
+      <MemoryRouter>
+        <FormCard {...defaultProps} refusal={refusal} />
+      </MemoryRouter>
+    );
+
+    expect(container.querySelector('.form-card-refusal p')).toHaveTextContent(refusal.message);
   });
 
   it('a refused generated card keeps the region’s link', () => {

@@ -9,7 +9,8 @@ export class DashboardPage {
 
   /**
    * @param expectedCount The persona's packet size: 15 forms for a below-median
-   * filer, plus Form 103B for one who asks for the fee waiver (Form 101 line 8),
+   * filer, plus Form 103A for one who pays in installments and Form 103B for one who asks for
+   * the fee waiver (Form 101 line 8),
    * Form 122A-2 for one above the median, and Form 108 for one with a secured debt
    * or a lease of personal property.
    */
@@ -24,11 +25,17 @@ export class DashboardPage {
       .getByRole('button', { name: /continue/i })
       .click();
 
-    // Wait until every form in the packet has generated
-    await expect(this.page.locator('.form-dashboard-progress-text')).toContainText(
-      `${expectedCount} of ${expectedCount}`,
-      { timeout: 60000 }
-    );
+    // Wait until every form in the packet has generated, or Generate All shows a refusal: it
+    // lists a form's refusal (or a whole-call one) in the dashboard's alert, not on the card, and
+    // a refusal fails at once with its words, instead of the progress text timing out (T5.2b)
+    const progress = this.page
+      .locator('.form-dashboard-progress-text')
+      .filter({ hasText: `${expectedCount} of ${expectedCount}` });
+    const refusal = this.page.locator('.form-dashboard-error').first();
+    await expect(progress.or(refusal)).toBeVisible({ timeout: 60000 });
+    if (await refusal.isVisible()) {
+      throw new Error(`A form was refused: ${await refusal.innerText()}`);
+    }
   }
 
   async getFormStatuses(): Promise<string[]> {

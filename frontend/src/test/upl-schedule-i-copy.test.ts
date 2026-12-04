@@ -40,9 +40,6 @@ const NAMES = Object.keys(strings).filter(
     typeof strings[name] === 'string'
 );
 
-// The sentences 4c added outside the two prefixes (W16's changed note)
-const OTHER_NAMES = ['FEE_OTHER_LINES_NOTE'];
-
 describe("Schedule I's and Schedule J's sentences are information, never advice", () => {
   it('checks every SCHEDULE_I_ and PAYSTUB_ string (16 of them, the labels record apart)', () => {
     // W1-W3 (3), W4 and W17 (2), W5-W7 (3), W8-W15 (8), so a filter that silently matched fewer
@@ -53,7 +50,7 @@ describe("Schedule I's and Schedule J's sentences are information, never advice"
     expect(NAMES).toContain('PAYSTUB_UPLOAD_HELP');
   });
 
-  it.each([...NAMES, ...OTHER_NAMES])('%s matches no advice pattern', (name) => {
+  it.each(NAMES)('%s matches no advice pattern', (name) => {
     const text = String(strings[name]);
     for (const pattern of ADVICE) {
       expect(text, `${name} matched ${pattern}`).not.toMatch(pattern);
@@ -70,7 +67,7 @@ describe("Schedule I's and Schedule J's sentences are information, never advice"
     }
   });
 
-  it.each([...NAMES, ...OTHER_NAMES, 'SCHEDULE_I_TEXT_LABELS'])(
+  it.each([...NAMES, 'SCHEDULE_I_TEXT_LABELS'])(
     '%s carries counsel mark C-42 on the line above',
     (name) => {
       expect(copySource).toMatch(new RegExp(`// DRAFT: counsel C-42\\nexport const ${name}\\b`));

@@ -88,8 +88,8 @@ def test_only_the_list_of_creditors_stores_fixes():
             try:
                 parts = build_parts(form_type, session)["parts"]
             except PreconditionMissing as exc:
-                if form_type in {"form_103b"}:
-                    continue  # 103B for a persona who pays the fee
+                if form_type in {"form_103a", "form_103b"} and form_type not in packet(session):
+                    continue  # 103A or 103B, a fee form the persona's line 8 answer didn't choose
                 if form_type != "form_122a2" or form_type in packet(session):
                     raise
                 # 122A-2 outside a below-median persona's packet refuses with the page's first

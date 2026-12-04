@@ -35,6 +35,7 @@ from apps.forms.services.answer_records import (
     PETITION_STEP_OF_KEY,
     branch_of,
     is_itin,
+    is_mm_dd_yyyy,
     is_plain_amount,
     record_step,
     record_value,
@@ -58,6 +59,7 @@ from apps.intake.income import (
     schedule_i_line4,
     uses_current,
 )
+from apps.intake.installments import MAX_PAYMENTS, WITH_PETITION
 from apps.intake.models import IntakeSession
 from apps.intake.schedule_i import married_together
 
@@ -685,7 +687,7 @@ def _spouse_street(answers: dict) -> str:
 
 
 # ---------------------------------------------------------------------------
-# Form 101 line 8 and Form 103B lines 4–9: the filing-fee page's answers
+# Form 101 line 8 and Form 103B lines 4–9 and 17–19: the filing-fee page's answers
 # ---------------------------------------------------------------------------
 
 
@@ -716,6 +718,102 @@ def _fee_text(name: str, under: str | None = None) -> Callable[[IntakeSession], 
         return (getattr(fee, name) or "").strip()
 
     return rule
+
+
+# Form 103B lines 17-19 (4h, H4): every box under a line prints only under its Yes, so what the
+# page keeps stored after the answer moved to No prints nothing.
+
+
+def _fee_yes(session: IntakeSession, answer: str) -> bool:
+    """Whether the line's stored answer is "yes"; False with no FilingFee row."""
+    fee = _filing_fee(session)
+    return fee is not None and getattr(fee, answer) == "yes"
+
+
+def _fee_tick(answer: str, column: str, key: str) -> Callable[[IntakeSession], str]:
+    """One box of a tick list: "true" only under the line's Yes with key ticked. A stored []
+    and an unanswered null tick nothing."""
+
+    def rule(session: IntakeSession) -> str:
+        if not _fee_yes(session, answer):
+            return ""
+        return "true" if key in (_filing_fee(session).get_json(column) or []) else ""
+
+    return rule
+
+
+def _fee_other_name(answer: str, column: str, name: str) -> Callable[[IntakeSession], str]:
+    """A "Someone else" name, stripped, only beside its own ticked Someone else under the Yes."""
+    ticked = _fee_tick(answer, column, "someone_else")
+
+    def rule(session: IntakeSession) -> str:
+        return (getattr(_filing_fee(session), name) or "").strip() if ticked(session) else ""
+
+    return rule
+
+
+def _fee_amount(answer: str, name: str) -> Callable[[IntakeSession], str]:
+    """A "How much" to the cent under the line's Yes, a typed 0 as 0.00; blank under a No,
+    while blank, or for an amount the form can't print. Read as stored, never trimmed, as the
+    PUT checks it (R1-7)."""
+
+    def rule(session: IntakeSession) -> str:
+        if not _fee_yes(session, answer):
+            return ""
+        value = getattr(_filing_fee(session), name) or ""
+        return _fmt(Decimal(value)) if is_plain_amount(value) else ""
+
+    return rule
+
+
+# Form 103A's payment schedule (4h, R-13, R2-8). Each rule judges its own cell of the stored
+# rows, so a malformed date blanks only that date and its plain amount still prints and counts;
+# none raises on a stored value, since a form can be resolved without its `requires`.
+
+
+def _installment_rows(session: IntakeSession) -> list:
+    """The stored schedule's rows, [] with no FilingFee row, no schedule or a stored value that
+    isn't a list (only a stored value can be one: the PUT refuses it)."""
+    fee = _filing_fee(session)
+    rows = fee.get_json("installments") if fee is not None else None
+    return rows if isinstance(rows, list) else []
+
+
+def _installment_cell(session: IntakeSession, n: int, key: str):
+    """Row n's (from 1) stored cell, or None for a row left out or one that is no object."""
+    rows = _installment_rows(session)
+    row = rows[n - 1] if len(rows) >= n else None
+    return row.get(key) if isinstance(row, dict) else None
+
+
+def _installment_amount(n: int) -> Callable[[IntakeSession], str]:
+    """Row n's amount to the cent, or "" for a row left out or an amount the form can't print."""
+
+    def rule(session: IntakeSession) -> str:
+        amount = _installment_cell(session, n, "amount")
+        return _fmt(Decimal(amount)) if is_plain_amount(amount) else ""
+
+    return rule
+
+
+def _installment_date(n: int) -> Callable[[IntakeSession], str]:
+    """Row n's date as MM/DD/YYYY in ASCII digits, else "" (payment 1 under the petition)."""
+
+    def rule(session: IntakeSession) -> str:
+        on = _installment_cell(session, n, "on")
+        return on if is_mm_dd_yyyy(on) else ""
+
+    return rule
+
+
+def _installment_total(session: IntakeSession) -> str:
+    """The plain amounts added up, or "" while none prints, so no 0.00 the filer never gave."""
+    amounts = [
+        Decimal(row["amount"])
+        for row in _installment_rows(session)
+        if isinstance(row, dict) and is_plain_amount(row.get("amount"))
+    ]
+    return _fmt(sum(amounts, _ZERO)) if amounts else ""
 
 
 # ---------------------------------------------------------------------------
@@ -1186,6 +1284,23 @@ for _value in ("pay_in_full", "installments", "waiver"):
         _is(_fee_answer("payment_choice"), _value),
         {"page": "/filing-fee"},
     )
+
+# Form 103A's schedule (4h, Ruling 4h-6): the four payments' amounts and dates, payment 1's two
+# "when" boxes, each ticked only for the choice the filer made, and the total.
+for _n in range(1, MAX_PAYMENTS + 1):
+    _register(f"installment_amount_{_n}", _installment_amount(_n), {"page": "/filing-fee"})
+    _register(f"installment_date_{_n}", _installment_date(_n), {"page": "/filing-fee"})
+_register(
+    "installment_with_petition",
+    _is(lambda s: _installment_cell(s, 1, "on"), WITH_PETITION),
+    {"page": "/filing-fee"},
+)
+_register(
+    "installment_on_date",
+    lambda s: "true" if is_mm_dd_yyyy(_installment_cell(s, 1, "on")) else "",
+    {"page": "/filing-fee"},
+)
+_register("installment_total", _installment_total, {"page": "/filing-fee"})
 
 for _value in ("no", "yes"):
     _register(
@@ -1695,6 +1810,53 @@ DERIVATIONS: dict[str, Callable[[IntakeSession], str]] = {
     "fee_waiver_monthly_expenses": _total_monthly_expenses,
     # Line 8's amount is Schedule I line 11's (4c-R3)
     "fee_waiver_line_8_amount": _fee_waiver_line_8_amount,
+    # 103B lines 17-19 (4h): printed only under each line's Yes
+    "fee_waiver_paid_anyone": _fee_answer("paid_anyone_answer"),
+    "fee_waiver_promised_to_pay": _fee_answer("promised_to_pay_answer"),
+    "fee_waiver_someone_paid": _fee_answer("someone_paid_answer"),
+    "fee_waiver_paid_attorney": _fee_tick("paid_anyone_answer", "paid_whom", "attorney"),
+    "fee_waiver_paid_preparer": _fee_tick("paid_anyone_answer", "paid_whom", "preparer"),
+    "fee_waiver_paid_someone_else": _fee_tick("paid_anyone_answer", "paid_whom", "someone_else"),
+    "fee_waiver_promised_attorney": _fee_tick(
+        "promised_to_pay_answer", "promised_whom", "attorney"
+    ),
+    "fee_waiver_promised_preparer": _fee_tick(
+        "promised_to_pay_answer", "promised_whom", "preparer"
+    ),
+    "fee_waiver_promised_someone_else": _fee_tick(
+        "promised_to_pay_answer", "promised_whom", "someone_else"
+    ),
+    "fee_waiver_was_paid_attorney": _fee_tick(
+        "someone_paid_answer", "someone_paid_whom", "attorney"
+    ),
+    "fee_waiver_was_paid_preparer": _fee_tick(
+        "someone_paid_answer", "someone_paid_whom", "preparer"
+    ),
+    "fee_waiver_was_paid_someone_else": _fee_tick(
+        "someone_paid_answer", "someone_paid_whom", "someone_else"
+    ),
+    "fee_waiver_paid_by_parent": _fee_tick("someone_paid_answer", "someone_paid_by", "parent"),
+    "fee_waiver_paid_by_sibling": _fee_tick("someone_paid_answer", "someone_paid_by", "sibling"),
+    "fee_waiver_paid_by_friend": _fee_tick("someone_paid_answer", "someone_paid_by", "friend"),
+    "fee_waiver_paid_by_clergy": _fee_tick("someone_paid_answer", "someone_paid_by", "clergy"),
+    "fee_waiver_paid_by_someone_else": _fee_tick(
+        "someone_paid_answer", "someone_paid_by", "someone_else"
+    ),
+    "fee_waiver_paid_other_name": _fee_other_name(
+        "paid_anyone_answer", "paid_whom", "paid_other_name"
+    ),
+    "fee_waiver_promised_other_name": _fee_other_name(
+        "promised_to_pay_answer", "promised_whom", "promised_other_name"
+    ),
+    "fee_waiver_was_paid_other_name": _fee_other_name(
+        "someone_paid_answer", "someone_paid_whom", "someone_paid_other_name"
+    ),
+    "fee_waiver_paid_by_other_name": _fee_other_name(
+        "someone_paid_answer", "someone_paid_by", "someone_paid_by_other_name"
+    ),
+    "fee_waiver_paid_amount": _fee_amount("paid_anyone_answer", "paid_amount"),
+    "fee_waiver_promised_amount": _fee_amount("promised_to_pay_answer", "promised_amount"),
+    "fee_waiver_someone_paid_amount": _fee_amount("someone_paid_answer", "someone_paid_amount"),
     # Schedule I income line item derivations
     **_schedule_i_twins(),
     "schedule_i_income_total": _schedule_i_income_total,
@@ -1975,6 +2137,13 @@ RULE_FIXES: dict[str, dict[str, str]] = {
     "fee_waiver_installments_explanation": {"page": "/filing-fee"},
     "fee_waiver_others_covered_who": {"page": "/filing-fee"},
     "fee_waiver_expense_change_explanation": {"page": "/filing-fee"},
+    "fee_waiver_paid_other_name": {"page": "/filing-fee"},
+    "fee_waiver_promised_other_name": {"page": "/filing-fee"},
+    "fee_waiver_was_paid_other_name": {"page": "/filing-fee"},
+    "fee_waiver_paid_by_other_name": {"page": "/filing-fee"},
+    "fee_waiver_paid_amount": {"page": "/filing-fee"},
+    "fee_waiver_promised_amount": {"page": "/filing-fee"},
+    "fee_waiver_someone_paid_amount": {"page": "/filing-fee"},
     # No link. The district and its median income table come from DigniFi's own data.
     "district_name": {},
     "line13a_median_income": {},

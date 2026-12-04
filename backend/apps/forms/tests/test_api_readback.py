@@ -421,6 +421,7 @@ def test_forms_built_through_the_api_print_what_the_seeded_forms_print(persona):
     assert errors == []
     assert form_types == packet(seeded)
     assert ("form_103b" in form_types) is (persona in APPLIES)
+    assert ("form_103a" in form_types) is (persona in {"deshawn", "andres"})
     stored = {
         form.form_type: json.loads(form.field_values)
         for form in GeneratedForm.objects.filter(session_id=session_id)

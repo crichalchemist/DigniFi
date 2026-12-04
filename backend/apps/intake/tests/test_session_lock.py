@@ -676,6 +676,18 @@ WRITES = {
         {"payment_choice": "waiver"},
         200,
     ),
+    # No schedule here (R-4): a teardown can empty the fee table a schedule is checked against.
+    "filing-fee PUT, lines 17-19": lambda s, r: (
+        "put",
+        _session_url(s, "filing-fee/"),
+        {
+            "payment_choice": "waiver",
+            "paid_anyone_answer": "yes",
+            "paid_whom": ["attorney"],
+            "paid_amount": "150.00",
+        },
+        200,
+    ),
     "exemptions PUT": lambda s, r: (
         "put",
         _session_url(s, "exemptions/"),

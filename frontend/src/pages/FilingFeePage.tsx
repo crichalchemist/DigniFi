@@ -1,7 +1,7 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { useIntake } from '../context/IntakeContext';
-import { api } from '../api/client';
+import { api, APIClientError } from '../api/client';
 import { Button, FormTextarea } from '../components/common';
 import { UPLDisclaimer } from '../components/compliance';
 import { UPL_WIZARD_DISCLAIMER } from '../constants/upl';
@@ -32,14 +32,63 @@ import {
   FEE_READ_FAILED,
   FEE_SAVE_FAILED,
   FILING_FEE_TITLE,
-  FORM_103A_LINK,
-  FORM_103A_URL,
-  INSTALLMENTS_NOTICE,
 } from '../constants/copy';
 import { formatIsoDate } from '../utils/formatIsoDate';
 import type { FilingFee, PaymentChoice, YesNo } from '../types/api';
+import { InstallmentRows, type ServerGaps } from './filingFee/InstallmentRows';
+import { PaymentLines, paymentAmountError, paymentLinesBody } from './filingFee/PaymentLines';
+import { scheduleGaps, sentInstallments, type InstallmentRow } from './filingFee/installmentGaps';
 
-type Answers = Omit<FilingFee, 'information' | 'information_gap'>;
+// The filer's answers; the information, the fee and the day are the server's and never sent
+type Answers = Omit<
+  FilingFee,
+  'information' | 'information_gap' | 'fee' | 'fill_date' | 'form_103a_filed'
+>;
+
+// Form 103B lines 17-19's "How much" boxes, which a 400 can name
+type AmountKey = 'paid_amount' | 'promised_amount' | 'someone_paid_amount';
+const AMOUNT_KEYS: AmountKey[] = ['paid_amount', 'promised_amount', 'someone_paid_amount'];
+
+const NO_SERVER_GAPS: ServerGaps = { byKey: {}, total: [] };
+
+const isRecord = (value: unknown): value is Record<string, unknown> =>
+  typeof value === 'object' && value !== null && !Array.isArray(value);
+const isWords = (value: unknown): value is string[] =>
+  Array.isArray(value) && value.every((item) => typeof item === 'string');
+
+/**
+ * What a failed save says, placed where the filer can act on it: an `installments` list beside
+ * the total, its `"<i>"` messages beside the screen row the save's `keys` name (nothing for a row
+ * removed meanwhile), and an amount's beside its box. `other` is true when the failure says
+ * anything else, so only the save-failed sentence can tell the filer about it (R-33).
+ */
+function readRefusal(
+  caught: unknown,
+  keys: string[]
+): { gaps: ServerGaps; amounts: Partial<Record<AmountKey, string>>; other: boolean } {
+  const gaps: ServerGaps = { byKey: {}, total: [] };
+  const amounts: Partial<Record<AmountKey, string>> = {};
+  if (!(caught instanceof APIClientError) || caught.statusCode !== 400 || !caught.body) {
+    return { gaps, amounts, other: true };
+  }
+  let other = false;
+  for (const [name, value] of Object.entries(caught.body)) {
+    if (name === 'installments' && isWords(value)) {
+      gaps.total = value;
+    } else if (name === 'installments' && isRecord(value)) {
+      for (const [index, words] of Object.entries(value)) {
+        const key = keys[Number(index)];
+        if (key === undefined || !isWords(words)) other = true;
+        else gaps.byKey[key] = words;
+      }
+    } else if ((AMOUNT_KEYS as string[]).includes(name) && isWords(value) && value.length > 0) {
+      amounts[name as AmountKey] = value[0];
+    } else {
+      other = true;
+    }
+  }
+  return { gaps, amounts, other };
+}
 
 // 103B lines 4, 7 and 9: a Yes/No answer and the text its Yes asks for
 type WaiverQuestion = {
@@ -77,8 +126,10 @@ const incomeStep = WIZARD_STEPS.find((s) => s.key === 'income_info')!;
 
 /**
  * Form 101 line 8, which every filer answers after Complete (3f spec §6). Beside it, as
- * information, the court's limit and the filer's own 103B figure; the court decides. Under the
- * waiver it asks 103B lines 4, 5, 7 and 9. Continues to the exemptions page.
+ * information, the court's limit and the filer's own 103B figure; the court decides. Under
+ * installments it asks Form 103A's payment schedule and holds Continue while the schedule has a
+ * gap (H3); under the waiver it asks 103B lines 4, 5, 7, 9 and 17-19. Continues to the exemptions
+ * page.
  */
 export function FilingFeePage() {
   const navigate = useNavigate();
@@ -88,10 +139,27 @@ export function FilingFeePage() {
   const [answers, setAnswers] = useState<Answers | null>(null);
   const [information, setInformation] = useState<FilingFee['information']>(null);
   const [informationGap, setInformationGap] = useState<FilingFee['information_gap']>(null);
+  // The fee in force and the day the server checks the schedule against (R-32)
+  const [fee, setFee] = useState<FilingFee['fee']>(null);
+  const [fillDate, setFillDate] = useState('');
+  const [rows, setRows] = useState<InstallmentRow[]>([]);
+  // The rows as they loaded, and whether Form 103A is filed: a filed form is never checked
+  // again, so an unchanged schedule holds nothing and is not sent (FR-1 (c), owner H14)
+  const [loadedRows, setLoadedRows] = useState<InstallmentRow[]>([]);
+  const [form103aFiled, setForm103aFiled] = useState(false);
+  const newRows = useRef(0);
+  const [serverGaps, setServerGaps] = useState<ServerGaps>(NO_SERVER_GAPS);
+  const [amountErrors, setAmountErrors] = useState<Partial<Record<AmountKey, string>>>({});
   const [read, setRead] = useState<'pending' | 'done' | 'failed'>('pending');
   const [readAttempt, setReadAttempt] = useState(0);
   const [error, setError] = useState<string | null>(null);
   const [isSaving, setIsSaving] = useState(false);
+
+  // A new row's browser-only key, from a counter (no crypto.randomUUID, which plain HTTP lacks)
+  const newKey = () => {
+    newRows.current += 1;
+    return `new-${newRows.current}`;
+  };
 
   // The questions wait for the saved answers: a blank page sent over them would undo them
   useEffect(() => {
@@ -101,10 +169,30 @@ export function FilingFeePage() {
       .get(sessionId)
       .then((saved) => {
         if (cancelled) return;
-        const { information: info, information_gap: gap, ...rest } = saved;
+        const {
+          information: info,
+          information_gap: gap,
+          fee: feeRow,
+          fill_date,
+          form_103a_filed,
+          ...rest
+        } = saved;
         setAnswers(rest);
+        setForm103aFiled(form_103a_filed);
         setInformation(info);
         setInformationGap(gap);
+        setFee(feeRow);
+        setFillDate(fill_date);
+        // A stored schedule loads as it is, with no blank row added; none stored starts one empty
+        let loaded: InstallmentRow[];
+        if (rest.installments) {
+          loaded = rest.installments.map((row, i) => ({ _key: `loaded-${i}`, ...row }));
+        } else {
+          newRows.current += 1;
+          loaded = [{ _key: `new-${newRows.current}` }];
+        }
+        setRows(loaded);
+        setLoadedRows(loaded);
         setRead('done');
       })
       .catch(() => {
@@ -126,9 +214,53 @@ export function FilingFeePage() {
   const set = <K extends keyof Answers>(key: K, value: Answers[K]) =>
     setAnswers((current) => (current ? { ...current, [key]: value } : current));
 
+  // A 103B amount's server reason goes once that amount changes, as a row's does (Ruling 4h-16)
+  const setLine = <K extends keyof Answers>(key: K, value: Answers[K]) => {
+    if ((AMOUNT_KEYS as string[]).includes(key)) {
+      setAmountErrors((current) => {
+        const next = { ...current };
+        delete next[key as AmountKey];
+        return next;
+      });
+    }
+    set(key, value);
+  };
+
+  // A row's server reason goes once that row changes or is removed (Ruling 4h-16); an unchanged
+  // row keeps its object, so a changed one is a new object under the same key
+  const changeRows = (next: InstallmentRow[]) => {
+    setServerGaps((current) => {
+      const byKey = { ...current.byKey };
+      for (const key of Object.keys(byKey)) {
+        const before = rows.find((row) => row._key === key);
+        const after = next.find((row) => row._key === key);
+        if (before !== after) delete byKey[key];
+      }
+      return { ...current, byKey };
+    });
+    setRows(next);
+  };
+
   // Only what the choice shows is sent. A text behind No is left out, so the server keeps it.
-  const requestBody = (a: Answers): Partial<Answers> => {
-    if (a.payment_choice !== 'waiver') return { payment_choice: a.payment_choice };
+  // Under installments the schedule always goes, null with no row left, which clears a stored one;
+  // under any other choice it stays out, so a stored schedule is kept (R-34). `keys` names the
+  // screen row of each payment sent.
+  // With Form 103A filed and the schedule as it loaded, the schedule stays out too (Ruling
+  // 4h-FR1-3: any difference from what loaded, retyped values included, is a change and is checked
+  // whole).
+  const filedAndUnchanged =
+    form103aFiled &&
+    JSON.stringify(sentInstallments(rows).sent) ===
+      JSON.stringify(sentInstallments(loadedRows).sent);
+
+  const requestBody = (a: Answers): { body: Partial<Answers>; keys: string[] } => {
+    if (a.payment_choice === 'installments') {
+      if (filedAndUnchanged) return { body: { payment_choice: a.payment_choice }, keys: [] };
+      const { sent, keys } = sentInstallments(rows);
+      return { body: { payment_choice: a.payment_choice, installments: sent }, keys };
+    }
+    if (a.payment_choice !== 'waiver')
+      return { body: { payment_choice: a.payment_choice }, keys: [] };
     const body: Partial<Answers> = {
       payment_choice: a.payment_choice,
       income_change_answer: a.income_change_answer,
@@ -139,7 +271,7 @@ export function FilingFeePage() {
     for (const q of [LINE_4, LINE_7, LINE_9]) {
       if (a[q.answer] === 'yes') body[q.text] = a[q.text];
     }
-    return body;
+    return { body: { ...body, ...paymentLinesBody(a) }, keys: [] };
   };
 
   const handleContinue = async () => {
@@ -148,17 +280,47 @@ export function FilingFeePage() {
       setError(FEE_CHOICE_MISSING);
       return;
     }
+    const { body, keys } = requestBody(answers);
+    // The server's last reasons go as the next save is sent (Ruling 4h-16)
+    setServerGaps(NO_SERVER_GAPS);
+    setAmountErrors({});
     setIsSaving(true);
     setError(null);
     try {
-      await api.intake.filingFee.put(sessionId, requestBody(answers));
+      await api.intake.filingFee.put(sessionId, body);
       // The exemptions page comes next, then the 122A-2 page or the forms dashboard (DIG-149)
       navigate('/exemptions');
-    } catch {
-      setError(FEE_SAVE_FAILED);
+    } catch (caught) {
+      const { gaps, amounts, other } = readRefusal(caught, keys);
+      setServerGaps(gaps);
+      setAmountErrors(amounts);
+      const placed =
+        gaps.total.length > 0 ||
+        Object.keys(gaps.byKey).length > 0 ||
+        Object.keys(amounts).length > 0;
+      if (other || !placed) setError(FEE_SAVE_FAILED);
     } finally {
       setIsSaving(false);
     }
+  };
+
+  // Continue waits while the choice shown has a gap: a schedule with one (an empty schedule saves,
+  // H3), or a lines 17-19 amount the form can't print under its line's Yes (Ruling 4h-15). Under
+  // any other choice a stored schedule, stale or broken, holds nothing.
+  const held = (a: Answers): boolean => {
+    if (a.payment_choice === 'installments') {
+      if (filedAndUnchanged) return false;
+      const { sent } = sentInstallments(rows);
+      return sent !== null && scheduleGaps(sent, fillDate, fee?.amount ?? null).length > 0;
+    }
+    if (a.payment_choice === 'waiver') {
+      const lines = paymentLinesBody(a);
+      return AMOUNT_KEYS.some((key) => {
+        const amount = lines[key];
+        return amount !== undefined && paymentAmountError(amount) !== null;
+      });
+    }
+    return false;
   };
 
   const yesNoQuestion = (a: Answers, q: WaiverQuestion) => (
@@ -240,12 +402,15 @@ export function FilingFeePage() {
           </fieldset>
 
           {answers.payment_choice === 'installments' && (
-            <p className="info-box">
-              {INSTALLMENTS_NOTICE}{' '}
-              <a href={FORM_103A_URL} target="_blank" rel="noopener noreferrer">
-                {FORM_103A_LINK}
-              </a>
-            </p>
+            <InstallmentRows
+              rows={rows}
+              onRowsChange={changeRows}
+              fee={fee}
+              fillDate={fillDate}
+              serverGaps={serverGaps}
+              hideReasons={filedAndUnchanged}
+              newKey={newKey}
+            />
           )}
 
           {answers.payment_choice === 'waiver' && (
@@ -261,6 +426,7 @@ export function FilingFeePage() {
               />
               {yesNoQuestion(answers, LINE_7)}
               {yesNoQuestion(answers, LINE_9)}
+              <PaymentLines answers={answers} onChange={setLine} serverErrors={amountErrors} />
               <p className="form-help-text">{FEE_OTHER_LINES_NOTE}</p>
             </>
           )}
@@ -271,7 +437,7 @@ export function FilingFeePage() {
             </div>
           )}
 
-          <Button type="button" onClick={handleContinue} disabled={isSaving}>
+          <Button type="button" onClick={handleContinue} disabled={isSaving || held(answers)}>
             Continue
           </Button>
         </>

@@ -1602,32 +1602,242 @@
   {
     "schema": "form_103b",
     "pdf_field": "check_17",
-    "producer": "asked:answer:form_103b.paid_anyone_for_services",
+    "producer": "derived:fee_waiver_paid_anyone",
     "original_verdicts": [],
     "final_verdicts": ["correct"],
     "status": "confirmed",
     "correct_target": "check_17",
-    "evidence": "Field index: check_17 p3 line 17 'Have you paid anyone for services for this case, including filling out this application, the bankruptcy filing package, or the schedules?', states /no ('No', sampled_ok) and /yes ('Yes. Whom did you pay?', adjudicated). Owner's answer Q12 (step 2 spec §3, §6.3): 103B lines 17-19 ask different things from the paid-help question (line 17 counts attorneys too), so each line has its own answer."
+    "evidence": "Field index: check_17 p3 line 17 'Have you paid anyone for services for this case, including filling out this application, the bankruptcy filing package, or the schedules?', states /no (T13 [191.4, 249.9, 205.2, 262.6], 'No', sampled_ok: the 200 dpi crop shows the box beside line 17's No, above its Yes) and /yes (T14 [191.4, 263.5, 205.2, 276.3], 'Yes. Whom did you pay?', adjudicated). Printed by fee_waiver_paid_anyone from the filer's own answer on the filing-fee page (owner H4, 4h): neither box while unanswered. Owner's answer Q12 (step 2 spec §3, §6.3): 103B lines 17-19 ask different things from the paid-help question (line 17 counts attorneys too), so each line has its own answer. Read by test_form_103b_payment_lines.py and tier 1."
   },
   {
     "schema": "form_103b",
     "pdf_field": "check_18",
-    "producer": "asked:answer:form_103b.promised_to_pay_for_services",
+    "producer": "derived:fee_waiver_promised_to_pay",
     "original_verdicts": [],
     "final_verdicts": ["correct"],
     "status": "confirmed",
     "correct_target": "check_18",
-    "evidence": "Field index: check_18 p3 line 18 'Have you promised to pay or do you expect to pay someone for services for your bankruptcy case?', states /no ('No') and /yes ('Yes. Whom do you expect to pay?'), adjudicated. Owner's answer Q12 (step 2 spec §3, §6.3): 103B lines 17-19 ask different things from the paid-help question (line 17 counts attorneys too), so each line has its own answer."
+    "evidence": "Field index: check_18 p3 line 18 'Have you promised to pay or do you expect to pay someone for services for your bankruptcy case?', states /no (T20 [191.4, 324.1, 205.2, 336.9], 'No') and /yes (T21 [191.4, 337.5, 205.2, 350.3], 'Yes. Whom do you expect to pay?'), adjudicated. Printed by fee_waiver_promised_to_pay from the filer's own answer on the filing-fee page (owner H4, 4h): neither box while unanswered. Owner's answer Q12 (step 2 spec §3, §6.3): 103B lines 17-19 ask different things from the paid-help question (line 17 counts attorneys too), so each line has its own answer. Read by test_form_103b_payment_lines.py and tier 1."
   },
   {
     "schema": "form_103b",
     "pdf_field": "check_19",
-    "producer": "asked:answer:form_103b.someone_paid_on_your_behalf",
+    "producer": "derived:fee_waiver_someone_paid",
     "original_verdicts": [],
     "final_verdicts": ["correct"],
     "status": "confirmed",
     "correct_target": "check_19",
-    "evidence": "Field index: check_19 p3 line 19 'Has anyone paid someone on your behalf for services for this case?', states /no ('No') and /yes ('Yes. Who was paid on your behalf?'), adjudicated. Owner's answer Q12 (step 2 spec §3, §6.3): 103B lines 17-19 ask different things from the paid-help question (line 17 counts attorneys too), so each line has its own answer."
+    "evidence": "Field index: check_19 p3 line 19 'Has anyone paid someone on your behalf for services for this case?', states /no (T27 [191.4, 407.5, 205.2, 420.3], 'No') and /yes (T28 [191.4, 420.9, 205.2, 433.7], 'Yes. Who was paid on your behalf?'), adjudicated. Printed by fee_waiver_someone_paid from the filer's own answer on the filing-fee page (owner H4, 4h): neither box while unanswered. Owner's answer Q12 (step 2 spec §3, §6.3): 103B lines 17-19 ask different things from the paid-help question (line 17 counts attorneys too), so each line has its own answer. Read by test_form_103b_payment_lines.py and tier 1."
+  },
+  {
+    "schema": "form_103b",
+    "pdf_field": "An attorney",
+    "producer": "derived:fee_waiver_paid_attorney",
+    "original_verdicts": [],
+    "final_verdicts": ["correct"],
+    "status": "confirmed",
+    "correct_target": "An attorney",
+    "evidence": "Field index: An attorney p3 T15 [223.6, 277.3, 237.4, 290.1], 'Line 17 Whom did you pay? Check all that apply:' ('An attorney'), on-state On (adjudicated). Ticked by fee_waiver_paid_attorney only under line 17's Yes with An attorney ticked on the filing-fee page (owner H4, 4h): blank until the filer gave it, and nothing under a No. Read by test_form_103b_payment_lines.py and tier 1."
+  },
+  {
+    "schema": "form_103b",
+    "pdf_field": "A bankruptcy petition preparer paralegal or typing service",
+    "producer": "derived:fee_waiver_paid_preparer",
+    "original_verdicts": [],
+    "final_verdicts": ["correct"],
+    "status": "confirmed",
+    "correct_target": "A bankruptcy petition preparer paralegal or typing service",
+    "evidence": "Field index: A bankruptcy petition preparer paralegal or typing service p3 T17 [223.6, 291.8, 237.4, 304.6], 'Line 17 Whom did you pay? Check all that apply:' ('A bankruptcy petition preparer, paralegal, or typing service'), on-state On (adjudicated). Ticked by fee_waiver_paid_preparer only under line 17's Yes with the preparer ticked on the filing-fee page (owner H4, 4h): blank until the filer gave it, and nothing under a No. Read by test_form_103b_payment_lines.py and tier 1."
+  },
+  {
+    "schema": "form_103b",
+    "pdf_field": "Someone else",
+    "producer": "derived:fee_waiver_paid_someone_else",
+    "original_verdicts": [],
+    "final_verdicts": ["correct"],
+    "status": "confirmed",
+    "correct_target": "Someone else",
+    "evidence": "Field index: Someone else p3 T19 [223.6, 306.5, 237.4, 319.2], 'Line 17 Whom did you pay? Check all that apply:' ('Someone else'), on-state On (adjudicated). Ticked by fee_waiver_paid_someone_else only under line 17's Yes with Someone else ticked on the filing-fee page (owner H4, 4h): blank until the filer gave it, and nothing under a No. Read by test_form_103b_payment_lines.py and tier 1."
+  },
+  {
+    "schema": "form_103b",
+    "pdf_field": "undefined_32",
+    "producer": "derived:fee_waiver_paid_other_name",
+    "original_verdicts": [],
+    "final_verdicts": ["correct"],
+    "status": "confirmed",
+    "correct_target": "undefined_32",
+    "evidence": "Field index: undefined_32 p3 T18 [292.8, 305.3, 448.2, 319.2], line 17 'Someone else' (sampled_ok): the 200 dpi crop shows the blank line that follows line 17's Someone else, under the preparer's words. Printed by fee_waiver_paid_other_name, the name stripped, only under line 17's Yes with its Someone else ticked (owner H4, 4h): blank until the filer gave it, and nothing beside an unticked box or under a No. Read by test_form_103b_payment_lines.py and tier 1."
+  },
+  {
+    "schema": "form_103b",
+    "pdf_field": "undefined_31",
+    "producer": "derived:fee_waiver_paid_amount",
+    "original_verdicts": [],
+    "final_verdicts": ["correct"],
+    "status": "confirmed",
+    "correct_target": "undefined_31",
+    "evidence": "Field index: undefined_31 p3 T16 [492.5, 281.6, 580.9, 295.5], line 17 'How much did you pay?' (sampled_ok): the 200 dpi crop shows the $ line under line 17's How much did you pay?. Printed by fee_waiver_paid_amount to the cent only under line 17's Yes, a typed 0 as 0.00 (owner H4, 4h): blank until the filer gave it, and nothing under a No. Read by test_form_103b_payment_lines.py and tier 1."
+  },
+  {
+    "schema": "form_103b",
+    "pdf_field": "An attorney_2",
+    "producer": "derived:fee_waiver_promised_attorney",
+    "original_verdicts": [],
+    "final_verdicts": ["correct"],
+    "status": "confirmed",
+    "correct_target": "An attorney_2",
+    "evidence": "Field index: An attorney_2 p3 T22 [223.6, 352.3, 237.4, 365.1], 'Line 18 Whom do you expect to pay? Check all that apply:' ('An attorney'), on-state On (adjudicated). Ticked by fee_waiver_promised_attorney only under line 18's Yes with An attorney ticked on the filing-fee page (owner H4, 4h): blank until the filer gave it, and nothing under a No. Read by test_form_103b_payment_lines.py and tier 1."
+  },
+  {
+    "schema": "form_103b",
+    "pdf_field": "A bankruptcy petition preparer paralegal or typing service_2",
+    "producer": "derived:fee_waiver_promised_preparer",
+    "original_verdicts": [],
+    "final_verdicts": ["correct"],
+    "status": "confirmed",
+    "correct_target": "A bankruptcy petition preparer paralegal or typing service_2",
+    "evidence": "Field index: A bankruptcy petition preparer paralegal or typing service_2 p3 T23 [223.6, 366.8, 237.4, 379.6], 'Line 18 Whom do you expect to pay? Check all that apply:' ('A bankruptcy petition preparer, paralegal, or typing service'), on-state On (adjudicated). Ticked by fee_waiver_promised_preparer only under line 18's Yes with the preparer ticked on the filing-fee page (owner H4, 4h): blank until the filer gave it, and nothing under a No. Read by test_form_103b_payment_lines.py and tier 1."
+  },
+  {
+    "schema": "form_103b",
+    "pdf_field": "Someone else_2",
+    "producer": "derived:fee_waiver_promised_someone_else",
+    "original_verdicts": [],
+    "final_verdicts": ["correct"],
+    "status": "confirmed",
+    "correct_target": "Someone else_2",
+    "evidence": "Field index: Someone else_2 p3 T25 [223.6, 381.5, 237.4, 394.2], 'Line 18 Whom do you expect to pay? Check all that apply:' ('Someone else'), on-state On (adjudicated). Ticked by fee_waiver_promised_someone_else only under line 18's Yes with Someone else ticked on the filing-fee page (owner H4, 4h): blank until the filer gave it, and nothing under a No. Read by test_form_103b_payment_lines.py and tier 1."
+  },
+  {
+    "schema": "form_103b",
+    "pdf_field": "undefined_34",
+    "producer": "derived:fee_waiver_promised_other_name",
+    "original_verdicts": [],
+    "final_verdicts": ["correct"],
+    "status": "confirmed",
+    "correct_target": "undefined_34",
+    "evidence": "Field index: undefined_34 p3 T26 [292.8, 380.3, 452.2, 394.2], line 18 'Someone else' (sampled_ok): the 200 dpi crop shows the blank line that follows line 18's Someone else, under the preparer's words. Printed by fee_waiver_promised_other_name, the name stripped, only under line 18's Yes with its Someone else ticked (owner H4, 4h): blank until the filer gave it, and nothing beside an unticked box or under a No. Read by test_form_103b_payment_lines.py and tier 1."
+  },
+  {
+    "schema": "form_103b",
+    "pdf_field": "undefined_33",
+    "producer": "derived:fee_waiver_promised_amount",
+    "original_verdicts": [],
+    "final_verdicts": ["correct"],
+    "status": "confirmed",
+    "correct_target": "undefined_33",
+    "evidence": "Field index: undefined_33 p3 T24 [492.5, 371.9, 580.9, 385.8], line 18 'How much do you expect to pay?' (sampled_ok): the 200 dpi crop shows the $ line under line 18's How much do you expect to pay?. Printed by fee_waiver_promised_amount to the cent only under line 18's Yes, a typed 0 as 0.00 (owner H4, 4h): blank until the filer gave it, and nothing under a No. Read by test_form_103b_payment_lines.py and tier 1."
+  },
+  {
+    "schema": "form_103b",
+    "pdf_field": "An attorney_3",
+    "producer": "derived:fee_waiver_was_paid_attorney",
+    "original_verdicts": [],
+    "final_verdicts": ["correct"],
+    "status": "confirmed",
+    "correct_target": "An attorney_3",
+    "evidence": "Field index: An attorney_3 p3 T29 [223.6, 447.8, 237.4, 460.6], 'Line 19 Who was paid on your behalf? Check all that apply:' ('An attorney'), on-state On (adjudicated). Ticked by fee_waiver_was_paid_attorney only under line 19's Yes with An attorney ticked on the filing-fee page (owner H4, 4h): blank until the filer gave it, and nothing under a No. Read by test_form_103b_payment_lines.py and tier 1."
+  },
+  {
+    "schema": "form_103b",
+    "pdf_field": "A bankruptcy petition preparer",
+    "producer": "derived:fee_waiver_was_paid_preparer",
+    "original_verdicts": [],
+    "final_verdicts": ["correct"],
+    "status": "confirmed",
+    "correct_target": "A bankruptcy petition preparer",
+    "evidence": "Field index: A bankruptcy petition preparer p3 T33 [223.6, 462.5, 237.4, 475.2], 'Line 19 Who was paid on your behalf? Check all that apply:' ('A bankruptcy petition preparer, paralegal, or typing service'), on-state On (adjudicated): the box sits beside the two-line words, which is why its name ends at preparer. Ticked by fee_waiver_was_paid_preparer only under line 19's Yes with the preparer ticked on the filing-fee page (owner H4, 4h): blank until the filer gave it, and nothing under a No. Read by test_form_103b_payment_lines.py and tier 1."
+  },
+  {
+    "schema": "form_103b",
+    "pdf_field": "Someone else_3",
+    "producer": "derived:fee_waiver_was_paid_someone_else",
+    "original_verdicts": [],
+    "final_verdicts": ["correct"],
+    "status": "confirmed",
+    "correct_target": "Someone else_3",
+    "evidence": "Field index: Someone else_3 p3 T37 [223.6, 486.2, 237.4, 499.0], 'Line 19 Who was paid on your behalf? Check all that apply:' ('Someone else'), on-state On (adjudicated). Ticked by fee_waiver_was_paid_someone_else only under line 19's Yes with Someone else ticked on the filing-fee page (owner H4, 4h): blank until the filer gave it, and nothing under a No. Read by test_form_103b_payment_lines.py and tier 1."
+  },
+  {
+    "schema": "form_103b",
+    "pdf_field": "paralegal or typing service",
+    "producer": "derived:fee_waiver_was_paid_other_name",
+    "original_verdicts": [],
+    "final_verdicts": ["correct"],
+    "status": "confirmed",
+    "correct_target": "paralegal or typing service",
+    "evidence": "Field index: paralegal or typing service p3 T35 [292.8, 483.8, 366.8, 497.7], 'Line 19 Someone else (who was paid on your behalf)' (adjudicated): a text box on the blank line after the first Someone else, though its name echoes the preparer's words above it; the rectangle decides. Printed by fee_waiver_was_paid_other_name, the name stripped, only under line 19's Yes with Who was paid's Someone else ticked (owner H4, 4h): blank until the filer gave it, and nothing beside an unticked box or under a No. Read by test_form_103b_payment_lines.py and tier 1."
+  },
+  {
+    "schema": "form_103b",
+    "pdf_field": "Parent",
+    "producer": "derived:fee_waiver_paid_by_parent",
+    "original_verdicts": [],
+    "final_verdicts": ["correct"],
+    "status": "confirmed",
+    "correct_target": "Parent",
+    "evidence": "Field index: Parent p3 T30 [370.9, 447.9, 384.7, 460.7], 'Line 19 Who paid? Check all that apply:' ('Parent'), on-state On (adjudicated). Ticked by fee_waiver_paid_by_parent only under line 19's Yes with Parent ticked on the filing-fee page (owner H4, 4h): blank until the filer gave it, and nothing under a No. Read by test_form_103b_payment_lines.py and tier 1."
+  },
+  {
+    "schema": "form_103b",
+    "pdf_field": "Brother or sister",
+    "producer": "derived:fee_waiver_paid_by_sibling",
+    "original_verdicts": [],
+    "final_verdicts": ["correct"],
+    "status": "confirmed",
+    "correct_target": "Brother or sister",
+    "evidence": "Field index: Brother or sister p3 T32 [370.9, 459.5, 384.7, 472.2], 'Line 19 Who paid? Check all that apply:' ('Brother or sister'), on-state On (adjudicated). Ticked by fee_waiver_paid_by_sibling only under line 19's Yes with Brother or sister ticked on the filing-fee page (owner H4, 4h): blank until the filer gave it, and nothing under a No. Read by test_form_103b_payment_lines.py and tier 1."
+  },
+  {
+    "schema": "form_103b",
+    "pdf_field": "Friend",
+    "producer": "derived:fee_waiver_paid_by_friend",
+    "original_verdicts": [],
+    "final_verdicts": ["correct"],
+    "status": "confirmed",
+    "correct_target": "Friend",
+    "evidence": "Field index: Friend p3 T34 [370.9, 471.1, 384.7, 483.9], 'Line 19 Who paid? Check all that apply:' ('Friend'), on-state On (adjudicated). Ticked by fee_waiver_paid_by_friend only under line 19's Yes with Friend ticked on the filing-fee page (owner H4, 4h): blank until the filer gave it, and nothing under a No. Read by test_form_103b_payment_lines.py and tier 1."
+  },
+  {
+    "schema": "form_103b",
+    "pdf_field": "Pastor or clergy",
+    "producer": "derived:fee_waiver_paid_by_clergy",
+    "original_verdicts": [],
+    "final_verdicts": ["correct"],
+    "status": "confirmed",
+    "correct_target": "Pastor or clergy",
+    "evidence": "Field index: Pastor or clergy p3 T36 [370.9, 482.6, 384.7, 495.4], 'Line 19 Who paid? Check all that apply:' ('Pastor or clergy'), on-state On (adjudicated). Ticked by fee_waiver_paid_by_clergy only under line 19's Yes with Pastor or clergy ticked on the filing-fee page (owner H4, 4h): blank until the filer gave it, and nothing under a No. Read by test_form_103b_payment_lines.py and tier 1."
+  },
+  {
+    "schema": "form_103b",
+    "pdf_field": "Someone else_4",
+    "producer": "derived:fee_waiver_paid_by_someone_else",
+    "original_verdicts": [],
+    "final_verdicts": ["correct"],
+    "status": "confirmed",
+    "correct_target": "Someone else_4",
+    "evidence": "Field index: Someone else_4 p3 T39 [370.9, 494.3, 384.7, 507.0], 'Line 19 Who paid? Check all that apply:' ('Someone else'), on-state On (adjudicated). Ticked by fee_waiver_paid_by_someone_else only under line 19's Yes with Who paid's Someone else ticked on the filing-fee page (owner H4, 4h): blank until the filer gave it, and nothing under a No. Read by test_form_103b_payment_lines.py and tier 1."
+  },
+  {
+    "schema": "form_103b",
+    "pdf_field": "undefined_36",
+    "producer": "derived:fee_waiver_paid_by_other_name",
+    "original_verdicts": [],
+    "final_verdicts": ["correct"],
+    "status": "confirmed",
+    "correct_target": "undefined_36",
+    "evidence": "Field index: undefined_36 p3 T38 [441.5, 491.9, 515.5, 505.8], 'Line 19 Someone else (who paid)' (adjudicated): the blank line after Who paid's Someone else. Printed by fee_waiver_paid_by_other_name, the name stripped, only under line 19's Yes with Who paid's Someone else ticked (owner H4, 4h): blank until the filer gave it, and nothing beside an unticked box or under a No. Read by test_form_103b_payment_lines.py and tier 1."
+  },
+  {
+    "schema": "form_103b",
+    "pdf_field": "undefined_35",
+    "producer": "derived:fee_waiver_someone_paid_amount",
+    "original_verdicts": [],
+    "final_verdicts": ["correct"],
+    "status": "confirmed",
+    "correct_target": "undefined_35",
+    "evidence": "Field index: undefined_35 p3 T31 [492.5, 451.3, 580.9, 465.2], line 19 'How much did someone else pay?' (sampled_ok): the 200 dpi crop shows the $ line under line 19's How much did someone else pay?. Printed by fee_waiver_someone_paid_amount to the cent only under line 19's Yes, a typed 0 as 0.00 (owner H4, 4h): blank until the filer gave it, and nothing under a No. Read by test_form_103b_payment_lines.py and tier 1."
   },
   {
     "schema": "form_106dec",
@@ -21078,6 +21288,146 @@
     "status": "confirmed",
     "correct_target": "14",
     "evidence": "Field index: 14 p2 T80 line 2, 'Specific laws that allow exemption (Part 2 Additional Page row 12)' (pattern). Row 15 of group c_part_2 prints exemptions.claims[].law here (3g spec §6.2). Read by test_schedule_c_rows.py and tier 1."
+  },
+  {
+    "schema": "form_103a",
+    "pdf_field": "Debtor 1",
+    "producer": "derived:full_name",
+    "original_verdicts": [],
+    "final_verdicts": ["correct"],
+    "status": "confirmed",
+    "correct_target": "Debtor 1",
+    "evidence": "Field index: Debtor 1 p1 T1, \"Caption: Debtor 1's name (page 1)\" (adjudicated); p2 T1, \"Caption: Debtor 1's name (page 2)\" (adjudicated). Printed from the filer's name in their debtor information, on both pages. Debtor 2, the case number, the amended-filing box, the signatures and the dates, and every box of page 2's court order stay unbound. Read by test_form_103a_schema.py, test_form_103a_prints.py and tier 1."
+  },
+  {
+    "schema": "form_103a",
+    "pdf_field": "Bankruptcy District Information",
+    "producer": "derived:district_name",
+    "original_verdicts": [],
+    "final_verdicts": ["correct"],
+    "status": "confirmed",
+    "correct_target": "Bankruptcy District Information",
+    "evidence": "Field index: Bankruptcy District Information p1 T3, 'Caption: the court (district) (page 1)' (adjudicated); p2 T3, 'Caption: the court (district) (page 2)' (adjudicated). Printed from the session's district, not the filer's answer. Debtor 2, the case number, the amended-filing box, the signatures and the dates, and every box of page 2's court order stay unbound. Read by test_form_103a_schema.py, test_form_103a_prints.py and tier 1."
+  },
+  {
+    "schema": "form_103a",
+    "pdf_field": "Filing Chapter1",
+    "producer": "constant:7",
+    "original_verdicts": [],
+    "final_verdicts": ["correct"],
+    "status": "confirmed",
+    "correct_target": "Filing Chapter1",
+    "evidence": "Field index: Filing Chapter1 p1 T6, 'Part 1, line 1: chapter, Chapter 7' ('Chapter 7') (adjudicated); p2 T5, 'Caption: chapter filing under, Chapter 7 (page 2)' ('Chapter 7') (adjudicated). DigniFi prepares Chapter 7 only, so the box is a constant. Debtor 2, the case number, the amended-filing box, the signatures and the dates, and every box of page 2's court order stay unbound. Read by test_form_103a_schema.py, test_form_103a_prints.py and tier 1."
+  },
+  {
+    "schema": "form_103a",
+    "pdf_field": "Application.Fee.Amt.1st.When",
+    "producer": "derived:installment_with_petition",
+    "original_verdicts": [],
+    "final_verdicts": ["correct"],
+    "status": "confirmed",
+    "correct_target": "Application.Fee.Amt.1st.When",
+    "evidence": "Field index: Application.Fee.Amt.1st.When p1 T10, 'Part 1, line 2: payment 1, when: with the filing of the petition' ('With the filing of the petition') (adjudicated). Printed by installment_with_petition from the schedule the filer typed on the filing-fee page (R-13): blank until the filer gave it. Debtor 2, the case number, the amended-filing box, the signatures and the dates, and every box of page 2's court order stay unbound. Read by test_form_103a_schema.py, test_form_103a_prints.py and tier 1."
+  },
+  {
+    "schema": "form_103a",
+    "pdf_field": "Application.Fee.Amt.Install.1.0",
+    "producer": "derived:installment_amount_1",
+    "original_verdicts": [],
+    "final_verdicts": ["correct"],
+    "status": "confirmed",
+    "correct_target": "Application.Fee.Amt.Install.1.0",
+    "evidence": "Field index: Application.Fee.Amt.Install.1.0 p1 T11, 'Part 1, line 2: payment 1, amount' (adjudicated). Printed by installment_amount_1 from the schedule the filer typed on the filing-fee page (R-13): blank until the filer gave it. Debtor 2, the case number, the amended-filing box, the signatures and the dates, and every box of page 2's court order stay unbound. Read by test_form_103a_schema.py, test_form_103a_prints.py and tier 1."
+  },
+  {
+    "schema": "form_103a",
+    "pdf_field": "Application.Fee.Amt.1st.Date.0",
+    "producer": "derived:installment_date_1",
+    "original_verdicts": [],
+    "final_verdicts": ["correct"],
+    "status": "confirmed",
+    "correct_target": "Application.Fee.Amt.1st.Date.0",
+    "evidence": "Field index: Application.Fee.Amt.1st.Date.0 p1 T12, 'Part 1, line 2: payment 1, date' (adjudicated). Printed by installment_date_1 from the schedule the filer typed on the filing-fee page (R-13): blank until the filer gave it. Debtor 2, the case number, the amended-filing box, the signatures and the dates, and every box of page 2's court order stay unbound. Read by test_form_103a_schema.py, test_form_103a_prints.py and tier 1."
+  },
+  {
+    "schema": "form_103a",
+    "pdf_field": "Application.Fee.Amt.1st.When",
+    "producer": "derived:installment_on_date",
+    "original_verdicts": [],
+    "final_verdicts": ["correct"],
+    "status": "confirmed",
+    "correct_target": "Application.Fee.Amt.1st.When",
+    "evidence": "Field index: Application.Fee.Amt.1st.When p1 T13, 'Part 1, line 2: payment 1, when: on or before a date' ('On or before this date') (adjudicated). Printed by installment_on_date from the schedule the filer typed on the filing-fee page (R-13): blank until the filer gave it. Debtor 2, the case number, the amended-filing box, the signatures and the dates, and every box of page 2's court order stay unbound. Read by test_form_103a_schema.py, test_form_103a_prints.py and tier 1."
+  },
+  {
+    "schema": "form_103a",
+    "pdf_field": "Application.Fee.Amt.Install.2.0",
+    "producer": "derived:installment_amount_2",
+    "original_verdicts": [],
+    "final_verdicts": ["correct"],
+    "status": "confirmed",
+    "correct_target": "Application.Fee.Amt.Install.2.0",
+    "evidence": "Field index: Application.Fee.Amt.Install.2.0 p1 T14, 'Part 1, line 2: payment 2, amount' (adjudicated). Printed by installment_amount_2 from the schedule the filer typed on the filing-fee page (R-13): blank until the filer gave it. Debtor 2, the case number, the amended-filing box, the signatures and the dates, and every box of page 2's court order stay unbound. Read by test_form_103a_schema.py, test_form_103a_prints.py and tier 1."
+  },
+  {
+    "schema": "form_103a",
+    "pdf_field": "Application.Fee.Amt.2nd.Date.0",
+    "producer": "derived:installment_date_2",
+    "original_verdicts": [],
+    "final_verdicts": ["correct"],
+    "status": "confirmed",
+    "correct_target": "Application.Fee.Amt.2nd.Date.0",
+    "evidence": "Field index: Application.Fee.Amt.2nd.Date.0 p1 T15, 'Part 1, line 2: payment 2, date' (adjudicated). Printed by installment_date_2 from the schedule the filer typed on the filing-fee page (R-13): blank until the filer gave it. Debtor 2, the case number, the amended-filing box, the signatures and the dates, and every box of page 2's court order stay unbound. Read by test_form_103a_schema.py, test_form_103a_prints.py and tier 1."
+  },
+  {
+    "schema": "form_103a",
+    "pdf_field": "Application.Fee.Amt.Install.3.0",
+    "producer": "derived:installment_amount_3",
+    "original_verdicts": [],
+    "final_verdicts": ["correct"],
+    "status": "confirmed",
+    "correct_target": "Application.Fee.Amt.Install.3.0",
+    "evidence": "Field index: Application.Fee.Amt.Install.3.0 p1 T16, 'Part 1, line 2: payment 3, amount' (adjudicated). Printed by installment_amount_3 from the schedule the filer typed on the filing-fee page (R-13): blank until the filer gave it. Debtor 2, the case number, the amended-filing box, the signatures and the dates, and every box of page 2's court order stay unbound. Read by test_form_103a_schema.py, test_form_103a_prints.py and tier 1."
+  },
+  {
+    "schema": "form_103a",
+    "pdf_field": "Application.Fee.Amt.3rd.Date.0",
+    "producer": "derived:installment_date_3",
+    "original_verdicts": [],
+    "final_verdicts": ["correct"],
+    "status": "confirmed",
+    "correct_target": "Application.Fee.Amt.3rd.Date.0",
+    "evidence": "Field index: Application.Fee.Amt.3rd.Date.0 p1 T17, 'Part 1, line 2: payment 3, date' (adjudicated). Printed by installment_date_3 from the schedule the filer typed on the filing-fee page (R-13): blank until the filer gave it. Debtor 2, the case number, the amended-filing box, the signatures and the dates, and every box of page 2's court order stay unbound. Read by test_form_103a_schema.py, test_form_103a_prints.py and tier 1."
+  },
+  {
+    "schema": "form_103a",
+    "pdf_field": "Application.Fee.Amt.Install.4.0",
+    "producer": "derived:installment_amount_4",
+    "original_verdicts": [],
+    "final_verdicts": ["correct"],
+    "status": "confirmed",
+    "correct_target": "Application.Fee.Amt.Install.4.0",
+    "evidence": "Field index: Application.Fee.Amt.Install.4.0 p1 T18, 'Part 1, line 2: payment 4, amount' (adjudicated). Printed by installment_amount_4 from the schedule the filer typed on the filing-fee page (R-13): blank until the filer gave it. Debtor 2, the case number, the amended-filing box, the signatures and the dates, and every box of page 2's court order stay unbound. Read by test_form_103a_schema.py, test_form_103a_prints.py and tier 1."
+  },
+  {
+    "schema": "form_103a",
+    "pdf_field": "Application.Fee.Amt.4th.Date.0",
+    "producer": "derived:installment_date_4",
+    "original_verdicts": [],
+    "final_verdicts": ["correct"],
+    "status": "confirmed",
+    "correct_target": "Application.Fee.Amt.4th.Date.0",
+    "evidence": "Field index: Application.Fee.Amt.4th.Date.0 p1 T19, 'Part 1, line 2: payment 4, date' (adjudicated). Printed by installment_date_4 from the schedule the filer typed on the filing-fee page (R-13): blank until the filer gave it. Debtor 2, the case number, the amended-filing box, the signatures and the dates, and every box of page 2's court order stay unbound. Read by test_form_103a_schema.py, test_form_103a_prints.py and tier 1."
+  },
+  {
+    "schema": "form_103a",
+    "pdf_field": "Application.Fee.Amt.Ttl.0",
+    "producer": "derived:installment_total",
+    "original_verdicts": [],
+    "final_verdicts": ["correct"],
+    "status": "confirmed",
+    "correct_target": "Application.Fee.Amt.Ttl.0",
+    "evidence": "Field index: Application.Fee.Amt.Ttl.0 p1 T20, 'Part 1, line 2: total' (adjudicated). Printed by installment_total from the schedule the filer typed on the filing-fee page (R-13): blank until the filer gave it. Debtor 2, the case number, the amended-filing box, the signatures and the dates, and every box of page 2's court order stay unbound. Read by test_form_103a_schema.py, test_form_103a_prints.py and tier 1."
   },
   {
     "schema": "form_101a",

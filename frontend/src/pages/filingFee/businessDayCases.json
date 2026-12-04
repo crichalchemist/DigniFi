@@ -1,0 +1,307 @@
+{
+  "why": [
+    {
+      "day": "2026-07-03",
+      "kind": "observed",
+      "name": "Independence Day"
+    },
+    {
+      "day": "2026-07-04",
+      "kind": "weekend",
+      "name": "Saturday"
+    },
+    {
+      "day": "2026-12-06",
+      "kind": "weekend",
+      "name": "Sunday"
+    },
+    {
+      "day": "2026-10-16",
+      "kind": null,
+      "name": null
+    },
+    {
+      "day": "2026-11-11",
+      "kind": "holiday",
+      "name": "Veterans Day"
+    },
+    {
+      "day": "2026-11-26",
+      "kind": "holiday",
+      "name": "Thanksgiving Day"
+    },
+    {
+      "day": "2026-11-27",
+      "kind": null,
+      "name": null
+    },
+    {
+      "day": "2026-12-24",
+      "kind": null,
+      "name": null
+    },
+    {
+      "day": "2026-12-31",
+      "kind": null,
+      "name": null
+    },
+    {
+      "day": "2026-06-19",
+      "kind": "holiday",
+      "name": "Juneteenth National Independence Day"
+    },
+    {
+      "day": "2026-12-25",
+      "kind": "holiday",
+      "name": "Christmas Day"
+    },
+    {
+      "day": "2027-01-01",
+      "kind": "holiday",
+      "name": "New Year's Day"
+    },
+    {
+      "day": "2027-01-18",
+      "kind": "holiday",
+      "name": "the Birthday of Martin Luther King, Jr."
+    },
+    {
+      "day": "2027-02-13",
+      "kind": "weekend",
+      "name": "Saturday"
+    },
+    {
+      "day": "2027-02-15",
+      "kind": "holiday",
+      "name": "Washington's Birthday"
+    },
+    {
+      "day": "2027-05-31",
+      "kind": "holiday",
+      "name": "Memorial Day"
+    },
+    {
+      "day": "2027-06-18",
+      "kind": "observed",
+      "name": "Juneteenth National Independence Day"
+    },
+    {
+      "day": "2027-06-19",
+      "kind": "weekend",
+      "name": "Saturday"
+    },
+    {
+      "day": "2027-07-05",
+      "kind": "observed",
+      "name": "Independence Day"
+    },
+    {
+      "day": "2027-09-06",
+      "kind": "holiday",
+      "name": "Labor Day"
+    },
+    {
+      "day": "2027-10-11",
+      "kind": "holiday",
+      "name": "Columbus Day"
+    },
+    {
+      "day": "2027-11-25",
+      "kind": "holiday",
+      "name": "Thanksgiving Day"
+    },
+    {
+      "day": "2027-12-24",
+      "kind": "observed",
+      "name": "Christmas Day"
+    },
+    {
+      "day": "2027-12-31",
+      "kind": "observed",
+      "name": "New Year's Day"
+    },
+    {
+      "day": "2028-11-10",
+      "kind": "observed",
+      "name": "Veterans Day"
+    },
+    {
+      "day": "2032-12-31",
+      "kind": "observed",
+      "name": "New Year's Day"
+    },
+    {
+      "day": "2033-01-03",
+      "kind": null,
+      "name": null
+    },
+    {
+      "day": "2033-01-20",
+      "kind": null,
+      "name": null
+    },
+    {
+      "day": "2034-01-02",
+      "kind": "observed",
+      "name": "New Year's Day"
+    }
+  ],
+  "next": [
+    {
+      "from": "2026-10-23",
+      "to": "2026-10-23"
+    },
+    {
+      "from": "2026-11-26",
+      "to": "2026-11-27"
+    },
+    {
+      "from": "2027-01-16",
+      "to": "2027-01-19"
+    },
+    {
+      "from": "2026-07-03",
+      "to": "2026-07-06"
+    },
+    {
+      "from": "2027-12-24",
+      "to": "2027-12-27"
+    },
+    {
+      "from": "2027-12-31",
+      "to": "2028-01-03"
+    }
+  ],
+  "years": {
+    "2026": {
+      "2026-01-01": "New Year's Day",
+      "2026-01-19": "the Birthday of Martin Luther King, Jr.",
+      "2026-02-16": "Washington's Birthday",
+      "2026-05-25": "Memorial Day",
+      "2026-06-19": "Juneteenth National Independence Day",
+      "2026-07-04": "Independence Day",
+      "2026-09-07": "Labor Day",
+      "2026-10-12": "Columbus Day",
+      "2026-11-11": "Veterans Day",
+      "2026-11-26": "Thanksgiving Day",
+      "2026-12-25": "Christmas Day"
+    },
+    "2027": {
+      "2027-01-01": "New Year's Day",
+      "2027-01-18": "the Birthday of Martin Luther King, Jr.",
+      "2027-02-15": "Washington's Birthday",
+      "2027-05-31": "Memorial Day",
+      "2027-06-19": "Juneteenth National Independence Day",
+      "2027-07-04": "Independence Day",
+      "2027-09-06": "Labor Day",
+      "2027-10-11": "Columbus Day",
+      "2027-11-11": "Veterans Day",
+      "2027-11-25": "Thanksgiving Day",
+      "2027-12-25": "Christmas Day"
+    },
+    "2028": {
+      "2028-01-01": "New Year's Day",
+      "2028-01-17": "the Birthday of Martin Luther King, Jr.",
+      "2028-02-21": "Washington's Birthday",
+      "2028-05-29": "Memorial Day",
+      "2028-06-19": "Juneteenth National Independence Day",
+      "2028-07-04": "Independence Day",
+      "2028-09-04": "Labor Day",
+      "2028-10-09": "Columbus Day",
+      "2028-11-11": "Veterans Day",
+      "2028-11-23": "Thanksgiving Day",
+      "2028-12-25": "Christmas Day"
+    },
+    "2029": {
+      "2029-01-01": "New Year's Day",
+      "2029-01-15": "the Birthday of Martin Luther King, Jr.",
+      "2029-02-19": "Washington's Birthday",
+      "2029-05-28": "Memorial Day",
+      "2029-06-19": "Juneteenth National Independence Day",
+      "2029-07-04": "Independence Day",
+      "2029-09-03": "Labor Day",
+      "2029-10-08": "Columbus Day",
+      "2029-11-11": "Veterans Day",
+      "2029-11-22": "Thanksgiving Day",
+      "2029-12-25": "Christmas Day"
+    },
+    "2030": {
+      "2030-01-01": "New Year's Day",
+      "2030-01-21": "the Birthday of Martin Luther King, Jr.",
+      "2030-02-18": "Washington's Birthday",
+      "2030-05-27": "Memorial Day",
+      "2030-06-19": "Juneteenth National Independence Day",
+      "2030-07-04": "Independence Day",
+      "2030-09-02": "Labor Day",
+      "2030-10-14": "Columbus Day",
+      "2030-11-11": "Veterans Day",
+      "2030-11-28": "Thanksgiving Day",
+      "2030-12-25": "Christmas Day"
+    },
+    "2031": {
+      "2031-01-01": "New Year's Day",
+      "2031-01-20": "the Birthday of Martin Luther King, Jr.",
+      "2031-02-17": "Washington's Birthday",
+      "2031-05-26": "Memorial Day",
+      "2031-06-19": "Juneteenth National Independence Day",
+      "2031-07-04": "Independence Day",
+      "2031-09-01": "Labor Day",
+      "2031-10-13": "Columbus Day",
+      "2031-11-11": "Veterans Day",
+      "2031-11-27": "Thanksgiving Day",
+      "2031-12-25": "Christmas Day"
+    },
+    "2032": {
+      "2032-01-01": "New Year's Day",
+      "2032-01-19": "the Birthday of Martin Luther King, Jr.",
+      "2032-02-16": "Washington's Birthday",
+      "2032-05-31": "Memorial Day",
+      "2032-06-19": "Juneteenth National Independence Day",
+      "2032-07-04": "Independence Day",
+      "2032-09-06": "Labor Day",
+      "2032-10-11": "Columbus Day",
+      "2032-11-11": "Veterans Day",
+      "2032-11-25": "Thanksgiving Day",
+      "2032-12-25": "Christmas Day"
+    },
+    "2033": {
+      "2033-01-01": "New Year's Day",
+      "2033-01-17": "the Birthday of Martin Luther King, Jr.",
+      "2033-02-21": "Washington's Birthday",
+      "2033-05-30": "Memorial Day",
+      "2033-06-19": "Juneteenth National Independence Day",
+      "2033-07-04": "Independence Day",
+      "2033-09-05": "Labor Day",
+      "2033-10-10": "Columbus Day",
+      "2033-11-11": "Veterans Day",
+      "2033-11-24": "Thanksgiving Day",
+      "2033-12-25": "Christmas Day"
+    },
+    "2034": {
+      "2034-01-01": "New Year's Day",
+      "2034-01-16": "the Birthday of Martin Luther King, Jr.",
+      "2034-02-20": "Washington's Birthday",
+      "2034-05-29": "Memorial Day",
+      "2034-06-19": "Juneteenth National Independence Day",
+      "2034-07-04": "Independence Day",
+      "2034-09-04": "Labor Day",
+      "2034-10-09": "Columbus Day",
+      "2034-11-11": "Veterans Day",
+      "2034-11-23": "Thanksgiving Day",
+      "2034-12-25": "Christmas Day"
+    },
+    "2035": {
+      "2035-01-01": "New Year's Day",
+      "2035-01-15": "the Birthday of Martin Luther King, Jr.",
+      "2035-02-19": "Washington's Birthday",
+      "2035-05-28": "Memorial Day",
+      "2035-06-19": "Juneteenth National Independence Day",
+      "2035-07-04": "Independence Day",
+      "2035-09-03": "Labor Day",
+      "2035-10-08": "Columbus Day",
+      "2035-11-11": "Veterans Day",
+      "2035-11-22": "Thanksgiving Day",
+      "2035-12-25": "Christmas Day"
+    }
+  }
+}

@@ -71,6 +71,25 @@ def exemption_catalog_2026(db):
 
 
 @pytest.fixture
+def filing_fee_2023(db):
+    # The Chapter 7 fee, which 0013_filing_fee_schedule_2023 loads. A transactional test's
+    # teardown empties every table, the migrated rows included, so a test that needs the fee
+    # after one asks for this fixture. Imported here: this module loads before django.setup().
+    import importlib
+
+    from django.apps import apps
+
+    from apps.districts.models import FilingFeeSchedule
+
+    if not FilingFeeSchedule.objects.filter(effective_date=date(2023, 12, 1)).exists():
+        migration = importlib.import_module(
+            "apps.districts.migrations.0013_filing_fee_schedule_2023"
+        )
+        migration.load_2023(apps, None)
+    return FilingFeeSchedule.objects.get(effective_date=date(2023, 12, 1))
+
+
+@pytest.fixture
 def means_standards_2026(db):
     # The U.S. Trustee's July 15, 2026 standards, which 0010_means_standards_2026 loads. A
     # transactional test's teardown empties every table, the migrated rows included, so a test

@@ -33,6 +33,10 @@ WAIVER = {
     "installments_explanation": MARIA_LINE_5,
     "others_covered_answer": "no",
     "expense_change_answer": "no",
+    # Lines 17-19 hold 103B back until answered (H4)
+    "paid_anyone_answer": "no",
+    "promised_to_pay_answer": "no",
+    "someone_paid_answer": "no",
 }
 LINES_4_TO_9 = ("Check 4", "4 type", "5 Type", "Check 7", "undefined_8", "Check 9", "undefined_10")
 
@@ -82,6 +86,15 @@ def test_103b_is_in_the_packet_exactly_when_the_filer_asks_for_the_waiver(sessio
     held = ["form_103b" in packet(session)]
     for choice in (None, "installments", "waiver", "pay_in_full", "waiver"):
         held.append("form_103b" in packet(_line_8(session, choice)))
+    assert held == [False, False, False, True, False, True]
+
+
+def test_103a_is_in_the_packet_exactly_when_the_filer_pays_in_installments(session):
+    # The same choices in turn, installments taking the waiver's place: choosing, moving off,
+    # and choosing again.
+    held = ["form_103a" in packet(session)]
+    for choice in (None, "waiver", "installments", "pay_in_full", "installments"):
+        held.append("form_103a" in packet(_line_8(session, choice)))
     assert held == [False, False, False, True, False, True]
 
 

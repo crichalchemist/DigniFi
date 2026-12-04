@@ -1,0 +1,798 @@
+{
+  "cases": [
+    {
+      "name": "H5: Andrés's schedule",
+      "fill_date": "2026-10-16",
+      "fee": "338.00",
+      "rows": [
+        { "amount": "84.50", "on": "with_petition" },
+        { "amount": "84.50", "on": "10/23/2026" },
+        { "amount": "84.50", "on": "10/30/2026" },
+        { "amount": "84.50", "on": "11/06/2026" }
+      ],
+      "gaps": []
+    },
+    {
+      "name": "H5: DeShawn's schedule, the Friday after Thanksgiving a business day (H1)",
+      "fill_date": "2026-10-16",
+      "fee": "338.00",
+      "rows": [
+        { "amount": "84.50", "on": "10/30/2026" },
+        { "amount": "84.50", "on": "11/13/2026" },
+        { "amount": "84.50", "on": "11/27/2026" },
+        { "amount": "84.50", "on": "12/11/2026" }
+      ],
+      "gaps": []
+    },
+    {
+      "name": "H1: 12/24/2026 and 12/31/2026 are business days",
+      "fill_date": "2026-10-16",
+      "fee": "338.00",
+      "rows": [
+        { "amount": "112.66", "on": "with_petition" },
+        { "amount": "112.67", "on": "12/24/2026" },
+        { "amount": "112.67", "on": "12/31/2026" }
+      ],
+      "gaps": []
+    },
+    {
+      "name": "today is accepted",
+      "fill_date": "2026-10-16",
+      "fee": "338.00",
+      "rows": [{ "amount": "338.00", "on": "10/16/2026" }],
+      "gaps": []
+    },
+    {
+      "name": "yesterday is before today",
+      "fill_date": "2026-10-16",
+      "fee": "338.00",
+      "rows": [{ "amount": "338.00", "on": "10/15/2026" }],
+      "gaps": [{ "row": 0, "message": "The date for payment 1 is before today." }]
+    },
+    {
+      "name": "the ceiling from 2026-10-16: day 119, a Friday, is accepted",
+      "fill_date": "2026-10-16",
+      "fee": "338.00",
+      "rows": [{ "amount": "338.00", "on": "02/12/2027" }],
+      "gaps": []
+    },
+    {
+      "name": "the ceiling from 2026-10-16: day 120 is a Saturday",
+      "fill_date": "2026-10-16",
+      "fee": "338.00",
+      "rows": [{ "amount": "338.00", "on": "02/13/2027" }],
+      "gaps": [
+        { "row": 0, "message": "Form 103A asks for business days. 02/13/2027 is a Saturday." }
+      ]
+    },
+    {
+      "name": "the ceiling from 2026-10-16: day 121, a Sunday, is late",
+      "fill_date": "2026-10-16",
+      "fee": "338.00",
+      "rows": [{ "amount": "338.00", "on": "02/14/2027" }],
+      "gaps": [
+        {
+          "row": 0,
+          "message": "The date for payment 1 is more than 120 days after today. DigniFi counts from today because it doesn't know the day you will file."
+        }
+      ]
+    },
+    {
+      "name": "the ceiling from 2026-10-16: day 122, Washington's Birthday, is late, not a holiday",
+      "fill_date": "2026-10-16",
+      "fee": "338.00",
+      "rows": [{ "amount": "338.00", "on": "02/15/2027" }],
+      "gaps": [
+        {
+          "row": 0,
+          "message": "The date for payment 1 is more than 120 days after today. DigniFi counts from today because it doesn't know the day you will file."
+        }
+      ]
+    },
+    {
+      "name": "the ceiling from 2026-10-16: day 123 is late",
+      "fill_date": "2026-10-16",
+      "fee": "338.00",
+      "rows": [{ "amount": "338.00", "on": "02/16/2027" }],
+      "gaps": [
+        {
+          "row": 0,
+          "message": "The date for payment 1 is more than 120 days after today. DigniFi counts from today because it doesn't know the day you will file."
+        }
+      ]
+    },
+    {
+      "name": "the ceiling from 2026-10-14: day 120, a Thursday, is accepted",
+      "fill_date": "2026-10-14",
+      "fee": "338.00",
+      "rows": [{ "amount": "338.00", "on": "02/11/2027" }],
+      "gaps": []
+    },
+    {
+      "name": "the ceiling from 2026-10-14: day 121, a Friday, is late",
+      "fill_date": "2026-10-14",
+      "fee": "338.00",
+      "rows": [{ "amount": "338.00", "on": "02/12/2027" }],
+      "gaps": [
+        {
+          "row": 0,
+          "message": "The date for payment 1 is more than 120 days after today. DigniFi counts from today because it doesn't know the day you will file."
+        }
+      ]
+    },
+    {
+      "name": "the ceiling from 2026-10-15: day 120, a Friday, is accepted",
+      "fill_date": "2026-10-15",
+      "fee": "338.00",
+      "rows": [{ "amount": "338.00", "on": "02/12/2027" }],
+      "gaps": []
+    },
+    {
+      "name": "the ceiling from 2026-10-15: day 121, a Saturday, is late before it is a weekend day",
+      "fill_date": "2026-10-15",
+      "fee": "338.00",
+      "rows": [{ "amount": "338.00", "on": "02/13/2027" }],
+      "gaps": [
+        {
+          "row": 0,
+          "message": "The date for payment 1 is more than 120 days after today. DigniFi counts from today because it doesn't know the day you will file."
+        }
+      ]
+    },
+    {
+      "name": "the ceiling from 2026-10-23: day 120 is a Saturday",
+      "fill_date": "2026-10-23",
+      "fee": "338.00",
+      "rows": [{ "amount": "338.00", "on": "02/20/2027" }],
+      "gaps": [
+        { "row": 0, "message": "Form 103A asks for business days. 02/20/2027 is a Saturday." }
+      ]
+    },
+    {
+      "name": "the ceiling from 2026-10-23: no roll-forward, the Monday after is late",
+      "fill_date": "2026-10-23",
+      "fee": "338.00",
+      "rows": [{ "amount": "338.00", "on": "02/22/2027" }],
+      "gaps": [
+        {
+          "row": 0,
+          "message": "The date for payment 1 is more than 120 days after today. DigniFi counts from today because it doesn't know the day you will file."
+        }
+      ]
+    },
+    {
+      "name": "the ceiling from 2027-11-01: day 120 is the leap day, accepted",
+      "fill_date": "2027-11-01",
+      "fee": "338.00",
+      "rows": [{ "amount": "338.00", "on": "02/29/2028" }],
+      "gaps": []
+    },
+    {
+      "name": "the ceiling from 2027-11-01: day 121, after the leap day, is late",
+      "fill_date": "2027-11-01",
+      "fee": "338.00",
+      "rows": [{ "amount": "338.00", "on": "03/01/2028" }],
+      "gaps": [
+        {
+          "row": 0,
+          "message": "The date for payment 1 is more than 120 days after today. DigniFi counts from today because it doesn't know the day you will file."
+        }
+      ]
+    },
+    {
+      "name": "MLK: one final period (Ruling 4h-5)",
+      "fill_date": "2026-10-16",
+      "fee": "338.00",
+      "rows": [{ "amount": "338.00", "on": "01/18/2027" }],
+      "gaps": [
+        {
+          "row": 0,
+          "message": "Form 103A asks for business days. 01/18/2027 is a federal holiday. It is the Birthday of Martin Luther King, Jr."
+        }
+      ]
+    },
+    {
+      "name": "a holiday on a Saturday is a weekend day",
+      "fill_date": "2026-05-01",
+      "fee": "338.00",
+      "rows": [{ "amount": "338.00", "on": "07/04/2026" }],
+      "gaps": [
+        { "row": 0, "message": "Form 103A asks for business days. 07/04/2026 is a Saturday." }
+      ]
+    },
+    {
+      "name": "the Friday before a Saturday holiday is its day off",
+      "fill_date": "2026-05-01",
+      "fee": "338.00",
+      "rows": [{ "amount": "338.00", "on": "07/03/2026" }],
+      "gaps": [
+        {
+          "row": 0,
+          "message": "Form 103A asks for business days. 07/03/2026 is a federal holiday. It is the day off for Independence Day."
+        }
+      ]
+    },
+    {
+      "name": "the day off for next year's New Year's Day, read a year ahead",
+      "fill_date": "2027-10-01",
+      "fee": "338.00",
+      "rows": [{ "amount": "338.00", "on": "12/31/2027" }],
+      "gaps": [
+        {
+          "row": 0,
+          "message": "Form 103A asks for business days. 12/31/2027 is a federal holiday. It is the day off for New Year's Day."
+        }
+      ]
+    },
+    {
+      "name": "an amount: blank",
+      "fill_date": "2026-10-16",
+      "fee": "338.00",
+      "rows": [{ "amount": "", "on": "with_petition" }],
+      "gaps": [{ "row": 0, "message": "Type an amount for payment 1." }]
+    },
+    {
+      "name": "an amount: left out, which only an API client sends (R1-7)",
+      "fill_date": "2026-10-16",
+      "fee": "338.00",
+      "rows": [{ "on": "with_petition" }],
+      "gaps": [{ "row": 0, "message": "Type an amount for payment 1." }]
+    },
+    {
+      "name": "an amount: spaces only, checked as sent, which only an API client sends (R1-7)",
+      "fill_date": "2026-10-16",
+      "fee": "338.00",
+      "rows": [{ "amount": "   ", "on": "with_petition" }],
+      "gaps": [
+        {
+          "row": 0,
+          "message": "Check the amount for payment 1. Use only numbers, with a period before the cents."
+        }
+      ]
+    },
+    {
+      "name": "an amount: three places",
+      "fill_date": "2026-10-16",
+      "fee": "338.00",
+      "rows": [{ "amount": "84.555", "on": "with_petition" }],
+      "gaps": [
+        {
+          "row": 0,
+          "message": "Check the amount for payment 1. Use only numbers, with a period before the cents."
+        }
+      ]
+    },
+    {
+      "name": "an amount: another script's digits",
+      "fill_date": "2026-10-16",
+      "fee": "338.00",
+      "rows": [{ "amount": "١٢", "on": "with_petition" }],
+      "gaps": [
+        {
+          "row": 0,
+          "message": "Check the amount for payment 1. Use only numbers, with a period before the cents."
+        }
+      ]
+    },
+    {
+      "name": "an amount: an exponent",
+      "fill_date": "2026-10-16",
+      "fee": "338.00",
+      "rows": [{ "amount": "1e3", "on": "with_petition" }],
+      "gaps": [
+        {
+          "row": 0,
+          "message": "Check the amount for payment 1. Use only numbers, with a period before the cents."
+        }
+      ]
+    },
+    {
+      "name": "an amount: $10,000,000,000, one past the widest the form takes",
+      "fill_date": "2026-10-16",
+      "fee": "338.00",
+      "rows": [{ "amount": "10000000000", "on": "with_petition" }],
+      "gaps": [
+        {
+          "row": 0,
+          "message": "Check the amount for payment 1. Use only numbers, with a period before the cents."
+        }
+      ]
+    },
+    {
+      "name": "an amount: a leading space, which only an API client sends",
+      "fill_date": "2026-10-16",
+      "fee": "338.00",
+      "rows": [{ "amount": " 84.50", "on": "with_petition" }],
+      "gaps": [
+        {
+          "row": 0,
+          "message": "Check the amount for payment 1. Use only numbers, with a period before the cents."
+        }
+      ]
+    },
+    {
+      "name": "an amount: a dollar sign",
+      "fill_date": "2026-10-16",
+      "fee": "338.00",
+      "rows": [{ "amount": "$84.50", "on": "with_petition" }],
+      "gaps": [
+        {
+          "row": 0,
+          "message": "Check the amount for payment 1. Use only numbers, with a period before the cents."
+        }
+      ]
+    },
+    {
+      "name": "an amount: a comma before the cents",
+      "fill_date": "2026-10-16",
+      "fee": "338.00",
+      "rows": [{ "amount": "84,50", "on": "with_petition" }],
+      "gaps": [
+        {
+          "row": 0,
+          "message": "Check the amount for payment 1. Use only numbers, with a period before the cents."
+        }
+      ]
+    },
+    {
+      "name": "an amount: a thousands comma",
+      "fill_date": "2026-10-16",
+      "fee": "338.00",
+      "rows": [{ "amount": "1,000.00", "on": "with_petition" }],
+      "gaps": [
+        {
+          "row": 0,
+          "message": "Check the amount for payment 1. Use only numbers, with a period before the cents."
+        }
+      ]
+    },
+    {
+      "name": "an amount: a minus sign",
+      "fill_date": "2026-10-16",
+      "fee": "338.00",
+      "rows": [{ "amount": "-84.50", "on": "with_petition" }],
+      "gaps": [
+        {
+          "row": 0,
+          "message": "Check the amount for payment 1. Use only numbers, with a period before the cents."
+        }
+      ]
+    },
+    {
+      "name": "an amount: cents with no dollars",
+      "fill_date": "2026-10-16",
+      "fee": "338.00",
+      "rows": [{ "amount": ".50", "on": "with_petition" }],
+      "gaps": [
+        {
+          "row": 0,
+          "message": "Check the amount for payment 1. Use only numbers, with a period before the cents."
+        }
+      ]
+    },
+    {
+      "name": "an amount: a period with no cents",
+      "fill_date": "2026-10-16",
+      "fee": "338.00",
+      "rows": [{ "amount": "84.", "on": "with_petition" }],
+      "gaps": [
+        {
+          "row": 0,
+          "message": "Check the amount for payment 1. Use only numbers, with a period before the cents."
+        }
+      ]
+    },
+    {
+      "name": "an amount: 0",
+      "fill_date": "2026-10-16",
+      "fee": "338.00",
+      "rows": [{ "amount": "0", "on": "with_petition" }],
+      "gaps": [{ "row": 0, "message": "Type an amount above $0 for payment 1." }]
+    },
+    {
+      "name": "an amount: 0.00",
+      "fill_date": "2026-10-16",
+      "fee": "338.00",
+      "rows": [{ "amount": "0.00", "on": "with_petition" }],
+      "gaps": [{ "row": 0, "message": "Type an amount above $0 for payment 1." }]
+    },
+    {
+      "name": "amounts accepted: one decimal place",
+      "fill_date": "2026-10-16",
+      "fee": "338.00",
+      "rows": [
+        { "amount": "84.5", "on": "with_petition" },
+        { "amount": "84.5", "on": "10/23/2026" },
+        { "amount": "84.5", "on": "10/30/2026" },
+        { "amount": "84.5", "on": "11/06/2026" }
+      ],
+      "gaps": []
+    },
+    {
+      "name": "amounts accepted: one payment of the whole fee, in dollars",
+      "fill_date": "2026-10-16",
+      "fee": "338.00",
+      "rows": [{ "amount": "338", "on": "with_petition" }],
+      "gaps": []
+    },
+    {
+      "name": "amounts accepted: summed in cents",
+      "fill_date": "2026-10-16",
+      "fee": "338.00",
+      "rows": [
+        { "amount": "0.10", "on": "with_petition" },
+        { "amount": "0.20", "on": "10/23/2026" },
+        { "amount": "337.70", "on": "10/30/2026" }
+      ],
+      "gaps": []
+    },
+    {
+      "name": "amounts accepted: a leading zero (R2-4)",
+      "fill_date": "2026-10-16",
+      "fee": "338.00",
+      "rows": [
+        { "amount": "084.50", "on": "with_petition" },
+        { "amount": "84.50", "on": "10/23/2026" },
+        { "amount": "84.50", "on": "10/30/2026" },
+        { "amount": "84.50", "on": "11/06/2026" }
+      ],
+      "gaps": []
+    },
+    {
+      "name": "the total: the widest amount the form takes",
+      "fill_date": "2026-10-16",
+      "fee": "338.00",
+      "rows": [{ "amount": "9999999999.99", "on": "with_petition" }],
+      "gaps": [
+        {
+          "row": null,
+          "message": "Your payments add up to $9,999,999,999.99. Form 103A asks for a total equal to the entire fee, $338.00."
+        }
+      ]
+    },
+    {
+      "name": "the total: a cent short",
+      "fill_date": "2026-10-16",
+      "fee": "338.00",
+      "rows": [
+        { "amount": "84.50", "on": "with_petition" },
+        { "amount": "84.50", "on": "10/23/2026" },
+        { "amount": "84.50", "on": "10/30/2026" },
+        { "amount": "84.49", "on": "11/06/2026" }
+      ],
+      "gaps": [
+        {
+          "row": null,
+          "message": "Your payments add up to $337.99. Form 103A asks for a total equal to the entire fee, $338.00."
+        }
+      ]
+    },
+    {
+      "name": "the total: three payments of four",
+      "fill_date": "2026-10-16",
+      "fee": "338.00",
+      "rows": [
+        { "amount": "84.50", "on": "with_petition" },
+        { "amount": "84.50", "on": "10/23/2026" },
+        { "amount": "84.50", "on": "10/30/2026" }
+      ],
+      "gaps": [
+        {
+          "row": null,
+          "message": "Your payments add up to $253.50. Form 103A asks for a total equal to the entire fee, $338.00."
+        }
+      ]
+    },
+    {
+      "name": "the total: a fee of $1,338.00",
+      "fill_date": "2026-10-16",
+      "fee": "1338.00",
+      "rows": [
+        { "amount": "1000.00", "on": "with_petition" },
+        { "amount": "253.00", "on": "10/23/2026" }
+      ],
+      "gaps": [
+        {
+          "row": null,
+          "message": "Your payments add up to $1,253.00. Form 103A asks for a total equal to the entire fee, $1,338.00."
+        }
+      ]
+    },
+    {
+      "name": "R-11: payment 1 with no when chosen",
+      "fill_date": "2026-10-16",
+      "fee": "338.00",
+      "rows": [{ "amount": "338.00" }],
+      "gaps": [
+        {
+          "row": 0,
+          "message": "For payment 1, choose With the filing of the petition or On or before this date."
+        }
+      ]
+    },
+    {
+      "name": "R-11: payment 1 on a date not typed",
+      "fill_date": "2026-10-16",
+      "fee": "338.00",
+      "rows": [{ "amount": "338.00", "on": "" }],
+      "gaps": [{ "row": 0, "message": "Type the date for payment 1." }]
+    },
+    {
+      "name": "R-11: payment 2 with no date",
+      "fill_date": "2026-10-16",
+      "fee": "338.00",
+      "rows": [{ "amount": "169.00", "on": "with_petition" }, { "amount": "169.00" }],
+      "gaps": [{ "row": 1, "message": "Type the date for payment 2." }]
+    },
+    {
+      "name": "R-11: payment 2 on a blank date",
+      "fill_date": "2026-10-16",
+      "fee": "338.00",
+      "rows": [
+        { "amount": "169.00", "on": "with_petition" },
+        { "amount": "169.00", "on": "" }
+      ],
+      "gaps": [{ "row": 1, "message": "Type the date for payment 2." }]
+    },
+    {
+      "name": "a date: no such month or day",
+      "fill_date": "2026-10-16",
+      "fee": "338.00",
+      "rows": [{ "amount": "338.00", "on": "13/40/2026" }],
+      "gaps": [
+        { "row": 0, "message": "A date is written as MM/DD/YYYY. Check the date for payment 1." }
+      ]
+    },
+    {
+      "name": "a date: February 30",
+      "fill_date": "2026-10-16",
+      "fee": "338.00",
+      "rows": [{ "amount": "338.00", "on": "02/30/2027" }],
+      "gaps": [
+        { "row": 0, "message": "A date is written as MM/DD/YYYY. Check the date for payment 1." }
+      ]
+    },
+    {
+      "name": "a date: February 29 in a year with none",
+      "fill_date": "2026-10-16",
+      "fee": "338.00",
+      "rows": [{ "amount": "338.00", "on": "02/29/2027" }],
+      "gaps": [
+        { "row": 0, "message": "A date is written as MM/DD/YYYY. Check the date for payment 1." }
+      ]
+    },
+    {
+      "name": "a date: another script's digits",
+      "fill_date": "2026-10-16",
+      "fee": "338.00",
+      "rows": [{ "amount": "338.00", "on": "١٠/٢٣/٢٠٢٦" }],
+      "gaps": [
+        { "row": 0, "message": "A date is written as MM/DD/YYYY. Check the date for payment 1." }
+      ]
+    },
+    {
+      "name": "a date: a leading space, which only an API client sends",
+      "fill_date": "2026-10-16",
+      "fee": "338.00",
+      "rows": [{ "amount": "338.00", "on": " 10/23/2026" }],
+      "gaps": [
+        { "row": 0, "message": "A date is written as MM/DD/YYYY. Check the date for payment 1." }
+      ]
+    },
+    {
+      "name": "a date as typed: dashes",
+      "fill_date": "2026-10-16",
+      "fee": "338.00",
+      "rows": [
+        { "amount": "169.00", "on": "with_petition" },
+        { "amount": "169.00", "on": "10-23-2026" }
+      ],
+      "gaps": [
+        { "row": 1, "message": "A date is written as MM/DD/YYYY. Check the date for payment 2." }
+      ]
+    },
+    {
+      "name": "a date as typed: no zeros",
+      "fill_date": "2026-10-16",
+      "fee": "338.00",
+      "rows": [
+        { "amount": "169.00", "on": "with_petition" },
+        { "amount": "169.00", "on": "1/5/2027" }
+      ],
+      "gaps": [
+        { "row": 1, "message": "A date is written as MM/DD/YYYY. Check the date for payment 2." }
+      ]
+    },
+    {
+      "name": "a date as typed: a two-digit year",
+      "fill_date": "2026-10-16",
+      "fee": "338.00",
+      "rows": [
+        { "amount": "169.00", "on": "with_petition" },
+        { "amount": "169.00", "on": "10/23/26" }
+      ],
+      "gaps": [
+        { "row": 1, "message": "A date is written as MM/DD/YYYY. Check the date for payment 2." }
+      ]
+    },
+    {
+      "name": "a date: February 29 in a leap year",
+      "fill_date": "2028-02-01",
+      "fee": "338.00",
+      "rows": [
+        { "amount": "169.00", "on": "with_petition" },
+        { "amount": "169.00", "on": "02/29/2028" }
+      ],
+      "gaps": []
+    },
+    {
+      "name": "no ordering rule (R-10): dates out of order",
+      "fill_date": "2026-10-16",
+      "fee": "338.00",
+      "rows": [
+        { "amount": "112.67", "on": "11/06/2026" },
+        { "amount": "112.67", "on": "10/23/2026" },
+        { "amount": "112.66", "on": "10/30/2026" }
+      ],
+      "gaps": []
+    },
+    {
+      "name": "no ordering rule (R-10): two payments on one day",
+      "fill_date": "2026-10-16",
+      "fee": "338.00",
+      "rows": [
+        { "amount": "169.00", "on": "with_petition" },
+        { "amount": "84.50", "on": "10/23/2026" },
+        { "amount": "84.50", "on": "10/23/2026" }
+      ],
+      "gaps": []
+    },
+    {
+      "name": "the order within a row (R-12): a missing amount before a broken date",
+      "fill_date": "2026-10-16",
+      "fee": "338.00",
+      "rows": [{ "amount": "", "on": "13/40/2026" }],
+      "gaps": [{ "row": 0, "message": "Type an amount for payment 1." }]
+    },
+    {
+      "name": "the order within a row (R-12): a broken amount before a broken date",
+      "fill_date": "2026-10-16",
+      "fee": "338.00",
+      "rows": [{ "amount": "84.555", "on": "13/40/2026" }],
+      "gaps": [
+        {
+          "row": 0,
+          "message": "Check the amount for payment 1. Use only numbers, with a period before the cents."
+        }
+      ]
+    },
+    {
+      "name": "the order within a row (R-12): a zero amount before a missing date",
+      "fill_date": "2026-10-16",
+      "fee": "338.00",
+      "rows": [{ "amount": "0", "on": "" }],
+      "gaps": [{ "row": 0, "message": "Type an amount above $0 for payment 1." }]
+    },
+    {
+      "name": "the order within a row (R-12): a missing amount before the petition choice on payment 2",
+      "fill_date": "2026-10-16",
+      "fee": "338.00",
+      "rows": [
+        { "amount": "169.00", "on": "with_petition" },
+        { "amount": "", "on": "with_petition" }
+      ],
+      "gaps": [{ "row": 1, "message": "Type an amount for payment 2." }]
+    },
+    {
+      "name": "the order within a row (R-12): a past Saturday is before today",
+      "fill_date": "2026-10-16",
+      "fee": "338.00",
+      "rows": [{ "amount": "338.00", "on": "10/10/2026" }],
+      "gaps": [{ "row": 0, "message": "The date for payment 1 is before today." }]
+    },
+    {
+      "name": "the order within a row (R-12): a past Thanksgiving is before today",
+      "fill_date": "2026-11-30",
+      "fee": "338.00",
+      "rows": [{ "amount": "338.00", "on": "11/26/2026" }],
+      "gaps": [{ "row": 0, "message": "The date for payment 1 is before today." }]
+    },
+    {
+      "name": "two broken rows, row by row, and no total",
+      "fill_date": "2026-10-16",
+      "fee": "338.00",
+      "rows": [
+        { "amount": "84.50", "on": "with_petition" },
+        { "amount": "84.50", "on": "10/17/2026" },
+        { "amount": "84.50", "on": "10/30/2026" },
+        { "amount": "0", "on": "11/06/2026" }
+      ],
+      "gaps": [
+        { "row": 1, "message": "Form 103A asks for business days. 10/17/2026 is a Saturday." },
+        { "row": 3, "message": "Type an amount above $0 for payment 4." }
+      ]
+    },
+    {
+      "name": "no fee in force: a schedule with nothing else missing",
+      "fill_date": "2026-10-16",
+      "fee": null,
+      "rows": [
+        { "amount": "84.50", "on": "with_petition" },
+        { "amount": "84.50", "on": "10/23/2026" },
+        { "amount": "84.50", "on": "10/30/2026" },
+        { "amount": "84.50", "on": "11/06/2026" }
+      ],
+      "gaps": [
+        {
+          "row": null,
+          "message": "DigniFi doesn't have the filing fee for today's date yet, so it can't check your payments or prepare Form 103A."
+        }
+      ]
+    },
+    {
+      "name": "no fee in force: a broken row names the row alone",
+      "fill_date": "2026-10-16",
+      "fee": null,
+      "rows": [
+        { "amount": "84.50", "on": "with_petition" },
+        { "amount": "84.50", "on": "10/17/2026" },
+        { "amount": "84.50", "on": "10/30/2026" },
+        { "amount": "84.50", "on": "11/06/2026" }
+      ],
+      "gaps": [
+        { "row": 1, "message": "Form 103A asks for business days. 10/17/2026 is a Saturday." }
+      ]
+    },
+    {
+      "name": "a blank row an API client sends is checked as sent",
+      "fill_date": "2026-10-16",
+      "fee": "338.00",
+      "rows": [{ "amount": "", "on": "" }],
+      "gaps": [{ "row": 0, "message": "Type an amount for payment 1." }]
+    },
+    {
+      "name": "PF-21: an empty schedule is no gap",
+      "fill_date": "2026-10-16",
+      "fee": "338.00",
+      "rows": [],
+      "gaps": []
+    },
+    {
+      "name": "server only: five payments",
+      "fill_date": "2026-10-16",
+      "fee": "338.00",
+      "rows": [
+        { "amount": "67.60", "on": "with_petition" },
+        { "amount": "67.60", "on": "10/23/2026" },
+        { "amount": "67.60", "on": "10/30/2026" },
+        { "amount": "67.60", "on": "11/06/2026" },
+        { "amount": "67.60", "on": "11/13/2026" }
+      ],
+      "gaps": [{ "row": null, "message": "Form 103A takes up to four payments." }],
+      "server_only": true
+    },
+    {
+      "name": "server only: with the petition on payment 2",
+      "fill_date": "2026-10-16",
+      "fee": "338.00",
+      "rows": [
+        { "amount": "169.00", "on": "with_petition" },
+        { "amount": "169.00", "on": "with_petition" }
+      ],
+      "gaps": [
+        {
+          "row": 1,
+          "message": "Form 103A offers With the filing of the petition for payment 1 only."
+        }
+      ],
+      "server_only": true
+    }
+  ],
+  "blank_rows": [
+    { "row": {}, "blank": true },
+    { "row": { "amount": " " }, "blank": true },
+    { "row": { "amount": "", "on": "" }, "blank": true },
+    { "row": { "on": "with_petition" }, "blank": false },
+    { "row": { "amount": "", "on": "13/40/2026" }, "blank": false }
+  ]
+}

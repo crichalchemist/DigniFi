@@ -181,6 +181,21 @@ const mockFilingFee: FilingFee = {
   others_covered_who: '',
   expense_change_answer: null,
   expense_change_explanation: '',
+  installments: null,
+  paid_anyone_answer: null,
+  paid_whom: null,
+  paid_other_name: '',
+  paid_amount: '',
+  promised_to_pay_answer: null,
+  promised_whom: null,
+  promised_other_name: '',
+  promised_amount: '',
+  someone_paid_answer: null,
+  someone_paid_whom: null,
+  someone_paid_other_name: '',
+  someone_paid_by: null,
+  someone_paid_by_other_name: '',
+  someone_paid_amount: '',
   information: {
     family_size: 1,
     limit_monthly: '1995.00',
@@ -193,6 +208,14 @@ const mockFilingFee: FilingFee = {
     family_income_monthly: '1750.00',
   },
   information_gap: null,
+  // Page tests type literal dates valid against this day and fee, never the clock (R-45)
+  fee: {
+    amount: '338.00',
+    source_url: 'https://www.ilnb.uscourts.gov/fee-schedule',
+    effective_date: '2023-12-01',
+  },
+  fill_date: '2026-10-16',
+  form_103a_filed: false,
 };
 
 // ---------------------------------------------------------------------------

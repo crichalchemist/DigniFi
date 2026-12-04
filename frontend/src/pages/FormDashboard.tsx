@@ -25,9 +25,6 @@ import {
   ERROR_GENERIC,
   FILING_FEE_CHANGE_LINK,
   FILING_FEE_CHOOSE_LINK,
-  FORM_103A_LINK,
-  FORM_103A_URL,
-  INSTALLMENTS_NOTICE,
   MEANS_DEBTS_STEP_PHRASE,
   MEANS_FILED_BEFORE_122A1,
   MEANS_FILED_BEFORE_122A2,
@@ -46,7 +43,11 @@ import {
   TABLE_NOTICE_SECTION_104,
   TABLE_NOTICE_STANDARDS,
 } from '../constants/copy';
-import { LINE_8_LABEL, PAYMENT_CHOICE_WORDS } from '../constants/formText';
+import {
+  LINE_8_INSTALLMENTS_ATTACH,
+  LINE_8_LABEL,
+  PAYMENT_CHOICE_WORDS,
+} from '../constants/formText';
 import { WIZARD_STEPS } from '../constants/wizardSteps';
 import { Button } from '../components/common';
 import { PostTaskSurvey } from '../components/survey/PostTaskSurvey';
@@ -290,12 +291,17 @@ export function FormDashboard() {
   const setFormRefusal = (formType: FormType, refusal?: Refusal) =>
     setFormRefusals((prev) => ({ ...prev, [formType]: refusal }));
 
+  // A form's own success takes its entries off Generate All's list (H15)
+  const dropGenerationErrors = (...formTypes: FormType[]) =>
+    setGenerationErrors((prev) => prev.filter((e) => !formTypes.includes(e.form_type as FormType)));
+
   const handleGenerate = async (formType: FormType) => {
     if (!session) return;
     try {
       const response = await api.forms.generate(session.id, formType);
       setForms((prev) => [...prev.filter((f) => f.form_type !== formType), response.form]);
       setFormRefusal(formType, undefined);
+      dropGenerationErrors(formType);
       trackEvent('form_generated', { form_type: formType, session_id: session.id });
     } catch (err) {
       setFormRefusal(formType, refusalOf(err, ERROR_GENERIC));
@@ -308,7 +314,17 @@ export function FormDashboard() {
     setGenerateAllRefusal(null);
     try {
       const response = await api.forms.generateAll(session.id);
-      setForms(response.generated);
+      // A form it refused keeps the unfiled row the dashboard held, as a refused Generate or a
+      // reload does (FR-1 (a), H14): its stored document is still there to download or file. A
+      // filed row is always in `generated`, so none is kept from before.
+      setForms((prev) => {
+        const answered = new Set(response.generated.map((f) => f.form_type));
+        const refused = new Set(response.errors.map((e) => e.form_type));
+        const kept = prev.filter(
+          (f) => refused.has(f.form_type) && !answered.has(f.form_type) && f.status !== 'filed'
+        );
+        return [...response.generated, ...kept];
+      });
       // Generate All's answer replaces every card's refusal: a form it refused again is in its
       // list, so as it answers the same words and link don't show twice (a card's own refusal
       // after that can repeat them), and an older refusal can't stay
@@ -353,7 +369,10 @@ export function FormDashboard() {
       if (form) setFormRefusal(form.form_type, refusalOf(err, ERROR_GENERIC));
       return;
     }
-    if (form) setFormRefusal(form.form_type, undefined);
+    if (form) {
+      setFormRefusal(form.form_type, undefined);
+      dropGenerationErrors(form.form_type);
+    }
     await loadForms();
   };
 
@@ -368,7 +387,10 @@ export function FormDashboard() {
       return;
     }
     // A filed form prints what was filed, which no step changes (ruling R46)
-    if (form) setFormRefusal(form.form_type, undefined);
+    if (form) {
+      setFormRefusal(form.form_type, undefined);
+      dropGenerationErrors(form.form_type);
+    }
     await loadForms();
   };
 
@@ -388,6 +410,7 @@ export function FormDashboard() {
         return;
       }
       for (const formType of meansPair) setFormRefusal(formType, undefined);
+      dropGenerationErrors(...meansPair);
       await loadForms();
     } finally {
       // Released only after the list is reloaded, so a press during the reload sends nothing
@@ -415,7 +438,13 @@ export function FormDashboard() {
   }
 
   const filedCount = forms.filter((f) => f.status === 'filed').length;
-  const generatedCount = forms.filter((f) => packet.includes(f.form_type)).length;
+  // A form the last Generate All refused counts as not generated, though its saved row stays on
+  // its card (FR-1 (a), H14), until its own Generate, Download or Mark as Filed succeeds (H15),
+  // or the next Generate All or a reload empties the list
+  const generatedCount = forms.filter(
+    (f) =>
+      packet.includes(f.form_type) && !generationErrors.some((e) => e.form_type === f.form_type)
+  ).length;
   const totalCount = packet.length;
   // Each refusal links to what fixes it, a step or a page (step 3a2 spec §4.5). "Finish your
   // intake" shows at most once, on the first block that offers it: the notice for an unfinished
@@ -463,8 +492,11 @@ export function FormDashboard() {
   // Form 122A-1Supp's questions are on the Amounts Owed step: it has no `/ask` page (4d)
   // Form 108's questions are on the Your Plans step: it has no `/ask` page (4e)
   // Form 107's questions are on steps 10 and 11: `/ask/form_107` serves none since 4g-ii (R-33)
+  // Form 103A's schedule is asked on the filing-fee page: it has no `/ask` page (4h, R-27)
+  // Form 103B's lines 17-19 are asked there too, with its lines 4, 5, 7 and 9 (4h, R-27)
   const answerPathOf = (formType: FormType): string | undefined => {
     if (formType === 'form_101a') return '/intake?step=contracts';
+    if (formType === 'form_103a' || formType === 'form_103b') return '/filing-fee';
     if (formType === 'form_122a1_supp') return '/intake?step=debts';
     if (formType === 'form_108') return '/intake?step=plans';
     if (formType === 'form_107') return '/intake?step=last_few_years_1';
@@ -754,14 +786,8 @@ export function FormDashboard() {
               {LINE_8_LABEL}: <span>{PAYMENT_CHOICE_WORDS[paymentChoice]}</span>
             </p>
           )}
-          {paymentChoice === 'installments' && (
-            <p>
-              {INSTALLMENTS_NOTICE}{' '}
-              <a href={FORM_103A_URL} target="_blank" rel="noreferrer">
-                {FORM_103A_LINK}
-              </a>
-            </p>
-          )}
+          {/* Form 101 line 8's own sentence, right after the answer whose option it follows (H8) */}
+          {paymentChoice === 'installments' && <p>{LINE_8_INSTALLMENTS_ATTACH}</p>}
           <Link to="/filing-fee" className="button button--primary">
             {paymentChoice ? FILING_FEE_CHANGE_LINK : FILING_FEE_CHOOSE_LINK}
           </Link>

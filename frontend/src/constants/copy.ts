@@ -1076,19 +1076,9 @@ export const FEE_NO_TABLE =
 export const FEE_LINE_5_NOTE =
   'The court decides whether you can pay in installments, from what you write here and the rest of the form.';
 
-// DRAFT: counsel C-42
+// DRAFT: counsel C-38
 export const FEE_OTHER_LINES_NOTE =
-  'DigniFi leaves Part 3 of Form 103B blank for now, and the details of lines 17 to 20. Form 103B also asks for a copy of your Schedule A/B.';
-
-// Form 103A's title is printed plain: one string can't carry italics
-export const INSTALLMENTS_NOTICE =
-  "To pay in installments, you also file Form 103A, Application for Individuals to Pay the Filing Fee in Installments. DigniFi doesn't prepare Form 103A yet. You can get it from the court.";
-
-export const FORM_103A_LINK = 'Get Form 103A from the U.S. Courts website';
-
-// The current Official Form 103A page. The URL without "-0" is the superseded Form 3A.
-export const FORM_103A_URL =
-  'https://www.uscourts.gov/forms-rules/forms/application-individuals-pay-filing-fee-installments-0';
+  'DigniFi leaves Part 3 of Form 103B blank. Part 3 says to attach copies of Schedule A/B if you have already filled it out. Schedule A/B is in your packet.';
 
 export const FEE_CHOICE_MISSING = 'Choose how you will pay the filing fee.';
 
@@ -1096,6 +1086,126 @@ export const FEE_READ_FAILED =
   "We couldn't get your answers just now. Please try again in a moment.";
 
 export const FEE_SAVE_FAILED = "We couldn't save your answer just now. Please try again.";
+
+// DRAFT: counsel C-38
+export const FEE_AMOUNT_SHAPE =
+  'Check this amount. Use only numbers, with a period before the cents.';
+
+// DRAFT: counsel C-38
+export const FEE_NO_FEE =
+  "DigniFi doesn't have the filing fee for today's date yet, so it can't check your payments or prepare Form 103A.";
+
+// Form 103A's schedule, row by row and then the total: the page shows each beside its row, and
+// the server sends the same words (backend/apps/intake/installments.py, pinned equal to these)
+// DRAFT: counsel C-38
+export const FEE_ROW_AMOUNT_MISSING = 'Type an amount for payment {n}.';
+
+// DRAFT: counsel C-38
+export const FEE_ROW_AMOUNT_SHAPE =
+  'Check the amount for payment {n}. Use only numbers, with a period before the cents.';
+
+// DRAFT: counsel C-38
+export const FEE_ROW_AMOUNT_ZERO = 'Type an amount above $0 for payment {n}.';
+
+// DRAFT: counsel C-38
+export const FEE_ROW_WHEN_MISSING =
+  'For payment 1, choose With the filing of the petition or On or before this date.';
+
+// DRAFT: counsel C-38
+export const FEE_ROW_DATE_MISSING = 'Type the date for payment {n}.';
+
+// DRAFT: counsel C-38
+export const FEE_ROW_DATE_SHAPE =
+  'A date is written as MM/DD/YYYY. Check the date for payment {n}.';
+
+// DRAFT: counsel C-38
+export const FEE_ROW_DATE_PAST = 'The date for payment {n} is before today.';
+
+// DRAFT: counsel C-38
+export const FEE_ROW_DATE_LATE =
+  "The date for payment {n} is more than 120 days after today. DigniFi counts from today because it doesn't know the day you will file.";
+
+// DRAFT: counsel C-38
+export const FEE_BUSINESS_DAY_WEEKEND = 'Form 103A asks for business days. {date} is a {weekday}.';
+
+// DRAFT: counsel C-38
+export const FEE_BUSINESS_DAY_HOLIDAY =
+  'Form 103A asks for business days. {date} is a federal holiday. It is {holiday}.';
+
+// DRAFT: counsel C-38
+export const FEE_BUSINESS_DAY_OBSERVED =
+  'Form 103A asks for business days. {date} is a federal holiday. It is the day off for {holiday}.';
+
+// DRAFT: counsel C-38
+export const FEE_TOTAL_NOT_FEE =
+  'Your payments add up to {total}. Form 103A asks for a total equal to the entire fee, {fee}.';
+
+// The schedule block under "installments" (4h): Form 103A's own words are in formText.ts
+
+// DRAFT: counsel C-38
+export const FEE_INSTALLMENT_INTRO =
+  "Form 103A asks for the payments you propose. DigniFi doesn't fill them in for you.";
+
+// DRAFT: counsel C-38
+export const FEE_INSTALLMENT_LATER =
+  'You can leave the payments for later. DigniFi prepares Form 103A once they are filled in.';
+
+// DRAFT: counsel C-38
+export const FEE_INSTALLMENT_ROW = 'Payment {n}';
+
+// DRAFT: counsel C-38
+export const FEE_INSTALLMENT_ADD = 'Add a payment';
+
+// DRAFT: counsel C-38
+export const FEE_INSTALLMENT_REMOVE = 'Remove payment {n}';
+
+// Information beside the schedule: {fee} comes from the fee row in force, never a literal.
+// The two "November 30, 2026" dates are one date (upl-fee-copy.test.ts pins them equal).
+
+// DRAFT: counsel C-38
+export const FEE_AMOUNT =
+  "The Chapter 7 filing fee is {fee}. This is the amount on the court's fee schedule, which DigniFi read on November 30, 2026.";
+
+// DRAFT: counsel C-38
+export const FEE_120_DAYS =
+  "Form 103A allows 120 days after you file. DigniFi doesn't know the day you will file, so it counts from today. If you file later, the form's 120 days end later too.";
+
+// DRAFT: counsel C-38
+export const FEE_COURT_CLOSES =
+  "The court also closes on days it announces in its orders, and DigniFi doesn't check for those.";
+
+// DRAFT: counsel C-38
+export const FEE_TERMS_RULE =
+  "Under the court's Local Rule 1006-1(D), the clerk may enter an installment order for the judge. That order must require half the fee within 60 days after you file. It must also require the whole fee in four payments or fewer, with the last within 120 days after you file.";
+
+// DRAFT: counsel C-38
+export const FEE_TERMS_JUDGE =
+  "The court's Installment Information page lists the rule's terms. It says a judge reviews the application if the terms are not met.";
+
+// DRAFT: counsel C-38
+export const FEE_TERMS_FEES_PAGE =
+  "The court's Fees page also says the fee is to be paid in four equal payments, with the first within 30 days.";
+
+// DRAFT: counsel C-38
+export const FEE_TERMS_READ =
+  'DigniFi read the rule and these two pages on November 30, 2026. It read the rules dated September 1, 2024.';
+
+// DRAFT: counsel C-38
+export const FEE_TERMS_NOT_CHECKED =
+  'DigniFi checks your payments against Form 103A only, not against these terms.';
+
+// DRAFT: counsel C-38
+export const FEE_NAME_BOX_ROOM = 'Form 103B has room for {room} characters here.';
+
+// The court's pages the sentences above link by phrase: "its orders" (FEE_COURT_CLOSES),
+// "Installment Information page" (FEE_TERMS_JUDGE) and "Fees page" (FEE_TERMS_FEES_PAGE).
+// "fee schedule" (FEE_AMOUNT) links the fee row's own source_url.
+export const COURT_ADMIN_ORDERS_URL =
+  'https://www.ilnb.uscourts.gov/court-info/local-rules-and-orders/administrative-orders';
+
+export const COURT_FEES_URL = 'https://www.ilnb.uscourts.gov/fees';
+
+export const COURT_INSTALLMENT_INFO_URL = 'https://www.ilnb.uscourts.gov/installment-information';
 
 // ============================================================================
 // Assets step (Schedule A/B)
@@ -2458,6 +2568,8 @@ export const PETITION_REMOVE_PENDING_CASE = 'Remove pending case {n}';
 export const FORM_101_LINE_11_LEAD = 'Form 101 line 11 says:';
 // DRAFT: counsel C-40
 export const FORM_101A_SAYS = 'Form 101A says:';
+// DRAFT: counsel C-38
+export const FORM_103A_SAYS = 'Form 103A says:';
 // DRAFT: counsel C-40
 export const FORM_101A_LINK = 'Get Form 101A and its instructions from the U.S. Courts website';
 // The court's Form 101A page, read 2026-11-21 (the page without "-individuals" is a 404)

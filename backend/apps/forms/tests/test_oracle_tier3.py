@@ -135,6 +135,39 @@ def _lines_11_and_13_no(specify_8f=""):
 LINE_24_NO = {"check24": "/no", "Other 24": ""}
 # Form 103B line 8, from Schedule I line 11's No: its own No box, and no amount.
 LINE_8_NO = {"Check 8": "/no", "Yes How much do you regularly receive as contributions": ""}
+# Form 103B lines 17-19, answered No, No, No on the filing-fee page (owner H4): each line's No
+# box, and nothing in the 21 boxes under the three Yeses.
+LINES_17_TO_19_NO = {
+    "check_17": "/no",
+    "check_18": "/no",
+    "check_19": "/no",
+    **dict.fromkeys(
+        (
+            "An attorney",
+            "A bankruptcy petition preparer paralegal or typing service",
+            "Someone else",
+            "undefined_32",
+            "undefined_31",
+            "An attorney_2",
+            "A bankruptcy petition preparer paralegal or typing service_2",
+            "Someone else_2",
+            "undefined_34",
+            "undefined_33",
+            "An attorney_3",
+            "A bankruptcy petition preparer",
+            "Someone else_3",
+            "paralegal or typing service",
+            "Parent",
+            "Brother or sister",
+            "Friend",
+            "Pastor or clergy",
+            "Someone else_4",
+            "undefined_36",
+            "undefined_35",
+        ),
+        "",
+    ),
+}
 
 
 def _deductions(**amounts):
@@ -331,6 +364,48 @@ def _form_107(married, kind, this_year, a_year, line_6=None, *, counseling_fee, 
     }
 
 
+def _form_103a(name, first_date, later_dates):
+    """
+    Form 103A for a persona seeded with H5's schedule (4h): four payments of $84.50, the $338.00
+    fee, payment 1 with the filing of the petition when `first_date` is None, else on or before
+    it, then `later_dates`. Chapter 7 ticks in both captions (page 1's T6, page 2's T5) and no
+    other chapter box does, so "Filing Chapter1" shows /7 alone. The bare
+    "Application.Fee.Amt.1st.When" is page 2's two "[ ]" boxes (T9, T10), the court's, so blank,
+    as are page 2's order rows, the judge's lines, Debtor 2, the case number and every signing
+    line.
+    """
+    with_petition = first_date is None
+    second, third, fourth = later_dates
+    return {
+        "Debtor 1": name,
+        "Bankruptcy District Information": "Northern District of Illinois",
+        "Filing Chapter1": "/7",
+        "Application.Fee.Amt.1st.When@1:T10": "/WithPetition" if with_petition else "",
+        "Application.Fee.Amt.1st.When@1:T13": "" if with_petition else "/OtherDate",
+        "Application.Fee.Amt.1st.When": "",
+        **{f"Application.Fee.Amt.Install.{n}.0": "84.50" for n in range(1, 5)},
+        "Application.Fee.Amt.1st.Date.0": first_date or "",
+        "Application.Fee.Amt.2nd.Date.0": second,
+        "Application.Fee.Amt.3rd.Date.0": third,
+        "Application.Fee.Amt.4th.Date.0": fourth,
+        "Application.Fee.Amt.Ttl.0": "338.00",
+        **{f"Application.Fee.Amt.Install.{n}.1": "" for n in range(1, 5)},
+        **{f"Application.Fee.Amt.{nth}.Date.1": "" for nth in ("1st", "2nd", "3rd", "4th")},
+        "Application.Fee.Amt.Ttl.1": "",
+        "Judge date.0": "",
+        "Judge Sig.0": "",
+        "Debtor 2": "",
+        "Case number": "",
+        "Check if this is an amended filing": "",
+        "Debtor Sig.1": "",
+        "Debtor date.1": "",
+        "Debtor Sig.2": "",
+        "Debtor date.2": "",
+        "Debtor attorney Sig.1": "",
+        "Debtor attorney date.1": "",
+    }
+
+
 # persona → form_type → full name → printed value
 EXPECTED = {
     "maria": {
@@ -359,6 +434,7 @@ EXPECTED = {
             "check_20": "/no",
             "undefined_37": "",
             **LINE_8_NO,
+            **LINES_17_TO_19_NO,
         },
         # Her Form 121 line 3: she answered No to having an ITIN, so the box says so and the
         # number's comb prints nothing; she used no other Social Security number.
@@ -1219,6 +1295,10 @@ EXPECTED = {
             PAY_IN_FULL: "",
             WAIVER: "",
         },
+        # H5: on or before 14, 28, 42 and 56 days after Friday 10/16/2026, each a business day.
+        "form_103a": _form_103a(
+            "DeShawn R Mitchell", "10/30/2026", ("11/13/2026", "11/27/2026", "12/11/2026")
+        ),
         # Schedule A/B totals, hand-worked: 55 = 180,000 (home); 5 = 8,000 (F-150); 15 = 1,500+400+300+600; 36 = 60+640+12,000; 62 = 8,000+2,800+12,700; 63 = 180,000+23,500
         "schedule_a_b": {
             "undefined_26": "8000.00",
@@ -1480,6 +1560,7 @@ EXPECTED = {
             "check_20": "/no",
             # Line 8: her roommate pays the landlord directly, so her Schedule I line 11 is No.
             **LINE_8_NO,
+            **LINES_17_TO_19_NO,
         },
         # She walked every line and answered No to each: nothing owned, every total 0.00.
         "schedule_a_b": {
@@ -1615,6 +1696,10 @@ EXPECTED = {
             WAIVER: "",
             **_petition_boxes(rents=True, business=ANDRES_BUSINESS),
         },
+        # H5: with the petition, then on or before 7, 14 and 21 days after Friday 10/16/2026.
+        "form_103a": _form_103a(
+            "Andrés J Kettleby", None, ("10/23/2026", "10/30/2026", "11/06/2026")
+        ),
         # Schedule A/B totals, hand-worked: 5 = 0 (leased Corolla) + 4,300 (his half of the Fit); 15 = 1,200+400+300; 36 = 60+412+85; 45 = 310+150 = 460; 62 = 63 = 4,300+1,900+557+460
         "schedule_a_b": {
             "undefined_26": "4300.00",
