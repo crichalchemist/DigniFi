@@ -291,12 +291,17 @@ export function FormDashboard() {
   const setFormRefusal = (formType: FormType, refusal?: Refusal) =>
     setFormRefusals((prev) => ({ ...prev, [formType]: refusal }));
 
+  // A form's own success takes its entries off Generate All's list (H15)
+  const dropGenerationErrors = (...formTypes: FormType[]) =>
+    setGenerationErrors((prev) => prev.filter((e) => !formTypes.includes(e.form_type as FormType)));
+
   const handleGenerate = async (formType: FormType) => {
     if (!session) return;
     try {
       const response = await api.forms.generate(session.id, formType);
       setForms((prev) => [...prev.filter((f) => f.form_type !== formType), response.form]);
       setFormRefusal(formType, undefined);
+      dropGenerationErrors(formType);
       trackEvent('form_generated', { form_type: formType, session_id: session.id });
     } catch (err) {
       setFormRefusal(formType, refusalOf(err, ERROR_GENERIC));
@@ -364,7 +369,10 @@ export function FormDashboard() {
       if (form) setFormRefusal(form.form_type, refusalOf(err, ERROR_GENERIC));
       return;
     }
-    if (form) setFormRefusal(form.form_type, undefined);
+    if (form) {
+      setFormRefusal(form.form_type, undefined);
+      dropGenerationErrors(form.form_type);
+    }
     await loadForms();
   };
 
@@ -379,7 +387,10 @@ export function FormDashboard() {
       return;
     }
     // A filed form prints what was filed, which no step changes (ruling R46)
-    if (form) setFormRefusal(form.form_type, undefined);
+    if (form) {
+      setFormRefusal(form.form_type, undefined);
+      dropGenerationErrors(form.form_type);
+    }
     await loadForms();
   };
 
@@ -399,6 +410,7 @@ export function FormDashboard() {
         return;
       }
       for (const formType of meansPair) setFormRefusal(formType, undefined);
+      dropGenerationErrors(...meansPair);
       await loadForms();
     } finally {
       // Released only after the list is reloaded, so a press during the reload sends nothing
@@ -427,7 +439,8 @@ export function FormDashboard() {
 
   const filedCount = forms.filter((f) => f.status === 'filed').length;
   // A form the last Generate All refused counts as not generated, though its saved row stays on
-  // its card (FR-1 (a), H14); the list empties on a reload
+  // its card (FR-1 (a), H14), until its own Generate, Download or Mark as Filed succeeds (H15),
+  // or the next Generate All or a reload empties the list
   const generatedCount = forms.filter(
     (f) =>
       packet.includes(f.form_type) && !generationErrors.some((e) => e.form_type === f.form_type)
