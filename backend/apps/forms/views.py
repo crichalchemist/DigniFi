@@ -513,8 +513,9 @@ class GeneratedFormViewSet(viewsets.ReadOnlyModelViewSet):
                 results.append(self.get_serializer(generated_form).data)
             except Exception as exc:
                 errors.append(_failure(form_type, exc)[0])
-        # Filed forms that left the packet go last: the dashboard replaces its list with
-        # `generated`, so a form missing from it would vanish from the dashboard.
+        # Filed forms that left the packet go last: the dashboard builds its list from
+        # `generated`, keeping only a refused form's earlier unfiled row, so a filed form
+        # missing from it would vanish from the dashboard.
         results += [
             self.get_serializer(form).data
             for form_type, form in filed.items()

@@ -428,6 +428,41 @@ def test_no_fee_in_force_refuses_103a_with_no_page(api_client_authed, generated_
     assert resp.data == {"form_type": "form_103a", "error": NO_FILING_FEE}
 
 
+def test_generate_all_keeps_a_refused_103a_row_that_mark_as_filed_still_files(
+    api_client_authed, generated_form_factory, monkeypatch
+):
+    # FR-1 (a), H14: the dashboard keeps a refused form's saved row on its card, so the server
+    # must keep it through Generate All and let Mark as Filed file it.
+    client = api_client_authed
+    session = _finished_session(generated_form_factory)
+    _save_fee(
+        client, session, {"payment_choice": "installments", "installments": default_installments()}
+    )
+    made = client.post(
+        "/api/forms/generate/", {"session_id": session.id, "form_type": "form_103a"}, format="json"
+    )
+    assert made.status_code == status.HTTP_200_OK, made.data
+    before = GeneratedForm.objects.get(session=session, form_type="form_103a")
+    stored = before.field_values
+    assert stored
+    monkeypatch.setattr("apps.districts.dated_tables._today", lambda: STALE_DAY)
+
+    resp = client.post("/api/forms/generate_all/", {"session_id": session.id}, format="json")
+    assert resp.status_code == status.HTTP_200_OK
+    assert [e["form_type"] for e in resp.data["errors"]] == ["form_103a"]
+
+    kept = GeneratedForm.objects.get(session=session, form_type="form_103a")
+    assert kept.pk == before.pk
+    assert kept.status == "generated"
+    assert kept.field_values == stored
+
+    filed = client.post(f"/api/forms/{kept.pk}/mark_filed/")
+    assert filed.status_code == status.HTTP_200_OK, filed.data
+    kept.refresh_from_db()
+    assert kept.status == "filed"
+    assert kept.field_values == stored
+
+
 @pytest.mark.parametrize("caller", ["generate_all", "generate", "regenerate", "download"])
 def test_a_schedule_saved_valid_is_refused_once_one_of_its_dates_has_passed(
     api_client_authed, generated_form_factory, monkeypatch, caller

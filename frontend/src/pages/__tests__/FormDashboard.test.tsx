@@ -1080,6 +1080,111 @@ describe('FormDashboard', () => {
     expect(screen.getByText(/^2 of 2 generated/)).toBeInTheDocument();
   });
 
+  // FR-1 (a), owner H14: a form Generate All refuses keeps the saved row it already had, as a
+  // refused Generate or a reload does, so its card keeps Download and Mark as Filed
+  describe('a form Generate All refuses', () => {
+    const CARD_103A =
+      'Form 103A - Application for Individuals to Pay the Filing Fee in Installments';
+    const REFUSAL = 'The date for payment 2 is before today.';
+    const PACKET = ['form_101', 'form_103a', 'form_121'];
+
+    function packetAnd(rows: unknown[], generated: unknown[] = []) {
+      server.use(
+        http.get('http://localhost:8000/api/forms/packet/', () =>
+          HttpResponse.json({ session: 1, form_types: PACKET })
+        ),
+        http.get('http://localhost:8000/api/forms/', () => HttpResponse.json(rows)),
+        http.post('http://localhost:8000/api/forms/generate_all/', () =>
+          HttpResponse.json({
+            generated,
+            errors: [{ form_type: 'form_103a', error: REFUSAL, page: '/filing-fee' }],
+            total_generated: generated.length,
+            total_errors: 1,
+          })
+        )
+      );
+    }
+
+    async function pressGenerateAll() {
+      await userEvent.click(await screen.findByRole('button', { name: /generate all/i }));
+      await userEvent.click(screen.getByRole('checkbox'));
+      await userEvent.click(screen.getByRole('button', { name: /continue/i }));
+    }
+
+    const unfiled = (id: number, form_type: string) => ({
+      id,
+      session: 1,
+      form_type,
+      status: 'generated',
+    });
+
+    it('keeps the row it already had, with Download and Mark as Filed', async () => {
+      packetAnd([unfiled(1, 'form_101'), unfiled(2, 'form_103a')], [unfiled(1, 'form_101')]);
+      renderFormDashboard();
+      const card = await screen.findByRole('article', { name: CARD_103A });
+      expect(within(card).getByRole('button', { name: /download/i })).toBeInTheDocument();
+
+      await pressGenerateAll();
+
+      expect(await screen.findByRole('alert')).toHaveTextContent(REFUSAL);
+      const after = screen.getByRole('article', { name: CARD_103A });
+      expect(within(after).getByRole('button', { name: /download/i })).toBeInTheDocument();
+      expect(within(after).getByRole('button', { name: /mark as filed/i })).toBeInTheDocument();
+      expect(within(after).queryByRole('button', { name: /^generate$/i })).not.toBeInTheDocument();
+    });
+
+    it('with no earlier row stays pending', async () => {
+      packetAnd([unfiled(1, 'form_101')], [unfiled(1, 'form_101')]);
+      renderFormDashboard();
+      await screen.findByRole('article', { name: CARD_103A });
+
+      await pressGenerateAll();
+
+      expect(await screen.findByRole('alert')).toHaveTextContent(REFUSAL);
+      const after = screen.getByRole('article', { name: CARD_103A });
+      expect(within(after).getByRole('button', { name: /generate/i })).toBeInTheDocument();
+      expect(within(after).queryByRole('button', { name: /download/i })).not.toBeInTheDocument();
+      expect(
+        within(after).queryByRole('button', { name: /mark as filed/i })
+      ).not.toBeInTheDocument();
+    });
+
+    it('is left out of the generated count, so the button stays', async () => {
+      packetAnd([unfiled(1, 'form_101'), unfiled(2, 'form_103a')], [unfiled(1, 'form_101')]);
+      renderFormDashboard();
+      await screen.findByRole('article', { name: CARD_103A });
+      expect(screen.getByText('2 of 3 generated')).toBeInTheDocument();
+
+      await pressGenerateAll();
+
+      expect(await screen.findByRole('alert')).toHaveTextContent(REFUSAL);
+      expect(screen.getByText('1 of 3 generated')).toBeInTheDocument();
+      expect(screen.getByRole('progressbar')).toHaveAttribute('aria-valuenow', '1');
+      expect(screen.getByRole('progressbar')).toHaveAttribute(
+        'aria-label',
+        '1 of 3 forms generated'
+      );
+      expect(screen.getByRole('button', { name: /generate all 3 forms/i })).toBeInTheDocument();
+      expect(screen.queryByText(/all 3 forms have been generated/i)).not.toBeInTheDocument();
+    });
+
+    it('takes a filed row from generated, never from before, and shows it once', async () => {
+      const filed = { id: 2, session: 1, form_type: 'form_103a', status: 'filed' };
+      packetAnd([unfiled(1, 'form_101'), unfiled(2, 'form_103a')], [unfiled(1, 'form_101'), filed]);
+      renderFormDashboard();
+      await screen.findByRole('article', { name: CARD_103A });
+
+      await pressGenerateAll();
+
+      expect(await screen.findByRole('alert')).toHaveTextContent(REFUSAL);
+      expect(screen.getAllByRole('article', { name: CARD_103A })).toHaveLength(1);
+      const after = screen.getByRole('article', { name: CARD_103A });
+      expect(
+        within(after).queryByRole('button', { name: /mark as filed/i })
+      ).not.toBeInTheDocument();
+    });
+  });
+
   it('shows error banner when generate_all returns partial failures', async () => {
     server.use(
       http.post('http://localhost:8000/api/forms/generate_all/', () =>

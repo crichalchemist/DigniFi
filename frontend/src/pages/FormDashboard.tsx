@@ -309,7 +309,17 @@ export function FormDashboard() {
     setGenerateAllRefusal(null);
     try {
       const response = await api.forms.generateAll(session.id);
-      setForms(response.generated);
+      // A form it refused keeps the unfiled row the dashboard held, as a refused Generate or a
+      // reload does (FR-1 (a), H14): its stored document is still there to download or file. A
+      // filed row is always in `generated`, so none is kept from before.
+      setForms((prev) => {
+        const answered = new Set(response.generated.map((f) => f.form_type));
+        const refused = new Set(response.errors.map((e) => e.form_type));
+        const kept = prev.filter(
+          (f) => refused.has(f.form_type) && !answered.has(f.form_type) && f.status !== 'filed'
+        );
+        return [...response.generated, ...kept];
+      });
       // Generate All's answer replaces every card's refusal: a form it refused again is in its
       // list, so as it answers the same words and link don't show twice (a card's own refusal
       // after that can repeat them), and an older refusal can't stay
@@ -416,7 +426,12 @@ export function FormDashboard() {
   }
 
   const filedCount = forms.filter((f) => f.status === 'filed').length;
-  const generatedCount = forms.filter((f) => packet.includes(f.form_type)).length;
+  // A form the last Generate All refused counts as not generated, though its saved row stays on
+  // its card (FR-1 (a), H14); the list empties on a reload
+  const generatedCount = forms.filter(
+    (f) =>
+      packet.includes(f.form_type) && !generationErrors.some((e) => e.form_type === f.form_type)
+  ).length;
   const totalCount = packet.length;
   // Each refusal links to what fixes it, a step or a page (step 3a2 spec §4.5). "Finish your
   // intake" shows at most once, on the first block that offers it: the notice for an unfinished
