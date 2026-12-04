@@ -215,6 +215,7 @@ const mockFilingFee: FilingFee = {
     effective_date: '2023-12-01',
   },
   fill_date: '2026-10-16',
+  form_103a_filed: false,
 };
 
 // ---------------------------------------------------------------------------

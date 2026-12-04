@@ -158,6 +158,7 @@ function record(overrides: Partial<FilingFee> = {}): FilingFee {
     information_gap: null,
     fee: FEE,
     fill_date: '2026-10-16',
+    form_103a_filed: false,
     ...overrides,
   };
 }
@@ -595,6 +596,39 @@ describe("Form 103A's schedule, under installments", () => {
         within(payment(2)).getByText('The date for payment 2 is before today.')
       ).toBeInTheDocument();
       expect(continueButton()).toBeDisabled();
+    });
+
+    // FR-1 (c), owner H14: this test is also the "Form 103A not filed" case, since record()
+    // defaults form_103a_filed to false: a stale stored schedule still holds Continue (H3).
+    const PAST = 'The date for payment 2 is before today.';
+    const filedPast = () =>
+      record({
+        payment_choice: 'installments',
+        installments: ANDRES,
+        fill_date: '2026-10-24',
+        form_103a_filed: true,
+      });
+
+    it('with Form 103A filed, a stored schedule whose date has passed holds nothing and is not sent', async () => {
+      const sent = serve(filedPast());
+      renderPage();
+      await choice('installments');
+      expect(screen.queryByText(PAST)).not.toBeInTheDocument();
+      expect(continueButton()).toBeEnabled();
+      await pressContinue();
+      await screen.findByText('The property you claim as exempt');
+      expect(sent).toEqual([{ payment_choice: 'installments' }]);
+    });
+
+    it('with Form 103A filed, a changed schedule is checked as before', async () => {
+      const sent = serve(filedPast());
+      renderPage();
+      await choice('installments');
+      await userEvent.clear(amountOf(1));
+      await userEvent.type(amountOf(1), '80.00');
+      expect(within(payment(2)).getByText(PAST)).toBeInTheDocument();
+      expect(continueButton()).toBeDisabled();
+      expect(sent).toEqual([]);
     });
 
     it('names both figures on load when the fee has changed since the save', async () => {

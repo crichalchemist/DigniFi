@@ -58,6 +58,8 @@ interface InstallmentRowsProps {
   // The server's day, ISO; the browser clock is never read (R-32)
   fillDate: string;
   serverGaps: ServerGaps;
+  // Form 103A is filed and the schedule is as it loaded: no reason shows (FR-1 (c), H14)
+  hideReasons?: boolean;
   newKey: () => string;
 }
 
@@ -91,10 +93,11 @@ export function InstallmentRows({
   fee,
   fillDate,
   serverGaps,
+  hideReasons = false,
   newKey,
 }: InstallmentRowsProps) {
   const { sent, keys } = sentInstallments(rows);
-  const gaps = scheduleGaps(sent ?? [], fillDate, fee?.amount ?? null);
+  const gaps = hideReasons ? [] : scheduleGaps(sent ?? [], fillDate, fee?.amount ?? null);
   // A row gap's index is the row sent; keys[i] names the screen row it came from (R-35)
   const rowGaps = new Map<string, string>();
   for (const gap of gaps) if (gap.row !== null) rowGaps.set(keys[gap.row], gap.message);

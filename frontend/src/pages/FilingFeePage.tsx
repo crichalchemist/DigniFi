@@ -40,7 +40,10 @@ import { PaymentLines, paymentAmountError, paymentLinesBody } from './filingFee/
 import { scheduleGaps, sentInstallments, type InstallmentRow } from './filingFee/installmentGaps';
 
 // The filer's answers; the information, the fee and the day are the server's and never sent
-type Answers = Omit<FilingFee, 'information' | 'information_gap' | 'fee' | 'fill_date'>;
+type Answers = Omit<
+  FilingFee,
+  'information' | 'information_gap' | 'fee' | 'fill_date' | 'form_103a_filed'
+>;
 
 // Form 103B lines 17-19's "How much" boxes, which a 400 can name
 type AmountKey = 'paid_amount' | 'promised_amount' | 'someone_paid_amount';
@@ -140,6 +143,10 @@ export function FilingFeePage() {
   const [fee, setFee] = useState<FilingFee['fee']>(null);
   const [fillDate, setFillDate] = useState('');
   const [rows, setRows] = useState<InstallmentRow[]>([]);
+  // The rows as they loaded, and whether Form 103A is filed: a filed form is never checked
+  // again, so an unchanged schedule holds nothing and is not sent (FR-1 (c), owner H14)
+  const [loadedRows, setLoadedRows] = useState<InstallmentRow[]>([]);
+  const [form103aFiled, setForm103aFiled] = useState(false);
   const newRows = useRef(0);
   const [serverGaps, setServerGaps] = useState<ServerGaps>(NO_SERVER_GAPS);
   const [amountErrors, setAmountErrors] = useState<Partial<Record<AmountKey, string>>>({});
@@ -162,19 +169,30 @@ export function FilingFeePage() {
       .get(sessionId)
       .then((saved) => {
         if (cancelled) return;
-        const { information: info, information_gap: gap, fee: feeRow, fill_date, ...rest } = saved;
+        const {
+          information: info,
+          information_gap: gap,
+          fee: feeRow,
+          fill_date,
+          form_103a_filed,
+          ...rest
+        } = saved;
         setAnswers(rest);
+        setForm103aFiled(form_103a_filed);
         setInformation(info);
         setInformationGap(gap);
         setFee(feeRow);
         setFillDate(fill_date);
         // A stored schedule loads as it is, with no blank row added; none stored starts one empty
+        let loaded: InstallmentRow[];
         if (rest.installments) {
-          setRows(rest.installments.map((row, i) => ({ _key: `loaded-${i}`, ...row })));
+          loaded = rest.installments.map((row, i) => ({ _key: `loaded-${i}`, ...row }));
         } else {
           newRows.current += 1;
-          setRows([{ _key: `new-${newRows.current}` }]);
+          loaded = [{ _key: `new-${newRows.current}` }];
         }
+        setRows(loaded);
+        setLoadedRows(loaded);
         setRead('done');
       })
       .catch(() => {
@@ -227,8 +245,17 @@ export function FilingFeePage() {
   // Under installments the schedule always goes, null with no row left, which clears a stored one;
   // under any other choice it stays out, so a stored schedule is kept (R-34). `keys` names the
   // screen row of each payment sent.
+  // With Form 103A filed and the schedule as it loaded, the schedule stays out too (Ruling
+  // 4h-FR1-3: any difference from what loaded, retyped values included, is a change and is checked
+  // whole).
+  const filedAndUnchanged =
+    form103aFiled &&
+    JSON.stringify(sentInstallments(rows).sent) ===
+      JSON.stringify(sentInstallments(loadedRows).sent);
+
   const requestBody = (a: Answers): { body: Partial<Answers>; keys: string[] } => {
     if (a.payment_choice === 'installments') {
+      if (filedAndUnchanged) return { body: { payment_choice: a.payment_choice }, keys: [] };
       const { sent, keys } = sentInstallments(rows);
       return { body: { payment_choice: a.payment_choice, installments: sent }, keys };
     }
@@ -282,6 +309,7 @@ export function FilingFeePage() {
   // any other choice a stored schedule, stale or broken, holds nothing.
   const held = (a: Answers): boolean => {
     if (a.payment_choice === 'installments') {
+      if (filedAndUnchanged) return false;
       const { sent } = sentInstallments(rows);
       return sent !== null && scheduleGaps(sent, fillDate, fee?.amount ?? null).length > 0;
     }
@@ -380,6 +408,7 @@ export function FilingFeePage() {
               fee={fee}
               fillDate={fillDate}
               serverGaps={serverGaps}
+              hideReasons={filedAndUnchanged}
               newKey={newKey}
             />
           )}

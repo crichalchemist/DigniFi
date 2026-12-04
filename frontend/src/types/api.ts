@@ -1221,6 +1221,8 @@ export interface FilingFee {
   fee: FilingFeeAmount | null;
   // The day the server checks the schedule against, ISO (YYYY-MM-DD)
   fill_date: string;
+  // True when this session's Form 103A is marked filed (reply only, never sent)
+  form_103a_filed: boolean;
 }
 
 // ============================================================================

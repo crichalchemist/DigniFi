@@ -155,7 +155,14 @@ def _sample(length):
 def test_nothing_is_answered_until_the_filer_answers(sarah):
     client, session = sarah
     body = client.get(_url(session)).json()
-    assert set(body) == {*ANSWER_FIELDS, "information", "information_gap", "fee", "fill_date"}
+    assert set(body) == {
+        *ANSWER_FIELDS,
+        "information",
+        "information_gap",
+        "fee",
+        "fill_date",
+        "form_103a_filed",
+    }
     assert {name: body[name] for name in ANSWER_FIELDS} == {
         "payment_choice": None,
         "income_change_answer": None,
@@ -199,6 +206,38 @@ def test_the_reply_carries_every_answer_and_the_fee_and_the_fill_date(sarah):
     }
     assert reply["fill_date"] == "2026-10-16"
     assert client.get(_url(session)).json() == reply  # the PUT's reply is the GET body
+
+
+def test_the_reply_says_whether_form_103a_is_filed(sarah):
+    """Once 103A is filed nothing reads its schedule again, so the page must know (FR-1 (c))."""
+    from apps.forms.models import GeneratedForm
+
+    client, session = sarah
+
+    def both():
+        got = client.get(_url(session)).json()["form_103a_filed"]
+        put = _put(client, session, {"payment_choice": "installments"}).json()["form_103a_filed"]
+        assert got == put
+        return got
+
+    assert both() is False
+    GeneratedForm.objects.create(session=session, form_type="form_103a", status="generated")
+    assert both() is False
+    other_client, other_user = _filer("other")
+    other = IntakeSession.objects.create(user=other_user, district=session.district)
+    GeneratedForm.objects.create(session=other, form_type="form_103a", status="filed")
+    assert both() is False
+    GeneratedForm.objects.create(session=session, form_type="form_101", status="filed")
+    assert both() is False
+    GeneratedForm.objects.filter(session=session, form_type="form_103a").update(status="filed")
+    assert both() is True
+
+
+def test_a_body_carrying_form_103a_filed_is_refused_as_an_unknown_answer(sarah):
+    client, session = sarah
+    reply = _put(client, session, {"form_103a_filed": True})
+    assert reply.status_code == 400
+    assert reply.json() == {"form_103a_filed": [serializers.NOT_A_FILING_FEE_ANSWER]}
 
 
 def test_the_reply_shows_no_fee_rather_than_failing_when_no_fee_is_in_force(sarah):

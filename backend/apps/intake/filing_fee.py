@@ -33,6 +33,16 @@ def filing_fee_information(session) -> tuple[dict | None, str | None]:
     }, None
 
 
+def form_103a_filed(session) -> bool:
+    """Whether this session's Form 103A is marked filed. A filed form prints what was filed, so
+    nothing reads the stored schedule again and the page stops holding the filer on it (FR-1)."""
+    from apps.forms.models import GeneratedForm  # apps.forms imports apps.intake
+
+    return GeneratedForm.objects.filter(
+        session=session, form_type="form_103a", status="filed"
+    ).exists()
+
+
 def fee_reply() -> dict | None:
     """The Chapter 7 fee in force on the fill date, with where it comes from, or None while no
     fee row is in force (in_force logs which). It never raises, so the page still loads and
