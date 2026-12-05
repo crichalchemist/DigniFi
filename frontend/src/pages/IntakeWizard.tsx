@@ -1548,6 +1548,8 @@ export function IntakeWizard() {
             householdCount={session?.household?.family_size ?? null}
             county={county}
             onValidationChange={setCanProceed}
+            petitionAnswers={petitionAnswers}
+            onPetitionChange={setPetitionAnswers}
             gaps={
               gapsStatus === 'failed'
                 ? (refusalReasons?.map((reason) => ({

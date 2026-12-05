@@ -13,7 +13,19 @@ import {
   REVIEW_LINE_3,
   REVIEW_LINKED_PAYMENTS,
   REVIEW_MONTHLY_TOTAL,
+  REVIEW_DETAIL_COUNSELING,
+  REVIEW_DETAIL_COUNSELING_NOT_YET,
+  REVIEW_GATE_AWARE_CONSEQUENCES,
+  REVIEW_GATE_AWARE_FRAUD,
+  REVIEW_GATE_PAID_PREPARER,
+  REVIEW_NEXT_PAGES,
   REVIEW_NOTHING_MISSING,
+  REVIEW_PRINTS_ATTACHED_PAGES,
+  REVIEW_PRINTS_BY_HAND,
+  REVIEW_PRINTS_FORM_101_LINE,
+  REVIEW_PRINTS_FORM_107,
+  REVIEW_PRINTS_HEADING,
+  REVIEW_PRINTS_LINE_17_NOTE,
   PRIORITY_NO,
   PRIORITY_NOT_SURE,
   REVIEW_NOW_DIFFERENT,
@@ -24,17 +36,34 @@ import {
   VALUE_UNKNOWN_HEADING,
 } from '../../../../constants/copy';
 import {
+  FORM_101_LINE_13_NO,
+  FORM_101_LINE_15,
+  FORM_101_LINE_17_CHAPTER_7,
+  FORM_101_LINE_7_CHAPTER_7,
+  FORM_107_ATTACHED_PAGES,
   MARRIAGE_ANSWER_WORDS,
   NONPRIORITY_AMOUNT_LABEL,
   PRIORITY_AMOUNT_LABEL,
   PRIORITY_TYPE_WORDS,
 } from '../../../../constants/formText';
+import type { PetitionAnswers } from '../../../../types/api';
 
 // ReviewStep summarizes whatever the earlier steps captured. Assets and debts
 // can arrive partially filled (a row the user started but never named), so the
 // component must never render the raw `undefined`/`NaN` that an unguarded
 // template literal would produce. These tests pin those null-guards.
+// Step 12's answers, all given: no step-12 gate or detail is open, so a test about another part of
+// Review sees the page it saw before step 12 was asked (R-39, PL-11)
+const ANSWERED_REVIEW: PetitionAnswers = {
+  credit_counseling: 'certificate',
+  aware_consequences: 'yes',
+  aware_fraud: 'yes',
+  paid_preparer: 'no',
+};
+
 const baseProps = {
+  petitionAnswers: ANSWERED_REVIEW,
+  onPetitionChange: vi.fn(),
   debtorData: {},
   incomeData: {},
   expenseData: {},
@@ -588,8 +617,14 @@ describe('Review of Schedule A/B', () => {
     details: { value_unknown: true },
   };
 
-  const listItems = () =>
-    Array.from(document.querySelectorAll('.review-list-item')).map((item) => item.textContent);
+  // The rows the filer's own answers made: the print note's four items (4i-i) are the page's
+  // own words and are not among them
+  const listItems = () => {
+    const printNote = screen.getByRole('heading', { name: REVIEW_PRINTS_HEADING }).parentElement;
+    return Array.from(document.querySelectorAll('.review-list-item'))
+      .filter((item) => !printNote?.contains(item))
+      .map((item) => item.textContent);
+  };
 
   it('lists the rows by Part with each line number, in the form order, whatever order they came in', () => {
     render(
@@ -908,4 +943,259 @@ it('Review names the later day either of Form 107’s records changed', () => {
   expect(laterIsoDate('2026-10-02', null)).toBe('2026-10-02');
   expect(laterIsoDate(null, '2026-10-15')).toBe('2026-10-15');
   expect(laterIsoDate(null, null)).toBeNull();
+});
+
+// Step 12's questions, the two regions that speak about them and the print note (4i-i, T5a2)
+describe('ReviewStep step 12', () => {
+  const STEP_12_GATE = {
+    message: REVIEW_GATE_AWARE_FRAUD,
+    step: 'review',
+    kind: 'gate' as const,
+    forms: [],
+  };
+  const OTHER_GATE = {
+    message: 'Demo gate on another step',
+    step: 'debts',
+    kind: 'gate' as const,
+    forms: [],
+  };
+  const OTHER_DETAIL = {
+    message: 'Demo detail on another step',
+    step: 'debts',
+    kind: 'detail' as const,
+    forms: [],
+  };
+  const LIVE: Record<'clean' | 'detail' | 'gate', PetitionAnswers> = {
+    clean: ANSWERED_REVIEW,
+    detail: { ...ANSWERED_REVIEW, credit_counseling: 'not_yet' },
+    gate: {
+      credit_counseling: 'certificate',
+      aware_consequences: 'yes',
+      paid_preparer: 'no',
+    },
+  };
+  const LIVE_SENTENCE = {
+    clean: [] as string[],
+    detail: [REVIEW_DETAIL_COUNSELING_NOT_YET],
+    gate: [REVIEW_GATE_AWARE_FRAUD],
+  };
+
+  type Row = {
+    status: 'done' | 'failed' | 'loading';
+    gaps: (typeof STEP_12_GATE | typeof OTHER_GATE | typeof OTHER_DETAIL)[] | null;
+    live: keyof typeof LIVE;
+    /** The other step's sentence the top region lists, with its Go to */
+    top: string | null;
+    unavailable: boolean;
+    pair: boolean;
+    /** onValidationChange's last value */
+    valid: boolean;
+  };
+  const row = (
+    status: Row['status'],
+    gaps: Row['gaps'],
+    live: Row['live'],
+    top: Row['top'],
+    unavailable: boolean,
+    pair: boolean,
+    valid: boolean
+  ): Row => ({ status, gaps, live, top, unavailable, pair, valid });
+
+  const rows: [string, Row][] = [
+    ['done, [], clean', row('done', [], 'clean', null, false, true, true)],
+    ['done, [], detail', row('done', [], 'detail', null, false, false, true)],
+    ['done, [], gate', row('done', [], 'gate', null, false, false, true)],
+    ['done, step 12 only, clean', row('done', [STEP_12_GATE], 'clean', null, false, false, true)],
+    ['done, step 12 only, detail', row('done', [STEP_12_GATE], 'detail', null, false, false, true)],
+    ['done, step 12 only, gate', row('done', [STEP_12_GATE], 'gate', null, false, false, true)],
+    [
+      'done, another step gate, clean',
+      row('done', [OTHER_GATE], 'clean', OTHER_GATE.message, false, false, false),
+    ],
+    [
+      'done, another step gate, detail',
+      row('done', [OTHER_GATE], 'detail', OTHER_GATE.message, false, false, false),
+    ],
+    [
+      'done, another step gate, gate',
+      row('done', [OTHER_GATE], 'gate', OTHER_GATE.message, false, false, false),
+    ],
+    [
+      'done, another step detail, clean',
+      row('done', [OTHER_DETAIL], 'clean', OTHER_DETAIL.message, false, false, true),
+    ],
+    [
+      'done, another step detail, detail',
+      row('done', [OTHER_DETAIL], 'detail', OTHER_DETAIL.message, false, false, true),
+    ],
+    [
+      'done, another step detail, gate',
+      row('done', [OTHER_DETAIL], 'gate', OTHER_DETAIL.message, false, false, true),
+    ],
+    ['failed, null, clean', row('failed', null, 'clean', null, true, false, true)],
+    ['failed, null, gate', row('failed', null, 'gate', null, true, false, true)],
+    [
+      'failed, step 12 only, clean',
+      row('failed', [STEP_12_GATE], 'clean', null, true, false, true),
+    ],
+    [
+      "failed, another step's detail kept by a read after a save, clean",
+      row('failed', [OTHER_DETAIL], 'clean', OTHER_DETAIL.message, false, false, true),
+    ],
+    ['loading, null, clean', row('loading', null, 'clean', null, false, false, true)],
+  ];
+
+  it.each(rows)(
+    'the_empty_state_and_the_two_regions_follow_the_server_list_and_the_live_answers: %s',
+    (_name, expected) => {
+      const onValidationChange = vi.fn();
+      const { container } = render(
+        <ReviewStep
+          {...baseProps}
+          petitionAnswers={LIVE[expected.live]}
+          gaps={expected.gaps}
+          gapsStatus={expected.status}
+          onValidationChange={onValidationChange}
+        />
+      );
+      const topRegion = container.querySelector('.review-reasons') as HTMLElement;
+      const stepRegion = screen.getByRole('status');
+
+      // The top region: the other step's sentence with its Go to, or the failure sentence, or nothing
+      if (expected.top) {
+        expect(within(topRegion).getByText(expected.top)).toBeInTheDocument();
+        expect(
+          within(topRegion).getByRole('button', { name: 'Go to Amounts Owed' })
+        ).toBeInTheDocument();
+      } else {
+        expect(within(topRegion).queryByRole('button')).toBeNull();
+      }
+      expect(!!within(topRegion).queryByText(REVIEW_GAPS_UNAVAILABLE)).toBe(expected.unavailable);
+      for (const sentence of [
+        REVIEW_GATE_AWARE_FRAUD,
+        REVIEW_DETAIL_COUNSELING_NOT_YET,
+        REVIEW_DETAIL_COUNSELING,
+      ]) {
+        expect(within(topRegion).queryByText(sentence)).toBeNull();
+      }
+      if (expected.status === 'loading') expect(topRegion).toBeEmptyDOMElement();
+
+      // Step 12's own region: the live gaps, or nothing
+      expect(Array.from(stepRegion.querySelectorAll('li')).map((li) => li.textContent)).toEqual(
+        LIVE_SENTENCE[expected.live]
+      );
+
+      // The empty pair: the whole server list and the live answers both clean
+      expect(!!screen.queryByText(REVIEW_NOTHING_MISSING)).toBe(expected.pair);
+      expect(!!screen.queryByText(REVIEW_NEXT_PAGES)).toBe(expected.pair);
+      if (expected.pair) {
+        expect(screen.getByText(REVIEW_NEXT_PAGES).previousElementSibling).toHaveTextContent(
+          REVIEW_NOTHING_MISSING
+        );
+      }
+
+      expect(onValidationChange).toHaveBeenLastCalledWith(expected.valid);
+    }
+  );
+
+  it('not_yet_shows_its_detail_and_never_nothing_is_missing', () => {
+    render(
+      <ReviewStep
+        {...baseProps}
+        petitionAnswers={{
+          credit_counseling: 'not_yet',
+          aware_consequences: 'yes',
+          aware_fraud: 'yes',
+          paid_preparer: 'no',
+        }}
+        gaps={[]}
+        gapsStatus="done"
+        onValidationChange={vi.fn()}
+      />
+    );
+    expect(
+      within(screen.getByRole('status')).getByText(REVIEW_DETAIL_COUNSELING_NOT_YET)
+    ).toBeVisible();
+    expect(screen.queryByText(REVIEW_NOTHING_MISSING)).toBeNull();
+    expect(screen.queryByText(REVIEW_NEXT_PAGES)).toBeNull();
+  });
+
+  it('the_print_note_shows_its_four_items_in_the_owners_words_and_order', () => {
+    render(<ReviewStep {...baseProps} gaps={[]} gapsStatus="done" onValidationChange={vi.fn()} />);
+    const heading = screen.getByRole('heading', { name: REVIEW_PRINTS_HEADING });
+    const list = heading.nextElementSibling as HTMLElement;
+    expect(list.tagName).toBe('UL');
+    const items = within(list).getAllByRole('listitem');
+    expect(items.map((item) => item.textContent?.replace(/\s+/g, ' ').trim())).toEqual([
+      `${fill(REVIEW_PRINTS_FORM_101_LINE, { n: '7' })}: "${FORM_101_LINE_7_CHAPTER_7}"`,
+      `${fill(REVIEW_PRINTS_FORM_101_LINE, { n: '13' })}: "${FORM_101_LINE_13_NO}"`,
+      `${fill(REVIEW_PRINTS_FORM_101_LINE, { n: '17' })}: "${FORM_101_LINE_17_CHAPTER_7}" ${REVIEW_PRINTS_LINE_17_NOTE}`,
+      `${REVIEW_PRINTS_FORM_107}: "${FORM_107_ATTACHED_PAGES}" ${REVIEW_PRINTS_ATTACHED_PAGES} ${REVIEW_PRINTS_BY_HAND}`,
+    ]);
+  });
+
+  it('a_step_12_gap_from_the_server_shows_no_go_to_button_and_never_holds_complete', () => {
+    const onValidationChange = vi.fn();
+    render(
+      <ReviewStep
+        {...baseProps}
+        gaps={[STEP_12_GATE]}
+        gapsStatus="done"
+        onValidationChange={onValidationChange}
+      />
+    );
+    expect(screen.queryByRole('button', { name: 'Go to Review & Results' })).toBeNull();
+    expect(screen.queryByText(REVIEW_NOTHING_MISSING)).toBeNull();
+    expect(screen.queryByText(REVIEW_NEXT_PAGES)).toBeNull();
+    expect(onValidationChange).toHaveBeenLastCalledWith(true);
+    expect(onValidationChange).not.toHaveBeenCalledWith(false);
+  });
+
+  it('review_keeps_its_blocks_in_order', () => {
+    const { container } = render(
+      <ReviewStep
+        {...baseProps}
+        affairsAnsweredOn="2026-10-09"
+        codebtorsData={[{ id: 1, name: 'Demo Codebtor' }]}
+        gaps={[]}
+        gapsStatus="done"
+        onValidationChange={vi.fn()}
+      />
+    );
+    const after = (a: Element, b: Element) =>
+      Boolean(a.compareDocumentPosition(b) & Node.DOCUMENT_POSITION_FOLLOWING);
+    const top = container.querySelector('.review-reasons') as HTMLElement;
+    expect(top).toHaveTextContent(REVIEW_NOTHING_MISSING);
+    const codebtors = screen.getByRole('heading', { name: /^Codebtors/ });
+    const answeredOn = screen.getByText(/October 9, 2026/);
+    const line15 = screen.getByRole('group', { name: FORM_101_LINE_15 });
+    const stepRegion = screen.getByRole('status');
+    const prints = screen.getByRole('heading', { name: REVIEW_PRINTS_HEADING });
+    const disclaimer = container.querySelector('[role="note"]') as HTMLElement;
+    // The top region, the read-only sections, then the questions, the step-12 region, the print
+    // note and the disclaimer (R-23)
+    const order = [top, codebtors, answeredOn, line15, stepRegion, prints, disclaimer];
+    for (let i = 0; i < order.length - 1; i += 1) expect(after(order[i], order[i + 1])).toBe(true);
+  });
+
+  it('a_held_complete_always_shows_its_reason_even_when_the_gap_read_fails', () => {
+    render(
+      <ReviewStep
+        {...baseProps}
+        petitionAnswers={{}}
+        gaps={null}
+        gapsStatus="failed"
+        onValidationChange={vi.fn()}
+      />
+    );
+    const region = screen.getByRole('status');
+    for (const sentence of [
+      REVIEW_GATE_AWARE_CONSEQUENCES,
+      REVIEW_GATE_AWARE_FRAUD,
+      REVIEW_GATE_PAID_PREPARER,
+      REVIEW_DETAIL_COUNSELING,
+    ]) {
+      expect(within(region).getByText(sentence)).toBeInTheDocument();
+    }
+  });
 });

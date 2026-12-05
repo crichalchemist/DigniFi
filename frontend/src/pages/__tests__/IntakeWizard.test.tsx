@@ -118,6 +118,15 @@ const LATER_PETITION_GATES = {
   rents_residence: 'no' as const,
 };
 
+// Step 12's answers on Review (4i-i), all given, so a Review session has no step-12 gate or detail
+// open and Complete behaves as it did before Review asked them
+const ANSWERED_REVIEW = {
+  credit_counseling: 'certificate' as const,
+  aware_consequences: 'yes' as const,
+  aware_fraud: 'yes' as const,
+  paid_preparer: 'no' as const,
+};
+
 const sessionOnReview = {
   id: 1,
   user: 1,
@@ -133,7 +142,7 @@ const sessionOnReview = {
   expense_info: { rent_or_mortgage: 1000 },
   assets: [],
   debts: [],
-  petition_answers: LATER_PETITION_GATES,
+  petition_answers: { ...LATER_PETITION_GATES, ...ANSWERED_REVIEW },
   financial_affairs: answeredAffairs,
   property_affairs: answeredProperty,
 };
@@ -2660,7 +2669,7 @@ describe('IntakeWizard a new debt after Complete', { timeout: 30_000 }, () => {
         codebtors_answer: 'no',
         community_lived: 'no',
       },
-      petition_answers: LATER_PETITION_GATES,
+      petition_answers: { ...LATER_PETITION_GATES, ...ANSWERED_REVIEW },
     });
     server.use(
       http.post(

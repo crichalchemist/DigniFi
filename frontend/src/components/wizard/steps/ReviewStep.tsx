@@ -33,9 +33,16 @@ import {
   REVIEW_NO_CONTRACTS,
   REVIEW_NO_DEBTS,
   REVIEW_NO_ENTRIES,
+  REVIEW_NEXT_PAGES,
   REVIEW_NOTHING_MISSING,
   REVIEW_NOW_DIFFERENT,
   REVIEW_PAST_DUE,
+  REVIEW_PRINTS_ATTACHED_PAGES,
+  REVIEW_PRINTS_BY_HAND,
+  REVIEW_PRINTS_FORM_101_LINE,
+  REVIEW_PRINTS_FORM_107,
+  REVIEW_PRINTS_HEADING,
+  REVIEW_PRINTS_LINE_17_NOTE,
   REVIEW_RENT_OR_LOT_RENT,
   REVIEW_SPOUSE_ASSISTANCE,
   REVIEW_SPOUSE_DEDUCTIONS,
@@ -54,6 +61,7 @@ import {
   DEBT_TYPE_WORDS,
 } from '../../../constants/claims';
 import { linkedSums } from './claims/linkedPayments';
+import { ReviewQuestions, openReviewGaps } from './petition';
 import { fill, isPriorityType } from './claims/claimNames';
 import { WIZARD_STEPS } from '../../../constants/wizardSteps';
 import { AB_PARTS, ASSET_LINES } from '../../../constants/assetLines';
@@ -61,6 +69,10 @@ import { deductionsTotal, takeHomePayNotEntered } from '../../../utils/takeHomeP
 import {
   AB_LINE_WORDS,
   AB_PART_TITLES,
+  FORM_101_LINE_13_NO,
+  FORM_101_LINE_17_CHAPTER_7,
+  FORM_101_LINE_7_CHAPTER_7,
+  FORM_107_ATTACHED_PAGES,
   MARRIAGE_ANSWER_WORDS,
   MARRIED_NOT_FILING,
   NONPRIORITY_AMOUNT_LABEL,
@@ -78,6 +90,7 @@ import type {
   ClaimAnswers,
   Codebtor,
   IncomeEntry,
+  PetitionAnswers,
   SpouseIncome,
   YesNo,
 } from '../../../types/api';
@@ -101,9 +114,15 @@ interface ReviewStepProps {
   householdCount: number | null;
   county: string | null;
   onValidationChange: (isValid: boolean) => void;
+  /** Form 101's answers, which step 12 asks on this page (4i-i) */
+  petitionAnswers: PetitionAnswers;
+  /** Step 12's answers changed */
+  onPetitionChange: (next: PetitionAnswers) => void;
   /**
-   * What the server says is missing: null until a read has returned. When the read failed, the
-   * reasons a refused Complete gave instead, if it gave any.
+   * What the server says is missing: null until a read has returned. After a failed read it holds
+   * the reasons a refused Complete gave, if it gave any. Otherwise it holds the list a quiet read
+   * (after a Review save) kept, which is null after a failed read when Review shows or after a
+   * refused Complete, since those two reads clear it first (I15, PL-17).
    */
   gaps: CompletionGap[] | null;
   /** Whether that read is still out, has returned, or failed */
@@ -165,6 +184,8 @@ export function ReviewStep({
   householdCount,
   county,
   onValidationChange,
+  petitionAnswers,
+  onPetitionChange,
   gaps,
   gapsStatus,
   onGoToStep,
@@ -173,9 +194,14 @@ export function ReviewStep({
   // Invalid only while a list that came back holds a gate. While the check is loading or has
   // failed the server decides: it refuses a gate anyway, and a check that never answers must not
   // leave the filer on a page whose one button is disabled (step 4a, 4a-R3).
+  // Step 12's own entries are left out: they go stale the moment an answer here changes, and the
+  // live check of the answers on screen (reviewGate in the wizard) stands in for them (PL-10).
+  const otherGaps = (gaps ?? []).filter((gap) => gap.step !== 'review');
+  const holdsGate = gapsStatus === 'done' && otherGaps.some((gap) => gap.kind === 'gate');
   useEffect(() => {
-    onValidationChange(!(gapsStatus === 'done' && (gaps ?? []).some((gap) => gap.kind === 'gate')));
-  }, [gaps, gapsStatus, onValidationChange]);
+    onValidationChange(!holdsGate);
+  }, [holdsGate, onValidationChange]);
+  const stepTwelveGaps = openReviewGaps(petitionAnswers);
 
   const formatCurrency = (amount?: number | null) => {
     return new Intl.NumberFormat('en-US', {
@@ -264,12 +290,19 @@ export function ReviewStep({
           A polite live region from the start, so a screen reader reads out the reasons a
           refused Complete adds to it. */}
       <div className="review-reasons" aria-live="polite">
-        {gapsStatus === 'failed' && (gaps ?? []).length === 0 && <p>{REVIEW_GAPS_UNAVAILABLE}</p>}
-        {gapsStatus === 'done' && (gaps ?? []).length === 0 && <p>{REVIEW_NOTHING_MISSING}</p>}
-        {(gapsStatus === 'done' || gapsStatus === 'failed') && (gaps ?? []).length > 0 && (
+        {gapsStatus === 'failed' && otherGaps.length === 0 && <p>{REVIEW_GAPS_UNAVAILABLE}</p>}
+        {/* The pair needs the whole server list empty, step 12's entries included, and step 12's
+            live answers clean (PL-17, OC 2.11) */}
+        {gapsStatus === 'done' && (gaps ?? []).length === 0 && stepTwelveGaps.length === 0 && (
+          <>
+            <p>{REVIEW_NOTHING_MISSING}</p>
+            <p>{REVIEW_NEXT_PAGES}</p>
+          </>
+        )}
+        {(gapsStatus === 'done' || gapsStatus === 'failed') && otherGaps.length > 0 && (
           <section className="review-section">
             <ul className="review-list">
-              {(gaps ?? []).map(({ message, step: stepKey }, index) => {
+              {otherGaps.map(({ message, step: stepKey }, index) => {
                 // A step this browser doesn't know (a server ahead of it) gets its words, no button
                 const step = WIZARD_STEPS.find((wizardStep) => wizardStep.key === stepKey);
                 return (
@@ -597,6 +630,49 @@ export function ReviewStep({
           {fill(AFFAIRS_REVIEW_ANSWERED_ON, { date: dateInWords(affairsAnsweredOn) })}
         </p>
       )}
+
+      <ReviewQuestions answers={petitionAnswers} onChange={onPetitionChange} />
+
+      {/* Always mounted, so a screen reader reads out what a changed answer leaves open; it lists
+          every open gate and detail whatever was touched, since Complete is held by the gates
+          whatever the server says (R-10) */}
+      <div role="status">
+        {stepTwelveGaps.length > 0 && (
+          <ul className="review-list">
+            {stepTwelveGaps.map(({ message }) => (
+              <li key={message} className="review-list-item">
+                <span>{message}</span>
+              </li>
+            ))}
+          </ul>
+        )}
+      </div>
+
+      {/* 4i-iii: the signing and filing guide goes here */}
+
+      {/* What prints for everyone who files under Chapter 7, in the forms' own words (I11). Four
+          tests pin what each item claims: test_petition_ticks_chapter_7_on_both_pages (line 7's
+          boxes) and test_line_13_says_not_filing_under_chapter_11_for_everyone
+          (test_form_101_schema.py), line 17's Chapter 7 box in that file's bare-session
+          dictionary, and check29's tests in test_form_107_prints.py. A change to one of those
+          bindings changes this note. */}
+      <section className="review-section">
+        <h4 className="review-section-title">{REVIEW_PRINTS_HEADING}</h4>
+        <ul className="review-list">
+          <li className="review-list-item">
+            {`${fill(REVIEW_PRINTS_FORM_101_LINE, { n: '7' })}: "${FORM_101_LINE_7_CHAPTER_7}"`}
+          </li>
+          <li className="review-list-item">
+            {`${fill(REVIEW_PRINTS_FORM_101_LINE, { n: '13' })}: "${FORM_101_LINE_13_NO}"`}
+          </li>
+          <li className="review-list-item">
+            {`${fill(REVIEW_PRINTS_FORM_101_LINE, { n: '17' })}: "${FORM_101_LINE_17_CHAPTER_7}" ${REVIEW_PRINTS_LINE_17_NOTE}`}
+          </li>
+          <li className="review-list-item">
+            {`${REVIEW_PRINTS_FORM_107}: "${FORM_107_ATTACHED_PAGES}" ${REVIEW_PRINTS_ATTACHED_PAGES} ${REVIEW_PRINTS_BY_HAND}`}
+          </li>
+        </ul>
+      </section>
 
       <UPLDisclaimer text={UPL_REVIEW_DISCLAIMER} variant="banner" />
     </div>

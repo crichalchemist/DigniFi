@@ -1,4 +1,4 @@
-import { render, screen, within } from '@testing-library/react';
+import { cleanup, render, screen, within } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
 import { axe } from 'vitest-axe';
 import { GapsNotice } from '../GapsNotice';
@@ -39,6 +39,12 @@ import {
   PETITION_DETAIL_TOO_LONG,
   PETITION_DETAIL_TOO_LONG_101A,
   PETITION_DETAIL_TOO_LONG_ROW,
+  REVIEW_DETAIL_COUNSELING,
+  REVIEW_DETAIL_COUNSELING_NOT_YET,
+  REVIEW_DETAIL_NOT_REQUIRED,
+  REVIEW_DETAIL_PREPARER_NAME,
+  REVIEW_GATE_AWARE_CONSEQUENCES,
+  REVIEW_PREPARER_NAME_FORMS,
   SCHEDULE_I_DETAIL_TOO_LONG,
 } from '../../../constants/copy';
 import type { CompletionGap } from '../../../types/api';
@@ -354,6 +360,45 @@ describe('GapsNotice', () => {
     const missing = screen.getByText(DASHBOARD_GATES_ONE);
     const blank = screen.getByText(DASHBOARD_GAPS_MANY.replace('{count}', '2'));
     expect(missing.compareDocumentPosition(blank) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+  });
+
+  // Step 12's four blank-box details each leave a box blank, so they count; its too-long detail is
+  // Schedule I's sentence filled with the preparer's name and three forms, so it does not (4i-i)
+  it('step_12s_blank_box_details_count_and_its_too_long_detail_does_not', () => {
+    const blanks = [
+      REVIEW_DETAIL_COUNSELING,
+      REVIEW_DETAIL_COUNSELING_NOT_YET,
+      REVIEW_DETAIL_NOT_REQUIRED,
+      REVIEW_DETAIL_PREPARER_NAME,
+    ].map((message) => ({
+      ...detail('review', message),
+      forms: ['form_101'],
+    }));
+    renderNotice(blanks);
+    expect(screen.getByText(DASHBOARD_GAPS_MANY.replace('{count}', '4'))).toBeInTheDocument();
+
+    const tooLong = SCHEDULE_I_DETAIL_TOO_LONG.replace(
+      '{label}',
+      "the paid preparer's name"
+    ).replace('{form}', REVIEW_PREPARER_NAME_FORMS);
+    cleanup();
+    renderNotice([
+      ...blanks,
+      { ...detail('review', tooLong), forms: ['form_101', 'form_106dec', 'form_107'] },
+    ]);
+    expect(screen.getByText(DASHBOARD_GAPS_MANY.replace('{count}', '4'))).toBeInTheDocument();
+    expect(screen.getByText(tooLong)).toBeInTheDocument();
+  });
+
+  it('a_review_gate_is_still_missing_with_its_go_to_review_link', () => {
+    renderNotice([gate('review', REVIEW_GATE_AWARE_CONSEQUENCES)]);
+    const notice = screen.getByRole('status');
+    expect(within(notice).getByText(DASHBOARD_GATES_ONE)).toBeInTheDocument();
+    expect(within(notice).getByText(REVIEW_GATE_AWARE_CONSEQUENCES)).toBeInTheDocument();
+    const links = within(notice).getAllByRole('link');
+    expect(links).toHaveLength(1);
+    expect(links[0]).toHaveTextContent('Go to Review & Results');
+    expect(links[0]).toHaveAttribute('href', '/intake?step=review');
   });
 
   it('a gap on an unknown step shows its words and no link', () => {

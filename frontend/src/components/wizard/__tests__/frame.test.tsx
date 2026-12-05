@@ -88,6 +88,24 @@ describe('the frame components', () => {
     expect(screen.getByText('The words of the statute.')).toBeVisible();
   });
 
+  it('a definition with no citation draws no citation line, and one with a citation does (PL-5)', () => {
+    // Words whose label already says where they come from have no source to cite
+    const { container, rerender } = render(
+      <WhatDoesThisMean label="Form 101 says:" describedBy="the-choice">
+        The form's words.
+      </WhatDoesThisMean>
+    );
+    expect(container.querySelector('p.form-help-text')).toBeNull();
+    expect(container.querySelector('summary')).toHaveAttribute('aria-describedby', 'the-choice');
+    rerender(
+      <WhatDoesThisMean label="Form 101 says:" citation="Form 101 line 15">
+        The form's words.
+      </WhatDoesThisMean>
+    );
+    expect(screen.getByText('Form 101 line 15')).toBeInTheDocument();
+    expect(container.querySelector('summary')).not.toHaveAttribute('aria-describedby');
+  });
+
   it('has no accessibility violations with the four together', async () => {
     const { container } = render(
       <main>
