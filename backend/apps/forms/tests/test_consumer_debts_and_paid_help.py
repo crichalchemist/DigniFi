@@ -12,10 +12,9 @@ the filing-fee page (4h), so their tests plant the answers on the filing-fee rec
 with lines 4, 5, 7 and 9 answered.
 
 The consumer debts answer is Form 101 line 16, asked once on the Amounts Owed step and stored
-in `PetitionAnswers`, which every form that asks reads (4d). Until 4i asks about paid help
-once, that answer lives in two stores: Form 101 reads `PetitionAnswers` and the other forms
-read `FormAnswer`. The paid-help tests plant the answer in each form's own store, so they show
-that each form prints its store's answer, not that the two stores agree.
+in `PetitionAnswers`, which every form that asks reads (4d). The paid-help answer and the
+helper's name are asked once on Review (4i-i) and stored in `PetitionAnswers` too, so Form 101,
+106Dec and Form 107 all read that one record.
 """
 
 from datetime import date
@@ -23,6 +22,8 @@ from decimal import Decimal
 
 import pytest
 from django.contrib.auth import get_user_model
+from django.core.management import call_command
+from django.urls import reverse
 
 from apps.districts.models import District
 from apps.forms.schema import load_schema
@@ -38,7 +39,7 @@ from apps.intake.models import (
     IntakeSession,
     PetitionAnswers,
 )
-from apps.intake.tests.builders import answer_household
+from apps.intake.tests.builders import answer_household, answer_petition
 
 User = get_user_model()
 
@@ -157,25 +158,13 @@ def _fee_page_says(session, **answers):
     fee.save()
 
 
-# The petition's own record of the answers 106Dec and 107 still read from FormAnswer rows until
-# 4i: key → (PetitionAnswers key, the stored value of a "yes" / "no").
-PETITION_ANSWER = {
-    "paid_non_attorney_preparer": ("paid_preparer", {"yes": "yes", "no": "no"}),
-}
-
-
 def _says(session, form_type, key, value):
     """
-    The filer's answer, stored where the form reads it: line 16 (`debt_nature`) in the petition's
-    record for every form, a None leaving it unanswered; paid help in Form 101's record, or the
-    shared row the other forms read.
+    The filer's line 16 answer (`debt_nature`) in the petition's record for every form, a None
+    leaving it unanswered. Paid help goes through `answer_petition` in each test.
     """
-    if key != "debt_nature" and form_type != "form_101":
-        _answer(session, key, value)
-        return
-    petition_key, stored = PETITION_ANSWER.get(key, (key, None))
     record, _ = PetitionAnswers.objects.get_or_create(session=session)
-    record.merge({petition_key: stored[value] if stored else value})
+    record.merge({key: value})
     record.save()
     session.refresh_from_db()  # drops the record the session cached before this save
 
@@ -275,8 +264,7 @@ def test_only_the_filers_own_answer_can_tick_consumer_debts(form_type):
 def test_a_filer_who_paid_a_non_lawyer_says_so_and_names_them_on_every_form_that_asks(
     session, form_type
 ):
-    _says(session, form_type, "paid_non_attorney_preparer", "yes")
-    _says(session, form_type, "preparer_name", "Pat Helper")
+    answer_petition(session, paid_preparer="yes", preparer_name="Pat Helper")
     filled = _filled(session, form_type)
     shown, expected = _shows(filled, form_type, PAID_HELP[form_type], "yes")
     assert shown == expected
@@ -286,7 +274,7 @@ def test_a_filer_who_paid_a_non_lawyer_says_so_and_names_them_on_every_form_that
 @pytest.mark.slow
 @pytest.mark.parametrize("form_type", PAID_HELP)
 def test_a_filer_who_paid_no_one_says_no_and_names_no_one(session, form_type):
-    _says(session, form_type, "paid_non_attorney_preparer", "no")
+    answer_petition(session, paid_preparer="no")
     filled = _filled(session, form_type)
     shown, expected = _shows(filled, form_type, PAID_HELP[form_type], "no")
     assert shown == expected
@@ -294,10 +282,141 @@ def test_a_filer_who_paid_no_one_says_no_and_names_no_one(session, form_type):
 
 
 @pytest.mark.slow
+def test_a_name_kept_under_no_prints_on_none_of_the_three_forms(session):
+    # The name is the filer's, kept under a No (Review's Delete is theirs to press), and prints
+    # only beside a Yes.
+    answer_petition(session, paid_preparer="no", preparer_name="Demo Typing Service")
+    filled = {form_type: _filled(session, form_type) for form_type in PAID_HELP}
+    assert filled["form_101"].get("No_10") == {"/On"}
+    assert filled["form_101"].get("Yes Name of Person") == set()
+    assert filled["form_101"].get("undefined_22") == set()
+    for form_type, box in (("form_106dec", "check1"), ("form_107", "check30")):
+        assert filled[form_type].get(box) == {"/no"}, form_type
+        assert filled[form_type].get(HELPER_NAME[form_type]) == set(), form_type
+
+
+def test_no_form_prints_an_answer_from_the_old_ask_pages():
+    # Every answer a form prints is asked once, on a wizard step or Review (4i-i): no schema
+    # still binds the old `answer:` ask pages.
+    from apps.forms.registry import FORM_REGISTRY
+
+    found = []
+    for form_type in FORM_REGISTRY:
+        schema = load_schema(form_type)
+        bindings = [f.binding for f in schema.fields]
+        for group in schema.groups.values():
+            if group.sheet is not None:
+                for column in group.sheet.columns:
+                    bindings.append(column.binding)
+                    bindings.extend(getattr(column, "covers", None) or [])
+        found += [(form_type, b) for b in bindings if b and str(b).startswith("answer:")]
+    assert found == []
+
+
+@pytest.mark.parametrize("form_type", ["form_106dec", "form_107"])
+def test_106dec_and_107_measure_only_the_paid_help_pair(form_type):
+    from apps.forms.services.petition_fit import _KEY_OF_RULE, _measured
+
+    keys = set()
+    for field in load_schema(form_type).fields:
+        measured = _measured(field)
+        if measured is not None:
+            keys.add(measured[0])
+    assert keys == {"paid_preparer", "preparer_name"}
+    assert not set(_KEY_OF_RULE) & {f.rule for f in load_schema(form_type).fields}
+
+
+PAID_HELP_ROWS = {
+    ("form_106dec", "check1"): "asked:petition.paid_preparer",
+    ("form_106dec", "Name of person payed to help file"): "asked:petition.preparer_name",
+    ("form_107", "check30"): "asked:petition.paid_preparer",
+    ("form_107", "Name of person agreed to pay"): "asked:petition.preparer_name",
+}
+
+
+@pytest.mark.parametrize("schema_pdf_field", sorted(PAID_HELP_ROWS))
+def test_the_four_paid_help_rows_read_petition_answers(schema_pdf_field):
+    import json
+
+    from django.conf import settings
+
+    path = settings.BASE_DIR.parent / "data/forms/field_index/audit/step2_verification.json"
+    rows = [
+        r for r in json.loads(path.read_text()) if (r["schema"], r["pdf_field"]) == schema_pdf_field
+    ]
+    assert len(rows) == 1, schema_pdf_field
+    assert rows[0]["producer"] == PAID_HELP_ROWS[schema_pdf_field]
+    assert "PetitionAnswers" in rows[0]["evidence"]
+
+
+@pytest.mark.parametrize(
+    "form_type,box,helper",
+    [
+        ("form_106dec", "check1", "Name of person payed to help file"),
+        ("form_107", "check30", "Name of person agreed to pay"),
+    ],
+)
+def test_a_filed_106dec_or_107_keeps_its_stored_paid_help_boxes(
+    db, form_type, box, helper, django_user_model
+):
+    # A filed form draws what it was filed with, whatever Review says now (R8): the record says
+    # No, the stored part says Yes and a name, and the download prints the stored ones.
+    import json
+
+    from rest_framework.test import APIClient
+
+    from apps.forms.models import GeneratedForm
+    from apps.intake.tests.builders import finish_intake
+
+    user = django_user_model.objects.create_user(username="filed_help", password="pass")
+    # The real ILND data: a completed intake's forms work the means test out against its median.
+    call_command("loaddata", "ilnd_2025_data", verbosity=0)
+    district = District.objects.get(code="ilnd")
+    session = IntakeSession.objects.create(user=user, district=district, status="completed")
+    DebtorInfo.objects.create(
+        session=session,
+        first_name="Jane",
+        last_name="Doe",
+        middle_name="",
+        ssn="900-12-3456",  # IRS-reserved range: synthetic
+        date_of_birth=date(1990, 1, 15),
+        phone="312-555-0100",
+        email="jane@example.com",
+        street_address="123 Main St",
+        city="Chicago",
+        state="IL",
+        zip_code="60601",
+    )
+    IncomeInfo.objects.create(session=session, monthly_gross_wages=Decimal("1200.00"))
+    answer_household(session)
+    finish_intake(session)
+    answer_petition(session, paid_preparer="no")
+    values = {box: "/yes", helper: "Demo Typing Service"}
+    row = GeneratedForm.objects.create(
+        session=session,
+        form_type=form_type,
+        status="filed",
+        generated_by=user,
+        template_version=load_schema(form_type).template_version,
+        field_values=json.dumps({"version": 2, "parts": [{"kind": "form", "values": values}]}),
+    )
+    client = APIClient()
+    client.force_authenticate(user=user)
+    resp = client.get(reverse("generated-forms-download", kwargs={"pk": row.pk}))
+    assert resp.status_code == 200, getattr(resp, "data", resp.content[:200])
+    shown = {}
+    for widget in read_drawn(form_type, resp.content):
+        if widget.full_name in (box, helper):
+            shown[widget.full_name] = widget.state if widget.state else widget.value
+    assert shown == {box: "/yes", helper: "Demo Typing Service"}
+
+
+@pytest.mark.slow
 def test_form_107_names_the_helper_the_filer_named_once_for_every_form(session):
-    # A separate Form 107 answer could name someone the petition doesn't.
+    # A separate Form 107 answer could name someone the petition doesn't. Under the Yes only
+    # (petition_paid_preparer_yes) the name prints, so a name alone prints nothing.
     _answer(session, "Name_of_person_agreed_to_pay", "Someone Else", form_type="form_107")
-    _answer(session, "preparer_name", "Pat Helper")
+    answer_petition(session, paid_preparer="yes", preparer_name="Pat Helper")
     assert _filled(session, "form_107").get("Name of person agreed to pay") == {"Pat Helper"}
 
 

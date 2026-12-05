@@ -141,6 +141,15 @@ def test_the_cell_labels_are_the_records_own():
     assert CELL_LABELS is PetitionAnswers.CELL_LABELS
 
 
+def test_a_name_only_106decs_box_refuses_is_measured_on_106dec_alone(session):
+    # 36 W's at 6 pt are 203.9 pt: over 106Dec's box (188.6), under Form 107's (234.8) and
+    # Form 101's (264.56). The name is within its cap, so only the measure can list it.
+    assert 36 <= PetitionAnswers.TEXT_LIMITS["preparer_name"]
+    _answer(session, {"paid_preparer": "yes", "preparer_name": "W" * 36})
+    found = too_long(session, ["preparer_name"])
+    assert found[("preparer_name", None, None)] == frozenset({"form_106dec"})
+
+
 def test_eighteen_keys_are_measured():
     assert len(MEASURED_KEYS) == 18
 

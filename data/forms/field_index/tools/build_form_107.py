@@ -34,7 +34,8 @@ print `affairs.<list>[]` rows in the form's boxes, then on an attached sheet num
 (R-7); line 12's statement prints on a sheet alone. Lines 13-28's boxes were placed by name and
 rect from the index, never by its labels, which are wrong in places (Ruling 4gii-18), and each was
 checked against its crop. The tool writes lines 1-28 and page 12: line 27's third row and line
-28, then `PAGE_12_KEPT` (the two signature lines and the paid-help pair, as they were before 4g).
+28, then `PAGE_12_KEPT` (the two signature lines, as they were before 4g, and the paid-help pair,
+which reads Review's answers (4i-i)).
 Debtor 2's 41 boxes on lines 1-12, the four "Same as Debtor 1" boxes, Debtor 2's name, the case
 number and the amended-filing box stay unbound (P10, R-36).
 
@@ -1412,7 +1413,7 @@ PAGE_12_KEPT = [
         "value": None,
         "rule": None,
         "ingest_key": None,
-        "binding": "answer:form_101.paid_non_attorney_preparer",
+        "binding": "petition.paid_preparer",
         "repeat": None,
         "repeat_capacity": None,
         "row": None,
@@ -1425,11 +1426,11 @@ PAGE_12_KEPT = [
         "page": 12,
         "label": "Name of person to help fill out forms (not an attorney)",
         "required": False,
-        "conditional_on": None,
+        "conditional_on": "petition_paid_preparer_yes",
         "value": None,
         "rule": None,
         "ingest_key": None,
-        "binding": "answer:form_101.preparer_name",
+        "binding": "petition.preparer_name",
         "repeat": None,
         "repeat_capacity": None,
         "row": None,
@@ -1437,24 +1438,23 @@ PAGE_12_KEPT = [
     },
 ]
 
-# The rows written before 4f-ii, re-emitted as they were: the header's name and page 12's paid-help
-# pair, which PAGE_12_KEPT keeps. Line 6's check6 pair (4d) is image-checked with lines
+# The rows written before 4f-ii, re-emitted as they were: the header's name, which PAGE_12_KEPT
+# keeps; page 12's paid-help pair reads Review's answers (4i-i) and carries the 4i-i evidence. Line 6's check6 pair (4d) is image-checked with lines
 # 1-12, its basis in BASIS.
 KEPT_EVIDENCE = {
-    ("check30", "asked:answer:form_101.paid_non_attorney_preparer"): (
-        "Field index: check30 p12 'Did you pay or agree to pay someone who is not an attorney"
-        " to help you fill out bankruptcy forms?', states /no ('No') and /yes ('Yes.'), "
-        "adjudicated. Owner's answer Q12 (step 2 spec §3, §6.3): DigniFi is free, so it is "
-        "not a petition preparer; each filer answers the form's own question, and the paid-"
-        "help answer prints on 101 Check Box26, 106Dec check1 and 107 check30."
+    ("check30", "asked:petition.paid_preparer"): (
+        "Field index: check30 p12 'Did you pay or agree to pay someone who is not an attorney to"
+        " help you fill out bankruptcy forms?', states /no ('No') and /yes ('Yes.'), "
+        "adjudicated. Spec S:393 (4i-i): the filer answers Form 101's paid-preparer question "
+        "once, on Review, in PetitionAnswers.paid_preparer, which prints on Form 101 (No_10, "
+        "Yes Name of Person), 106Dec check1 and 107 check30."
     ),
-    ("Name of person agreed to pay", "asked:answer:form_101.preparer_name"): (
+    ("Name of person agreed to pay", "asked:petition.preparer_name"): (
         "Field index: Name of person agreed to pay p12 'Yes. Name of person (attach Official "
         "Form 119)' (tooltip 'Name of person to help fill out forms (not an attorney)'), "
-        "adjudicated. The audit's row judged a separate answer, "
-        "form_107.Name_of_person_agreed_to_pay. Owner's answer Q12 (step 2 spec §3, §6.3): "
-        "the filer names their paid helper once, in answer:form_101.preparer_name, which "
-        "prints on the three name boxes (101, 106Dec, 107)."
+        "adjudicated. Spec S:393 (4i-i): the filer names the person once, on Review, in "
+        "PetitionAnswers.preparer_name, which prints on the three name boxes (101 "
+        "undefined_22, 106Dec, 107) only under the Yes (petition_paid_preparer_yes)."
     ),
     ("Debtor 1", "derived:full_name"): (
         "Field index: Debtor 1, 'Debtor 1', one field with a text widget in the header of "

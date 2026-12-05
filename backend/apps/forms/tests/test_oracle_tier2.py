@@ -190,7 +190,10 @@ def test_part_2_coverage_is_counted_from_the_schema():
     assert ASSERTED_CASES == CASES_OUTSIDE_PART_2 + len(list(_part_2_fields()))
 
 
-# The 4i-i bindings (box, binding key); Task 5 appends four entries.
+# The 4i-i bindings (box, binding key).
+# 4i-i Task 5: 106Dec check1 and its name box and Form 107 check30 and its name box move from
+# asked:answer:form_101.* to asked:petition.*, their four rows re-keyed, so no case is lost or
+# added.
 FOUR_I_I_BINDINGS = [
     (
         "form_101",
@@ -198,6 +201,10 @@ FOUR_I_I_BINDINGS = [
         "unsecured creditors",
         "asked:exemptions.funds_available",
     ),
+    ("form_106dec", "check1", "asked:petition.paid_preparer"),
+    ("form_106dec", "Name of person payed to help file", "asked:petition.preparer_name"),
+    ("form_107", "check30", "asked:petition.paid_preparer"),
+    ("form_107", "Name of person agreed to pay", "asked:petition.preparer_name"),
 ]
 
 

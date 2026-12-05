@@ -24,7 +24,7 @@ export const PETITION_TEXT_LIMITS: Record<string, number> = {
   hazard_state: 4,
   hazard_zip: 22,
   debt_nature_text: 82,
-  preparer_name: 79,
+  preparer_name: 56,
   // Form 101A's landlord boxes (form_101a.limits.json)
   landlord_name: 65,
   landlord_street: 65,

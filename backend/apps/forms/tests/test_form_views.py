@@ -256,6 +256,34 @@ class TestGenerateEndpoint:
             session=session_with_debtor, form_type="form_101"
         ).exists()
 
+    def test_a_preparer_name_only_106decs_box_refuses_is_refused_at_generate_with_the_review_step(
+        self, api_client, session_with_debtor
+    ):
+        # 36 W's fit Form 101's and Form 107's boxes and not 106Dec's (test_petition_fit pins the
+        # count): only 106Dec refuses, and the fix is Review, where the name is asked (4i-i).
+        session = session_with_debtor
+        answer_petition(session, paid_preparer="yes", preparer_name="W" * 36)
+        resp = api_client.post(
+            self.URL, {"session_id": session.id, "form_type": "form_106dec"}, format="json"
+        )
+        assert resp.status_code == status.HTTP_422_UNPROCESSABLE_ENTITY, resp.data
+        assert resp.data["form_type"] == "form_106dec"
+        assert resp.data["step"] == "review"
+        assert "page" not in resp.data
+        for form_type in ("form_101", "form_107"):
+            resp = api_client.post(
+                self.URL, {"session_id": session.id, "form_type": form_type}, format="json"
+            )
+            assert resp.status_code == status.HTTP_200_OK, (form_type, resp.data)
+        resp = api_client.post(
+            "/api/forms/generate_all/", {"session_id": session.id}, format="json"
+        )
+        assert resp.status_code == status.HTTP_200_OK, resp.data
+        errors = {e["form_type"]: e for e in resp.data["errors"]}
+        assert errors["form_106dec"]["step"] == "review"
+        assert "form_101" not in errors
+        assert "form_107" not in errors
+
     def test_form_101_without_a_county_names_the_your_information_step(
         self, api_client, session_with_debtor
     ):
@@ -974,7 +1002,6 @@ def test_a_name_saved_with_its_marks_apart_generates_form_101(api_client, sessio
 
 @pytest.mark.django_db
 class TestStatusTransitions:
-
     def test_mark_downloaded(self, api_client, session_with_debtor, user):
         form = GeneratedForm.objects.create(
             session=session_with_debtor,
@@ -1017,7 +1044,6 @@ class TestStatusTransitions:
 
 @pytest.mark.django_db
 class TestListRetrieve:
-
     def test_list_only_own_forms(
         self, api_client, session_with_debtor, user, other_session, other_user
     ):
@@ -1679,7 +1705,6 @@ def test_filed_form_survives_leaving_the_packet(api_client, session_with_debtor)
 
 @pytest.mark.django_db
 class TestFieldValuesStayPrivate:
-
     def _generate_121(self, api_client, session):
         return api_client.post(
             "/api/forms/generate/",

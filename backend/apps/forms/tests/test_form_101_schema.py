@@ -980,13 +980,47 @@ def test_every_answer_at_its_cap_of_its_measuring_letter_prints_without_refusal(
     PDFFormFiller().check("form_101", _petition(session))
 
 
-@pytest.mark.parametrize("key", sorted(set(FORM_101_LIMITS) - {"venue_reason"}))
+@pytest.mark.parametrize("key", sorted(set(FORM_101_LIMITS) - {"venue_reason", "preparer_name"}))
 def test_no_cap_leaves_room_for_one_more_of_its_measuring_letter(session, key):
     # The cap is the most that fit, not a safe guess below it: one letter more is refused.
+    # preparer_name's cap is set by 106Dec's box, not Form 101's, so Form 101 alone still has
+    # room for one more; its one-more refusal is
+    # test_a_name_of_cap_digits_prints_in_all_three_boxes.
     cap = FORM_101_LIMITS[key]
     _petition_row(session, **_capped_answers(key, _measuring_letter(key) * (cap + 1)))
     with pytest.raises(ValueTooLong):
         PDFFormFiller().check("form_101", _petition(session))
+
+
+def test_the_preparer_name_cap_is_its_narrowest_box():
+    # The helper's name prints in three boxes (Form 101 page 8, 106Dec, Form 107 page 12); its cap
+    # is the narrowest of them, 106Dec's (4i-i R-17).
+    caps = _tool().box_caps(INDEX)["preparer_name"]
+    assert caps == {
+        ("form_101", 8, "T8"): 79,
+        ("form_106dec", 1, "T7"): 56,
+        ("form_107", 12, "T30"): 70,
+    }
+    assert FORM_101_LIMITS["preparer_name"] == min(caps.values()) == 56
+
+
+@pytest.mark.parametrize(
+    "form_type,box",
+    [
+        ("form_101", "undefined_22"),
+        ("form_106dec", "Name of person payed to help file"),
+        ("form_107", "Name of person agreed to pay"),
+    ],
+)
+def test_a_name_of_cap_digits_prints_in_all_three_boxes(form_type, box):
+    # The cap counts digit-wide letters, so a name of that many digits fits every box that
+    # prints it; one more is refused on 106Dec, the narrowest (check()'s room is the builder's
+    # width - 4 * margin).
+    cap = FORM_101_LIMITS["preparer_name"]
+    PDFFormFiller().check(form_type, {box: "0" * cap})
+    if form_type == "form_106dec":
+        with pytest.raises(ValueTooLong):
+            PDFFormFiller().check(form_type, {box: "0" * (cap + 1)})
 
 
 def _ordinary_venue_reason(length):

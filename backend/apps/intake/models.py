@@ -940,6 +940,7 @@ class PetitionAnswers(models.Model):
     # UnmappedChoice (a 422). Each is in YES_NO_KEYS, so the save's own guard
     # (`_petition_value_ok`) refuses any other value. prior_bankruptcy_answer also feeds 103B's
     # check_20. The four military questions print on Form 122A-1Supp's Part 2 (4d-R26).
+    # paid_preparer prints on 106Dec's check1 and Form 107's check30 as a {no, yes} pair (4i-i).
     RADIO_KEYS: ClassVar[tuple[str, ...]] = (
         "prior_bankruptcy_answer",
         "pending_case_answer",
@@ -947,6 +948,7 @@ class PetitionAnswers(models.Model):
         "hazard_answer",
         "aware_consequences",
         "aware_fraud",
+        "paid_preparer",
         "disabled_veteran",
         "debts_on_duty",
         "reservist",

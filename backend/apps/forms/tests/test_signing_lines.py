@@ -55,6 +55,9 @@ SIGNING_LINES = {
         "Debtor attorney Sig.1",
         "Debtor attorney date.1",
     ],
+    # Form 107's page 12: Debtor 1's signature line and date (4i-i Task 5 adds them beside the
+    # paid-help pair, which now prints from Review's answers).
+    "form_107": ["Signature of Debtor 1", "Date signed Debtor 1"],
 }
 
 # Boxes on the same form that must still print, so a blank signing line can't come from
@@ -68,6 +71,7 @@ STILL_PRINTS = {
     "form_101a": {"Debtor 1": "Priya Sharma", "Name of landlord": "Demo Property Holdings LLC"},
     "form_108": {"Debtor 1": "Priya Sharma", "Creditors Name 1a": "Kestrel Auto Finance"},
     "form_103a": {"Debtor 1": "Priya Sharma"},
+    "form_107": {"Debtor 1": "Priya Sharma"},
 }
 
 LANDLORD = {
