@@ -580,7 +580,7 @@ def test_an_unfiled_download_refuses_a_gate_gap_and_a_filed_one_still_draws(
     filed = _filed_form(
         session_with_debtor, user, "form_101", build_parts("form_101", session_with_debtor)
     )
-    # Filed through _store, so it holds the live edition's hash; one stored with none is an
+    # Stamped with the live edition's hash, as _store would stamp it; a row with none is an
     # earlier edition's and is refused before drawing (R8, 4i-0).
     filed.template_version = load_schema("form_101").template_version
     filed.save()

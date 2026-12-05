@@ -729,8 +729,8 @@ class GeneratedFormViewSet(viewsets.ReadOnlyModelViewSet):
         filed form with no stored values is drawn as one not yet filed, through the completion
         gap list (`_prepare`) and the packet check, from the current intake, and the parts it
         draws are kept as its filed ones if it is still filed when the draw ends. A filed
-        Form 101 stored on an earlier edition's hash, or with none, is refused before
-        drawing (R8).
+        Form 101 stored on an earlier edition's hash, or with an empty `template_version`,
+        is refused before drawing (R8).
         """
         generated_form = self.get_object()
         form_type = generated_form.form_type
@@ -738,7 +738,7 @@ class GeneratedFormViewSet(viewsets.ReadOnlyModelViewSet):
         filed = generated_form.status == "filed" and bool(generated_form.field_values)
 
         # A filed row keeps what it was filed with (DIG-155, B62), and a Form 101 stored on
-        # another edition's hash, or none, is never redrawn on the live template, whatever
+        # another edition's hash, or an empty one, is never redrawn on the live template, whatever
         # fill() would do (R8). A filed row with no stored values is drawn from the intake
         # below (Ruling 4i0-2). A row stored with the live hash whose values name an unknown
         # box falls through to the logged 500 (PF2-9).
