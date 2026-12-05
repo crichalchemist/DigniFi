@@ -70,6 +70,7 @@ const PETITION_NAMES = [
   'VENUE_DIVISION_EASTERN',
   'VENUE_DIVISION_WESTERN',
   'LINE_12_FEEDS_107',
+  'LINE_12_POINTS_TO_LINE_4',
   'HIDDEN_ROWS_ONE',
   'HIDDEN_ROWS_MANY',
   'HIDDEN_ANSWERS',
@@ -134,6 +135,12 @@ describe("step 1's Form 101 sentences are information, never advice", () => {
     );
   });
 
+  it("says LINE_12_POINTS_TO_LINE_4 in the owner's approved words (R7)", () => {
+    expect(copy.LINE_12_POINTS_TO_LINE_4).toBe(
+      'Form 101 line 4 prints its own words about EINs. They are shown under the EIN box on this step.'
+    );
+  });
+
   it.each(PETITION_NAMES)('%s exists in copy', (name) => {
     expect(typeof strings[name]).toBe('string');
   });
@@ -151,6 +158,7 @@ describe("step 1's Form 101 sentences are information, never advice", () => {
     'PUBLIC_RECORD_NOTICE_WITH_CLERK',
     'VENUE_DIVISION_EASTERN',
     'VENUE_DIVISION_WESTERN',
+    'LINE_12_POINTS_TO_LINE_4',
     'PETITION_DETAIL_VENUE_REASON',
     ...NOTICE_NAMES,
   ])('%s carries counsel mark C-40 on the line above', (name) => {

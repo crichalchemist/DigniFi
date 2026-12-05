@@ -1637,8 +1637,11 @@ export const FORM_101_LINE_3_ITIN = 'Individual Taxpayer Identification number (
 // Form 121 line 2 (form_b121.pdf page 1), the question as printed, its line breaks joined
 // DRAFT: counsel C-44
 export const FORM_121_LINE_2_OTHER_SSN = 'All Social Security Numbers you have used';
-// Line 4, the question as printed, its line breaks joined
-export const FORM_101_LINE_4 = 'Your Employer Identification Number (EIN), if any.';
+// Line 4, the question as printed (12/26), its line breaks joined and the bare line number cut
+export const FORM_101_LINE_4 = 'EIN (Employer Identification Number) issued to you, if any.';
+// Line 4, the warning printed under the question (12/26), its line breaks joined, no cut
+export const FORM_101_LINE_4_WARNING =
+  'Do NOT list the EIN of any separate legal entity, such as your employer, a corporation, a partnership, or an LLC, that is not filing this petition.';
 // Line 5, the sentence above the mailing address, no cut
 export const FORM_101_LINE_5 =
   'If your mailing address is different from the one above, fill it in here. Note that the court will send any notices to you at this mailing address.';
