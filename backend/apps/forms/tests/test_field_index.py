@@ -27,7 +27,7 @@ def test_a_radio_group_is_one_full_name_with_a_kid_per_state():
 
 
 def test_the_chapter_box_is_two_names_on_two_pages():
-    # 11/26 prints the chapter twice under two names: the cover and line 7 on page 3.
+    # 12/26 prints the chapter twice under two names: the cover and line 7 on page 3.
     index = load_index(PETITION)
     for name, page in (("Chapter 7", 1), ("Chapter 7_2", 3)):
         (box,) = index[name]

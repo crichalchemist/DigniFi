@@ -1897,6 +1897,10 @@ export const VENUE_DIVISION_WESTERN = 'Your county is in the Western Division of
 // DRAFT: counsel C-41
 export const LINE_12_FEEDS_107 =
   'Form 107 line 27 asks about this business again, on a later step.';
+// Line 12's Yes: where step 1 shows Form 101 line 4's own words about EINs (owner R2, R7)
+// DRAFT: counsel C-40
+export const LINE_12_POINTS_TO_LINE_4 =
+  'Form 101 line 4 prints its own words about EINs. They are shown under the EIN box on this step.';
 
 // Step 1's home ZIP box, five digits or nine (owner ruling Q7)
 export const HOME_ZIP_ERROR = 'Enter a 5-digit or 9-digit ZIP code.';

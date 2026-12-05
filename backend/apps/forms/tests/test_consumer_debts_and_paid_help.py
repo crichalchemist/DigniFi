@@ -44,7 +44,7 @@ User = get_user_model()
 
 # Form → the boxes that print line 16's answer: (the box that says "primarily consumer debts",
 # the boxes that say otherwise), each box → the one state it ticks, from the index. Form 101
-# (11/26) asks 16a and 16b as single boxes; 106Sum line 7 and Form 107 line 6 draw one name
+# (12/26) asks 16a and 16b as single boxes; 106Sum line 7 and Form 107 line 6 draw one name
 # twice, each widget its own box, keyed "<name>@<page>:<tag>" as the engine fills it (4d-R7).
 CONSUMER_DEBTS = {
     "form_101": (

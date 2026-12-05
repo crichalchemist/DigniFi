@@ -1,5 +1,5 @@
 """
-The derivations Form 101 (11/26) prints through (forms step 4b, Task 3).
+The derivations Form 101 (12/26) prints through (forms step 4b, Task 3).
 
 One stored answer feeds several boxes (a nine-digit number, a street's Number and Street),
 each choice has its own single box, and a detail prints only under its Yes. A session with no

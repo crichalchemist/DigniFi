@@ -6,7 +6,7 @@ Business intent: the filer signs Form 101 under penalty of perjury, so each box 
 only what its line asks. It ticks Chapter 7 and the ranges on lines 18-20, and prints
 the filer's name in the page header and the filer's own phone. A value never spills
 into a neighbouring box, and a line the intake doesn't ask stays blank (DIG-76, DIG-68).
-On 11/26 every choice is its own box, so a box ticks only for the filer's own answer and
+On 12/26 every choice is its own box, so a box ticks only for the filer's own answer and
 never shows a No the filer didn't give (§5.3).
 """
 
@@ -63,7 +63,7 @@ WIDEST_ROW = "9999999999.99"
 # `undefined_21` and `1_2`, blank by spec §6.5), line 13's other three choices, line 17's No
 # and its estimate (4i), the three /Sig fields, the 13 date boxes, the stray "Part 7 Sign
 # Below", the attorney block, the notice page's two signature lines, the cell phones and Debtor
-# 2's contact boxes. Line 15's exigent explanation has no box of its own on 11/26, so
+# 2's contact boxes. Line 15's exigent explanation has no box of its own on 12/26, so
 # `exigent_text` binds nothing.
 BLANK_ON_PURPOSE = {
     # Debtor 2, pages 1 and 2
@@ -462,7 +462,7 @@ def test_the_mailing_block_prints_only_under_a_mailing_yes_and_never_in_the_haza
 
 
 def test_line_2_prints_the_other_names_the_filer_gave_and_blank_for_a_no(session):
-    # Line 2 was blank by design on 06/24; 11/26 prints what the filer gave, and nothing under No.
+    # Line 2 was blank by design on 06/24; 12/26 prints what the filer gave, and nothing under No.
     names = [
         {"first": "Janet", "middle": "R", "last": "Roe"},
         {"first": "Jan", "middle": "", "last": "Doe-Roe"},
@@ -1150,11 +1150,12 @@ def test_only_the_filers_own_answer_boxes_pass_the_upl_guard_on_any_form():
     assert len(ANSWER_BOX_RULES) == 10
 
 
-def test_the_revision_mark_on_the_template_is_11_26():
-    # 4b-R9: the PDF prints its edition, 11/26. 4b-ii adds formText.ts's FORM_REVISIONS, which
+def test_the_revision_mark_on_the_template_is_12_26():
+    # 4b-R9, 4i-0: the PDF prints its edition, 12/26, and no earlier one. FORM_REVISIONS
     # names it to the filer.
     text = pypdf.PdfReader(BytesIO(TEMPLATE.read_bytes())).pages[0].extract_text()
-    assert "11/26" in text
+    assert "12/26" in text
+    assert "11/26" not in text
     assert "06/24" not in text
 
 

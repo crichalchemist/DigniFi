@@ -70,11 +70,32 @@ def test_unfiled_form_prints_the_filers_current_answers(api_client_authed, gener
     assert part["values"]["Debtor1.First name"] == "Marisol"
 
 
-_FILED_ON_06_24 = json.dumps({"Debtor1.First name": "Jane"})  # a 06/24 box, which 11/26 lacks
+# a 06/24 box, which the live template lacks
+_FILED_ON_06_24 = json.dumps({"Debtor1.First name": "Jane"})
 _EARLIER_REVISION_LOG = "filed form_101 on an earlier template revision"
 # A row filed on 06/24 stores that template's own hash, never "" (_store always wrote one): a
 # stand-in hash that is not the live template's, so the tests judge the hash comparison itself.
 _HASH_OF_06_24 = "0" * 64
+# The 11/26 template's hash, the stored template_version of a Form 101 filed before 4i-0. Kept
+# here, not imported from migration 0010, so this test says which edition it means.
+_HASH_OF_11_26 = "f9b8f6b2d11540fce286914c153003aa058ca125b6171e78f3bb440f810c5950"
+# Box names 11/26 and 12/26 share (line 1's first name, page 2's header), so these values would
+# still draw on 12/26: only the stored hash refuses them.
+_FILED_ON_11_26 = json.dumps(
+    {
+        "version": 2,
+        "parts": [{"kind": "form", "values": {"First name": "Jane", "First Name": "Jane"}}],
+    }
+)
+
+
+def _filed_form_101(factory, status="filed", values=_FILED_ON_11_26, version=_HASH_OF_11_26):
+    form = factory(status=status)
+    form.form_type = "form_101"
+    form.field_values = values
+    form.template_version = version
+    form.save()
+    return form
 
 
 def test_a_form_filed_on_the_06_24_revision_downloads_as_a_422_naming_the_revision_and_keeps_its_values(
@@ -126,6 +147,102 @@ def test_a_06_24_form_filed_as_parts_is_the_same_422_and_keeps_its_values(
     assert "Debtor1.First name" not in caplog.text
     form.refresh_from_db()
     assert form.field_values == parts
+
+
+def test_a_form_101_filed_on_the_11_26_edition_is_refused_before_it_is_drawn(
+    api_client_authed, generated_form_factory, caplog
+):
+    # Owner R8 (4i-0): what was filed was drawn on 11/26's page art, so it is never redrawn on
+    # 12/26's, though every stored key is still a box of 12/26.
+    assert PDFFormFiller().fill("form_101", json.loads(_FILED_ON_11_26))  # it would draw
+    form = _filed_form_101(generated_form_factory)
+    with (
+        patch.object(PDFFormFiller, "check") as check,
+        patch.object(PDFFormFiller, "fill") as fill,
+    ):
+        response = _download(api_client_authed, form)
+    assert response.status_code == 422
+    assert response.data == {"form_type": "form_101", "error": FILED_ON_EARLIER_REVISION}
+    # check() runs inside fill() today; neither may run, even if a later change calls check()
+    # directly before drawing
+    check.assert_not_called()
+    fill.assert_not_called()
+    assert _EARLIER_REVISION_LOG in caplog.text
+    assert "Jane" not in caplog.text
+    assert "First name" not in caplog.text
+    form.refresh_from_db()
+    assert (form.status, form.field_values, form.template_version) == (
+        "filed",
+        _FILED_ON_11_26,
+        _HASH_OF_11_26,
+    )
+
+
+def test_a_filed_form_101_with_no_stored_template_version_is_refused(
+    api_client_authed, generated_form_factory
+):
+    # R8: values stored before the column was written name no edition, so none is assumed.
+    form = _filed_form_101(generated_form_factory, version="")
+    with patch.object(PDFFormFiller, "fill") as fill:
+        response = _download(api_client_authed, form)
+    assert response.status_code == 422
+    assert response.data == {"form_type": "form_101", "error": FILED_ON_EARLIER_REVISION}
+    fill.assert_not_called()
+    form.refresh_from_db()
+    assert (form.field_values, form.template_version) == (_FILED_ON_11_26, "")
+
+
+def test_a_form_101_filed_on_the_live_edition_downloads_what_was_filed(
+    api_client_authed, generated_form_factory
+):
+    # Guard: R8 never refuses the normal path. Generate stamps the live hash (_store).
+    form = generated_form_factory(status="generated")
+    form.form_type = "form_101"
+    form.save()
+    regenerate = reverse("generated-forms-regenerate", kwargs={"pk": form.pk})
+    mark_filed = reverse("generated-forms-mark-filed", kwargs={"pk": form.pk})
+    assert api_client_authed.post(regenerate).status_code == 200
+    assert api_client_authed.post(mark_filed).status_code == 200
+    form.refresh_from_db()
+    assert form.template_version == load_schema("form_101").template_version
+    _rename_filer(form, "Marisol")  # the filer's later edit
+    response = _download(api_client_authed, form)
+    assert response.status_code == 200
+    drawn = read_drawn("form_101", response.content)
+    assert {w.value for w in drawn if w.full_name in ("First name", "First Name")} == {"Maria"}
+
+
+def test_a_form_101_prepared_on_11_26_and_marked_filed_after_the_switch_is_refused(
+    api_client_authed, generated_form_factory
+):
+    # G3: Mark as Filed outside the means pair only flips the status and never re-stamps the
+    # hash, so the row is an 11/26 filing.
+    form = _filed_form_101(generated_form_factory, status="generated")
+    mark_filed = reverse("generated-forms-mark-filed", kwargs={"pk": form.pk})
+    marked = api_client_authed.post(mark_filed)
+    assert (marked.status_code, marked.data["status"]) == (200, "filed")
+    with patch.object(PDFFormFiller, "fill") as fill:
+        response = _download(api_client_authed, form)
+    assert response.status_code == 422
+    assert response.data == {"form_type": "form_101", "error": FILED_ON_EARLIER_REVISION}
+    fill.assert_not_called()
+    form.refresh_from_db()
+    assert form.template_version == _HASH_OF_11_26
+
+
+def test_a_filed_form_101_with_nothing_stored_is_drawn_from_the_intake_on_the_live_edition(
+    api_client_authed, generated_form_factory
+):
+    # Guard, Ruling 4i0-2: with nothing stored there is no earlier filing to redraw.
+    form = _filed_form_101(generated_form_factory, values="", version="")
+    response = _download(api_client_authed, form)
+    assert response.status_code == 200
+    drawn = read_drawn("form_101", response.content)
+    assert {w.value for w in drawn if w.full_name == "First name"} == {"Maria"}
+    form.refresh_from_db()
+    assert form.status == "filed"
+    assert form.template_version == load_schema("form_101").template_version
+    assert json.loads(form.field_values)["version"] == 2
 
 
 def test_a_form_101_filed_on_the_live_template_with_an_unknown_box_is_a_logged_500(
@@ -199,11 +316,15 @@ def test_an_unfiled_form_never_meets_the_revision_refusal(
     form = generated_form_factory(status="downloaded")
     form.form_type = "form_101"
     form.field_values = _FILED_ON_06_24
+    form.template_version = _HASH_OF_11_26
     form.save()
 
     response = _download(api_client_authed, form)
 
     assert response.status_code == 200
+    form.refresh_from_db()
+    # an unfiled row is resolved fresh and re-stamped
+    assert form.template_version == load_schema("form_101").template_version
 
 
 _FILED_SHEET = [

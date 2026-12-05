@@ -16,7 +16,7 @@ from apps.intake.tests.builders import answer_petition
 
 User = get_user_model()
 
-# Form 101 (11/26) line 3: the ITIN's last four, one digit a box.
+# Form 101 (12/26) line 3: the ITIN's last four, one digit a box.
 ITIN_LAST_4_ON_101 = ("undefined_7", "undefined_8", "undefined_9", "undefined_10")
 
 

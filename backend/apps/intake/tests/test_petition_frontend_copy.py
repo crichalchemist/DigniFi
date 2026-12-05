@@ -271,11 +271,15 @@ def _form_text_strings(name: str) -> list[str]:
     return [(single or double).replace("\\'", "'").replace('\\"', '"') for single, double in found]
 
 
-# The eviction, hazard and debt-kind quotes this test owns: every formText.ts constant with one of
-# these prefixes is a quotation and must be listed below
-OWNED_PREFIXES = re.compile(r"^export const (FORM_101_LINE_1[146]\w*|FORM_101[AB]_\w*)\b", re.M)
+# The eviction, hazard, debt-kind and line 4 quotes this test owns: every formText.ts constant with
+# one of these prefixes is a quotation and must be listed below
+OWNED_PREFIXES = re.compile(
+    r"^export const (FORM_101_LINE_1[146]\w*|FORM_101_LINE_4\w*|FORM_101[AB]_\w*)\b", re.M
+)
 
 QUOTES = [
+    ("FORM_101_LINE_4", "form_b101.pdf", 2),
+    ("FORM_101_LINE_4_WARNING", "form_b101.pdf", 2),
     ("FORM_101_LINE_16", "form_b101.pdf", 6),
     ("FORM_101_LINE_16A", "form_b101.pdf", 6),
     ("FORM_101_LINE_16B", "form_b101.pdf", 6),
@@ -314,8 +318,9 @@ WHOLE_AFTER = re.compile(r"^(?:$|[A-Z(\uf000-\uf8ff_]|\d+[a-z]?\.\s)")
 HEADINGS = ("FORM_101A_CERTIFICATION_HEADING",)
 
 # The form's own labels that end the text before a quotation, as the page prints them (4b2-R10):
-# the gate sentence follows the address block's last label
-LABELS_BEFORE = ("City State ZIP Code",)
+# the gate sentence follows the address block's last label. Line 4's question follows the Debtor 2
+# column head and its own bare number (12/26).
+LABELS_BEFORE = ("City State ZIP Code", "Joint Case): 4")
 
 
 def test_the_step_6_body_names_exactly_the_keys_step_6_asks():

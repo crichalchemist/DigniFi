@@ -13,6 +13,7 @@ import {
   HIDDEN_ROWS_ONE,
   ITIN_SAVED,
   LINE_12_FEEDS_107,
+  LINE_12_POINTS_TO_LINE_4,
   NOT_SAVED_TRY_AGAIN,
   OTHER_SSN_SAVED,
   PETITION_ADD_OTHER_NAME,
@@ -31,6 +32,8 @@ import {
 import {
   FORM_101_LINE_12_NAME,
   FORM_101_LINE_2_INSTRUCTIONS,
+  FORM_101_LINE_4,
+  FORM_101_LINE_4_WARNING,
   FORM_101_LINE_6,
   FORM_101_VENUE_CHOICES,
 } from '../../../../../constants/formText';
@@ -672,6 +675,48 @@ describe('PetitionQuestions', () => {
     expect(screen.queryByText(LINE_12_FEEDS_107)).not.toBeInTheDocument();
     await userEvent.click(radio('sole_proprietor_answer', 'yes'));
     expect(screen.getByText(LINE_12_FEEDS_107)).toBeInTheDocument();
+  });
+
+  it("labels the EIN box with line 4's 12/26 words and describes it with the form's warning", () => {
+    render(<Harness />);
+    const ein = screen.getByRole('textbox', { name: FORM_101_LINE_4 });
+    expect(ein).toHaveAttribute('name', 'ein');
+    expect(ein).toHaveAccessibleDescription(FORM_101_LINE_4_WARNING);
+    expect(screen.getAllByText(FORM_101_LINE_4_WARNING)).toHaveLength(1); // once, under the box
+  });
+
+  it("shows the line 4 pointer under line 12's Yes only, right after the line-27 information", async () => {
+    render(<Harness />);
+    expect(screen.queryByText(LINE_12_POINTS_TO_LINE_4)).not.toBeInTheDocument();
+    await userEvent.click(radio('sole_proprietor_answer', 'no'));
+    expect(screen.queryByText(LINE_12_POINTS_TO_LINE_4)).not.toBeInTheDocument();
+    await userEvent.click(radio('sole_proprietor_answer', 'yes'));
+    const pointer = screen.getByText(LINE_12_POINTS_TO_LINE_4);
+    expect(screen.getByText(LINE_12_FEEDS_107).nextElementSibling).toBe(pointer);
+    // Never between line 12's question and its radios (owner R7)
+    const after = radio('sole_proprietor_answer', 'yes').compareDocumentPosition(pointer);
+    expect(after & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    // A change of mind to No takes it away again
+    await userEvent.click(radio('sole_proprietor_answer', 'no'));
+    expect(screen.queryByText(LINE_12_POINTS_TO_LINE_4)).not.toBeInTheDocument();
+  });
+
+  it('a stored Yes with business answers shows the line 4 pointer once', () => {
+    render(<Harness initial={{ sole_proprietor_answer: 'yes', business_name: 'Demo Shop' }} />);
+    expect(screen.getAllByText(LINE_12_POINTS_TO_LINE_4)).toHaveLength(1);
+    expect(screen.getByText(LINE_12_FEEDS_107).nextElementSibling).toBe(
+      screen.getByText(LINE_12_POINTS_TO_LINE_4)
+    );
+  });
+
+  it('kept business answers shown under a No keep the line-27 information but not the line 4 pointer', async () => {
+    // Ruling 4i0-5: EIN words never sit beside line 12 for a filer who answered No (OC §2)
+    render(<Harness initial={{ sole_proprietor_answer: 'no', business_name: 'Demo Shop' }} />);
+    expect(screen.getByText(HIDDEN_ANSWERS)).toBeInTheDocument();
+    await userEvent.click(screen.getByRole('button', { name: 'Show' }));
+    expect(screen.getByDisplayValue('Demo Shop')).toBeInTheDocument();
+    expect(screen.getByText(LINE_12_FEEDS_107)).toBeInTheDocument();
+    expect(screen.queryByText(LINE_12_POINTS_TO_LINE_4)).not.toBeInTheDocument();
   });
 
   it('the division names the clerk', () => {

@@ -215,7 +215,7 @@ def test_print_buttons_never_print(form_type):
         w.key: "".join(g.text for g in _glyphs(as_it_stands[w.page - 1]) if g.inside(w.rect))
         for w in buttons
     }
-    # The court's List of Creditors and Form 101 (11/26) have no buttons; every other template
+    # The court's List of Creditors and Form 101 (12/26) have no buttons; every other template
     # does, so button discovery breaking would show here instead of passing with nothing to
     # judge.
     if form_type not in ("list_of_creditors", "form_101"):
@@ -496,7 +496,7 @@ def _overshoot(template, widget):
 # cut-off test lets a letter cross, by that much. Å rises up to 0.228 pt above 45 boxes (Form
 # 101A's Case number and Debtor 1 among them, and Form 103A's on both its pages, 0.048 pt at
 # /Helv 12) and µ hangs up to 0.048 pt below 10 of them (g and q 0.024 pt); Ç stays inside.
-# Whether filers' forms may print this hairline is the owner's R38 question. Form 101 (11/26)
+# Whether filers' forms may print this hairline is the owner's R38 question. Form 101 (12/26)
 # has no row: each of its text boxes sizes its own text, so none reaches past its rect.
 _R38_HAIRLINES = [
     ("form_101a", "Case number@1:T4", "top"),
@@ -694,7 +694,7 @@ def test_no_value_is_ever_cut_off(form_type):
     ] == []
     assert _cut_off(form_type, just) == []
     assert _cut_off(form_type, short) == []
-    # Every form but the List of Creditors and Form 101 (11/26, whose court boxes are text) has
+    # Every form but the List of Creditors and Form 101 (12/26, whose court boxes are text) has
     # its district box, which lists every district (the list's one combo box is its chapter).
     widest = {
         w.key: max(

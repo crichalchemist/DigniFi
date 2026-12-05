@@ -1600,13 +1600,13 @@ export const FORM_122A2_LINE_43_EXPLANATION =
 // Line 43, the label of the amount column
 export const FORM_122A2_LINE_43_AMOUNT = 'Average monthly expense or income adjustment';
 
-// Form 101 (form_b101.pdf, the 11/26 revision) and Form 121, asked on Your Information (forms
+// Form 101 (form_b101.pdf, the 12/26 revision) and Form 121, asked on Your Information (forms
 // step 4b). Copied from the template's text layer; each constant names its line and any cut.
 
 // The edition each template prints beside its title (4b-R9), one key per line;
 // test_petition_frontend_copy.py pins it to page 1's title line
 export const FORM_REVISIONS: Record<string, string> = {
-  form_101: '11/26',
+  form_101: '12/26',
   form_101a: '12/15',
   form_122a1_supp: '12/15',
   form_108: '12/15',
@@ -1637,8 +1637,11 @@ export const FORM_101_LINE_3_ITIN = 'Individual Taxpayer Identification number (
 // Form 121 line 2 (form_b121.pdf page 1), the question as printed, its line breaks joined
 // DRAFT: counsel C-44
 export const FORM_121_LINE_2_OTHER_SSN = 'All Social Security Numbers you have used';
-// Line 4, the question as printed, its line breaks joined
-export const FORM_101_LINE_4 = 'Your Employer Identification Number (EIN), if any.';
+// Line 4, the question as printed (12/26), its line breaks joined and the bare line number cut
+export const FORM_101_LINE_4 = 'EIN (Employer Identification Number) issued to you, if any.';
+// Line 4, the warning printed under the question (12/26), its line breaks joined, no cut
+export const FORM_101_LINE_4_WARNING =
+  'Do NOT list the EIN of any separate legal entity, such as your employer, a corporation, a partnership, or an LLC, that is not filing this petition.';
 // Line 5, the sentence above the mailing address, no cut
 export const FORM_101_LINE_5 =
   'If your mailing address is different from the one above, fill it in here. Note that the court will send any notices to you at this mailing address.';

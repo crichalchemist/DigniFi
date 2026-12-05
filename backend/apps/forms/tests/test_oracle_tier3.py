@@ -37,7 +37,7 @@ BELOW_MEDIAN = "/12b less or equal to 13"
 ABOVE_MEDIAN = "/12b more than 13"
 
 
-# Form 101 (11/26) line 8: one single box a way to pay, each ticked /On.
+# Form 101 (12/26) line 8: one single box a way to pay, each ticked /On.
 PAY_IN_FULL = (
     "I will pay the entire fee when I file my petition "
     "Please check with the clerks office in your"

@@ -35,6 +35,7 @@ from apps.eligibility.cmi import HOUSEHOLD_UNANSWERED, NOW_DIFFERENT_UNANSWERED
 from apps.eligibility.models import MeansTest
 from apps.forms.models import GeneratedForm
 from apps.forms.registry import build_parts, packet
+from apps.forms.schema import load_schema
 from apps.forms.services.fill_resolver import UnmappedChoice
 from apps.forms.services.pdf_filler import (
     InvalidFieldValue,
@@ -579,6 +580,10 @@ def test_an_unfiled_download_refuses_a_gate_gap_and_a_filed_one_still_draws(
     filed = _filed_form(
         session_with_debtor, user, "form_101", build_parts("form_101", session_with_debtor)
     )
+    # Stamped with the live edition's hash, as _store would stamp it; a row with none is an
+    # earlier edition's and is refused before drawing (R8, 4i-0).
+    filed.template_version = load_schema("form_101").template_version
+    filed.save()
     ExpenseInfo.objects.filter(session=session_with_debtor).delete()
 
     refused = api_client.get(f"/api/forms/{unfiled.id}/download/")

@@ -1,6 +1,6 @@
 """
 Writes the field index of the court's Form 101, Voluntary Petition for Individuals Filing for
-Bankruptcy (11/26) (forms step 4b, B55 and 4b-R5). Run it from the repo root:
+Bankruptcy (12/26) (forms step 4b, B55 and 4b-R5). Run it from the repo root:
 
     python -I data/forms/field_index/tools/build_form_101_index.py index
     python -I data/forms/field_index/tools/build_form_101_index.py render <dir>
@@ -12,7 +12,7 @@ SOURCE_URL; its sha256 is TEMPLATE_SHA256, which the schema carries as its `temp
 spec's section 9.6 method); the PNGs are scratch and never committed. `index` reads one row per
 widget off the committed PDF and takes each row's line, label, column, kind and option text from
 ROWS, a hand table keyed by page and rectangle (top-left points, rounded to 1 pt), never by name:
-11/26's names are generated and renumbered by position. Every widget was read by eye on the tagged
+12/26's names are generated and renumbered by position. Every widget was read by eye on the tagged
 render, so each row's `basis` is "adjudicated" (no vision run). The tool exits on a widget with no
 row, a row with no widget, two rows with one label, or a widget type outside TYPES, and
 `test_form_101_template.py` fails on any difference between the committed index and what this
@@ -36,10 +36,10 @@ INDEX_DIR = ROOT / "data" / "forms" / "field_index"
 
 TEMPLATE = "form_b101.pdf"
 SOURCE_URL = "https://www.uscourts.gov/sites/default/files/document/form_b101.pdf"
-TEMPLATE_SHA256 = "f9b8f6b2d11540fce286914c153003aa058ca125b6171e78f3bb440f810c5950"
+TEMPLATE_SHA256 = "867ce4604177f0acb495b3bfb9e41f36aa4753e2a9c2ca2b69f260d78b00c4a3"
 
 # The index's widget types, shared with the court's other hand-adjudicated forms (B55): each
-# type's `basis`. A push button is a `form_control` row; Form 101 (11/26) has none.
+# type's `basis`. A push button is a `form_control` row; Form 101 (12/26) has none.
 TYPES = {
     "Text": "adjudicated",
     "ComboBox": "adjudicated",
@@ -247,7 +247,7 @@ ROWS = {
         "",
     ),
     # Page 2: the running header, Part 1 lines 4-6.
-    (2, (85, 31, 132, 51)): ("", "Header, page 2: Debtor 1 first name", "", "text", ""),
+    (2, (85, 31, 131, 51)): ("", "Header, page 2: Debtor 1 first name", "", "text", ""),
     (2, (135, 31, 199, 51)): ("", "Header, page 2: Debtor 1 middle name", "", "text", ""),
     (2, (203, 31, 300, 51)): ("", "Header, page 2: Debtor 1 last name", "", "text", ""),
     (2, (430, 31, 574, 51)): ("", "Header, page 2: case number", "", "text", ""),
@@ -259,110 +259,110 @@ ROWS = {
     (2, (214, 120, 315, 139)): ("4", "Debtor 1, line 4: EIN 2, last 7 digits", D1, "text", ""),
     (2, (389, 120, 420, 139)): ("4", "Debtor 2, line 4: EIN 2, first 2 digits", D2, "text", ""),
     (2, (428, 120, 533, 139)): ("4", "Debtor 2, line 4: EIN 2, last 7 digits", D2, "text", ""),
-    (2, (173, 194, 213, 213)): ("5", "Debtor 1, line 5: home, number", D1, "text", ""),
-    (2, (217, 194, 363, 213)): ("5", "Debtor 1, line 5: home, street", D1, "text", ""),
-    (2, (389, 193, 430, 213)): ("5", "Debtor 2, line 5: home, number", D2, "text", ""),
-    (2, (433, 193, 580, 213)): ("5", "Debtor 2, line 5: home, street", D2, "text", ""),
-    (2, (173, 228, 363, 248)): ("5", "Debtor 1, line 5: home, second address line", D1, "text", ""),
-    (2, (389, 227, 580, 247)): ("5", "Debtor 2, line 5: home, second address line", D2, "text", ""),
-    (2, (389, 253, 511, 273)): ("5", "Debtor 2, line 5: home, city", D2, "text", ""),
-    (2, (514, 253, 542, 273)): ("5", "Debtor 2, line 5: home, state", D2, "text", ""),
-    (2, (546, 253, 580, 273)): ("5", "Debtor 2, line 5: home, ZIP code", D2, "text", ""),
-    (2, (173, 254, 294, 274)): ("5", "Debtor 1, line 5: home, city", D1, "text", ""),
-    (2, (298, 254, 326, 274)): ("5", "Debtor 1, line 5: home, state", D1, "text", ""),
-    (2, (329, 254, 363, 274)): ("5", "Debtor 1, line 5: home, ZIP code", D1, "text", ""),
-    (2, (389, 281, 580, 301)): ("5", "Debtor 2, line 5: home, county", D2, "text", ""),
-    (2, (173, 282, 363, 302)): ("5", "Debtor 1, line 5: home, county", D1, "text", ""),
-    (2, (173, 356, 213, 375)): ("5", "Debtor 1, line 5: mailing, number", D1, "text", ""),
-    (2, (217, 356, 363, 375)): ("5", "Debtor 1, line 5: mailing, street", D1, "text", ""),
-    (2, (389, 355, 430, 375)): ("5", "Debtor 2, line 5: mailing, number", D2, "text", ""),
-    (2, (433, 355, 580, 375)): ("5", "Debtor 2, line 5: mailing, street", D2, "text", ""),
-    (2, (173, 384, 363, 404)): ("5", "Debtor 1, line 5: mailing, P.O. Box", D1, "text", ""),
-    (2, (389, 383, 580, 403)): ("5", "Debtor 2, line 5: mailing, P.O. Box", D2, "text", ""),
-    (2, (173, 412, 294, 432)): ("5", "Debtor 1, line 5: mailing, city", D1, "text", ""),
-    (2, (298, 412, 326, 432)): ("5", "Debtor 1, line 5: mailing, state", D1, "text", ""),
-    (2, (329, 412, 363, 432)): ("5", "Debtor 1, line 5: mailing, ZIP code", D1, "text", ""),
-    (2, (389, 411, 511, 431)): ("5", "Debtor 2, line 5: mailing, city", D2, "text", ""),
-    (2, (514, 411, 542, 431)): ("5", "Debtor 2, line 5: mailing, state", D2, "text", ""),
-    (2, (546, 411, 580, 431)): ("5", "Debtor 2, line 5: mailing, ZIP code", D2, "text", ""),
-    (2, (173, 487, 183, 495)): (
+    (2, (173, 223, 213, 242)): ("5", "Debtor 1, line 5: home, number", D1, "text", ""),
+    (2, (217, 223, 363, 242)): ("5", "Debtor 1, line 5: home, street", D1, "text", ""),
+    (2, (389, 222, 430, 242)): ("5", "Debtor 2, line 5: home, number", D2, "text", ""),
+    (2, (433, 222, 580, 242)): ("5", "Debtor 2, line 5: home, street", D2, "text", ""),
+    (2, (173, 257, 363, 276)): ("5", "Debtor 1, line 5: home, second address line", D1, "text", ""),
+    (2, (389, 256, 580, 276)): ("5", "Debtor 2, line 5: home, second address line", D2, "text", ""),
+    (2, (389, 282, 511, 302)): ("5", "Debtor 2, line 5: home, city", D2, "text", ""),
+    (2, (514, 282, 542, 302)): ("5", "Debtor 2, line 5: home, state", D2, "text", ""),
+    (2, (546, 282, 580, 302)): ("5", "Debtor 2, line 5: home, ZIP code", D2, "text", ""),
+    (2, (173, 283, 294, 303)): ("5", "Debtor 1, line 5: home, city", D1, "text", ""),
+    (2, (298, 283, 326, 303)): ("5", "Debtor 1, line 5: home, state", D1, "text", ""),
+    (2, (329, 283, 363, 303)): ("5", "Debtor 1, line 5: home, ZIP code", D1, "text", ""),
+    (2, (389, 310, 580, 330)): ("5", "Debtor 2, line 5: home, county", D2, "text", ""),
+    (2, (173, 311, 363, 331)): ("5", "Debtor 1, line 5: home, county", D1, "text", ""),
+    (2, (173, 385, 213, 404)): ("5", "Debtor 1, line 5: mailing, number", D1, "text", ""),
+    (2, (217, 385, 363, 404)): ("5", "Debtor 1, line 5: mailing, street", D1, "text", ""),
+    (2, (389, 384, 430, 403)): ("5", "Debtor 2, line 5: mailing, number", D2, "text", ""),
+    (2, (433, 384, 580, 403)): ("5", "Debtor 2, line 5: mailing, street", D2, "text", ""),
+    (2, (173, 413, 363, 432)): ("5", "Debtor 1, line 5: mailing, P.O. Box", D1, "text", ""),
+    (2, (389, 412, 580, 432)): ("5", "Debtor 2, line 5: mailing, P.O. Box", D2, "text", ""),
+    (2, (173, 441, 294, 461)): ("5", "Debtor 1, line 5: mailing, city", D1, "text", ""),
+    (2, (298, 441, 326, 461)): ("5", "Debtor 1, line 5: mailing, state", D1, "text", ""),
+    (2, (329, 441, 363, 461)): ("5", "Debtor 1, line 5: mailing, ZIP code", D1, "text", ""),
+    (2, (389, 440, 511, 460)): ("5", "Debtor 2, line 5: mailing, city", D2, "text", ""),
+    (2, (514, 440, 542, 460)): ("5", "Debtor 2, line 5: mailing, state", D2, "text", ""),
+    (2, (546, 440, 580, 460)): ("5", "Debtor 2, line 5: mailing, ZIP code", D2, "text", ""),
+    (2, (173, 516, 183, 524)): (
         "6",
         "Debtor 1, line 6: lived in this district longer",
         D1,
         "checkbox",
         "Over the last 180 days before filing this petition, I have lived in this district longer than in any other district.",
     ),
-    (2, (389, 487, 399, 495)): (
+    (2, (389, 516, 399, 524)): (
         "6",
         "Debtor 2, line 6: lived in this district longer",
         D2,
         "checkbox",
         "Over the last 180 days before filing this petition, I have lived in this district longer than in any other district.",
     ),
-    (2, (173, 523, 183, 531)): (
+    (2, (173, 552, 183, 560)): (
         "6",
         "Debtor 1, line 6: another reason",
         D1,
         "checkbox",
         "I have another reason. Explain. (See 28 U.S.C. § 1408.)",
     ),
-    (2, (389, 523, 399, 531)): (
+    (2, (389, 552, 399, 560)): (
         "6",
         "Debtor 2, line 6: another reason",
         D2,
         "checkbox",
         "I have another reason. Explain. (See 28 U.S.C. § 1408.)",
     ),
-    (2, (186, 542, 364, 556)): (
+    (2, (186, 571, 364, 585)): (
         "6",
         "Debtor 1, line 6: the other reason, line 1 of 4",
         D1,
         "text",
         "",
     ),
-    (2, (402, 542, 580, 556)): (
+    (2, (402, 571, 580, 585)): (
         "6",
         "Debtor 2, line 6: the other reason, line 1 of 4",
         D2,
         "text",
         "",
     ),
-    (2, (186, 557, 364, 572)): (
+    (2, (186, 586, 364, 600)): (
         "6",
         "Debtor 1, line 6: the other reason, line 2 of 4",
         D1,
         "text",
         "",
     ),
-    (2, (402, 557, 580, 572)): (
+    (2, (402, 586, 580, 600)): (
         "6",
         "Debtor 2, line 6: the other reason, line 2 of 4",
         D2,
         "text",
         "",
     ),
-    (2, (186, 572, 364, 587)): (
+    (2, (186, 601, 364, 616)): (
         "6",
         "Debtor 1, line 6: the other reason, line 3 of 4",
         D1,
         "text",
         "",
     ),
-    (2, (402, 572, 580, 587)): (
+    (2, (402, 601, 580, 616)): (
         "6",
         "Debtor 2, line 6: the other reason, line 3 of 4",
         D2,
         "text",
         "",
     ),
-    (2, (185, 587, 363, 602)): (
+    (2, (185, 616, 363, 631)): (
         "6",
         "Debtor 1, line 6: the other reason, line 4 of 4",
         D1,
         "text",
         "",
     ),
-    (2, (401, 587, 579, 602)): (
+    (2, (401, 616, 579, 631)): (
         "6",
         "Debtor 2, line 6: the other reason, line 4 of 4",
         D2,

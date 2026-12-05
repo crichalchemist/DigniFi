@@ -1,5 +1,5 @@
 """
-Writes Form 101 (11/26)'s schema whole, its step 2 addendum rows and the caps on the filer's
+Writes Form 101 (12/26)'s schema whole, its step 2 addendum rows and the caps on the filer's
 text (step 4 spec §8, plan 4b-R5, 4b-R10). Run it with the backend's Python, the one with the
 backend's requirements installed, since the caps are measured with the filler's own text_fit.
 From the repo root:

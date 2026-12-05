@@ -1,5 +1,5 @@
 """
-The court's Form 101 (11/26) template and its index (forms step 4b, B55, 4b-R5).
+The court's Form 101 (12/26) template and its index (forms step 4b, B55, 4b-R5; 12/26 in 4i-0).
 
 Business intent: the petition a filer prints is the court's own current file, so the template
 is the court's bytes, and every one of its 279 boxes is indexed under the court's own name, by a
@@ -54,7 +54,8 @@ def test_the_template_is_the_courts_file():
     data = (PDF_DIR / TEMPLATE).read_bytes()
     digest = hashlib.sha256(data).hexdigest()
     assert digest == tool.TEMPLATE_SHA256
-    assert digest == "f9b8f6b2d11540fce286914c153003aa058ca125b6171e78f3bb440f810c5950"
+    assert digest == "867ce4604177f0acb495b3bfb9e41f36aa4753e2a9c2ca2b69f260d78b00c4a3"
+    assert len(data) == 433045
     assert len(PdfReader(PDF_DIR / TEMPLATE).pages) == 8
 
 

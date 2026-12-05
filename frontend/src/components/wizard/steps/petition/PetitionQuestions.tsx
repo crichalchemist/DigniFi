@@ -20,6 +20,7 @@ import {
   HIDDEN_ROWS_ONE,
   ITIN_SAVED,
   LINE_12_FEEDS_107,
+  LINE_12_POINTS_TO_LINE_4,
   OTHER_SSN_SAVED,
   PETITION_ADD_BUSINESS_NAME,
   PETITION_ADD_OTHER_NAME,
@@ -60,6 +61,7 @@ import {
   FORM_101_LINE_2_INSTRUCTIONS,
   FORM_101_LINE_3_ITIN,
   FORM_101_LINE_4,
+  FORM_101_LINE_4_WARNING,
   FORM_101_LINE_5,
   FORM_101_LINE_6,
   FORM_101_LINE_9,
@@ -570,6 +572,7 @@ export function PetitionQuestions({
       {/* 1e, Form 101 line 4 */}
       <FormField
         label={FORM_101_LINE_4}
+        helpText={FORM_101_LINE_4_WARNING}
         name="ein"
         type="text"
         inputMode="numeric"
@@ -663,6 +666,10 @@ export function PetitionQuestions({
           BUSINESS_KEYS,
           <>
             <p className="form-help-text">{LINE_12_FEEDS_107}</p>
+            {/* Under the Yes only, never beside a No's kept answers (owner R7, Ruling 4i0-5) */}
+            {answers.sole_proprietor_answer === 'yes' && (
+              <p className="form-help-text">{LINE_12_POINTS_TO_LINE_4}</p>
+            )}
             <p className="form-label">{FORM_101_LINE_12_LOCATION}</p>
             <PartyAddressFields
               answers={answers}
