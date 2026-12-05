@@ -411,7 +411,9 @@ export function IntakeWizard() {
   const pressInFlightRef = useRef(false);
   // How many saves of each list have gone out. A reply writes its ids only if no later save of
   // the list has gone out since: that save left before these ids arrived, so the server has
-  // already replaced any row this one created, and the later save's reply brings the ids that hold
+  // already replaced any row this one created, and the later save's reply brings the ids that hold.
+  // `review` counts Review's saves and `gaps` the reads of the gap list that have gone out: a
+  // read's reply writes only while neither has moved since it went out (I15)
   const listSavesRef = useRef({
     assets: 0,
     debts: 0,
@@ -422,6 +424,8 @@ export function IntakeWizard() {
     codebtors: 0,
     affairs: 0,
     propertyAffairs: 0,
+    review: 0,
+    gaps: 0,
   });
 
   // Initialize session start time after first render
@@ -490,9 +494,9 @@ export function IntakeWizard() {
   // overtaken; never sent. Review names the later of the two records' days (G6).
   const [propertyAffairs, setPropertyAffairs] = useState<PropertyAffairs>({});
   const [propertyAnsweredOn, setPropertyAnsweredOn] = useState<string | null>(null);
-  // What the server says is missing, read when Review shows and again after a refused Complete.
-  // The list is the server's; the browser keeps Complete's own reasons only until that read
-  // answers, to show them if it fails (`refusalReasons`).
+  // What the server says is missing, read when Review shows, again after a refused Complete, and
+  // quietly after each Review save (I15). The list is the server's; the browser keeps Complete's
+  // own reasons only until a read answers, to show them if it fails (`refusalReasons`).
   const [gaps, setGaps] = useState<CompletionGap[] | null>(null);
   const [gapsStatus, setGapsStatus] = useState<'loading' | 'done' | 'failed'>('loading');
   const [gapsRead, setGapsRead] = useState(0);
@@ -680,28 +684,42 @@ export function IntakeWizard() {
   // shows what the server holds (a blank row, a recomputed total) sends nothing.
   const currentStepKey = WIZARD_STEPS[currentStepNumber - 1]?.key;
 
-  // Review lists what the server says is missing. Read each time Review shows, and again after a
-  // press of Complete fails (`gapsRead`), so the list is never a copy of an old refusal.
-  useEffect(() => {
-    if (sessionRead !== 'done' || currentStepKey !== 'review' || !session) return;
-    let cancelled = false;
-    setGapsStatus('loading');
+  // Reads the gap list. The read when Review shows and the one after a refused Complete clear the
+  // list first, so Review shows it loading; the read after a Review save is quiet, keeping the list
+  // and its status on screen until its reply lands (PL-17). Only the newest read writes: a reply,
+  // landed or failed, changes nothing once a later read or a later Review save has gone out, since
+  // that save's own read follows it. A failed read leaves the list as it is.
+  const readGaps = (sessionId: number, clearFirst: boolean) => {
+    const read = ++listSavesRef.current.gaps;
+    const reviewSaves = listSavesRef.current.review;
+    const overtaken = () =>
+      read !== listSavesRef.current.gaps || reviewSaves !== listSavesRef.current.review;
+    if (clearFirst) {
+      setGaps(null);
+      setGapsStatus('loading');
+    }
     api.intake
-      .gaps(session.id)
+      .gaps(sessionId)
       .then((reply) => {
-        if (cancelled) return;
+        if (overtaken()) return;
         setGaps(reply.gaps);
         setRefusalReasons(null);
         setGapsStatus('done');
       })
       .catch((error) => {
-        if (cancelled) return;
+        if (overtaken()) return;
         setGapsStatus('failed');
         console.error('Error reading what is missing:', error);
       });
-    return () => {
-      cancelled = true;
-    };
+  };
+
+  // Review lists what the server says is missing. Read each time Review shows, again after a
+  // press of Complete fails (`gapsRead`), so the list is never a copy of an old refusal, and
+  // quietly after each Review save (saveCurrentStepData, I15). A read left behind when the filer
+  // leaves Review is overtaken by the one sent when Review shows again.
+  useEffect(() => {
+    if (sessionRead !== 'done' || currentStepKey !== 'review' || !session) return;
+    readGaps(session.id, true);
     // `session` itself changes on every save; the id is what the read depends on
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [sessionRead, currentStepKey, session?.id, gapsRead]);
@@ -1036,9 +1054,13 @@ export function IntakeWizard() {
     pressInFlightRef.current = true;
 
     try {
-      // Save the current step immediately. If it fails, do NOT complete.
+      // Save the current step immediately. If it fails, do NOT complete, and read the gap list
+      // once, since the press's own save read none (I15)
       const saved = await saveNow();
-      if (!saved) return;
+      if (!saved) {
+        if (session) readGaps(session.id, false);
+        return;
+      }
 
       try {
         await completeSession();
@@ -1076,9 +1098,19 @@ export function IntakeWizard() {
 
     // Review's body holds no list and no secret, so it needs none of the handling below. Like
     // Expenses' line 4 PATCH, its reply never sets `intention_exempt` (Ruling F1): a Review save
-    // changes no exempt state.
+    // changes no exempt state. Once the save settles, landed or failed, the gap list is read again
+    // (I15), unless a later Review save has gone out (its own read follows it) or a press of
+    // Complete sent it (handleComplete reads, if the press fails). A failed save reads too: it
+    // overtook every read sent before it, so with no read after it Review would stay loading.
     if (currentStepKey === 'review') {
-      await api.intake.updateSession(session.id, body as Partial<IntakeSession>);
+      const save = ++listSavesRef.current.review;
+      try {
+        await api.intake.updateSession(session.id, body as Partial<IntakeSession>);
+      } finally {
+        if (save === listSavesRef.current.review && !pressInFlightRef.current) {
+          readGaps(session.id, false);
+        }
+      }
       return;
     }
 
@@ -1568,13 +1600,17 @@ export function IntakeWizard() {
             onValidationChange={setCanProceed}
             petitionAnswers={petitionAnswers}
             onPetitionChange={setPetitionAnswers}
+            // After a failed read: a refused Complete's reasons if it gave any, else the list a
+            // quiet read kept, which the two clearing reads leave null (PL-10, PL-17)
             gaps={
               gapsStatus === 'failed'
-                ? (refusalReasons?.map((reason) => ({
-                    ...reason,
-                    kind: 'gate' as const,
-                    forms: [],
-                  })) ?? null)
+                ? refusalReasons?.length
+                  ? refusalReasons.map((reason) => ({
+                      ...reason,
+                      kind: 'gate' as const,
+                      forms: [],
+                    }))
+                  : gaps
                 : gaps
             }
             gapsStatus={gapsStatus}

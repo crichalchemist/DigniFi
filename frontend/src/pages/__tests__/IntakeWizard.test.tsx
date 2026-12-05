@@ -197,6 +197,30 @@ async function pressComplete() {
   await userEvent.click(btn);
 }
 
+// Step 12 answered but for the fraud question, one of the three gates Complete waits for, so
+// checking it is a Review save
+const OPEN_FRAUD: Record<string, unknown> = { ...LATER_PETITION_GATES, ...ANSWERED_REVIEW };
+delete OPEN_FRAUD.aware_fraud;
+const ANOTHER_STEPS_GATE = {
+  message: 'Demo gate on another step',
+  step: 'debts',
+  kind: 'gate',
+  forms: [],
+};
+
+/**
+ * Waits this long doing nothing, a quarter second at a time: React renders what an effect
+ * changed only as each act() ends, so one long act() would hold back any save it would start
+ */
+const idle = async (ms: number) => {
+  for (let waited = 0; waited < ms; waited += 250) {
+    await act(() => new Promise((resolve) => setTimeout(resolve, 250)));
+  }
+};
+const radio = (name: string, value: string) =>
+  document.querySelector(`input[name="${name}"][value="${value}"]`) as HTMLInputElement;
+const completeButton = () => screen.getByRole('button', { name: /complete intake/i });
+
 // ---------------------------------------------------------------------------
 // Helpers: fill every required field in DebtorInfoStep
 // ---------------------------------------------------------------------------
@@ -864,6 +888,270 @@ describe("IntakeWizard Complete's reasons", { timeout: 30_000 }, () => {
       expect(screen.getByRole('button', { name: /complete intake/i })).toBeDisabled()
     );
   });
+
+  // -------------------------------------------------------------------------
+  // Review reads the gap list again after each of its saves (I15, PL-17)
+  // -------------------------------------------------------------------------
+
+  const SESSION = 'http://localhost:8000/api/intake/sessions/:id/';
+  const FRAUD_GATE = { message: REVIEW_GATE_AWARE_FRAUD, step: 'review', kind: 'gate', forms: [] };
+  const ANOTHER_STEPS_DETAIL = {
+    message: 'Demo detail on another step',
+    step: 'debts',
+    kind: 'detail',
+    forms: [],
+  };
+  const SAVE_FAILED = "We couldn't save just now — we'll try again when you continue.";
+
+  // Each held reply is let go after its test, so a test that fails leaves no request waiting
+  const releases: Array<() => void> = [];
+  afterEach(() => releases.splice(0).forEach((release) => release()));
+  /** A reply the test lets go when it chooses */
+  function held() {
+    let release!: () => void;
+    const promise = new Promise<void>((resolve) => (release = resolve));
+    releases.push(release);
+    return { promise, release };
+  }
+
+  type Reply = Response | Promise<Response>;
+  /**
+   * Serves a Review session holding these Form 101 answers, and records in one ordered array each
+   * gap read and each session save as it reaches its handler. Each reply is told how many of its
+   * kind have come, itself included; a save whose reply gives nothing succeeds.
+   */
+  function serveReviewSaves(
+    petitionAnswers: Record<string, unknown>,
+    replies: {
+      gaps: (call: number) => Reply;
+      patch?: (call: number) => Reply | Promise<undefined>;
+    }
+  ) {
+    const session = { ...sessionOnReview, petition_answers: petitionAnswers };
+    const sent: Array<'gaps' | 'patch'> = [];
+    const record = (kind: 'gaps' | 'patch') => {
+      sent.push(kind);
+      return sent.filter((request) => request === kind).length;
+    };
+    server.use(
+      http.get(SESSION, () => HttpResponse.json(session)),
+      http.get(`${SESSION}gaps/`, () => replies.gaps(record('gaps'))),
+      http.patch(SESSION, async () => {
+        const call = record('patch');
+        return (await replies.patch?.(call)) ?? HttpResponse.json(session);
+      }),
+      http.post(`${SESSION}update_step/`, () =>
+        HttpResponse.json({ session, message: 'Step updated.' })
+      )
+    );
+    return sent;
+  }
+
+  it('the empty pair shows once a review save clears the last gap', async () => {
+    const sent = serveReviewSaves(OPEN_FRAUD, {
+      // Step 12's gate until the session save has landed, then nothing
+      gaps: () => HttpResponse.json({ gaps: sent.includes('patch') ? [] : [FRAUD_GATE] }),
+    });
+    renderWizard();
+    await waitFor(() => expect(sent).toEqual(['gaps']));
+
+    await userEvent.click(radio('aware_fraud', 'yes'));
+
+    // The list on screen still holds step 12's gate
+    expect(screen.queryByText(REVIEW_NOTHING_MISSING)).not.toBeInTheDocument();
+    expect(screen.queryByText(REVIEW_NEXT_PAGES)).not.toBeInTheDocument();
+    // Past the 2 s debounce the answer saves, and the read after the save finds nothing missing
+    const nothingMissing = await screen.findByText(REVIEW_NOTHING_MISSING, {}, { timeout: 5_000 });
+    expect(
+      nothingMissing.compareDocumentPosition(screen.getByText(REVIEW_NEXT_PAGES)) &
+        Node.DOCUMENT_POSITION_FOLLOWING
+    ).toBeTruthy();
+    expect(sent).toEqual(['gaps', 'patch', 'gaps']);
+  });
+
+  it("a read after a review save keeps another step's gate on screen until it answers", async () => {
+    const secondRead = held();
+    const sent = serveReviewSaves(OPEN_FRAUD, {
+      gaps: async (call) => {
+        if (call === 2) await secondRead.promise;
+        return HttpResponse.json({ gaps: [ANOTHER_STEPS_GATE] });
+      },
+    });
+    renderWizard();
+    expect(await screen.findByText(ANOTHER_STEPS_GATE.message)).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Go to Amounts Owed' })).toBeInTheDocument();
+    await waitFor(() => expect(completeButton()).toBeDisabled());
+
+    await userEvent.click(radio('aware_fraud', 'yes'));
+    await waitFor(() => expect(sent).toEqual(['gaps', 'patch', 'gaps']), { timeout: 5_000 });
+    await idle(250);
+
+    // While the read after the save is out, the list and its status stay on screen
+    expect(screen.getByText(ANOTHER_STEPS_GATE.message)).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Go to Amounts Owed' })).toBeInTheDocument();
+    expect(completeButton()).toBeDisabled();
+
+    secondRead.release();
+    await idle(250);
+
+    expect(screen.getByText(ANOTHER_STEPS_GATE.message)).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Go to Amounts Owed' })).toBeInTheDocument();
+    expect(completeButton()).toBeDisabled();
+    expect(sent).toEqual(['gaps', 'patch', 'gaps']);
+  });
+
+  it('a gap read overtaken by a later review save never overwrites the newer list', async () => {
+    const secondRead = held();
+    const secondSave = held();
+    const sent = serveReviewSaves(OPEN_FRAUD, {
+      gaps: async (call) => {
+        if (call === 1) return HttpResponse.json({ gaps: [FRAUD_GATE] });
+        if (call === 2) {
+          await secondRead.promise;
+          return HttpResponse.json({ gaps: [ANOTHER_STEPS_GATE] });
+        }
+        return HttpResponse.json({ gaps: [] });
+      },
+      patch: async (call) => {
+        if (call === 2) await secondSave.promise;
+        return undefined;
+      },
+    });
+    renderWizard();
+    await waitFor(() => expect(sent).toEqual(['gaps']));
+
+    await userEvent.click(radio('aware_fraud', 'yes'));
+    await waitFor(() => expect(sent).toEqual(['gaps', 'patch', 'gaps']), { timeout: 5_000 });
+    await userEvent.click(radio('aware_consequences', 'no'));
+    await waitFor(() => expect(sent).toEqual(['gaps', 'patch', 'gaps', 'patch']), {
+      timeout: 5_000,
+    });
+
+    // A Review save went out after the held read, so that read's reply is dropped
+    secondRead.release();
+    await expect(
+      screen.findByText(ANOTHER_STEPS_GATE.message, {}, { timeout: 1_000 })
+    ).rejects.toThrow();
+    expect(screen.queryByRole('button', { name: 'Go to Amounts Owed' })).not.toBeInTheDocument();
+    expect(completeButton()).toBeEnabled();
+    expect(screen.queryByText(REVIEW_NOTHING_MISSING)).not.toBeInTheDocument();
+    expect(screen.queryByText(REVIEW_NEXT_PAGES)).not.toBeInTheDocument();
+
+    // The later save's own read brings the empty list
+    secondSave.release();
+    expect(
+      await screen.findByText(REVIEW_NOTHING_MISSING, {}, { timeout: 5_000 })
+    ).toBeInTheDocument();
+    expect(screen.getByText(REVIEW_NEXT_PAGES)).toBeInTheDocument();
+    expect(screen.queryByText(ANOTHER_STEPS_GATE.message)).not.toBeInTheDocument();
+    expect(sent).toEqual(['gaps', 'patch', 'gaps', 'patch', 'gaps']);
+  });
+
+  it('a gap read that lands after a newer read changes nothing', async () => {
+    const firstRead = held();
+    const sent = serveReviewSaves(sessionOnReview.petition_answers, {
+      gaps: async (call) => {
+        if (call > 1) return HttpResponse.json({ gaps: [] });
+        await firstRead.promise;
+        return HttpResponse.json({ gaps: [ANOTHER_STEPS_GATE] });
+      },
+    });
+    renderWizard();
+    await waitFor(() => expect(sent).toEqual(['gaps']));
+
+    await userEvent.click(screen.getByRole('button', { name: 'Go Back' }));
+    await expectStep('The last few years, part 2');
+    const continueBtn = screen.getByRole('button', { name: 'Continue' });
+    await waitFor(() => expect(continueBtn).toBeEnabled());
+    await userEvent.click(continueBtn);
+    await expectStep('Review & Results');
+    expect(await screen.findByText(REVIEW_NOTHING_MISSING)).toBeInTheDocument();
+
+    // The read from Review's first showing lands last, and changes nothing
+    firstRead.release();
+    await expect(
+      screen.findByText(ANOTHER_STEPS_GATE.message, {}, { timeout: 1_000 })
+    ).rejects.toThrow();
+    expect(screen.getByText(REVIEW_NOTHING_MISSING)).toBeInTheDocument();
+    expect(completeButton()).toBeEnabled();
+  });
+
+  // A 400, not a 500, which apiFetch would retry with a backoff
+  it.each([
+    {
+      label: "another step's detail stays listed",
+      firstRead: [ANOTHER_STEPS_DETAIL, FRAUD_GATE],
+      keepsDetail: true,
+    },
+    { label: 'nothing else to list', firstRead: [FRAUD_GATE], keepsDetail: false },
+  ])(
+    'a failed read after a review save keeps the last good list and never says nothing is missing ($label)',
+    async ({ firstRead, keepsDetail }) => {
+      const sent = serveReviewSaves(OPEN_FRAUD, {
+        gaps: (call) =>
+          call === 1
+            ? HttpResponse.json({ gaps: firstRead })
+            : HttpResponse.json({ error: 'Demo refusal' }, { status: 400 }),
+      });
+      renderWizard();
+      await waitFor(() => expect(sent).toEqual(['gaps']));
+
+      await userEvent.click(radio('aware_fraud', 'yes'));
+      await waitFor(
+        () =>
+          expect(console.error).toHaveBeenCalledWith(
+            'Error reading what is missing:',
+            expect.anything()
+          ),
+        { timeout: 5_000 }
+      );
+      await idle(250);
+
+      if (keepsDetail) {
+        // Another step's entry stays listed, with its way there
+        expect(screen.getByText(ANOTHER_STEPS_DETAIL.message)).toBeInTheDocument();
+        expect(screen.getByRole('button', { name: 'Go to Amounts Owed' })).toBeInTheDocument();
+        expect(screen.queryByText(REVIEW_GAPS_UNAVAILABLE)).not.toBeInTheDocument();
+      } else {
+        // Nothing is left once step 12's own entries are set aside, so Review says so (R-47)
+        expect(screen.getByText(REVIEW_GAPS_UNAVAILABLE)).toBeInTheDocument();
+      }
+      expect(screen.queryByText(REVIEW_NOTHING_MISSING)).not.toBeInTheDocument();
+      expect(screen.queryByText(REVIEW_NEXT_PAGES)).not.toBeInTheDocument();
+      expect(completeButton()).toBeEnabled();
+      expect(sent).toEqual(['gaps', 'patch', 'gaps']);
+    }
+  );
+
+  it('a failed review save is still followed by one gap read', async () => {
+    const firstRead = held();
+    const sent = serveReviewSaves(OPEN_FRAUD, {
+      gaps: async (call) => {
+        if (call > 1) return HttpResponse.json({ gaps: [ANOTHER_STEPS_DETAIL] });
+        await firstRead.promise;
+        return HttpResponse.json({ gaps: [] });
+      },
+      // A 400, not a 500, which apiFetch would retry with a backoff
+      patch: () => HttpResponse.json({ error: 'Demo refusal' }, { status: 400 }),
+    });
+    renderWizard();
+    await waitFor(() => expect(sent).toEqual(['gaps']));
+
+    await userEvent.click(radio('aware_fraud', 'yes'));
+
+    expect(await screen.findByText(SAVE_FAILED, {}, { timeout: 5_000 })).toBeInTheDocument();
+    expect(await screen.findByText(ANOTHER_STEPS_DETAIL.message)).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Go to Amounts Owed' })).toBeInTheDocument();
+    expect(sent).toEqual(['gaps', 'patch', 'gaps']);
+
+    // The read from when Review showed lands last, and changes nothing
+    firstRead.release();
+    await expect(
+      screen.findByText(REVIEW_NOTHING_MISSING, {}, { timeout: 1_000 })
+    ).rejects.toThrow();
+    expect(screen.getByText(ANOTHER_STEPS_DETAIL.message)).toBeInTheDocument();
+    expect(sent).toEqual(['gaps', 'patch', 'gaps']);
+  });
 });
 
 // ===========================================================================
@@ -880,15 +1168,6 @@ describe("IntakeWizard Review's own questions", { timeout: 30_000 }, () => {
     aware_fraud: null,
     paid_preparer: null,
     preparer_name: null,
-  };
-  // Step 12 answered but for the fraud question, one of the three gates Complete waits for
-  const OPEN_FRAUD: Record<string, unknown> = { ...LATER_PETITION_GATES, ...ANSWERED_REVIEW };
-  delete OPEN_FRAUD.aware_fraud;
-  const ANOTHER_STEPS_GATE = {
-    message: 'Demo gate on another step',
-    step: 'debts',
-    kind: 'gate',
-    forms: [],
   };
 
   type Kind = 'gaps' | 'patch' | 'complete' | 'means';
@@ -932,18 +1211,6 @@ describe("IntakeWizard Review's own questions", { timeout: 30_000 }, () => {
   /** Review has shown: its gap read, then the sidebar's means test, so a press comes after both */
   const reviewShown = (sent: { kind: Kind }[]) =>
     waitFor(() => expect(kindsOf(sent)).toEqual(['gaps', 'means']));
-  /**
-   * Waits this long doing nothing, a quarter second at a time: React renders what an effect
-   * changed only as each act() ends, so one long act() would hold back any save it would start
-   */
-  const idle = async (ms: number) => {
-    for (let waited = 0; waited < ms; waited += 250) {
-      await act(() => new Promise((resolve) => setTimeout(resolve, 250)));
-    }
-  };
-  const radio = (name: string, value: string) =>
-    document.querySelector(`input[name="${name}"][value="${value}"]`) as HTMLInputElement;
-  const completeButton = () => screen.getByRole('button', { name: /complete intake/i });
   /** The session save that went out just before the first Complete */
   const saveBeforeComplete = (sent: { kind: Kind; body?: unknown }[]) => {
     const at = sent.findIndex((request) => request.kind === 'complete');
@@ -995,6 +1262,9 @@ describe("IntakeWizard Review's own questions", { timeout: 30_000 }, () => {
       },
     });
     expect(kindsOf(sent)).not.toContain('complete');
+    // One more read of the gap list follows the save (I15); the sidebar's means test is left out
+    const readsAndSaves = () => kindsOf(sent).filter((kind) => kind === 'gaps' || kind === 'patch');
+    await waitFor(() => expect(readsAndSaves()).toEqual(['gaps', 'patch', 'gaps']));
   });
 
   it('complete waits for reviews three gates then completes on the same visit', async () => {
@@ -1033,8 +1303,11 @@ describe("IntakeWizard Review's own questions", { timeout: 30_000 }, () => {
         paid_preparer: 'no',
       },
     });
-    // Complete's own save reads no gap list, and a press that completes leaves Review
-    expect(kindsOf(sent).filter((kind) => kind === 'gaps')).toHaveLength(1);
+    // Complete's own save reads no gap list, and a press that completes leaves Review. An autosave
+    // that went out before the press reads quietly after it (I15), so only what follows the press's
+    // own save, the complete POST included, is counted
+    const pressSave = kindsOf(sent).indexOf('complete') - 1;
+    expect(kindsOf(sent).slice(pressSave)).not.toContain('gaps');
   });
 
   // A 400, not a 500, which apiFetch would retry with a backoff (PF-J14g)
@@ -1051,7 +1324,10 @@ describe("IntakeWizard Review's own questions", { timeout: 30_000 }, () => {
     expect(
       await screen.findByText("We couldn't save just now — we'll try again when you continue.")
     ).toBeInTheDocument();
-    expect(kindsOf(sent)).toEqual(['gaps', 'means', 'patch']);
+    // A press whose save fails reads the gap list once afterwards, and no more (I15)
+    await waitFor(() => expect(kindsOf(sent)).toEqual(['gaps', 'means', 'patch', 'gaps']));
+    await idle(500);
+    expect(kindsOf(sent)).toEqual(['gaps', 'means', 'patch', 'gaps']);
     expect(
       screen.getByRole('heading', { name: /review & results/i, level: 2 })
     ).toBeInTheDocument();
