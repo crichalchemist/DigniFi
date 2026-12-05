@@ -102,6 +102,8 @@ import {
   isNineDigits,
   LANDLORD_KEYS,
   RENT_KEYS,
+  REVIEW_ANSWER_KEYS,
+  reviewGate,
 } from '../components/wizard/steps/petition/petitionGaps';
 import { divisionOf } from '../constants/counties';
 import {
@@ -285,8 +287,8 @@ function step4ScheduleIBody(answers: ScheduleIAnswers): Record<string, unknown> 
   return body;
 }
 
-// The three step-4 steps and Review always autosave (step 4 spec §6.0, B3); Review has no body
-// until 4i, so the exclusion below stands. Typed `readonly string[]`, not `as const`:
+// The three step-4 steps and Review always autosave (step 4 spec §6.0, B3); Review saves step
+// 12's Form 101 answers (4i-i, R-8). Typed `readonly string[]`, not `as const`:
 // `currentStepKey` is a plain string, and a literal tuple's `includes` would reject it.
 const ALWAYS_AUTOSAVE_STEPS: readonly string[] = [
   'assets',
@@ -672,8 +674,8 @@ export function IntakeWizard() {
 
   // What saving the step on screen sends: PATCH /api/intake/sessions/{id}/, whose nested
   // serializer creates and updates each section. Contracts and Codebtors send their bare list
-  // to their own endpoint instead (saveCurrentStepData). null for Review, and for Your Plans with
-  // no row to ask about.
+  // to their own endpoint instead (saveCurrentStepData). null for Your Plans with no row to ask
+  // about.
   // useAutoSave compares it with the step's last saved or loaded copy, so a step that only
   // shows what the server holds (a blank row, a recomputed total) sends nothing.
   const currentStepKey = WIZARD_STEPS[currentStepNumber - 1]?.key;
@@ -865,6 +867,13 @@ export function IntakeWizard() {
         // keys (R-4). The rows keep `_key` here, left out of the request below (Ruling PF-1).
         return propertyBody(propertyAffairs) as unknown as Partial<IntakeSession>;
 
+      case 'review':
+        // Form 101 line 15, page 8's two awareness questions and the paid preparer: step 12's own
+        // keys alone, each null while unanswered (R-7)
+        return {
+          petition_answers: stepPetitionBody(petitionAnswers, REVIEW_ANSWER_KEYS),
+        } as Partial<IntakeSession>;
+
       default:
         return null;
     }
@@ -910,18 +919,15 @@ export function IntakeWizard() {
     onSave: (body) => saveCurrentStepData(body),
     // Only autosave a complete, valid step (see architecture rationale), but for the steps in
     // ALWAYS_AUTOSAVE_STEPS, whose half-filled rows save too: a row is kept by what is on it,
-    // never by the step being valid (3b spec §4, 3c3 B4 and B47). 'review' has nothing to save;
-    // disabled until a session exists.
-    enabled:
-      !!session &&
-      (canProceed || ALWAYS_AUTOSAVE_STEPS.includes(currentStepKey ?? '')) &&
-      currentStepKey !== 'review',
+    // never by the step being valid (3b spec §4, 3c3 B4 and B47). Review saves step 12's Form 101
+    // answers (4i-i) while another step's gate holds it; disabled until a session exists.
+    enabled: !!session && (canProceed || ALWAYS_AUTOSAVE_STEPS.includes(currentStepKey ?? '')),
   });
 
   // What Continue waits for beyond the step's own checks (4c-R4): the Income step's lines 11 and
   // 13, the Expenses step's line 24, step 10's ten lines (CODE-15), step 11's sixteen (G7: a
-  // detail never holds it). Autosave keeps reading the step's checks alone, so typed amounts save
-  // while it waits.
+  // detail never holds it), and what Complete waits for on Review: step 12's three gates (R-10).
+  // Autosave keeps reading the step's checks alone, so typed amounts save while it waits.
   const gate =
     currentStepKey === 'income_info'
       ? scheduleIGate(scheduleIAnswers)
@@ -931,7 +937,9 @@ export function IntakeWizard() {
           ? affairsGate(financialAffairs, petitionAnswers.debt_nature ?? null)
           : currentStepKey === 'last_few_years_2'
             ? propertyGate(propertyAffairs)
-            : null;
+            : currentStepKey === 'review'
+              ? reviewGate(petitionAnswers)
+              : null;
 
   // Every way onto a step but the first read. The Assets step opens at the first Part with
   // something left, wherever the filer last was on it.
@@ -1022,6 +1030,8 @@ export function IntakeWizard() {
   };
 
   const handleComplete = async () => {
+    // Complete waits for step 12's three gates whatever presses it (R-9, PF-J14f)
+    if (gate !== null) return;
     if (pressInFlightRef.current) return;
     pressInFlightRef.current = true;
 
@@ -1061,8 +1071,16 @@ export function IntakeWizard() {
   const saveCurrentStepData = async (body: StepBody | null): Promise<StepBody | void> => {
     if (!session) return;
 
-    // Review, and Your Plans with no row, have nothing to save
+    // Your Plans with no row has nothing to save
     if (body === null) return;
+
+    // Review's body holds no list and no secret, so it needs none of the handling below. Like
+    // Expenses' line 4 PATCH, its reply never sets `intention_exempt` (Ruling F1): a Review save
+    // changes no exempt state.
+    if (currentStepKey === 'review') {
+      await api.intake.updateSession(session.id, body as Partial<IntakeSession>);
+      return;
+    }
 
     // Each list saves through its own PUT, which takes the bare list and replies in the order
     // sent, and then the step's claim answers go in a session PATCH of their own (R16). Either

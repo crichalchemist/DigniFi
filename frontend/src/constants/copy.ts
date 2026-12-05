@@ -1983,7 +1983,7 @@ export const WHY_MAILING =
 // The one requirement the wizard can't meet for the filer, in step 1's intro (spec §6.1)
 // DRAFT: counsel C-40
 export const COUNSELING_REQUIREMENT_INTRO =
-  'Before you file, the court requires a credit counseling briefing from an approved agency, taken within the 180 days before filing. The last step asks about it. The guide there says where the approved agencies are listed.';
+  'Form 101 says the law requires a credit counseling briefing before you file. The form asks about a briefing from an approved agency in the 180 days before you file. The last step asks about it. That step also says where the approved agencies are listed.';
 // Line 6's information: the division follows the county (4b-R6, F-10)
 // DRAFT: counsel C-40
 export const VENUE_DIVISION_EASTERN = 'Your county is in the Eastern Division of this district.';

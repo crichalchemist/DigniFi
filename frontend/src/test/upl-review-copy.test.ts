@@ -317,6 +317,11 @@ const EXACT_WORDS: [string, string][] = [
     'EXEMPTIONS_LINE_17_GAP',
     'Answer Form 101 line 17, the last question on the page about the property you claim as exempt.',
   ],
+  // Step 1's intro, rewritten in 4i-i (R-32): OC section 3's "Proposed" cell
+  [
+    'COUNSELING_REQUIREMENT_INTRO',
+    'Form 101 says the law requires a credit counseling briefing before you file. The form asks about a briefing from an approved agency in the 180 days before you file. The last step asks about it. That step also says where the approved agencies are listed.',
+  ],
 ];
 
 describe('step 12 and line 17 keep the owner-approved words', () => {
@@ -332,6 +337,7 @@ describe('step 12 and line 17 keep the owner-approved words', () => {
         'EXEMPTIONS_LINE_17_GAP',
         'REVIEW_PREPARER_NAME_FORMS',
         'UST_COUNSELING_AGENCIES_URL',
+        'COUNSELING_REQUIREMENT_INTRO',
       ].sort()
     );
   });

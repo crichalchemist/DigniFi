@@ -77,7 +77,7 @@ test.describe('DeShawn Mitchell — Assets', () => {
     await wizard.walkLastFewYears2(DESHAWN);
 
     // Step 12: Review & Complete
-    await wizard.fillReview();
+    await wizard.fillReview(DESHAWN.review);
     await wizard.completeIntake();
 
     // DeShawn pays in installments (3f spec §10), so Form 103A joins his packet and Form 103B
