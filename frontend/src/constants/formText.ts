@@ -1466,6 +1466,9 @@ export const FORM_107_DATE_ISSUED = 'Date issued';
 // Page 12
 // DRAFT: counsel C-41
 export const FORM_107_DATE_FORMAT = 'MM / DD / YYYY';
+// Page 12, the question check29 answers, through the schema's attached_pages (4i-i, I11)
+export const FORM_107_ATTACHED_PAGES =
+  'Did you attach additional pages to Your Statement of Financial Affairs for Individuals Filing for Bankruptcy (Official Form 107)?';
 
 // The two definitions step 10 shows under "What does … mean on this form?" (4f-ii, F2, R-29),
 // pinned word for word by affairs-form-words.test.ts. Both fetched 2026-11-28, re-check before
@@ -1642,6 +1645,89 @@ export const FORM_101_LINE_4 = 'EIN (Employer Identification Number) issued to y
 // Line 4, the warning printed under the question (12/26), its line breaks joined, no cut
 export const FORM_101_LINE_4_WARNING =
   'Do NOT list the EIN of any separate legal entity, such as your employer, a corporation, a partnership, or an LLC, that is not filing this petition.';
+
+// Form 101 lines 7, 13, 15 and 17 and page 8 (4i-i), copied from the template's text layer; each
+// constant names its page and any cut. Page 8 has no Part number (page 7 is "Part 7: Sign Below").
+
+// Line 7, page 3: the box DigniFi ticks for everyone, "Chapter 7"; the first occurrence on the
+// page is the line 7 box, after "check the appropriate box." and before "Chapter 11"
+export const FORM_101_LINE_7_CHAPTER_7 = 'Chapter 7';
+// Line 13, page 4: the first box, which prints for everyone
+export const FORM_101_LINE_13_NO = 'No. I am not filing under Chapter 11.';
+// Line 15, page 5, the question; cut: the bare line number
+export const FORM_101_LINE_15 =
+  'Tell the court whether you have received a briefing about credit counseling.';
+// Line 15, page 5: the two paragraphs of the left column, whole
+export const FORM_101_LINE_15_LEAD = [
+  'The law requires that you receive a briefing about credit counseling before you file for bankruptcy. You must truthfully check one of the following choices. If you cannot do so, you are not eligible to file.',
+  'If you file anyway, the court can dismiss your case, you will lose whatever filing fee you paid, and your creditors can begin collection activities again.',
+];
+// Line 15's first choice (certificate); cut: the check box glyph
+export const FORM_101_LINE_15_CERTIFICATE =
+  'I received a briefing from an approved credit counseling agency within the 180 days before I filed this bankruptcy petition, and I received a certificate of completion.';
+// Line 15, the first choice's second paragraph
+export const FORM_101_LINE_15_CERTIFICATE_NOTE =
+  'Attach a copy of the certificate and the payment plan, if any, that you developed with the agency.';
+// Line 15's second choice (no_certificate)
+export const FORM_101_LINE_15_NO_CERTIFICATE =
+  'I received a briefing from an approved credit counseling agency within the 180 days before I filed this bankruptcy petition, but I do not have a certificate of completion.';
+// Line 15, the second choice's 14-day paragraph
+export const FORM_101_LINE_15_NO_CERTIFICATE_NOTE =
+  'Within 14 days after you file this bankruptcy petition, you MUST file a copy of the certificate and payment plan, if any.';
+// Line 15's third choice (exigent)
+export const FORM_101_LINE_15_EXIGENT =
+  'I certify that I asked for credit counseling services from an approved agency, but was unable to obtain those services during the 7 days after I made my request, and exigent circumstances merit a 30-day temporary waiver of the requirement.';
+// Line 15, the form's instruction for the 30-day waiver: shown as information, never asked
+export const FORM_101_LINE_15_EXIGENT_SHEET =
+  'To ask for a 30-day temporary waiver of the requirement, attach a separate sheet explaining what efforts you made to obtain the briefing, why you were unable to obtain it before you filed for bankruptcy, and what exigent circumstances required you to file this case.';
+// Line 15, the exigent box's other three paragraphs, whole
+export const FORM_101_LINE_15_EXIGENT_NOTE = [
+  'Your case may be dismissed if the court is dissatisfied with your reasons for not receiving a briefing before you filed for bankruptcy.',
+  'If the court is satisfied with your reasons, you must still receive a briefing within 30 days after you file. You must file a certificate from the approved agency, along with a copy of the payment plan you developed, if any. If you do not do so, your case may be dismissed.',
+  'Any extension of the 30-day deadline is granted only for cause and is limited to a maximum of 15 days.',
+];
+// Line 15's fourth choice (not_required), the lead-in to its three reasons
+export const FORM_101_LINE_15_NOT_REQUIRED =
+  'I am not required to receive a briefing about credit counseling because of:';
+// Line 15's reasons: incapacity, the bold word and its text as printed
+export const FORM_101_LINE_15_INCAPACITY =
+  'Incapacity. I have a mental illness or a mental deficiency that makes me incapable of realizing or making rational decisions about finances.';
+// Line 15's reasons: disability
+export const FORM_101_LINE_15_DISABILITY =
+  'Disability. My physical disability causes me to be unable to participate in a briefing in person, by phone, or through the internet, even after I reasonably tried to do so.';
+// Line 15's reasons: active duty
+export const FORM_101_LINE_15_ACTIVE_DUTY =
+  'Active duty. I am currently on active military duty in a military combat zone.';
+// Line 15, the sentence under the three reasons
+export const FORM_101_LINE_15_MOTION =
+  'If you believe you are not required to receive a briefing about credit counseling, you must file a motion for waiver of credit counseling with the court.';
+// Line 17, page 6, the question under the box "Yes. I am filing under Chapter 7."
+export const FORM_101_LINE_17 =
+  'Do you estimate that after any exempt property is excluded and administrative expenses are paid that funds will be available to distribute to unsecured creditors?';
+// Line 17, page 6: the box DigniFi ticks for everyone. Cut: the printed box reads "Yes. I am filing
+// under Chapter 7." and goes on with FORM_101_LINE_17's question; this is its first sentence only
+export const FORM_101_LINE_17_CHAPTER_7 = 'Yes. I am filing under Chapter 7.';
+// Page 8, the section heading above its three questions; the text layer prints it right after the
+// page footer's "page 8"
+export const FORM_101_PAGE_8_HEADING =
+  'For you if you are filing this bankruptcy without an attorney';
+// Page 8, aware_consequences
+export const FORM_101_PAGE_8_AWARE_CONSEQUENCES =
+  'Are you aware that filing for bankruptcy is a serious action with long-term financial and legal consequences?';
+// Page 8, aware_fraud
+export const FORM_101_PAGE_8_AWARE_FRAUD =
+  'Are you aware that bankruptcy fraud is a serious crime and that if your bankruptcy forms are inaccurate or incomplete, you could be fined or imprisoned?';
+// Page 8, paid_preparer
+// DRAFT: counsel C-43 (DIG-590)
+export const FORM_101_PAGE_8_PAID_PREPARER =
+  'Did you pay or agree to pay someone who is not an attorney to help you fill out your bankruptcy forms?';
+// Page 8, the preparer_name box's label, under Yes only; Form 101 prints a capital P
+// DRAFT: counsel C-43 (DIG-590)
+export const FORM_101_PAGE_8_PREPARER_NAME = 'Name of Person';
+// Page 8, shown under Yes only, as information; keeps the template's U+2019 in "Preparer’s"
+// DRAFT: counsel C-43 (DIG-590)
+export const FORM_101_PAGE_8_FORM_119 =
+  'Attach Bankruptcy Petition Preparer’s Notice, Declaration, and Signature (Official Form 119).';
 // Line 5, the sentence above the mailing address, no cut
 export const FORM_101_LINE_5 =
   'If your mailing address is different from the one above, fill it in here. Note that the court will send any notices to you at this mailing address.';

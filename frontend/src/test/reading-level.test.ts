@@ -71,13 +71,18 @@ const UNSCORED_URLS = Object.entries(copy)
   .filter(([, value]) => typeof value === 'string' && WHOLE_URL.test(value))
   .map(([key]) => key);
 
+// The two U.S. Trustee sentences: the scorer ends a sentence at each period, so "U.S." would hide
+// 8.0 and 7.6 behind 4.7 and 4.6. They are scored as a reader meets them, with "US" (OC §3).
+const US_FILLED = ['REVIEW_COUNSELING_LIST', 'REVIEW_COUNSELING_LIST_LINK'];
+
 function collectCopyStrings(): TextEntry[] {
   const entries: TextEntry[] = [];
 
   for (const [key, value] of Object.entries(copy)) {
     if (typeof value === 'string') {
       if (UNSCORED_URLS.includes(key)) continue;
-      entries.push({ label: `copy.${key}`, text: value });
+      const text = US_FILLED.includes(key) ? value.replace(/U\.S\./g, 'US') : value;
+      entries.push({ label: `copy.${key}`, text });
     } else if (typeof value === 'object' && value !== null) {
       // Handle STEP_LABELS-style objects
       for (const [subKey, subValue] of Object.entries(value)) {
@@ -125,7 +130,17 @@ describe('Reading Level Validation', () => {
       'COURT_FORM_101A_URL',
       'COURT_FORM_101B_URL',
       'COURT_INSTALLMENT_INFO_URL',
+      'UST_COUNSELING_AGENCIES_URL',
     ]);
+  });
+
+  it('scores the US Trustee sentences as a reader meets them', () => {
+    // Each holds "U.S." (so the fill can't silently miss), and its filled grade is at most 9
+    for (const key of US_FILLED) {
+      const value = (copy as Record<string, unknown>)[key] as string;
+      expect(value).toContain('U.S.');
+      expect(fleschKincaidGrade(value.replace(/U\.S\./g, 'US'))).toBeLessThanOrEqual(MAX_GRADE);
+    }
   });
 
   describe.each(scorableTexts)('$label', ({ text }) => {
