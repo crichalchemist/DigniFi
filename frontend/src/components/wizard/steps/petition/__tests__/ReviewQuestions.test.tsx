@@ -274,6 +274,9 @@ describe('ReviewQuestions', () => {
     );
     const link = screen.getByRole('link', { name: REVIEW_COUNSELING_LIST_LINK });
     expect(link).toHaveAttribute('href', UST_COUNSELING_AGENCIES_URL);
+    // opens apart, so leaving for justice.gov never unmounts the wizard and drops an unsaved answer
+    expect(link).toHaveAttribute('target', '_blank');
+    expect(link).toHaveAttribute('rel', 'noopener noreferrer');
     // The first "Form 101 says:" is the paragraph above the lead; the other four are summaries
     const says = screen.getAllByText(FORM_101_SAYS)[0];
     expect(says.tagName).toBe('P');

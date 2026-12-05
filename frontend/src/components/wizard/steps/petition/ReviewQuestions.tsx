@@ -165,7 +165,9 @@ export function ReviewQuestions({ answers, onChange }: ReviewQuestionsProps) {
         <p className="form-help-text">{REVIEW_COUNSELING_180}</p>
         <p className="form-help-text">{REVIEW_COUNSELING_LIST}</p>
         <p className="form-help-text">
-          <a href={UST_COUNSELING_AGENCIES_URL}>{REVIEW_COUNSELING_LIST_LINK}</a>
+          <a href={UST_COUNSELING_AGENCIES_URL} target="_blank" rel="noopener noreferrer">
+            {REVIEW_COUNSELING_LIST_LINK}
+          </a>
         </p>
         <p className="form-help-text">{FORM_101_SAYS}</p>
         <blockquote>
