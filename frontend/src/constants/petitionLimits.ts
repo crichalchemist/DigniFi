@@ -33,6 +33,10 @@ export const PETITION_TEXT_LIMITS: Record<string, number> = {
   landlord_zip: 13,
 };
 
+// The paid preparer's name in SCHEDULE_I_DETAIL_TOO_LONG's {label}: the server's TEXT_LABELS,
+// pinned by test_review_frontend_copy.py
+export const PREPARER_NAME_LABEL = "the paid preparer's name";
+
 // A row cell has no cap of its own: it is measured where it prints (PF2-10), and stops where the
 // server stops storing text (`PetitionAnswers.TEXT_CEILING`)
 export const PETITION_ROW_CELL_MAX_LENGTH = 500;

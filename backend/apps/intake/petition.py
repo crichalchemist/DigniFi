@@ -2,10 +2,10 @@
 
 The gaps come from the session's `PetitionAnswers` record and from measuring it, never from a
 form's preconditions, `packet()` or the means test, and nothing here writes. The measure is not a
-pure read: `petition_fit.too_long` loads Form 101's, Form 101A's and Form 103B's schemas, runs
-`PDFFormFiller().check()` on what their boxes print, and reads the filing fee's
-`payment_choice` and the rent and eviction answers (through each form's `applies`) to know
-whether 103B and 101A are in the packet. So a filing-fee save, a rent or eviction answer, or a
+pure read: `petition_fit.too_long` loads the schemas of the five measured forms (`MEASURED_FORMS`: Forms
+101, 101A, 103B, 106Dec and 107), runs `PDFFormFiller().check()` on what their boxes print, and
+reads the filing fee's `payment_choice` and the rent and eviction answers (through each form's
+`applies`) to know whether 103B and 101A are in the packet. So a filing-fee save, a rent or eviction answer, or a
 schema change, can add or remove a too-long detail.
 
 A text is listed too long when it is over its character cap (`PetitionAnswers.TEXT_LIMITS`,
@@ -128,6 +128,13 @@ FORMS_WORDS = {
     ("form_101",): "Form 101",
     ("form_103b",): "Form 103B",
     ("form_101", "form_103b"): "Forms 101 and 103B",
+    # DRAFT: counsel C-43 (DIG-590): the paid preparer's fills (4i-i)
+    ("form_106dec",): "Form 106Dec",
+    ("form_107",): "Form 107",
+    ("form_101", "form_106dec"): "Forms 101 and 106Dec",
+    ("form_101", "form_107"): "Forms 101 and 107",
+    ("form_106dec", "form_107"): "Forms 106Dec and 107",
+    ("form_101", "form_106dec", "form_107"): "Forms 101, 106Dec and 107",
 }
 
 # The row lists step 1 asks, in the form's line order (2, 9, 10), each printed under its line's
@@ -178,6 +185,12 @@ FORMS_OF_KEY.update(
         ("debts_on_duty", "called_to_duty", "duty_category", "duty_released_on", "duty_ended_on"),
         ("form_122a1_supp",),
     )
+)
+# The paid preparer's answer and name print on three forms (4i-i)
+FORMS_OF_KEY["paid_preparer"] = FORMS_OF_KEY["preparer_name"] = (
+    "form_101",
+    "form_106dec",
+    "form_107",
 )
 _MAILING_KEYS = (
     "mailing_street",
@@ -305,6 +318,9 @@ def text_shows(answers: Mapping, key: str) -> bool:
             return answers.get(gate) == "yes"
     if key == "venue_reason":
         return answers.get("venue_choice") == "other"
+    # The paid preparer's name prints only under Yes (4i-i, R-14).
+    if key == "preparer_name":
+        return answers.get("paid_preparer") == "yes"
     return True
 
 
@@ -387,7 +403,8 @@ def petition_step_gaps(session) -> list[Gap]:
     """Every question of Form 101, Form 101A and Form 122A-1Supp still open on steps 1, 5, 6 and
     7, in step order.
 
-    A session with no record has every key unanswered. Nothing for 4i's keys. Step 6's block
+    A session with no record has every key unanswered. Step 12's keys are `review_step_gaps`'
+    (`apps/intake/review.py`). Step 6's block
     (debt_nature_gaps, then line 16c's too-long text) sits between the hazard and the rent.
     Under a rent Yes and an eviction Yes the landlord block ends step 7's list: Form 101A is
     refused whole while it is missing (a detail, which Complete lets through), never printed
@@ -395,7 +412,7 @@ def petition_step_gaps(session) -> list[Gap]:
     """
     record = getattr(session, "petition_answers", None)
     answers = record.get_answers() if record else {}
-    # Only the keys steps 1, 5, 6 and 7 ask; 4i's are other steps'.
+    # Only the keys steps 1, 5, 6 and 7 ask; step 12's keys are review_step_gaps'.
     limited = list(PetitionAnswers.TEXT_LIMITS)
     step_1_keys = [k for k in limited if PETITION_STEP_OF_KEY.get(k) == "debtor_info"]
     hazard_keys = [k for k in limited if PETITION_STEP_OF_KEY.get(k) == "assets"]
