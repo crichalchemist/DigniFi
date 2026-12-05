@@ -103,6 +103,13 @@ def test_with_no_property_only_the_not_claiming_button_is_named(session):
     assert words.EXEMPTION_GAP_NO_CLAIMS not in gaps
 
 
+def test_the_estimate_is_never_an_exemptions_page_gap(session):
+    # Form 101 line 17 is Form 101's question: its refusal is Form 101's, never Schedule C's.
+    _answer(session, no_claims=True, funds_available=None)
+
+    assert _gaps(session) == []
+
+
 def test_not_claiming_answers_the_claims(session):
     _car(session)
     _answer(session, no_claims=True)

@@ -10,6 +10,7 @@ import {
   AFFAIRS_DETAIL_L2_NONE,
   DASHBOARD_ERROR,
   DASHBOARD_GATES_ONE,
+  EXEMPTIONS_LINE_17_GAP,
   FEE_NO_FEE,
   PETITION_DETAIL_DUTY_ENDED,
   PETITION_DETAIL_DUTY_RELEASED,
@@ -1641,18 +1642,16 @@ describe('FormDashboard', () => {
       for (const page of pages) expect(appSource).toContain(`path="${page}"`);
     });
 
-    it('links a Schedule C refusal to the exemptions page', async () => {
+    // Form 101's line 17 refusal (4i-i) rides the same link: the page asks the estimate.
+    it.each([
+      ['schedule_c', 'Choose which set of exemptions you are claiming.'],
+      ['form_101', EXEMPTIONS_LINE_17_GAP],
+    ])('links a %s refusal to the exemptions page', async (formType, error) => {
       server.use(
         http.post('http://localhost:8000/api/forms/generate_all/', () =>
           HttpResponse.json({
             generated: [],
-            errors: [
-              {
-                form_type: 'schedule_c',
-                error: 'Choose which set of exemptions you are claiming.',
-                page: '/exemptions',
-              },
-            ],
+            errors: [{ form_type: formType, error, page: '/exemptions' }],
             total_generated: 0,
             total_errors: 1,
           })
@@ -1663,6 +1662,7 @@ describe('FormDashboard', () => {
       await userEvent.click(await openGenerateAll());
 
       const alert = await screen.findByRole('alert');
+      expect(alert).toHaveTextContent(error);
       expect(
         within(alert).getByRole('link', { name: 'Go to The property you claim as exempt' })
       ).toHaveAttribute('href', '/exemptions');
