@@ -2,7 +2,7 @@
 Read a drawn PDF back box by box, the way a person reads the printed page (spec §8).
 
 Every value prints in Helvetica (on the List of Creditors, Times-Roman) and every tick is
-the template's own on-appearance: a ZapfDingbats check mark, or, on Form 101 (11/26), a
+the template's own on-appearance: a ZapfDingbats check mark, or, on Form 101 (12/26), a
 black filled square, while the templates print their own words in Arial, Wingdings and
 Times. A character belongs to a widget when its centre lies inside the widget's rect from
 the field index: two pairs of boxes overlap by about 2 pt, and a glyph merely touching a
@@ -81,7 +81,7 @@ def _inside(character: _Character, rect: tuple[float, ...]) -> bool:
 
 
 def _black_fills(page: pymupdf.Page) -> list[tuple[float, float, float, float]]:
-    """The rect of every path on the page filled black: Form 101 (11/26)'s tick is one."""
+    """The rect of every path on the page filled black: Form 101 (12/26)'s tick is one."""
     return [
         tuple(drawing["rect"])
         for drawing in page.get_drawings()

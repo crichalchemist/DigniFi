@@ -1600,13 +1600,13 @@ export const FORM_122A2_LINE_43_EXPLANATION =
 // Line 43, the label of the amount column
 export const FORM_122A2_LINE_43_AMOUNT = 'Average monthly expense or income adjustment';
 
-// Form 101 (form_b101.pdf, the 11/26 revision) and Form 121, asked on Your Information (forms
+// Form 101 (form_b101.pdf, the 12/26 revision) and Form 121, asked on Your Information (forms
 // step 4b). Copied from the template's text layer; each constant names its line and any cut.
 
 // The edition each template prints beside its title (4b-R9), one key per line;
 // test_petition_frontend_copy.py pins it to page 1's title line
 export const FORM_REVISIONS: Record<string, string> = {
-  form_101: '11/26',
+  form_101: '12/26',
   form_101a: '12/15',
   form_122a1_supp: '12/15',
   form_108: '12/15',

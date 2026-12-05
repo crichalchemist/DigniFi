@@ -3,7 +3,7 @@ A box the template gives a background hides what the page prints under it.
 
 The 21 district boxes of the 19 forms below (two on 103B, two on 103A) sit on the page's own
 "__________ District of __________", and 15 of Schedule C's boxes on ruled lines. Form 101
-(11/26) names its court in two text boxes with no background. A viewer paints the box's
+(12/26) names its court in two text boxes with no background. A viewer paints the box's
 /MK /BG over them. Text read-back can't see a line showing through, so these tests judge
 pixels.
 """

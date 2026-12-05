@@ -1061,7 +1061,7 @@ def _county(session: IntakeSession) -> str:
 
 
 # ---------------------------------------------------------------------------
-# Form 101 (11/26): one answer in several boxes, one box per choice (step 4b)
+# Form 101 (12/26): one answer in several boxes, one box per choice (step 4b)
 # ---------------------------------------------------------------------------
 
 

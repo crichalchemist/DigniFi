@@ -407,7 +407,7 @@
     "final_verdicts": ["correct"],
     "status": "confirmed",
     "correct_target": "City",
-    "evidence": "Field index: City p2 T22 line 5, 'Debtor 1, line 5: home, city' (adjudicated). Spec §8's row for line 5: city prints it (§8, B56). Read by test_form_101_schema.py and tier 1."
+    "evidence": "Field index: City p2 T19 line 5, 'Debtor 1, line 5: home, city' (adjudicated). Spec §8's row for line 5: city prints it (§8, B56). Read by test_form_101_schema.py and tier 1."
   },
   {
     "schema": "form_101",
@@ -417,7 +417,7 @@
     "final_verdicts": ["correct"],
     "status": "confirmed",
     "correct_target": "State_2",
-    "evidence": "Field index: State_2 p2 T23 line 5, 'Debtor 1, line 5: home, state' (adjudicated). Spec §8's row for line 5: state prints it (§8, B56). Read by test_form_101_schema.py and tier 1."
+    "evidence": "Field index: State_2 p2 T20 line 5, 'Debtor 1, line 5: home, state' (adjudicated). Spec §8's row for line 5: state prints it (§8, B56). Read by test_form_101_schema.py and tier 1."
   },
   {
     "schema": "form_101",
@@ -427,7 +427,7 @@
     "final_verdicts": ["correct"],
     "status": "confirmed",
     "correct_target": "ZIP Code",
-    "evidence": "Field index: ZIP Code p2 T24 line 5, 'Debtor 1, line 5: home, ZIP code' (adjudicated). Spec §8's row for line 5: zip_code prints it (§8, B56). Read by test_form_101_schema.py and tier 1."
+    "evidence": "Field index: ZIP Code p2 T21 line 5, 'Debtor 1, line 5: home, ZIP code' (adjudicated). Spec §8's row for line 5: zip_code prints it (§8, B56). Read by test_form_101_schema.py and tier 1."
   },
   {
     "schema": "form_101",
@@ -437,7 +437,7 @@
     "final_verdicts": ["correct"],
     "status": "confirmed",
     "correct_target": "County",
-    "evidence": "Field index: County p2 T26 line 5, 'Debtor 1, line 5: home, county' (adjudicated). Spec §8's row for line 5: county prints it (§8, B56). Read by test_form_101_schema.py and tier 1."
+    "evidence": "Field index: County p2 T25 line 5, 'Debtor 1, line 5: home, county' (adjudicated). Spec §8's row for line 5: county prints it (§8, B56). Read by test_form_101_schema.py and tier 1."
   },
   {
     "schema": "form_101",

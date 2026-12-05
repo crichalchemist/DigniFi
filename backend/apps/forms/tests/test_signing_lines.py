@@ -6,7 +6,7 @@ A typed name on a signature line is not their signature, and a date printed when
 packet was built is not the day they swore to it under penalty of perjury. So both stay
 blank.
 
-Form 101 (11/26) holds its signature lines as `/Sig` fields, which no binding can fill
+Form 101 (12/26) holds its signature lines as `/Sig` fields, which no binding can fill
 (`schema.py` has no `Signature` binding type), so they stay blank by construction; its
 dated lines are the plain boxes below.
 
@@ -28,7 +28,7 @@ from apps.intake.models import IntakeSession
 from apps.intake.tests.builders import answer_installments, answer_petition
 
 # Each form's Debtor 1 signature line and signing date, left blank for wet ink. Form 101's
-# six are its 11/26 Part 7 date and its notice page's signature line and date.
+# six are its 12/26 Part 7 date and its notice page's signature line and date.
 # Priya's packet holds every form below, 122A-2 and Form 108 (her car loan) included, Form
 # 101A once the test answers the eviction pair, and Form 103A once it chooses installments.
 SIGNING_LINES = {
