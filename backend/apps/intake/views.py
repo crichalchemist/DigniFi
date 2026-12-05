@@ -636,7 +636,7 @@ class IntakeSessionViewSet(viewsets.ModelViewSet):
                             {"claims": merged_errors}, status=status.HTTP_400_BAD_REQUEST
                         )
                 answers, _ = ExemptionAnswers.objects.get_or_create(session=session)
-                for name in ("line_1", "line_3", "line_3_1", "no_claims"):
+                for name in ("line_1", "line_3", "line_3_1", "no_claims", "funds_available"):
                     if name in data:
                         setattr(answers, name, data[name])
                 if claims:
@@ -667,6 +667,7 @@ class IntakeSessionViewSet(viewsets.ModelViewSet):
                 "line_1": answers.line_1 if answers else None,
                 "line_3": answers.line_3 if answers else None,
                 "line_3_1": answers.line_3_1 if answers else None,
+                "funds_available": answers.funds_available if answers else None,
                 "no_claims": bool(answers.no_claims) if answers else False,
                 "claims": [
                     {

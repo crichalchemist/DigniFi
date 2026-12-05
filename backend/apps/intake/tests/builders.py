@@ -408,17 +408,23 @@ def answer_exemptions(
     line_3: str | None = "no",
     line_3_1: str | None = None,
     no_claims: bool | None = None,
+    # DRAFT: counsel C-45
+    funds_available: str | None = "no",
 ) -> ExemptionAnswers:
     """Store Schedule C's page answers (3g1), through the session's own relation. The defaults
     finish the page: line 1 answered, line 3 No, and "I'm not claiming any property as exempt"
     only while the session has no claim (the API refuses both together); with claims it is
-    False, the column's unanswered. An explicit no_claims wins."""
+    False, the column's unanswered. An explicit no_claims wins. Form 101 line 17's estimate
+    defaults to "no" and is written on every call, as the other keys are:
+    answer_household(exemptions={"funds_available": None}) is the opt-out, and a later call to
+    either builder resets it to "no", so a test of the refusal opts out in its last call."""
     row = getattr(session, "exemption_answers", None) or ExemptionAnswers(session=session)
     if no_claims is None:
         no_claims = not session.exemption_claims.exists()
     row.line_1 = line_1
     row.line_3 = line_3
     row.line_3_1 = line_3_1
+    row.funds_available = funds_available
     row.no_claims = no_claims
     row.save()
     return row

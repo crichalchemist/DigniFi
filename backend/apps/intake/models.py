@@ -2044,6 +2044,7 @@ class ExemptionAnswers(models.Model):
     line_1 = EncryptedCharField(max_length=20, null=True, blank=True)
     line_3 = EncryptedCharField(max_length=3, null=True, blank=True)
     line_3_1 = EncryptedCharField(max_length=3, null=True, blank=True)
+    funds_available = EncryptedCharField(max_length=3, null=True, blank=True)
     no_claims = EncryptedBooleanField(default=False)
     created_at = models.DateTimeField(auto_now_add=True)
     updated_at = models.DateTimeField(auto_now=True)

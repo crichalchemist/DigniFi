@@ -469,6 +469,8 @@ export interface PersonaExemptionClaim {
 export interface PersonaExemptions {
   line_1: 'state_and_federal';
   line_3: 'no';
+  /** Form 101 line 17's estimate, answered last */
+  funds_available: 'yes' | 'no';
   claims: PersonaExemptionClaim[];
 }
 
@@ -688,6 +690,8 @@ export const MARIA: PersonaData = {
   exemptions: {
     line_1: 'state_and_federal',
     line_3: 'no',
+    // DRAFT: counsel C-45
+    funds_available: 'no',
     claims: [
       { property: 'Honda Civic 2015 (line 3.1)', law: '735 ILCS 5/12-1001(c)', amount: 3600 },
       { property: 'Honda Civic 2015 (line 3.1)', law: '735 ILCS 5/12-1001(b)', amount: 2900 },
@@ -856,6 +860,8 @@ export const JAMES: PersonaData = {
   exemptions: {
     line_1: 'state_and_federal',
     line_3: 'no',
+    // DRAFT: counsel C-45
+    funds_available: 'no',
     claims: [
       { property: 'Toyota Camry 2019 (line 3.1)', law: '735 ILCS 5/12-1001(c)', amount: 3600 },
       { property: 'Toyota Camry 2019 (line 3.1)', law: '735 ILCS 5/12-1001(b)', amount: 1900 },
@@ -1132,6 +1138,8 @@ export const PRIYA: PersonaData = {
   exemptions: {
     line_1: 'state_and_federal',
     line_3: 'no',
+    // DRAFT: counsel C-45
+    funds_available: 'no',
     claims: [
       {
         property: 'Honda CR-V EX 2021 (line 3.1)',
@@ -1422,6 +1430,8 @@ export const DESHAWN: PersonaData = {
   exemptions: {
     line_1: 'state_and_federal',
     line_3: 'no',
+    // DRAFT: counsel C-45
+    funds_available: 'no',
     claims: [
       { property: '7823 S Sangamon St (line 1.1)', law: '735 ILCS 5/12-901', amount: 20000 },
       { property: 'Ford F-150 2012 (line 3.1)', law: '735 ILCS 5/12-1001(c)', amount: 3600 },
@@ -1571,6 +1581,8 @@ export const SARAH: PersonaData = {
   exemptions: {
     line_1: 'state_and_federal',
     line_3: 'no',
+    // DRAFT: counsel C-45
+    funds_available: 'no',
     claims: [],
   },
   expected: { passes_means_test: true },
@@ -1922,6 +1934,8 @@ export const ANDRES: PersonaData = {
   exemptions: {
     line_1: 'state_and_federal',
     line_3: 'no',
+    // DRAFT: counsel C-45
+    funds_available: 'no',
     claims: [
       {
         property: 'Honda Fit 2017 (line 3.2)',

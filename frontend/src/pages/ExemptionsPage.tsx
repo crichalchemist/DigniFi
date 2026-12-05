@@ -7,6 +7,7 @@ import { UPLDisclaimer } from '../components/compliance';
 import { REQUIRED_MARK } from '../components/wizard/steps/assets/AssetRowFields';
 import { UPL_EXEMPTION_DISCLAIMER } from '../constants/upl';
 import {
+  FORM_101_LINE_17,
   EXEMPTIONS_LINE_1_QUESTION,
   EXEMPTIONS_LINE_1_WORDS,
   EXEMPTIONS_LINE_3_1_QUESTION,
@@ -23,6 +24,8 @@ import {
   EXEMPTIONS_ILLINOIS_LAWS,
   EXEMPTIONS_INTRO,
   EXEMPTIONS_LAWS_HEADING,
+  EXEMPTIONS_LINE_17_GAP,
+  EXEMPTIONS_LINE_17_LEAD,
   EXEMPTIONS_NO_ITEMS,
   EXEMPTIONS_NO_TABLE,
   EXEMPTIONS_NOTE_12_1201,
@@ -50,7 +53,7 @@ import type {
   YesNo,
 } from '../types/api';
 
-type Answers = Pick<Exemptions, 'line_1' | 'line_3' | 'line_3_1' | 'no_claims'>;
+type Answers = Pick<Exemptions, 'line_1' | 'line_3' | 'line_3_1' | 'funds_available' | 'no_claims'>;
 
 const LINE_1_CHOICES: ExemptionLine1[] = ['state_and_federal', 'federal'];
 const YES_NO: YesNo[] = ['no', 'yes'];
@@ -209,6 +212,7 @@ export function ExemptionsPage() {
           line_1: loaded.line_1,
           line_3: loaded.line_3,
           line_3_1: loaded.line_3_1,
+          funds_available: loaded.funds_available ?? null,
           no_claims: loaded.no_claims,
         });
         setRead('done');
@@ -246,10 +250,18 @@ export function ExemptionsPage() {
   // A page nobody has touched says nothing yet
   const isStarted =
     answers !== null &&
-    (answers.line_1 !== null || answers.line_3 !== null || answers.no_claims || claims.length > 0);
+    (answers.line_1 !== null ||
+      answers.line_3 !== null ||
+      answers.funds_available !== null ||
+      answers.no_claims ||
+      claims.length > 0);
+  // Form 101 line 17's estimate is no Schedule C gap (R-20), so it sits beside `gap`
+  const estimateGap =
+    answers !== null && answers.funds_available === null ? EXEMPTIONS_LINE_17_GAP : null;
 
   const handleContinue = async () => {
-    if (sessionId == null || !answers || gap !== null || amountRefused) return;
+    if (sessionId == null || !answers || gap !== null || estimateGap !== null || amountRefused)
+      return;
     setIsSaving(true);
     setError(null);
     setFitErrors({});
@@ -261,6 +273,7 @@ export function ExemptionsPage() {
         line_1: answers.line_1,
         line_3: answers.line_3,
         line_3_1: answers.line_3 === 'yes' ? answers.line_3_1 : null,
+        funds_available: answers.funds_available,
         no_claims: answers.no_claims,
         claims: sent.map((row) => claimRequestOf(row, saved?.items ?? [])),
       });
@@ -467,14 +480,22 @@ export function ExemptionsPage() {
               yesNo(EXEMPTIONS_LINE_3_1_QUESTION, 'exemptions_line_3_1', answers.line_3_1, (next) =>
                 set('line_3_1', next)
               )}
+
+            <p className="form-help-text">{EXEMPTIONS_LINE_17_LEAD}</p>
+            {yesNo(
+              FORM_101_LINE_17,
+              'exemptions_funds_available',
+              answers.funds_available,
+              (next) => set('funds_available', next)
+            )}
           </fieldset>
 
           {/* A status, not an alert. It stays mounted because a screen reader may not read a
               status region that arrives with its text. */}
           <div role="status">
-            {gap !== null && isStarted && (
+            {(gap ?? estimateGap) !== null && isStarted && (
               <div className="info-box">
-                <p className="info-message">{gap}</p>
+                <p className="info-message">{gap ?? estimateGap}</p>
               </div>
             )}
           </div>
@@ -488,7 +509,7 @@ export function ExemptionsPage() {
           <Button
             type="button"
             onClick={handleContinue}
-            disabled={isSaving || gap !== null || amountRefused}
+            disabled={isSaving || gap !== null || estimateGap !== null || amountRefused}
           >
             Continue
           </Button>

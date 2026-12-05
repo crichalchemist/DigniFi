@@ -594,6 +594,8 @@ def _maria_torres() -> dict:
         "exemptions": {
             "line_1": "state_and_federal",
             "line_3": "no",
+            # DRAFT: counsel C-45
+            "funds_available": "no",
             "no_claims": False,
             "claims": [
                 _exempt("3.1", "il_735_5_12_1001_c", amount=3600),
@@ -769,6 +771,8 @@ def _james_washington() -> dict:
         "exemptions": {
             "line_1": "state_and_federal",
             "line_3": "no",
+            # DRAFT: counsel C-45
+            "funds_available": "no",
             "no_claims": False,
             "claims": [
                 _exempt("3.1", "il_735_5_12_1001_c", amount=3600),
@@ -1033,6 +1037,8 @@ def _priya_sharma() -> dict:
         "exemptions": {
             "line_1": "state_and_federal",
             "line_3": "no",
+            # DRAFT: counsel C-45
+            "funds_available": "no",
             "no_claims": False,
             "claims": [
                 _exempt("3.1", "il_735_5_12_1001_c"),
@@ -1307,6 +1313,8 @@ def _deshawn_mitchell() -> dict:
         "exemptions": {
             "line_1": "state_and_federal",
             "line_3": "no",
+            # DRAFT: counsel C-45
+            "funds_available": "no",
             "no_claims": False,
             "claims": [
                 _exempt("1.1", "il_735_5_12_901", amount=20000),
@@ -1461,6 +1469,8 @@ def _sarah_chen() -> dict:
         "exemptions": {
             "line_1": "state_and_federal",
             "line_3": "no",
+            # DRAFT: counsel C-45
+            "funds_available": "no",
             "no_claims": True,
             "claims": [],
         },
@@ -1814,6 +1824,8 @@ def _andres_kettleby() -> dict:
         "exemptions": {
             "line_1": "state_and_federal",
             "line_3": "no",
+            # DRAFT: counsel C-45
+            "funds_available": "no",
             "no_claims": False,
             "claims": [
                 _exempt("3.2", "il_735_5_12_1001_c"),
@@ -2060,6 +2072,7 @@ class Command(BaseCommand):
             session=session,
             line_1=exemptions["line_1"],
             line_3=exemptions["line_3"],
+            funds_available=exemptions["funds_available"],
             no_claims=exemptions["no_claims"],
         )
         for claim in exemptions["claims"]:

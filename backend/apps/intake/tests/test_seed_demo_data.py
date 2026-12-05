@@ -743,6 +743,13 @@ def test_every_persona_answers_line_1_and_line_3(persona):
 
 
 @pytest.mark.django_db
+def test_every_persona_estimates_no_funds_for_unsecured_creditors():
+    rows = [session.exemption_answers for session in _seed_all().values()]
+    assert len(rows) == 6
+    assert [row.funds_available for row in rows] == ["no"] * 6
+
+
+@pytest.mark.django_db
 @pytest.mark.parametrize("persona", list(PERSONAS))
 def test_every_seeded_persona_passes_schedule_cs_gate(persona):
     from apps.forms.registry import FORM_REGISTRY

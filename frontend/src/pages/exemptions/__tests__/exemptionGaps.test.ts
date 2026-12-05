@@ -67,6 +67,13 @@ describe('firstExemptionGap', () => {
     expect(gap({ ...DONE, line_1: null, line_3: null }, [])).toBe(EXEMPTION_GAP_LINE_1);
   });
 
+  it('the_estimate_is_never_an_exemptions_page_gap', () => {
+    // Form 101 line 17's estimate is the page's own check (R-20), never Schedule C's. The
+    // answers sit in a variable: an object literal with the key fails the excess-property check.
+    const finished = { ...DONE, funds_available: null, no_claims: true };
+    expect(gap(finished, [])).toBeNull();
+  });
+
   it('asks for a claim or the not-claiming press when there are none', () => {
     expect(gap(DONE, [])).toBe(EXEMPTION_GAP_NO_CLAIMS);
   });

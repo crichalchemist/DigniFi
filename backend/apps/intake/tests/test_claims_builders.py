@@ -80,6 +80,17 @@ def test_default_exemption_answers_say_not_claiming_when_there_is_no_claim(sessi
     assert IntakeSession.objects.get(pk=session.pk).exemption_answers.no_claims is True
 
 
+def test_answer_exemptions_answers_line_17_no_unless_told_otherwise(session):
+    assert answer_exemptions(session).funds_available == "no"
+    assert answer_exemptions(session, funds_available=None).funds_available is None
+    assert answer_exemptions(session).funds_available == "no"
+
+    answer_household(session, exemptions={"funds_available": None})
+    assert IntakeSession.objects.get(pk=session.pk).exemption_answers.funds_available is None
+    answer_household(session)
+    assert IntakeSession.objects.get(pk=session.pk).exemption_answers.funds_available == "no"
+
+
 def test_claims_override_the_default_answers(session):
     answer_household(session, claims={"contracts_answer": "yes"})
     assert _gaps(session)[0] == _copy_sentence("CONTRACT_GAP_YES_BUT_NONE")

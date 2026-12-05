@@ -136,6 +136,46 @@ def test_a_put_sets_only_the_answers_it_sends(filer):
     assert client.get(_url(session)).json()["line_1"] == "federal"
 
 
+def test_the_estimate_saves_and_reads_back_without_reopening_a_completed_intake(filer):
+    client, session, *_ = filer
+    IntakeSession.objects.filter(pk=session.pk).update(status="completed")
+    response = _put(client, session, {"funds_available": "yes"})
+    assert response.status_code == 200
+    assert response.json()["funds_available"] == "yes"
+    assert client.get(_url(session)).json()["funds_available"] == "yes"
+    assert IntakeSession.objects.get(pk=session.pk).status == "completed"
+
+
+def test_an_estimate_outside_yes_and_no_is_refused(filer):
+    client, session, *_ = filer
+    response = _put(client, session, {"funds_available": "maybe"})
+    assert response.status_code == 400
+    assert "funds_available" in response.json()
+
+
+def test_a_null_estimate_clears_it(filer):
+    client, session, *_ = filer
+    _put(client, session, {"funds_available": "no"})
+    body = _put(client, session, {"funds_available": None}).json()
+    assert body["funds_available"] is None
+    assert ExemptionAnswers.objects.get(session=session).funds_available is None
+
+
+def test_a_put_without_the_estimate_keeps_it(filer):
+    client, session, *_ = filer
+    _put(client, session, {"funds_available": "yes"})
+    body = _put(client, session, {"line_1": "federal"}).json()
+    assert body["funds_available"] == "yes"
+    assert ExemptionAnswers.objects.get(session=session).funds_available == "yes"
+
+
+def test_a_session_with_no_exemption_record_reads_the_estimate_as_null(filer):
+    client, session, *_ = filer
+    body = client.get(_url(session)).json()
+    assert "funds_available" in body
+    assert body["funds_available"] is None
+
+
 def test_a_first_save_of_line_1_leaves_every_other_answer_unanswered(filer):
     # The server never fills in an answer the filer didn't give.
     client, session, *_ = filer

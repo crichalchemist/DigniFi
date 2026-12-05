@@ -15,6 +15,7 @@ import {
   EXEMPTIONS_LINE_1_WORDS,
   EXEMPTIONS_LINE_3_QUESTION,
   EXEMPTIONS_LINE_3_1_QUESTION,
+  FORM_101_LINE_17,
 } from '../../constants/formText';
 import { AMOUNT_NEGATIVE, AMOUNT_NOT_A_NUMBER, AMOUNT_TOO_LARGE } from '../../constants/copy';
 import { EXEMPTIONS_FAIR_MARKET_WORDS } from '../../constants/formText';
@@ -28,6 +29,8 @@ import {
   EXEMPTIONS_DESCRIPTION_DOESNT_FIT,
   EXEMPTIONS_DOLLAR_AMOUNT,
   EXEMPTIONS_LAWS_HEADING,
+  EXEMPTIONS_LINE_17_GAP,
+  EXEMPTIONS_LINE_17_LEAD,
   EXEMPTIONS_LAW_LABEL,
   EXEMPTIONS_NO_ITEMS,
   EXEMPTIONS_NO_TABLE,
@@ -45,6 +48,7 @@ import {
   EXEMPTION_GAP_CHOOSE_ITEM,
   EXEMPTION_GAP_ITEM_GONE,
   EXEMPTION_GAP_LINE_1,
+  EXEMPTION_GAP_LINE_3,
   EXEMPTION_GAP_NO_ITEMS,
   EXEMPTION_ITEM_GONE,
   EXEMPTION_LAW_SUMMARIES,
@@ -61,6 +65,7 @@ function record(overrides: Partial<Exemptions> = {}): Exemptions {
     line_1: null,
     line_3: null,
     line_3_1: null,
+    funds_available: 'no',
     no_claims: false,
     claims: [],
     items: [],
@@ -246,6 +251,79 @@ describe('ExemptionsPage', () => {
     expect(screen.getByRole('status')).toHaveTextContent(EXEMPTION_GAP_LINE_1);
   });
 
+  it('continue_waits_for_line_17_and_sends_the_estimate', async () => {
+    const sent = serve(
+      record({
+        line_1: 'federal',
+        line_3: 'no',
+        line_3_1: null,
+        no_claims: true,
+        funds_available: null,
+        claims: [],
+      })
+    );
+    renderPage();
+    await ready();
+    for (const r of document.querySelectorAll('input[name="exemptions_funds_available"]')) {
+      expect(r).not.toBeChecked();
+    }
+    expect(screen.getByRole('button', { name: 'Continue' })).toBeDisabled();
+    expect(screen.getByRole('status')).toHaveTextContent(EXEMPTIONS_LINE_17_GAP);
+    await userEvent.click(
+      document.querySelector('input[name="exemptions_funds_available"][value="no"]')!
+    );
+    expect(screen.getByRole('button', { name: 'Continue' })).toBeEnabled();
+    await pressContinue();
+    await screen.findByText('Form 122A-2: Chapter 7 Means Test Calculation');
+    expect(sent[0]).toMatchObject({ funds_available: 'no' });
+  });
+
+  it('the_estimate_shows_no_totals_and_nothing_is_preselected', async () => {
+    serve(record({ funds_available: null }));
+    renderPage();
+    await ready();
+    // The accessible name includes the required mark, so match the legend by its start
+    const line17 = screen.getByRole('group', { name: (name) => name.startsWith(FORM_101_LINE_17) });
+    const radios = within(line17).getAllByRole('radio');
+    expect(radios.map((r) => (r as HTMLInputElement).value)).toEqual(['no', 'yes']);
+    for (const r of radios) expect(r).not.toBeChecked();
+    expect(line17.textContent).not.toMatch(/[$\d]/);
+    expect(screen.getByText(EXEMPTIONS_LINE_17_LEAD)).toBeInTheDocument();
+    const position = screen.getByText(EXEMPTIONS_LINE_17_LEAD).compareDocumentPosition(line17);
+    expect(position & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+  });
+
+  it('line_17s_reason_shows_after_the_pages_own_gaps', async () => {
+    serve(record({ line_1: 'federal', line_3: null, funds_available: null, no_claims: true }));
+    renderPage();
+    await ready();
+    const status = screen.getByRole('status');
+    expect(status).toHaveTextContent(EXEMPTION_GAP_LINE_3);
+    expect(status).not.toHaveTextContent(EXEMPTIONS_LINE_17_GAP);
+  });
+
+  it('a_reply_without_the_estimate_holds_continue', async () => {
+    // R-38: an older reply has no such key
+    const loaded = record({ line_1: 'federal', line_3: 'no', no_claims: true });
+    delete (loaded as Partial<Exemptions>).funds_available;
+    serve(loaded);
+    renderPage();
+    await ready();
+    expect(screen.getByRole('button', { name: 'Continue' })).toBeDisabled();
+    expect(screen.getByRole('status')).toHaveTextContent(EXEMPTIONS_LINE_17_GAP);
+  });
+
+  it('answering_line_17_first_starts_the_page', async () => {
+    serve(record({ funds_available: null }));
+    renderPage();
+    await ready();
+    expect(screen.getByRole('status')).toBeEmptyDOMElement();
+    await userEvent.click(
+      document.querySelector('input[name="exemptions_funds_available"][value="no"]')!
+    );
+    expect(screen.getByRole('status')).toHaveTextContent(EXEMPTION_GAP_LINE_1);
+  });
+
   it('saves the answers and continues to the Form 122A-2 page', async () => {
     const sent = serve(record());
     renderPage();
@@ -258,7 +336,14 @@ describe('ExemptionsPage', () => {
     await pressContinue();
     await screen.findByText('Form 122A-2: Chapter 7 Means Test Calculation');
     expect(sent).toEqual([
-      { line_1: 'state_and_federal', line_3: 'no', line_3_1: null, no_claims: true, claims: [] },
+      {
+        line_1: 'state_and_federal',
+        line_3: 'no',
+        line_3_1: null,
+        funds_available: 'no',
+        no_claims: true,
+        claims: [],
+      },
     ]);
   });
 
