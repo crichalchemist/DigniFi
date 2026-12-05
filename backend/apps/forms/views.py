@@ -46,15 +46,15 @@ from .services.fill_resolver import UnmappedChoice
 from .services.pdf_filler import (
     PDFFormFiller,
     TemplateHasNoForm,
-    UnknownField,
     UnprintableLetter,
     ValueTooLong,
 )
 
 logger = logging.getLogger(__name__)
 
-# A form filed on the retired 06/24 Form 101 holds box names the 11/26 template lacks (4b-R7).
-# Wording approved by the owner on 2026-11-21 (4b-i Ruling T6-sentence).
+# A Form 101 filed on an earlier edition (06/24 in 4b, 11/26 in 4i-0) was drawn on that edition's
+# page art, so download refuses it before drawing (owner R8, 4i-0; 4b-R7). Wording approved by
+# the owner on 2026-11-21 (4b-i Ruling T6-sentence).
 FILED_ON_EARLIER_REVISION = (
     "This form was filed on an older version of Form 101. "
     "DigniFi can no longer print it. Keep the copy you gave the court."
@@ -728,12 +728,30 @@ class GeneratedFormViewSet(viewsets.ReadOnlyModelViewSet):
         3a2, so it matches what was filed, even after it has left the packet (DIG-155). A
         filed form with no stored values is drawn as one not yet filed, through the completion
         gap list (`_prepare`) and the packet check, from the current intake, and the parts it
-        draws are kept as its filed ones if it is still filed when the draw ends.
+        draws are kept as its filed ones if it is still filed when the draw ends. A filed
+        Form 101 stored on an earlier edition's hash, or with none, is refused before
+        drawing (R8).
         """
         generated_form = self.get_object()
         form_type = generated_form.form_type
         session = generated_form.session
         filed = generated_form.status == "filed" and bool(generated_form.field_values)
+
+        # A filed row keeps what it was filed with (DIG-155, B62), and a Form 101 stored on
+        # another edition's hash, or none, is never redrawn on the live template, whatever
+        # fill() would do (R8). A filed row with no stored values is drawn from the intake
+        # below (Ruling 4i0-2). A row stored with the live hash whose values name an unknown
+        # box falls through to the logged 500 (PF2-9).
+        if (
+            filed
+            and form_type == "form_101"
+            and generated_form.template_version != load_schema(form_type).template_version
+        ):
+            logger.warning("filed form_101 on an earlier template revision")
+            return Response(
+                {"form_type": form_type, "error": FILED_ON_EARLIER_REVISION},
+                status=status.HTTP_422_UNPROCESSABLE_ENTITY,
+            )
 
         try:
             if filed:
@@ -744,22 +762,6 @@ class GeneratedFormViewSet(viewsets.ReadOnlyModelViewSet):
                 pdf_bytes = PDFFormFiller().fill(form_type, document)
                 _store(generated_form, document)
         except Exception as exc:
-            if (
-                filed
-                and form_type == "form_101"
-                and isinstance(exc, UnknownField)
-                and generated_form.template_version != load_schema(form_type).template_version
-            ):
-                # B62, DIG-155: the stored values name a box the current template lacks (a Form
-                # 101 filed on 06/24). They stay as filed: a filed row is never regenerated
-                # (FormIsFiled). An unfiled form is resolved fresh and never meets this. A row
-                # filed on the live template's hash is a defect of ours, so it falls through to
-                # the logged 500 (PF2-9).
-                logger.warning("filed form_101 on an earlier template revision")
-                return Response(
-                    {"form_type": form_type, "error": FILED_ON_EARLIER_REVISION},
-                    status=status.HTTP_422_UNPROCESSABLE_ENTITY,
-                )
             body, code = _failure(form_type, exc)
             if filed:
                 # No step or page changes the values a form was filed with (R46).
