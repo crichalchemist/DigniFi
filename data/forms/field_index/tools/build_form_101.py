@@ -399,6 +399,10 @@ def _bindings():
             asked("petition.debt_nature_text", conditional_on="petition_debt_nature_neither"),
         ),
         ("Line 17: Yes, filing under Chapter 7", constant_box()),
+        (
+            "Line 17: funds will be available, No",
+            asked_radio("exemptions.funds_available", {"no": "/No_7", "yes": "/Yes_5"}),
+        ),
     ]
     # Lines 18-20: one box a range.
     for words, value in CREDITOR_RANGES:

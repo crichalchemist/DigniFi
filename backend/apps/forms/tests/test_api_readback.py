@@ -319,6 +319,7 @@ def _send_through_the_api(persona):
         {
             "line_1": exemptions["line_1"],
             "line_3": exemptions["line_3"],
+            "funds_available": exemptions["funds_available"],
             "no_claims": exemptions["no_claims"],
             "claims": [
                 {

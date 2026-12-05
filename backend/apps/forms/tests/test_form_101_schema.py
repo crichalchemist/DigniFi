@@ -55,14 +55,13 @@ FORM_101_LIMITS = json.loads(LIMITS.read_text())["limits"]
 # The widest amount one row can hold (DecimalField(12, 2)).
 WIDEST_ROW = "9999999999.99"
 
-# The 112 names no binding fills (271 names, 159 bound by 160 bindings: District twice; §8, plan
+# The 111 names no binding fills (271 names, 160 bound by 161 bindings: District twice; §8, plan
 # Task 4): every Debtor 2 box ("9 xx  xx" among them), the 8 case-number boxes, the
 # amended-filing box, the other six chapter boxes, Debtor 1's second EIN, four second lines
 # (line 12's business address line `1`, which no key asks: step 1's street label says to
 # include the unit; and line 14's hazard, reason and address second lines `undefined_20`,
-# `undefined_21` and `1_2`, blank by spec §6.5), line 13's other three choices, line 17's No
-# and its estimate (4i), the three /Sig fields, the 13 date boxes, the stray "Part 7 Sign
-# Below", the attorney block, the notice page's two signature lines, the cell phones and Debtor
+# `undefined_21` and `1_2`, blank by spec §6.5), line 13's other three choices, line 17's No,
+# the three /Sig fields, the 13 date boxes, the stray "Part 7 Sign Below", the attorney block, the notice page's two signature lines, the cell phones and Debtor
 # 2's contact boxes. Line 15's exigent explanation has no box of its own on 12/26, so
 # `exigent_text` binds nothing.
 BLANK_ON_PURPOSE = {
@@ -143,15 +142,13 @@ BLANK_ON_PURPOSE = {
     "1_2",
     "undefined_20",
     "undefined_21",
-    # Line 13's other choices, line 17's No and its estimate (4i)
+    # Line 13's other choices and line 17's No
     "No_5",
     "Yes I am filing under Chapter 11 I am a small business debtor according to the definition "
     "in the",
     "Yes  I am filing under Chapter 11 I am a debtor according to the definition in  11821 of "
     "the Bankruptcy",
     "No I am not filing under Chapter 7 Go to line 18",
-    "administrative expenses are paid that funds will be available to distribute to unsecured "
-    "creditors",
     # Part 7: the signatures, the dates, the stray heading box and the attorney block
     "Part 7 Sign Below",
     "Signature of Debtor 1",
@@ -308,7 +305,7 @@ def test_every_widget_is_bound_or_blank_on_purpose():
     names = {r["full_name"] for r in INDEX}
     assert bound & BLANK_ON_PURPOSE == set()
     assert bound | BLANK_ON_PURPOSE == names
-    assert len(BLANK_ON_PURPOSE) == 112
+    assert len(BLANK_ON_PURPOSE) == 111
 
 
 def test_a_session_with_no_record_prints_the_06_24_data_and_nothing_else(session):
@@ -612,8 +609,6 @@ def test_every_radio_prints_neither_state_for_an_absent_key(session, key, label,
     record.merge({key: "yes"})
     record.save()
     assert _petition(session)[name] == yes
-    # The seventh radio, line 17's estimate, is unbound until 4i.
-    assert _box("Line 17: funds will be available, No") not in _petition(session)
 
 
 def _boxes(*labels):
@@ -1162,7 +1157,8 @@ def test_the_revision_mark_on_the_template_is_12_26():
 def test_no_binding_reads_the_retired_form_answers():
     # 4b-R2: every asked box reads PetitionAnswers; FormAnswer is written by nothing.
     bindings = [f.binding for f in load_schema("form_101").fields if f.binding]
-    assert [b for b in bindings if not b.startswith("petition.")] == []
+    # Line 17's estimate is a Form 101 answer asked on the exemptions page (R-20).
+    assert [b for b in bindings if not b.startswith("petition.")] == ["exemptions.funds_available"]
 
 
 def test_a_malformed_case_date_prints_blank_and_the_rest_of_its_row_prints(session):

@@ -1191,6 +1191,16 @@
   },
   {
     "schema": "form_101",
+    "pdf_field": "administrative expenses are paid that funds will be available to distribute to unsecured creditors",
+    "producer": "asked:exemptions.funds_available",
+    "original_verdicts": [],
+    "final_verdicts": ["correct"],
+    "status": "confirmed",
+    "correct_target": "administrative expenses are paid that funds will be available to distribute to unsecured creditors",
+    "evidence": "Field index: administrative expenses are paid that funds will be available to distribute to unsecured creditors p6 T10 line 17, 'Line 17: funds will be available, No' (adjudicated); p6 T11 line 17, 'Line 17: funds will be available, Yes' (adjudicated). Spec §8's row for line 17: exemptions.funds_available picks the group's own state for the filer's No or Yes (§5.3). Read by test_form_101_schema.py and tier 1."
+  },
+  {
+    "schema": "form_101",
     "pdf_field": "149",
     "producer": "derived:creditor_count_is_1",
     "original_verdicts": [],

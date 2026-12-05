@@ -454,7 +454,7 @@ EXEMPTION_CELLS: dict[str, Callable[[ExemptionRow], str]] = {
     "law": lambda row: row.law,
 }
 _EXEMPTION_ROWS_BINDING = re.compile(r"exemptions\.claims\[\]\.(\w+)")
-_EXEMPTION_ANSWER_BINDING = re.compile(r"exemptions\.(line_1|line_3|line_3_1)")
+_EXEMPTION_ANSWER_BINDING = re.compile(r"exemptions\.(line_1|line_3|line_3_1|funds_available)")
 
 
 def is_money_binding(binding: str) -> bool:
@@ -487,8 +487,8 @@ def resolve_binding(binding: str, session: IntakeSession) -> str | list[str]:
         (`creditor_entries`: a CreditorEntry, its `entry` cell the entry's text)
       - "exemptions.claims[].<attr>" → list of str over Schedule C's printed claims, each cell
         from EXEMPTION_CELLS
-      - "exemptions.line_1" | "exemptions.line_3" | "exemptions.line_3_1" → the filer's answer
-        as a str, "" when unanswered
+      - "exemptions.line_1" | "exemptions.line_3" | "exemptions.line_3_1" |
+        "exemptions.funds_available" → the filer's answer as a str, "" when unanswered
       - "means.…" reads the calculator's record, held once a resolve: each cell as
         means_cells.means_value gives it, a scalar str or a list of str
       - "petition.<key>" | "petition.<key>[].<attr>" → the PetitionAnswers key, a str, or a list
