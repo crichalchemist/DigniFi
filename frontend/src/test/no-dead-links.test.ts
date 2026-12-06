@@ -1,5 +1,6 @@
 // Every in-app link names a route the app serves, and each `?step=` names a wizard step (4i-ii,
-// T5). The backend half is test_rule_fixes.py, which reads App.tsx the same way.
+// T5). The backend half is test_rule_fixes.py, which reads App.tsx the same way. No pattern
+// reads a link written as `window.location.href =`, `location.assign(` or `location.replace(`.
 import { describe, expect, it } from 'vitest';
 import appSource from '../App.tsx?raw';
 import dashboardSource from '../pages/FormDashboard.tsx?raw';
@@ -58,7 +59,7 @@ const LINK_PATTERNS: {
   },
   {
     name: 'href=',
-    pattern: /href="(\/[^"#]*)"/g,
+    pattern: /href="(\/[^"]*)"/g,
     sentinel: ['../pages/RegisterPage.tsx', '/terms'],
     floor: 1,
   },
@@ -136,18 +137,24 @@ describe('no dead links', () => {
       expect(retired.test(source), `${file} names a retired page`).toBe(false);
     }
     const lines = appSource.split('\n').map((l) => l.trim());
+    // Before the exact-lines check, so a restored page route fails here, in these words.
+    const pageRoutes = [
+      ...appSource.matchAll(/<Route path="\/(ask|sofa)[^"]*" element=\{<(?!Navigate\b)/g),
+    ].map((m) => m[0]);
+    expect(pageRoutes, 'an /ask or /sofa route renders something other than a <Navigate>').toEqual(
+      []
+    );
     const I16 = '<Route path="/ask/:formType" element={<Navigate to="/forms" replace />} />';
     const I17 = '<Route path="/sofa" element={<Navigate to="/forms" replace />} />';
     expect(lines.filter((l) => /['"`]\/(ask|sofa)/.test(l))).toEqual([I16, I17]);
     const at = lines.indexOf(
       '<Route path="/fee-waiver" element={<Navigate to="/filing-fee" replace />} />'
     );
-    expect(at).toBeGreaterThan(-1);
+    expect(at, 'the /fee-waiver redirect line was not found verbatim').toBeGreaterThan(-1);
     expect(lines[at + 1]).toBe(I16);
     expect(lines[at + 2]).toBe(I17);
     expect(REDIRECTS.get('/ask/:formType')).toBe('/forms');
     expect(REDIRECTS.get('/sofa')).toBe('/forms');
-    expect(ROUTES.has('/ask')).toBe(false);
     expect(ROUTES.has('/sofa')).toBe(false);
   });
 
@@ -157,5 +164,12 @@ describe('no dead links', () => {
       expect(ROUTES.has(to), `${from} redirects to ${to}`).toBe(true);
       expect(ROUTES.has(from), `${from} is both a route and a redirect`).toBe(false);
     }
+  });
+
+  it('every <Route> line is read whole, as a served route or a redirect', () => {
+    const paths = appSource.match(/\bpath="/g)?.length ?? 0;
+    expect(paths, 'a path= in App.tsx is read as neither; has a <Route> line wrapped?').toBe(
+      ROUTES.size + REDIRECTS.size
+    );
   });
 });

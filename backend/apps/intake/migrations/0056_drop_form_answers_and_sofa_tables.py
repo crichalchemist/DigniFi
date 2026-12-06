@@ -6,14 +6,19 @@ session. The reverse recreates the four tables empty and keeps the audit rows.
 
 This migration is the point after which the rows exist only in backups taken before it.
 
-To roll code back past 4i-ii, first run `migrate intake 0055` with 4i-ii's code, then deploy the
-older code. That code's graph has no 0056, so its own `migrate` leaves the tables dropped, and it
-reads `form_answers` on every form resolve.
+Undoing this drop alone is `migrate intake 0055`, run with 4i-ii's code. Rolling the code back to
+an older release goes further: first migrate each app back to that release's leaf migrations
+(`showmigrations` on that release's code lists them), with the newer code still checked out, and
+only then deploy the older code. The older code's graph has none of the newer migrations, so its
+own `migrate` leaves them applied, 0056 among them: the tables stay dropped, and that code reads
+`form_answers` on every form resolve. The target is intake 0055 alone only when the older release
+is 4i-i's. Reversing earlier migrations carries its own losses, outside this one: undoing intake
+0030, for example, loses the typed fee-waiver answers.
 
-On Heroku the first step is `heroku run python manage.py migrate intake 0055` while the 4i-ii
-release is live. `heroku releases:rollback` alone is the older deploy: its release phase runs the
-older code's `migrate`, which skips the applied 0056 it doesn't know, so 0056 stays applied and the
-tables stay dropped.
+On Heroku the first step is `heroku run python manage.py migrate <app> <migration>`, once for each
+app with that release's leaf, while the newer release is live. `heroku releases:rollback` alone is
+the older deploy: its release phase runs the older code's `migrate`, which skips the applied
+migrations it doesn't know, so 0056 stays applied and the tables stay dropped.
 
 Applying it again after an undo writes four more rows, each counting the recreated table, so a
 database that was rolled back and redeployed holds more than one set.

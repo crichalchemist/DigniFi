@@ -3,7 +3,8 @@
 Business intent: forms are prepared only from an intake the filer completed, because only
 then does an empty list mean "the filer said none". The browser can't claim that state
 (DIG-151). Changing intake data after Complete sets the intake back to in progress, so the
-filer presses Complete again, which re-runs its checks. The filing fee, exemptions and means-test pages are not intake data and never reopen it.
+filer presses Complete again, which re-runs its checks. The filing fee, exemptions and means-test
+pages are not intake data and never reopen it.
 """
 
 from datetime import date

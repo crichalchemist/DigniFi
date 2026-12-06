@@ -1329,7 +1329,10 @@ DROP_ACTION = "retired_table_dropped"
 
 
 def _drop_log(apps):
-    """The drop's audit rows, oldest first, after clearing none: callers clear before they plant."""
+    """The drop's audit rows, oldest first.
+
+    It clears nothing: callers clear the action with `_clear_drop_log` before they plant.
+    """
     AuditLog = apps.get_model("audit", "AuditLog")
     return list(AuditLog.objects.filter(action=DROP_ACTION).order_by("pk"))
 
@@ -1408,6 +1411,12 @@ def test_undoing_the_drop_brings_the_tables_back_empty_and_keeps_the_counts(migr
     for model in RETIRED_MODELS:
         assert back.get_model("intake", model).objects.count() == 0
     assert _counts(_drop_log(back)) == COUNTED
+
+    # Applying it again counts each recreated, empty table: four more rows, in the same order.
+    again = migrate(TABLES_DROPPED)
+
+    recounted = [(table, {"count": 0}, None) for table, _, _ in COUNTED]
+    assert _counts(_drop_log(again)) == COUNTED + recounted
 
 
 @pytest.mark.slow

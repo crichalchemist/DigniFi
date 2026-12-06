@@ -54,15 +54,38 @@ def _routes():
     return set(re.findall(r'<Route path="(/[^":]*)" element=\{<(?!Navigate\b)', app))
 
 
+def _sheet_column_fixes():
+    """binding_fix of every sheet column's binding and of each binding it covers."""
+    return [
+        binding_fix(b)
+        for form_type in get_all_form_types()
+        for group in load_schema(form_type).groups.values()
+        if group.sheet is not None
+        for column in group.sheet.columns
+        for b in (column.binding, *(column.covers or ()))
+    ]
+
+
 def _constant(value):
-    """A string constant, or a conditional whose branches are, recursively; else nothing."""
+    """
+    A string constant, or the string branches of a conditional, recursively; else nothing. A
+    branch that is no string, such as None, adds nothing.
+    """
     if isinstance(value, ast.Constant) and isinstance(value.value, str):
         return {value.value}
     if isinstance(value, ast.IfExp):
-        body, orelse = _constant(value.body), _constant(value.orelse)
-        if body is not None and orelse is not None:
-            return body | orelse
+        branches = (_constant(value.body) or set()) | (_constant(value.orelse) or set())
+        return branches or None
     return None
+
+
+def _f_string(value):
+    """Whether the value is an f-string, or a conditional with one as a branch, recursively."""
+    if isinstance(value, ast.JoinedStr):
+        return True
+    if isinstance(value, ast.IfExp):
+        return _f_string(value.body) or _f_string(value.orelse)
+    return False
 
 
 def _target_name(target):
@@ -100,11 +123,12 @@ def _named_steps_and_pages():
     The steps and pages the backend's code names as a fix, by clause (a) to (f), each
     {"step": set, "page": set}: only string constants are collected, so `step=None`, an int
     and a non-fix `STEP = 0.5` are skipped. Every apps/**/*.py outside tests and migrations is
-    read.
+    read. An f-string in a step or page slot, a conditional's branch included, fails the walk:
+    its text can't be checked.
 
     (a) a `step=` or `page=` keyword in any call; (b) the second positional argument of Gap or
     ClaimStepGap; (c) a value assigned to a name or attribute `step`, `STEP`, `page` or `PAGE`
-    (a conditional of constants too); (d) the value under a constant "step" or "page" key of a
+    (a conditional's string branches too); (d) the value under a constant "step" or "page" key of a
     dict literal; (e) what a call by bare name passes, by keyword or position, to a parameter
     named `step` or `page` of a function the same module defines; (f) the constant at a field
     named `step` or `page` in a call of a namedtuple the same module assigns.
@@ -112,13 +136,20 @@ def _named_steps_and_pages():
     Not read here: PETITION_STEP_OF_KEY (test_answer_records.py); _PETITION_FIXES and
     _AFFAIRS_FIXES, which are spread into RULE_FIXES and checked by
     test_every_fix_is_a_step_or_page_the_dashboard_links; record_step's branches
-    (test_every_step_a_namespace_names_is_a_wizard_step). A comparison such as
-    `g.step == "debtor_info"` is no link and is not read.
+    (test_every_step_a_namespace_names_is_a_wizard_step); the List of Creditors' per-entry
+    steps, the (rows, step) pairs of `sources` in fill_resolver.creditor_entries. A comparison
+    such as `g.step == "debtor_info"` is no link and is not read.
     """
     found = {c: {"step": set(), "page": set()} for c in "abcdef"}
+    unchecked = set()
 
-    def add(clause, kind, value):
-        constants = _constant(value) if value is not None else None
+    def add(path, clause, kind, value):
+        if value is None:
+            return
+        if _f_string(value):
+            where = path.relative_to(settings.BASE_DIR)
+            unchecked.add(f"{where}:{value.lineno} ({clause}) {kind}")
+        constants = _constant(value)
         if constants:
             found[clause][kind] |= constants
 
@@ -132,36 +163,37 @@ def _named_steps_and_pages():
             if isinstance(node, ast.Call):
                 for keyword in node.keywords:
                     if keyword.arg in ("step", "page"):
-                        add("a", keyword.arg, keyword.value)
+                        add(path, "a", keyword.arg, keyword.value)
                 name = _target_name(node.func)
                 if name in ("Gap", "ClaimStepGap") and len(node.args) > 1:
-                    add("b", "step", node.args[1])
+                    add(path, "b", "step", node.args[1])
                 if isinstance(node.func, ast.Name) and node.func.id in functions:
                     params = [a.arg for a in functions[node.func.id].args.args]
                     for kind in ("step", "page"):
                         if kind in params and params.index(kind) < len(node.args):
-                            add("e", kind, node.args[params.index(kind)])
+                            add(path, "e", kind, node.args[params.index(kind)])
                         for keyword in node.keywords:
                             if keyword.arg == kind and kind in params:
-                                add("e", kind, keyword.value)
+                                add(path, "e", kind, keyword.value)
                 if isinstance(node.func, ast.Name) and node.func.id in tuples:
                     for kind in ("step", "page"):
                         if kind in tuples[node.func.id]:
                             at = tuples[node.func.id].index(kind)
                             if at < len(node.args):
-                                add("f", kind, node.args[at])
+                                add(path, "f", kind, node.args[at])
             elif isinstance(node, ast.Assign | ast.AnnAssign):
                 targets = node.targets if isinstance(node, ast.Assign) else [node.target]
                 for target in targets:
                     name = _target_name(target)
                     if name in ("step", "STEP"):
-                        add("c", "step", node.value)
+                        add(path, "c", "step", node.value)
                     elif name in ("page", "PAGE"):
-                        add("c", "page", node.value)
+                        add(path, "c", "page", node.value)
             elif isinstance(node, ast.Dict):
                 for key, value in zip(node.keys, node.values, strict=True):
                     if isinstance(key, ast.Constant) and key.value in ("step", "page"):
-                        add("d", key.value, value)
+                        add(path, "d", key.value, value)
+    assert not unchecked, f"an f-string step or page this walk can't check: {sorted(unchecked)}"
     return found
 
 
@@ -270,18 +302,6 @@ def test_every_fix_is_a_step_or_page_the_dashboard_links():
     ]
     unlinked = [fix for fix in fixes for kind, target in fix.items() if target not in targets[kind]]
     assert unlinked == []
-
-
-def _sheet_column_fixes():
-    """binding_fix of every sheet column's binding and of each binding it covers."""
-    return [
-        binding_fix(b)
-        for form_type in get_all_form_types()
-        for group in load_schema(form_type).groups.values()
-        if group.sheet is not None
-        for column in group.sheet.columns
-        for b in (column.binding, *(column.covers or ()))
-    ]
 
 
 def test_the_route_pattern_reads_every_route():
