@@ -121,9 +121,13 @@ Amounts Owed: debts primarily consumer; not a disabled veteran; not a Reservist 
 
 **The last few years, part 2 (step 11, Form 107):** Line 16: Yes, as below. Demo Credit Counseling, 900 Demo Blvd, Chicago, IL 60601, www.democreditcounseling.example; Credit counseling course fee; paid three weeks before the day you fill in the forms; $25; Person Who Made the Payment left blank. Line 27: Yes. Check the first box (a sole proprietor or self-employed). Business Name: Rideshare and delivery driving, 1418 Marquette Ave Apt 2, Aurora, IL 60505; nature: Rideshare and delivery driving; From: three years before the day you fill in the forms; To, EIN and accountant left blank. Every other line (13 to 15, 17 to 26 and 28): No. These are Andrés's own answers for the demo.
 
+**Review (step 12, Form 101 line 15 and page 8):** Step 12: line 15, a briefing and a certificate (received about three weeks before the fill date); aware Yes, Yes; paid preparer No (production-blocking until counsel answers C-43, DIG-590).
+
 **Form 101 rent question (Contracts & Leases step):** Answer Yes to "Do you rent your residence?" and No to "Has your landlord obtained an eviction judgment against you?"
 
 **Exemptions (Schedule C, on the page after the filing-fee page):** Line 1: You are claiming state and federal nonbankruptcy exemptions. You claim: Honda Fit 2017 (line 3.2): 735 ILCS 5/12-1001(c), 100% of fair market value, up to any applicable statutory limit; Beds, couch, table, kitchen things (line 6): 735 ILCS 5/12-1001(a), $1,200; Phone, TV (line 7): 735 ILCS 5/12-1001(a), $400; Clothes (line 11): 735 ILCS 5/12-1001(a), $300; Cash (line 16): 735 ILCS 5/12-1001(b), $60; Harborline Bank (line 17.1): 735 ILCS 5/12-1001(b), $412; Prairie Line Credit Union (line 17.3): 735 ILCS 5/12-1001(b), $85; Driving payouts already earned, not yet paid by the apps (line 38): 735 ILCS 5/12-1001(b), $310, shorter description "Driving payouts earned"; Insulated delivery bags, phone mount, dash camera (line 40): 735 ILCS 5/12-1001(d), $150, shorter description "Delivery bags, mount, dash cam". Line 3: No.
+
+Exemptions page: line 17 No.
 
 **The fee (after Complete, Form 101 line 8 and Form 103A):** you mean to pay the $338 filing fee in installments. After Complete, DigniFi asks how you will pay the fee: choose "I need to pay the fee in installments." Then type the four payments you propose for Form 103A, $84.50 each: Payment 1 "With the filing of the petition"; Payments 2, 3 and 4 "On or before this date", typed as MM/DD/YYYY, each the first business day (not a weekend or a federal holiday) on or after 7, 14 and 21 days after the day you fill in the forms. The total is $338.00. This is Andrés's own schedule for the demo, not a recommended one.
 

@@ -122,9 +122,13 @@ Amounts Owed: debts primarily consumer; not a disabled veteran; not a Reservist 
 
 **The last few years, part 2 (step 11, Form 107):** Line 16: Yes. Demo Credit Counseling, 900 Demo Blvd, Chicago, IL 60601, www.democreditcounseling.example; Credit counseling course fee; paid three weeks before the day you fill in the forms; $25; Person Who Made the Payment left blank. Every other line (13 to 15 and 17 to 28): No. These are DeShawn's own answers for the demo.
 
+**Review (step 12, Form 101 line 15 and page 8):** Step 12: line 15, a briefing and a certificate (received about three weeks before the fill date); aware Yes, Yes; paid preparer No (production-blocking until counsel answers C-43, DIG-590).
+
 **Form 101 rent question (Contracts & Leases step):** Answer No to "Do you rent your residence?" No eviction question follows.
 
 **Exemptions (Schedule C, on the page after the filing-fee page):** Line 1: You are claiming state and federal nonbankruptcy exemptions. You claim: 7823 S Sangamon St (line 1.1): 735 ILCS 5/12-901, $20,000; Ford F-150 2012 (line 3.1): 735 ILCS 5/12-1001(c), $3,600; Ford F-150 2012 (line 3.1): 735 ILCS 5/12-1001(b), $4,000; Everyday clothes and work boots (line 11): 735 ILCS 5/12-1001(a), 100% of fair market value, up to any applicable statutory limit; Fidelity (line 21): 735 ILCS 5/12-1006, 100% of fair market value, up to any applicable statutory limit. Line 3: No.
+
+Exemptions page: line 17 No.
 
 **The fee (after Complete, Form 101 line 8 and Form 103A):** you pay the $338 filing fee in installments. After Complete, DigniFi asks how you will pay the fee: choose "I need to pay the fee in installments." Then type the four payments you propose for Form 103A, $84.50 each, each "On or before this date", typed as MM/DD/YYYY: the first business day (not a weekend or a federal holiday) on or after 14, 28, 42 and 56 days after the day you fill in the forms. The total is $338.00. This is DeShawn's own schedule for the demo, not a recommended one.
 
