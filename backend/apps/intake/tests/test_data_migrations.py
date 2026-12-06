@@ -10,11 +10,13 @@ from decimal import Decimal
 
 import pytest
 from cryptography.fernet import Fernet
+from django.apps import apps as django_apps
 from django.db import connection
 from django.db.migrations.executor import MigrationExecutor
 
 from apps.districts.models import District
 from apps.forms.registry import packet
+from apps.intake import models as intake_models
 from apps.intake.models import IntakeSession as LiveIntakeSession
 from apps.users.models import User
 
@@ -40,6 +42,14 @@ LAST_FEW_YEARS_2_SHIFT = [("intake", "0053_shift_current_step_for_last_few_years
 FILING_FEE = [("intake", "0029_filingfee")]
 WAIVER_CARRIED = [("intake", "0030_fee_waiver_applications_to_filing_fee")]
 APPLICATION_DROPPED = [("intake", "0031_delete_feewaiverapplication")]
+BEFORE_DROP = [
+    ("intake", "0055_exemptionanswers_funds_available"),
+    ("audit", "0003_fix_user_agent_default"),
+]
+TABLES_DROPPED = [
+    ("intake", "0056_drop_form_answers_and_sofa_tables"),
+    ("audit", "0003_fix_user_agent_default"),
+]
 INCOME_SOURCES = [
     "monthly_gross_wages",
     "monthly_overtime",
@@ -1311,3 +1321,133 @@ def test_a_figure_saved_before_the_split_keeps_its_line_and_its_words(migrate):
 @ON_POSTGRES
 def test_a_figure_saved_before_the_split_keeps_its_line_and_its_words_on_postgres(migrate):
     _check_combined_round_trip(*_combined_round_trip(migrate))
+
+
+RETIRED_TABLES = ("form_answers", "sofa_creditor_payments", "sofa_prior_income", "sofa_reports")
+RETIRED_MODELS = ("FormAnswer", "SOFACreditorPayment", "SOFAPriorIncome", "SOFAReport")
+DROP_ACTION = "retired_table_dropped"
+
+
+def _drop_log(apps):
+    """The drop's audit rows, oldest first, after clearing none: callers clear before they plant."""
+    AuditLog = apps.get_model("audit", "AuditLog")
+    return list(AuditLog.objects.filter(action=DROP_ACTION).order_by("pk"))
+
+
+def _clear_drop_log(apps):
+    apps.get_model("audit", "AuditLog").objects.filter(action=DROP_ACTION).delete()
+
+
+def _plant_on_one_session(apps):
+    """Two answers, one report, one income row and one payment row on a single session."""
+    session = _session(apps)
+    for key in ("q1", "q2"):
+        apps.get_model("intake", "FormAnswer").objects.create(
+            session_id=session.pk, form_type="form_107", field_key=key, value="Demo answer"
+        )
+    report = apps.get_model("intake", "SOFAReport").objects.create(session_id=session.pk)
+    apps.get_model("intake", "SOFAPriorIncome").objects.create(
+        report_id=report.pk, year=2025, source="Demo wages", gross_amount=Decimal("100.00")
+    )
+    apps.get_model("intake", "SOFACreditorPayment").objects.create(
+        report_id=report.pk, creditor_name="Demo Bank", total_paid=Decimal("100.00")
+    )
+    return session
+
+
+def _plant_for_the_count(apps):
+    """Two answers, one report, three income rows and no payment row."""
+    session = _session(apps)
+    for key in ("q1", "q2"):
+        apps.get_model("intake", "FormAnswer").objects.create(
+            session_id=session.pk, form_type="form_107", field_key=key, value="Demo answer"
+        )
+    report = apps.get_model("intake", "SOFAReport").objects.create(session_id=session.pk)
+    for year in (2023, 2024, 2025):
+        apps.get_model("intake", "SOFAPriorIncome").objects.create(
+            report_id=report.pk, year=year, source="Demo wages", gross_amount=Decimal("100.00")
+        )
+
+
+def _counts(rows):
+    return [(r.resource_type, r.details, r.user_id) for r in rows]
+
+
+COUNTED = [
+    ("form_answers", {"count": 2}, None),
+    ("sofa_creditor_payments", {"count": 0}, None),
+    ("sofa_prior_income", {"count": 3}, None),
+    ("sofa_reports", {"count": 1}, None),
+]
+
+
+@pytest.mark.slow
+def test_dropping_the_retired_tables_logs_each_tables_row_count_and_no_values(migrate):
+    apps = migrate(BEFORE_DROP)
+    _clear_drop_log(apps)
+    _plant_for_the_count(apps)
+
+    after = migrate(TABLES_DROPPED)
+
+    rows = _drop_log(after)
+    assert _counts(rows) == COUNTED
+    assert all(r.resource_id is None and r.ip_address is None and r.user_agent == "" for r in rows)
+    assert set(RETIRED_TABLES).isdisjoint(connection.introspection.table_names())
+
+
+@pytest.mark.slow
+def test_undoing_the_drop_brings_the_tables_back_empty_and_keeps_the_counts(migrate):
+    apps = migrate(BEFORE_DROP)
+    _clear_drop_log(apps)
+    _plant_for_the_count(apps)
+    migrate(TABLES_DROPPED)
+
+    back = migrate(BEFORE_DROP)
+
+    assert set(RETIRED_TABLES) <= set(connection.introspection.table_names())
+    for model in RETIRED_MODELS:
+        assert back.get_model("intake", model).objects.count() == 0
+    assert _counts(_drop_log(back)) == COUNTED
+
+
+@pytest.mark.slow
+def test_a_filer_whose_session_had_rows_in_the_dropped_tables_still_deletes(migrate):
+    apps = migrate(BEFORE_DROP)
+    session = _plant_on_one_session(apps)
+    migrate(TABLES_DROPPED)
+    migrate(MigrationExecutor(connection).loader.graph.leaf_nodes())
+
+    User.objects.get(pk=session.user_id).delete()
+
+    assert not LiveIntakeSession.objects.filter(pk=session.pk).exists()
+
+
+@pytest.mark.postgres
+@ON_POSTGRES
+def test_dropping_the_retired_tables_on_postgres_logs_each_count_and_a_filer_still_deletes(
+    migrate,
+):
+    apps = migrate(BEFORE_DROP)
+    _clear_drop_log(apps)
+    session = _plant_on_one_session(apps)
+
+    after = migrate(TABLES_DROPPED)
+    assert _counts(_drop_log(after)) == [
+        ("form_answers", {"count": 2}, None),
+        ("sofa_creditor_payments", {"count": 1}, None),
+        ("sofa_prior_income", {"count": 1}, None),
+        ("sofa_reports", {"count": 1}, None),
+    ]
+    migrate(MigrationExecutor(connection).loader.graph.leaf_nodes())
+
+    User.objects.get(pk=session.user_id).delete()
+
+    assert not LiveIntakeSession.objects.filter(pk=session.pk).exists()
+    assert set(RETIRED_TABLES).isdisjoint(connection.introspection.table_names())
+
+
+def test_the_retired_models_are_gone():
+    for name in RETIRED_MODELS:
+        with pytest.raises(LookupError):
+            django_apps.get_model("intake", name)
+        assert not hasattr(intake_models, name)

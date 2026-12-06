@@ -46,8 +46,6 @@ from apps.intake.models import (
     IncomeInfo,
     IntakeSession,
     PropertyAffairsAnswers,
-    SOFACreditorPayment,
-    SOFAReport,
     SpouseIncome,
 )
 from apps.intake.petition import (
@@ -1293,17 +1291,14 @@ def test_the_sofa_report_route_is_gone(filer, completed):
     assert client.get(f"/api/intake/sofa-report/{completed.pk}/").status_code == 404
 
 
-def test_a_session_with_an_old_sofa_report_still_deletes(filer, completed):  # P1
+def test_a_filer_with_a_completed_intake_and_a_debt_still_deletes(filer, completed):
     client, user = filer
-    report = SOFAReport.objects.create(session=completed, has_creditor_payments=True)
-    SOFACreditorPayment.objects.create(
-        report=report, creditor_name="Demo Bank", total_paid=Decimal("100.00")
+    DebtInfo.objects.create(
+        session=completed, creditor_name="Demo Bank", amount_owed=Decimal("100.00")
     )
     user.delete()
-    assert (
-        not SOFAReport.objects.exists()
-        and not IntakeSession.objects.filter(pk=completed.pk).exists()
-    )
+    assert not IntakeSession.objects.filter(pk=completed.pk).exists()
+    assert not DebtInfo.objects.filter(session_id=completed.pk).exists()
 
 
 def test_the_filing_fee_leaves_a_completed_intake_complete_and_a_petition_answer_reopens_it(

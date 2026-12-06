@@ -5,8 +5,6 @@ What the Statement of Financial Affairs (Form 107) prints from the intake (step 
 Business intent: the filer's name heads every page, so a page separated from the filing
 still says whose it is. Each of lines 1-12's row boxes prints the cell the form asks for
 there, in the row it sits on, so a creditor's payment never lands beside another's name.
-An old SOFA report, whose tables stay until 4i, and an answer the old questions pages
-stored for lines 1-12, change nothing the form prints.
 """
 
 import json
@@ -19,7 +17,6 @@ from django.conf import settings
 from django.contrib.auth import get_user_model
 
 from apps.districts.models import District
-from apps.forms.registry import build_field_values
 from apps.forms.schema import load_schema
 from apps.forms.services.affairs_fit import _PRINTED_AS
 from apps.forms.services.answer_records import PAID_FOR_WORDS, WHAT_HAPPENED_WORDS
@@ -27,14 +24,7 @@ from apps.forms.services.derivations import DERIVATIONS, PREDICATES
 from apps.forms.services.fill_resolver import resolve
 from apps.forms.services.pdf_filler import PDFFormFiller
 from apps.forms.tests.pdf_readback import read_drawn
-from apps.intake.models import (
-    DebtorInfo,
-    FormAnswer,
-    IntakeSession,
-    SOFACreditorPayment,
-    SOFAPriorIncome,
-    SOFAReport,
-)
+from apps.intake.models import DebtorInfo, IntakeSession
 from apps.intake.tests.builders import answer_petition
 
 User = get_user_model()
@@ -81,40 +71,6 @@ def test_the_filers_name_heads_every_page(session):
     assert pages == list(range(1, 13))
     # A single filer's statement: the spouse's line stays blank.
     assert [w.value for w in printed if w.full_name == "Debtor 2"] == [""]
-
-
-def test_an_old_sofa_report_alone_changes_nothing_form_107_prints(session):
-    # "Alone": this session has no stored answer:form_107 FormAnswer. Since 4f-ii's T-ii.2 the 28
-    # boxes the old report's two Yes answers once gated print the filer's step 10 answers, and no
-    # binding or predicate reads the report, so nothing old prints; the next test adds the old
-    # answers too (ledger H6, rulings FR-SOFA-TEST and T2-SOFA).
-    before = build_field_values("form_107", session)
-    report = SOFAReport.objects.create(
-        session=session, has_prior_income=True, has_creditor_payments=True, has_business=True
-    )
-    SOFAPriorIncome.objects.create(
-        report=report, year=2025, source="Demo wages", gross_amount=Decimal("1000.00")
-    )
-    SOFACreditorPayment.objects.create(
-        report=report, creditor_name="Demo Bank", total_paid=Decimal("700.00")
-    )
-    assert build_field_values("form_107", IntakeSession.objects.get(pk=session.pk)) == before
-
-
-def test_an_old_form_107_answer_and_an_old_report_change_nothing_form_107_prints(session):
-    # An answer the old questions pages stored for a box 228371f gated on the old report's
-    # prior-income Yes (check4a Debtor 1) and one for a box it gated on the creditor-payments Yes
-    # (Other 1): with both rows and a report saying Yes, Form 107 prints only the filer's line 4
-    # and line 6 answers, never these (ledger H6, ruling T2-SOFA).
-    before = build_field_values("form_107", session)
-    SOFAReport.objects.create(session=session, has_prior_income=True, has_creditor_payments=True)
-    FormAnswer.objects.create(
-        session=session, form_type="form_107", field_key="check4a Debtor 1", value="yes"
-    )
-    FormAnswer.objects.create(
-        session=session, form_type="form_107", field_key="Other 1", value="Demo other"
-    )
-    assert build_field_values("form_107", IntakeSession.objects.get(pk=session.pk)) == before
 
 
 # Line 6 asks Form 101 line 16a again, one box an answer (4d-R7): the filer's own line 16 answer

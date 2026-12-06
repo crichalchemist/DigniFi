@@ -34,7 +34,6 @@ from apps.forms.tests.pdf_readback import read_drawn
 from apps.intake.models import (
     DebtorInfo,
     FilingFee,
-    FormAnswer,
     IncomeInfo,
     IntakeSession,
     PetitionAnswers,
@@ -140,10 +139,6 @@ def session(db):
     # Line 16 left unanswered (4d's builder default answers consumer): each test plants its own.
     answer_household(session, debt_nature=None)
     return session
-
-
-def _answer(session, key, value, form_type="form_101"):
-    FormAnswer.objects.create(session=session, form_type=form_type, field_key=key, value=value)
 
 
 def _fee_page_says(session, **answers):
@@ -409,15 +404,6 @@ def test_a_filed_106dec_or_107_keeps_its_stored_paid_help_boxes(
         if widget.full_name in (box, helper):
             shown[widget.full_name] = widget.state if widget.state else widget.value
     assert shown == {box: "/yes", helper: "Demo Typing Service"}
-
-
-@pytest.mark.slow
-def test_form_107_names_the_helper_the_filer_named_once_for_every_form(session):
-    # A separate Form 107 answer could name someone the petition doesn't. Under the Yes only
-    # (petition_paid_preparer_yes) the name prints, so a name alone prints nothing.
-    _answer(session, "Name_of_person_agreed_to_pay", "Someone Else", form_type="form_107")
-    answer_petition(session, paid_preparer="yes", preparer_name="Pat Helper")
-    assert _filled(session, "form_107").get("Name of person agreed to pay") == {"Pat Helper"}
 
 
 @pytest.mark.parametrize("yes_line", PAYMENT_LINES)
