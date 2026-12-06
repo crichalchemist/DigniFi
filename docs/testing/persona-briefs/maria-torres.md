@@ -124,7 +124,11 @@ Amounts Owed: debts primarily consumer; not a disabled veteran; not a Reservist 
 
 **The last few years, part 2 (step 11, Form 107):** Every line (13 to 28): No. Demo Credit Counseling waived its fee, so nothing was paid for line 16. These are Maria's own answers for the demo.
 
+**Review (step 12, Form 101 line 15 and page 8):** Step 12: line 15, a briefing and a certificate (received about three weeks before the fill date). The two awareness questions, about the consequences of filing and about bankruptcy fraud: Yes and Yes. Paid or agreed to pay someone who is not an attorney to help fill out the forms: No. These are Maria's own answers for the demo. <!-- The paid-preparer No is production-blocking until counsel answers C-43 (DIG-590). -->
+
 **Exemptions (Schedule C, on the page after the filing-fee page):** Line 1: You are claiming state and federal nonbankruptcy exemptions. You claim: Honda Civic 2015 (line 3.1): 735 ILCS 5/12-1001(c), $3,600; Honda Civic 2015 (line 3.1): 735 ILCS 5/12-1001(b), $2,900; Beds, sofa, kitchen table, dishes (line 6): 735 ILCS 5/12-1001(b), $520; Old laptop, cell phone, 32-inch TV (line 7): 735 ILCS 5/12-1001(b), $200; Everyday clothes and shoes (line 11): 735 ILCS 5/12-1001(a), 100% of fair market value, up to any applicable statutory limit; Cash (line 16): 735 ILCS 5/12-1001(b), $40; JPMorgan Chase (line 17.1): 735 ILCS 5/12-1001(b), $340. Line 3: No.
+
+**Exemptions page (Form 101 line 17):** No.
 
 ## What to Watch For
 

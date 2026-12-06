@@ -102,6 +102,8 @@ import {
   isNineDigits,
   LANDLORD_KEYS,
   RENT_KEYS,
+  REVIEW_ANSWER_KEYS,
+  reviewGate,
 } from '../components/wizard/steps/petition/petitionGaps';
 import { divisionOf } from '../constants/counties';
 import {
@@ -204,9 +206,10 @@ function step1PetitionBody(
 
 /**
  * A later step's `petition_answers`: its own keys only (HAZARD_KEYS on Assets, DEBT_NATURE_KEYS on
- * Amounts Owed, RENT_KEYS and LANDLORD_KEYS on Contracts & Leases), null when unanswered, built
- * the same way from loaded and edited answers, so showing the step again sends nothing. A hazard
- * text kept under a No still goes (PF2-T9-8), and so do military answers kept under business.
+ * Amounts Owed, RENT_KEYS and LANDLORD_KEYS on Contracts & Leases, REVIEW_ANSWER_KEYS on Review),
+ * null when unanswered, built the same way from loaded and edited answers, so showing the step
+ * again sends nothing. A hazard text kept under a No still goes (PF2-T9-8), and so do military
+ * answers kept under business.
  */
 function stepPetitionBody(
   answers: PetitionAnswers,
@@ -285,8 +288,8 @@ function step4ScheduleIBody(answers: ScheduleIAnswers): Record<string, unknown> 
   return body;
 }
 
-// The three step-4 steps and Review always autosave (step 4 spec §6.0, B3); Review has no body
-// until 4i, so the exclusion below stands. Typed `readonly string[]`, not `as const`:
+// The three step-4 steps and Review always autosave (step 4 spec §6.0, B3); Review saves step
+// 12's Form 101 answers (4i-i, R-8). Typed `readonly string[]`, not `as const`:
 // `currentStepKey` is a plain string, and a literal tuple's `includes` would reject it.
 const ALWAYS_AUTOSAVE_STEPS: readonly string[] = [
   'assets',
@@ -409,7 +412,9 @@ export function IntakeWizard() {
   const pressInFlightRef = useRef(false);
   // How many saves of each list have gone out. A reply writes its ids only if no later save of
   // the list has gone out since: that save left before these ids arrived, so the server has
-  // already replaced any row this one created, and the later save's reply brings the ids that hold
+  // already replaced any row this one created, and the later save's reply brings the ids that hold.
+  // `review` counts Review's saves and `gaps` the reads of the gap list that have gone out: a
+  // read's reply writes only while neither has moved since it went out (I15)
   const listSavesRef = useRef({
     assets: 0,
     debts: 0,
@@ -420,6 +425,8 @@ export function IntakeWizard() {
     codebtors: 0,
     affairs: 0,
     propertyAffairs: 0,
+    review: 0,
+    gaps: 0,
   });
 
   // Initialize session start time after first render
@@ -488,9 +495,9 @@ export function IntakeWizard() {
   // overtaken; never sent. Review names the later of the two records' days (G6).
   const [propertyAffairs, setPropertyAffairs] = useState<PropertyAffairs>({});
   const [propertyAnsweredOn, setPropertyAnsweredOn] = useState<string | null>(null);
-  // What the server says is missing, read when Review shows and again after a refused Complete.
-  // The list is the server's; the browser keeps Complete's own reasons only until that read
-  // answers, to show them if it fails (`refusalReasons`).
+  // What the server says is missing, read when Review shows, again after a refused Complete, and
+  // quietly after each Review save (I15). The list is the server's; the browser keeps Complete's
+  // own reasons only until a read answers, to show them if it fails (`refusalReasons`).
   const [gaps, setGaps] = useState<CompletionGap[] | null>(null);
   const [gapsStatus, setGapsStatus] = useState<'loading' | 'done' | 'failed'>('loading');
   const [gapsRead, setGapsRead] = useState(0);
@@ -672,34 +679,48 @@ export function IntakeWizard() {
 
   // What saving the step on screen sends: PATCH /api/intake/sessions/{id}/, whose nested
   // serializer creates and updates each section. Contracts and Codebtors send their bare list
-  // to their own endpoint instead (saveCurrentStepData). null for Review, and for Your Plans with
-  // no row to ask about.
+  // to their own endpoint instead (saveCurrentStepData). null for Your Plans with no row to ask
+  // about.
   // useAutoSave compares it with the step's last saved or loaded copy, so a step that only
   // shows what the server holds (a blank row, a recomputed total) sends nothing.
   const currentStepKey = WIZARD_STEPS[currentStepNumber - 1]?.key;
 
-  // Review lists what the server says is missing. Read each time Review shows, and again after a
-  // press of Complete fails (`gapsRead`), so the list is never a copy of an old refusal.
-  useEffect(() => {
-    if (sessionRead !== 'done' || currentStepKey !== 'review' || !session) return;
-    let cancelled = false;
-    setGapsStatus('loading');
+  // Reads the gap list. The read when Review shows and the one after a refused Complete clear the
+  // list first, so Review shows it loading; the read after a Review save is quiet, keeping the list
+  // and its status on screen until its reply lands (PL-17). Only the newest read writes: a reply,
+  // landed or failed, changes nothing once a later read or a later Review save has gone out, since
+  // that save's own read follows it. A failed read leaves the list as it is.
+  const readGaps = (sessionId: number, clearFirst: boolean) => {
+    const read = ++listSavesRef.current.gaps;
+    const reviewSaves = listSavesRef.current.review;
+    const overtaken = () =>
+      read !== listSavesRef.current.gaps || reviewSaves !== listSavesRef.current.review;
+    if (clearFirst) {
+      setGaps(null);
+      setGapsStatus('loading');
+    }
     api.intake
-      .gaps(session.id)
+      .gaps(sessionId)
       .then((reply) => {
-        if (cancelled) return;
+        if (overtaken()) return;
         setGaps(reply.gaps);
         setRefusalReasons(null);
         setGapsStatus('done');
       })
       .catch((error) => {
-        if (cancelled) return;
+        if (overtaken()) return;
         setGapsStatus('failed');
         console.error('Error reading what is missing:', error);
       });
-    return () => {
-      cancelled = true;
-    };
+  };
+
+  // Review lists what the server says is missing. Read each time Review shows, again after a
+  // press of Complete fails (`gapsRead`), so the list is never a copy of an old refusal, and
+  // quietly after each Review save (saveCurrentStepData, I15). A read left behind when the filer
+  // leaves Review is overtaken by the one sent when Review shows again.
+  useEffect(() => {
+    if (sessionRead !== 'done' || currentStepKey !== 'review' || !session) return;
+    readGaps(session.id, true);
     // `session` itself changes on every save; the id is what the read depends on
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [sessionRead, currentStepKey, session?.id, gapsRead]);
@@ -865,6 +886,13 @@ export function IntakeWizard() {
         // keys (R-4). The rows keep `_key` here, left out of the request below (Ruling PF-1).
         return propertyBody(propertyAffairs) as unknown as Partial<IntakeSession>;
 
+      case 'review':
+        // Form 101 line 15, page 8's two awareness questions and the paid preparer: step 12's own
+        // keys alone, each null while unanswered (R-7)
+        return {
+          petition_answers: stepPetitionBody(petitionAnswers, REVIEW_ANSWER_KEYS),
+        } as Partial<IntakeSession>;
+
       default:
         return null;
     }
@@ -910,18 +938,15 @@ export function IntakeWizard() {
     onSave: (body) => saveCurrentStepData(body),
     // Only autosave a complete, valid step (see architecture rationale), but for the steps in
     // ALWAYS_AUTOSAVE_STEPS, whose half-filled rows save too: a row is kept by what is on it,
-    // never by the step being valid (3b spec §4, 3c3 B4 and B47). 'review' has nothing to save;
-    // disabled until a session exists.
-    enabled:
-      !!session &&
-      (canProceed || ALWAYS_AUTOSAVE_STEPS.includes(currentStepKey ?? '')) &&
-      currentStepKey !== 'review',
+    // never by the step being valid (3b spec §4, 3c3 B4 and B47). Review saves step 12's Form 101
+    // answers (4i-i) while another step's gate holds it; disabled until a session exists.
+    enabled: !!session && (canProceed || ALWAYS_AUTOSAVE_STEPS.includes(currentStepKey ?? '')),
   });
 
   // What Continue waits for beyond the step's own checks (4c-R4): the Income step's lines 11 and
   // 13, the Expenses step's line 24, step 10's ten lines (CODE-15), step 11's sixteen (G7: a
-  // detail never holds it). Autosave keeps reading the step's checks alone, so typed amounts save
-  // while it waits.
+  // detail never holds it), and what Complete waits for on Review: step 12's three gates (R-10).
+  // Autosave keeps reading the step's checks alone, so typed amounts save while it waits.
   const gate =
     currentStepKey === 'income_info'
       ? scheduleIGate(scheduleIAnswers)
@@ -931,7 +956,9 @@ export function IntakeWizard() {
           ? affairsGate(financialAffairs, petitionAnswers.debt_nature ?? null)
           : currentStepKey === 'last_few_years_2'
             ? propertyGate(propertyAffairs)
-            : null;
+            : currentStepKey === 'review'
+              ? reviewGate(petitionAnswers)
+              : null;
 
   // Every way onto a step but the first read. The Assets step opens at the first Part with
   // something left, wherever the filer last was on it.
@@ -1022,13 +1049,19 @@ export function IntakeWizard() {
   };
 
   const handleComplete = async () => {
+    // Complete waits for step 12's three gates whatever presses it (R-9, PF-J14f)
+    if (gate !== null) return;
     if (pressInFlightRef.current) return;
     pressInFlightRef.current = true;
 
     try {
-      // Save the current step immediately. If it fails, do NOT complete.
+      // Save the current step immediately. If it fails, do NOT complete, and read the gap list
+      // once, since the press's own save read none (I15)
       const saved = await saveNow();
-      if (!saved) return;
+      if (!saved) {
+        if (session) readGaps(session.id, false);
+        return;
+      }
 
       try {
         await completeSession();
@@ -1061,8 +1094,28 @@ export function IntakeWizard() {
   const saveCurrentStepData = async (body: StepBody | null): Promise<StepBody | void> => {
     if (!session) return;
 
-    // Review, and Your Plans with no row, have nothing to save
+    // Your Plans with no row has nothing to save
     if (body === null) return;
+
+    // Review's body holds no list and no secret, so it needs none of the handling below. Like
+    // Expenses' line 4 PATCH, its reply never sets `intention_exempt` (Ruling F1): a Review save
+    // changes no exempt state. Once the save settles, landed or failed, the gap list is read again
+    // (I15), unless a later Review save has gone out (its own read follows it) or any press is in
+    // flight as it settles, whether the press sent this save or an autosave went out before it (on
+    // Review that press is Complete's, and handleComplete reads if the press fails). A failed save
+    // reads too: it overtook every read sent before it, so with no read after it Review would stay
+    // loading.
+    if (currentStepKey === 'review') {
+      const save = ++listSavesRef.current.review;
+      try {
+        await api.intake.updateSession(session.id, body as Partial<IntakeSession>);
+      } finally {
+        if (save === listSavesRef.current.review && !pressInFlightRef.current) {
+          readGaps(session.id, false);
+        }
+      }
+      return;
+    }
 
     // Each list saves through its own PUT, which takes the bare list and replies in the order
     // sent, and then the step's claim answers go in a session PATCH of their own (R16). Either
@@ -1548,13 +1601,19 @@ export function IntakeWizard() {
             householdCount={session?.household?.family_size ?? null}
             county={county}
             onValidationChange={setCanProceed}
+            petitionAnswers={petitionAnswers}
+            onPetitionChange={setPetitionAnswers}
+            // After a failed read: a refused Complete's reasons if it gave any, else the list a
+            // quiet read kept, which the two clearing reads leave null (PL-10, PL-17)
             gaps={
               gapsStatus === 'failed'
-                ? (refusalReasons?.map((reason) => ({
-                    ...reason,
-                    kind: 'gate' as const,
-                    forms: [],
-                  })) ?? null)
+                ? refusalReasons?.length
+                  ? refusalReasons.map((reason) => ({
+                      ...reason,
+                      kind: 'gate' as const,
+                      forms: [],
+                    }))
+                  : gaps
                 : gaps
             }
             gapsStatus={gapsStatus}

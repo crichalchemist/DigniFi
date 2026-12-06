@@ -574,8 +574,10 @@ class IntakeSessionViewSet(viewsets.ModelViewSet):
 
         In any status. A PUT sets only the answers it sends (and clears 3-1 once line 3 is No)
         and saves the whole claim list when it sends one, under the session lock, and never reopens a completed intake: Schedule C's
-        answers are not intake data. Both reply with the answers, the claims, the property list
-        and the list of laws in force (or why there is none).
+        answers are not intake data. The PUT also saves Form 101 line 17's estimate (I5), which
+        Form 101's `requires` reads live, so it never reopens a completed intake either. Both
+        reply with the answers, the claims, the property list and the list of laws in force (or
+        why there is none).
         """
         session = self.get_object()  # another user's session is a 404
         try:
@@ -636,7 +638,7 @@ class IntakeSessionViewSet(viewsets.ModelViewSet):
                             {"claims": merged_errors}, status=status.HTTP_400_BAD_REQUEST
                         )
                 answers, _ = ExemptionAnswers.objects.get_or_create(session=session)
-                for name in ("line_1", "line_3", "line_3_1", "no_claims"):
+                for name in ("line_1", "line_3", "line_3_1", "no_claims", "funds_available"):
                     if name in data:
                         setattr(answers, name, data[name])
                 if claims:
@@ -667,6 +669,7 @@ class IntakeSessionViewSet(viewsets.ModelViewSet):
                 "line_1": answers.line_1 if answers else None,
                 "line_3": answers.line_3 if answers else None,
                 "line_3_1": answers.line_3_1 if answers else None,
+                "funds_available": answers.funds_available if answers else None,
                 "no_claims": bool(answers.no_claims) if answers else False,
                 "claims": [
                     {

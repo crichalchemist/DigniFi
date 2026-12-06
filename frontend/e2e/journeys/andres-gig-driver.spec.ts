@@ -78,7 +78,7 @@ test.describe('Andrés Kettleby — Gig Driver', () => {
     await wizard.walkLastFewYears2(ANDRES);
 
     // Step 12: Review & Complete
-    await wizard.fillReview();
+    await wizard.fillReview(ANDRES.review);
     await wizard.completeIntake();
 
     // He pays in installments; he types the payments he proposes for Form 103A, then the page continues to the exemptions page

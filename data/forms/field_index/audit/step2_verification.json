@@ -1191,6 +1191,16 @@
   },
   {
     "schema": "form_101",
+    "pdf_field": "administrative expenses are paid that funds will be available to distribute to unsecured creditors",
+    "producer": "asked:exemptions.funds_available",
+    "original_verdicts": [],
+    "final_verdicts": ["correct"],
+    "status": "confirmed",
+    "correct_target": "administrative expenses are paid that funds will be available to distribute to unsecured creditors",
+    "evidence": "Field index: administrative expenses are paid that funds will be available to distribute to unsecured creditors p6 T10 line 17, 'Line 17: funds will be available, No' (adjudicated); p6 T11 line 17, 'Line 17: funds will be available, Yes' (adjudicated). Spec §8's row for line 17: exemptions.funds_available picks the group's own state for the filer's No or Yes (§5.3). Read by test_form_101_schema.py and tier 1."
+  },
+  {
+    "schema": "form_101",
     "pdf_field": "149",
     "producer": "derived:creditor_count_is_1",
     "original_verdicts": [],
@@ -1842,22 +1852,22 @@
   {
     "schema": "form_106dec",
     "pdf_field": "check1",
-    "producer": "asked:answer:form_101.paid_non_attorney_preparer",
+    "producer": "asked:petition.paid_preparer",
     "original_verdicts": [],
     "final_verdicts": ["correct"],
     "status": "confirmed",
     "correct_target": "check1",
-    "evidence": "Field index: check1 p1 'Did you pay or agree to pay someone who is NOT an attorney to help you fill out bankruptcy forms?', states /no ('No') and /yes ('Yes.'), adjudicated. The index tooltip 'Any creditors clims secured by property' is a template copy error; the label and option text decide the box. Owner's answer Q12 (step 2 spec §3, §6.3): DigniFi is free, so it is not a petition preparer; each filer answers the form's own question, and the paid-help answer prints on 101 Check Box26, 106Dec check1 and 107 check30."
+    "evidence": "Field index: check1 p1 'Did you pay or agree to pay someone who is NOT an attorney to help you fill out bankruptcy forms?', states /no ('No') and /yes ('Yes.'), adjudicated. The index tooltip 'Any creditors clims secured by property' is a template copy error; the label and option text decide the box. Spec S:393 (4i-i): the filer answers Form 101's paid-preparer question once, on Review, in PetitionAnswers.paid_preparer, which prints on Form 101 (No_10, Yes Name of Person), 106Dec check1 and 107 check30."
   },
   {
     "schema": "form_106dec",
     "pdf_field": "Name of person payed to help file",
-    "producer": "asked:answer:form_101.preparer_name",
+    "producer": "asked:petition.preparer_name",
     "original_verdicts": [],
     "final_verdicts": ["correct"],
     "status": "confirmed",
     "correct_target": "Name of person payed to help file",
-    "evidence": "Field index: Name of person payed to help file p1 'Yes. Name of person (non-attorney preparer)', adjudicated. The audit judged this box under presume: (needs_legal_review: whether DigniFi is a § 110 preparer). Owner's answer Q12 (step 2 spec §3, §6.3): the filer names their paid helper once, in answer:form_101.preparer_name, which prints on the three name boxes (101, 106Dec, 107)."
+    "evidence": "Field index: Name of person payed to help file p1 'Yes. Name of person (non-attorney preparer)', adjudicated. Spec S:393 (4i-i): the filer names the person once, on Review, in PetitionAnswers.preparer_name, which prints on the three name boxes (101 undefined_22, 106Dec, 107) only under the Yes (petition_paid_preparer_yes)."
   },
   {
     "schema": "form_106sum",
@@ -6782,22 +6792,22 @@
   {
     "schema": "form_107",
     "pdf_field": "check30",
-    "producer": "asked:answer:form_101.paid_non_attorney_preparer",
+    "producer": "asked:petition.paid_preparer",
     "original_verdicts": [],
     "final_verdicts": ["correct"],
     "status": "confirmed",
     "correct_target": "check30",
-    "evidence": "Field index: check30 p12 'Did you pay or agree to pay someone who is not an attorney to help you fill out bankruptcy forms?', states /no ('No') and /yes ('Yes.'), adjudicated. Owner's answer Q12 (step 2 spec §3, §6.3): DigniFi is free, so it is not a petition preparer; each filer answers the form's own question, and the paid-help answer prints on 101 Check Box26, 106Dec check1 and 107 check30."
+    "evidence": "Field index: check30 p12 'Did you pay or agree to pay someone who is not an attorney to help you fill out bankruptcy forms?', states /no ('No') and /yes ('Yes.'), adjudicated. Spec S:393 (4i-i): the filer answers Form 101's paid-preparer question once, on Review, in PetitionAnswers.paid_preparer, which prints on Form 101 (No_10, Yes Name of Person), 106Dec check1 and 107 check30."
   },
   {
     "schema": "form_107",
     "pdf_field": "Name of person agreed to pay",
-    "producer": "asked:answer:form_101.preparer_name",
+    "producer": "asked:petition.preparer_name",
     "original_verdicts": [],
     "final_verdicts": ["correct"],
     "status": "confirmed",
     "correct_target": "Name of person agreed to pay",
-    "evidence": "Field index: Name of person agreed to pay p12 'Yes. Name of person (attach Official Form 119)' (tooltip 'Name of person to help fill out forms (not an attorney)'), adjudicated. The audit's row judged a separate answer, form_107.Name_of_person_agreed_to_pay. Owner's answer Q12 (step 2 spec §3, §6.3): the filer names their paid helper once, in answer:form_101.preparer_name, which prints on the three name boxes (101, 106Dec, 107)."
+    "evidence": "Field index: Name of person agreed to pay p12 'Yes. Name of person (attach Official Form 119)' (tooltip 'Name of person to help fill out forms (not an attorney)'), adjudicated. Spec S:393 (4i-i): the filer names the person once, on Review, in PetitionAnswers.preparer_name, which prints on the three name boxes (101 undefined_22, 106Dec, 107) only under the Yes (petition_paid_preparer_yes)."
   },
   {
     "schema": "form_103b",

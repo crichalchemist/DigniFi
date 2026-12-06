@@ -147,6 +147,7 @@ const mockExemptions: Exemptions = {
   line_1: null,
   line_3: null,
   line_3_1: null,
+  funds_available: null,
   no_claims: false,
   claims: [],
   items: [],

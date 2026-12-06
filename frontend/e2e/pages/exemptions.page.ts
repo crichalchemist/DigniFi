@@ -49,6 +49,9 @@ export class ExemptionsPage {
     await this.page
       .locator(`input[name="exemptions_line_3"][value="${exemptions.line_3}"]`)
       .check();
+    await this.page
+      .locator(`input[name="exemptions_funds_available"][value="${exemptions.funds_available}"]`)
+      .check();
     await this.page.getByRole('button', { name: 'Continue', exact: true }).click();
     await this.page.waitForURL(next);
   }

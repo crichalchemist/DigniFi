@@ -78,13 +78,19 @@ def completion_gaps(session) -> list[Gap]:
     Step 10's (affairs_step_gaps, 4f-ii): its gates, then its details, after Your Plans' and
     before the claims tail. Step 11's (property_affairs_step_gaps, 4g-ii) the same way, right after
     step 10's.
+
+    Step 12's (review_step_gaps, 4i-i): its three gates (GATE_AWARE_CONSEQUENCES,
+    GATE_AWARE_FRAUD, GATE_PAID_PREPARER, step review), then its details, right after step 11's
+    and before the claims tail.
     """
     # Imported here: petition.py imports Gap from this module, so a top-level import is a cycle.
+    # review.py imports petition at module level, so importing it at the top is the same cycle.
     # schedule_i.py, intentions.py and affairs.py import Gap inside their functions, and are
     # imported here the same way (4c-R2).
     from .affairs import affairs_step_gaps, property_affairs_step_gaps
     from .intentions import claim_text_gaps, intention_step_gaps
     from .petition import petition_step_gaps
+    from .review import review_step_gaps
     from .schedule_i import schedule_i_step_gaps
 
     petition = petition_step_gaps(session)
@@ -169,6 +175,9 @@ def completion_gaps(session) -> list[Gap]:
     gaps.extend(affairs_step_gaps(session))
     # Step 11, The last few years, part 2 (4g-ii): after step 10, before the claims tail
     gaps.extend(property_affairs_step_gaps(session))
+    # Step 12, Review (4i-i): its three gates, then its details, after step 11, before the claims
+    # tail
+    gaps.extend(review_step_gaps(session))
     gaps.extend(Gap(str(gap), gap.step, GATE) for gap in tail)
 
     return gaps

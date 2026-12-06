@@ -76,7 +76,7 @@ test.describe('Sarah Chen — Simplest Case', () => {
     await wizard.walkLastFewYears2(SARAH);
 
     // Step 12: Review & Complete
-    await wizard.fillReview();
+    await wizard.fillReview(SARAH.review);
     await wizard.completeIntake();
 
     // The page shows the court's limit and her own figure as information, never a verdict (§6.2)

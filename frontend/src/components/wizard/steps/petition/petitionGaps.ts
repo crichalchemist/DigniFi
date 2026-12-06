@@ -1,10 +1,11 @@
 /**
  * Continue's copy of the gates in `petition_step_gaps` (apps/intake/petition.py): the first yes/no
  * a step asks that is still unanswered, in the server's words and order (step 1's seven, the Assets
- * step's hazard, Amounts Owed's line 16 and Supp questions, Contracts & Leases' rent and eviction).
- * Details never hold
- * Continue (spec §5.7), so only the gates are copied; Review lists the details from the server.
- * test_petition_frontend_copy.py pins the sentences and the row nouns.
+ * step's hazard, Amounts Owed's line 16 and Supp questions, Contracts & Leases' rent and eviction),
+ * and of step 12's gates and details (`review_answer_gaps`, apps/intake/review.py). Steps 1-7's
+ * details never hold Continue (spec §5.7), so only their gates are copied; Review lists those
+ * details from the server. test_petition_frontend_copy.py pins the sentences and the row nouns,
+ * test_review_frontend_copy.py step 12's.
  */
 import {
   PETITION_GATE_DEBT_NATURE,
@@ -20,8 +21,19 @@ import {
   PETITION_GATE_RENTS,
   PETITION_GATE_RESERVIST,
   PETITION_GATE_SOLE_PROPRIETOR,
+  REVIEW_DETAIL_COUNSELING,
+  REVIEW_DETAIL_COUNSELING_NOT_YET,
+  REVIEW_DETAIL_NOT_REQUIRED,
+  REVIEW_DETAIL_PREPARER_NAME,
+  REVIEW_GATE_AWARE_CONSEQUENCES,
+  REVIEW_GATE_AWARE_FRAUD,
+  REVIEW_GATE_PAID_PREPARER,
+  REVIEW_PREPARER_NAME_FORMS,
+  SCHEDULE_I_DETAIL_TOO_LONG,
 } from '../../../../constants/copy';
+import { PETITION_TEXT_LIMITS, PREPARER_NAME_LABEL } from '../../../../constants/petitionLimits';
 import type { PetitionAnswers } from '../../../../types/api';
+import { fill } from '../assets/assetGaps';
 
 // petition.py's STEP_1_GATES, in its order, each with its sentence
 const STEP_1_GATES: [keyof PetitionAnswers, string][] = [
@@ -147,6 +159,63 @@ export function debtNatureGap(answers: PetitionAnswers): string | null {
   if (supplementLineThreeReached(answers) && open(answers.reservist))
     return PETITION_GATE_RESERVIST;
   return null;
+}
+
+/**
+ * The keys step 12 asks, in PETITION_STEP_OF_KEY's order; the exigent choice's explanation is never asked (I6).
+ * Pinned to the server by test_review_frontend_copy.py.
+ */
+export const REVIEW_ANSWER_KEYS = [
+  'credit_counseling',
+  'not_required_reason',
+  'aware_consequences',
+  'aware_fraud',
+  'paid_preparer',
+  'preparer_name',
+] as const;
+
+export type ReviewGap = { kind: 'gate' | 'detail'; message: string };
+
+const blank = (value: string | null | undefined) =>
+  value === null || value === undefined || value.trim() === '';
+
+/**
+ * Step 12's open gaps (review.py's `review_answer_gaps`), in the server's order: the three gates,
+ * line 15's detail, then the preparer's name. The too-long detail is judged on length alone, since
+ * the browser can't run `check()` (R-15).
+ */
+export function openReviewGaps(answers: PetitionAnswers): ReviewGap[] {
+  const gaps: ReviewGap[] = [];
+  const gate = (message: string) => gaps.push({ kind: 'gate', message });
+  const detail = (message: string) => gaps.push({ kind: 'detail', message });
+  if (open(answers.aware_consequences)) gate(REVIEW_GATE_AWARE_CONSEQUENCES);
+  if (open(answers.aware_fraud)) gate(REVIEW_GATE_AWARE_FRAUD);
+  if (open(answers.paid_preparer)) gate(REVIEW_GATE_PAID_PREPARER);
+
+  if (open(answers.credit_counseling)) detail(REVIEW_DETAIL_COUNSELING);
+  else if (answers.credit_counseling === 'not_yet') detail(REVIEW_DETAIL_COUNSELING_NOT_YET);
+  else if (answers.credit_counseling === 'not_required' && blank(answers.not_required_reason)) {
+    detail(REVIEW_DETAIL_NOT_REQUIRED);
+  }
+
+  if (answers.paid_preparer === 'yes') {
+    const name = answers.preparer_name;
+    if (blank(name)) detail(REVIEW_DETAIL_PREPARER_NAME);
+    else if ((name as string).length > PETITION_TEXT_LIMITS.preparer_name) {
+      detail(
+        fill(SCHEDULE_I_DETAIL_TOO_LONG, {
+          label: PREPARER_NAME_LABEL,
+          form: REVIEW_PREPARER_NAME_FORMS,
+        })
+      );
+    }
+  }
+  return gaps;
+}
+
+/** The first open gate's sentence, never a detail: Complete waits for these (T5a1) */
+export function reviewGate(answers: PetitionAnswers): string | null {
+  return openReviewGaps(answers).find((gap) => gap.kind === 'gate')?.message ?? null;
 }
 
 /** A list row with nothing typed in any cell: it stays in the browser (PF2-T8-7) */

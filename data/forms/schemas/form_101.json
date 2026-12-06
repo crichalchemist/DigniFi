@@ -2230,6 +2230,27 @@
       "legal_review": false
     },
     {
+      "pdf_field": "administrative expenses are paid that funds will be available to distribute to unsecured creditors",
+      "type": "radio",
+      "source": "asked",
+      "choices": {
+        "no": "/No_7",
+        "yes": "/Yes_5"
+      },
+      "page": 6,
+      "label": "Line 17: funds will be available, No",
+      "required": false,
+      "conditional_on": null,
+      "value": null,
+      "rule": null,
+      "ingest_key": null,
+      "binding": "exemptions.funds_available",
+      "repeat": null,
+      "repeat_capacity": null,
+      "row": null,
+      "legal_review": false
+    },
+    {
       "pdf_field": "149",
       "type": "checkbox",
       "source": "derived",

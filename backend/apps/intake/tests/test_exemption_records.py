@@ -82,6 +82,14 @@ def test_every_exemption_answer_and_claim_column_is_ciphertext_in_the_table(sess
                 assert raw != plain, (table, column)
 
 
+def test_the_estimate_is_stored_encrypted(session):
+    ExemptionAnswers.objects.create(session=session, funds_available="no")
+    raw = _raw("exemption_answers", "funds_available", session)
+    assert raw.startswith("gAAAAA")
+    assert raw != "no"
+    assert ExemptionAnswers.objects.get(session=session).funds_available == "no"
+
+
 def test_a_claim_stays_when_its_property_is_removed(session, asset):
     claim = ExemptionClaim.objects.create(
         session=session, asset=asset, law="il_735_5_12_1001_c", amount=Decimal("3600.00")

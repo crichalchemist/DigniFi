@@ -236,7 +236,8 @@ def exemption_rows(session) -> list[ExemptionRow]:
 
 
 def exemption_answer(session, key: str) -> str:
-    """Line 1, line 3 or line 3-1 as the filer answered; "" when unanswered (R7)."""
+    """Line 1, line 3, line 3-1 or Form 101 line 17's estimate (`funds_available`) as the filer
+    answered; "" when unanswered (R7)."""
     answers = getattr(session, "exemption_answers", None)
     if answers is None:
         return ""

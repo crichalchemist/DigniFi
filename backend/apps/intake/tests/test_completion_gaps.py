@@ -17,7 +17,7 @@ from django.test.utils import CaptureQueriesContext
 from rest_framework.test import APIClient
 
 from apps.districts.models import District
-from apps.intake import affairs
+from apps.intake import affairs, review
 from apps.intake.affairs import (
     AFFAIRS_DETAIL_L2_NONE,
     AFFAIRS_GATE_L2,
@@ -184,9 +184,14 @@ def test_the_gap_list_is_what_complete_refuses_in_the_same_order(filer, unfinish
         (e["step"], e["message"]) for e in response.data["errors"]
     ]
     # The venue choice and the employment status are the details an untouched intake lists (steps
-    # 1 and 2 ask them, and Form 101 and Schedule I print the lines blank), and Complete never
-    # names them (4b-R4, 4c-R1).
-    assert [str(g) for g in gaps if g.kind == Gap.DETAIL] == [DETAIL_VENUE, DETAIL_EMPLOYMENT]
+    # 1 and 2 ask them, and Form 101 and Schedule I print the lines blank) and line 15's
+    # counseling choice (step 12 asks it, and Form 101 prints line 15 blank), and Complete never
+    # names them (4b-R4, 4c-R1, 4i-i).
+    assert [str(g) for g in gaps if g.kind == Gap.DETAIL] == [
+        DETAIL_VENUE,
+        DETAIL_EMPLOYMENT,
+        review.DETAIL_COUNSELING,
+    ]
 
 
 def test_a_finished_intake_has_no_gaps(filer, completed):
@@ -495,7 +500,14 @@ def test_step_11s_gaps_come_after_step_10s(filer, unfinished):
     assert [listed[i][1] for i in step_11] == STEP_11_GATES
     assert step_11 == list(range(min(step_11), max(step_11) + 1))
     legacy = CLAIM_GAP_LEGACY_VEHICLE.format(typed="500.00", linked="0.00")
-    assert listed[max(step_11) + 1 :] == [("debts", legacy)]
+    # Step 12's three gates and its line 15 detail sit between step 11 and the claims tail (4i-i)
+    assert listed[max(step_11) + 1 :] == [
+        ("review", review.GATE_AWARE_CONSEQUENCES),
+        ("review", review.GATE_AWARE_FRAUD),
+        ("review", review.GATE_PAID_PREPARER),
+        ("review", review.DETAIL_COUNSELING),
+        ("debts", legacy),
+    ]
 
 
 def test_the_gaps_endpoint_lists_step_11s_gaps_and_writes_nothing(filer, district):

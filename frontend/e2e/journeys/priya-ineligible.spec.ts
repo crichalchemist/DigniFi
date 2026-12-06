@@ -86,7 +86,7 @@ test.describe('Priya Sharma — Above the Median', () => {
     await wizard.walkLastFewYears1(PRIYA);
     await wizard.walkLastFewYears2(PRIYA);
 
-    await wizard.fillReview();
+    await wizard.fillReview(PRIYA.review);
     await wizard.completeIntake();
 
     // Every filer reaches the filing-fee page; Priya reads the court's limit first

@@ -24,7 +24,7 @@ export const PETITION_TEXT_LIMITS: Record<string, number> = {
   hazard_state: 4,
   hazard_zip: 22,
   debt_nature_text: 82,
-  preparer_name: 79,
+  preparer_name: 56,
   // Form 101A's landlord boxes (form_101a.limits.json)
   landlord_name: 65,
   landlord_street: 65,
@@ -32,6 +32,10 @@ export const PETITION_TEXT_LIMITS: Record<string, number> = {
   landlord_state: 2,
   landlord_zip: 13,
 };
+
+// The paid preparer's name in SCHEDULE_I_DETAIL_TOO_LONG's {label}: the server's TEXT_LABELS,
+// pinned by test_review_frontend_copy.py
+export const PREPARER_NAME_LABEL = "the paid preparer's name";
 
 // A row cell has no cap of its own: it is measured where it prints (PF2-10), and stops where the
 // server stops storing text (`PetitionAnswers.TEXT_CEILING`)

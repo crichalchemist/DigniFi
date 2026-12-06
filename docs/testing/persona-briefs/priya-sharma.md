@@ -127,7 +127,11 @@ Amounts Owed: debts primarily consumer; not a disabled veteran; not a Reservist 
 
 **The last few years, part 2 (step 11, Form 107):** Line 16: Yes. Demo Credit Counseling, 900 Demo Blvd, Chicago, IL 60601, www.democreditcounseling.example; Credit counseling course fee; paid three weeks before the day you fill in the forms; $25; Person Who Made the Payment left blank. Every other line (13 to 15 and 17 to 28): No. These are Priya's own answers for the demo.
 
+**Review (step 12, Form 101 line 15 and page 8):** Step 12: line 15, a briefing and a certificate (received about three weeks before the fill date). The two awareness questions, about the consequences of filing and about bankruptcy fraud: Yes and Yes. Paid or agreed to pay someone who is not an attorney to help fill out the forms: No. These are Priya's own answers for the demo. <!-- The paid-preparer No is production-blocking until counsel answers C-43 (DIG-590). -->
+
 **Exemptions (Schedule C, on the page after the filing-fee page):** Line 1: You are claiming state and federal nonbankruptcy exemptions. You claim: Honda CR-V EX 2021 (line 3.1): 735 ILCS 5/12-1001(c), 100% of fair market value, up to any applicable statutory limit; Clothes (line 11): 735 ILCS 5/12-1001(a), 100% of fair market value, up to any applicable statutory limit; JPMorgan Chase (line 17.1): 735 ILCS 5/12-1001(b), $1,900; JPMorgan Chase (line 17.3): 735 ILCS 5/12-1001(b), $2,100; Vanguard (line 21): 735 ILCS 5/12-1006, 100% of fair market value, up to any applicable statutory limit. Line 3: No.
+
+**Exemptions page (Form 101 line 17):** No.
 
 **Form 122A-2 (the page after the exemptions page):** Line 3: Yes, with one row: "His payroll taxes withheld from his pay", $250.00. Your spouse's vehicles: No. Your spouse's loans: No. You claim an expense for the 2021 Honda CR-V EX. Kestrel Auto Finance: 37 payments left, and the payment won't change. Line 15: No. Line 16: $2,300.00. Line 17: $0.00. Line 18: $120.00. Line 19: $0.00. Line 20: $0.00. Line 21: $1,200.00. Line 22: No. Line 23: $0.00. Line 25: Yes, $620.00, $180.00 and $0.00, and you actually spend it. Lines 26 to 30: No. Line 31: Yes, $50.00. Line 34: No. Line 36: Yes, a projected monthly plan payment of $1,400.00. Line 43: No.
 

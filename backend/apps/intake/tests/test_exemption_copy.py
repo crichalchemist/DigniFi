@@ -101,5 +101,11 @@ def test_the_page_and_the_server_word_each_gap_alike(name):
     assert _copy_sentence(name) == getattr(exemptions, name)
 
 
+def test_form_101s_estimate_refusal_is_the_pages_hold_reason():
+    from apps.forms import registry
+
+    assert registry.FORM_101_NO_ESTIMATE == _copy_sentence("EXEMPTIONS_LINE_17_GAP")
+
+
 def test_the_page_names_a_missing_list_of_laws_in_the_servers_words():
     assert _copy_sentence("EXEMPTIONS_NO_TABLE") == NO_EXEMPTION_CATALOG

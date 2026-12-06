@@ -37,7 +37,7 @@ from apps.intake.petition import (
     GATE_DEBT_NATURE,
     debt_nature_gaps,
 )
-from apps.intake.tests.builders import answer_household, answer_petition
+from apps.intake.tests.builders import answer_exemptions, answer_household, answer_petition
 
 User = get_user_model()
 
@@ -373,6 +373,7 @@ def test_field_values_name_index_widgets(session):
     _debtor(session)
     Household.objects.create(session=session, county="Cook")
     FilingFee.objects.create(session=session, payment_choice="pay_in_full")
+    answer_exemptions(session)
     values = build_field_values("form_101", session)
     widgets = load_index(load_schema("form_101").template_filename)
     assert values["First name"] == "Sarah"
@@ -386,6 +387,7 @@ def test_petition_prints_only_the_last_four_ssn_digits(session, ssn):
     _debtor(session, ssn=ssn)
     Household.objects.create(session=session, county="Cook")
     FilingFee.objects.create(session=session, payment_choice="pay_in_full")
+    answer_exemptions(session)
     values = build_field_values("form_101", session)
     digits = [values["xx"], values["undefined"], values["undefined_2"], values["undefined_3"]]
     assert digits == ["0", "0", "0", "5"]

@@ -107,7 +107,11 @@ Amounts Owed: debts primarily consumer; not a disabled veteran; not a Reservist 
 
 **The last few years, part 2 (step 11, Form 107):** Every line (13 to 28): No. Demo Credit Counseling waived its fee, so nothing was paid for line 16. These are Sarah's own answers for the demo.
 
+**Review (step 12, Form 101 line 15 and page 8):** Step 12: line 15, a briefing and a certificate (received about three weeks before the fill date). The two awareness questions, about the consequences of filing and about bankruptcy fraud: Yes and Yes. Paid or agreed to pay someone who is not an attorney to help fill out the forms: No. These are Sarah's own answers for the demo. <!-- The paid-preparer No is production-blocking until counsel answers C-43 (DIG-590). -->
+
 **Exemptions (Schedule C, on the page after the filing-fee page):** You press "I'm not claiming any property as exempt" and claim nothing. Line 1: You are claiming state and federal nonbankruptcy exemptions. Line 3: No.
+
+**Exemptions page (Form 101 line 17):** No.
 
 ## What to Watch For
 

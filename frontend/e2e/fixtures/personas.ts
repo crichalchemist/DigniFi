@@ -384,6 +384,32 @@ function gates(rents_residence: 'yes' | 'no'): PersonaPetition {
   };
 }
 
+/**
+ * Review's Form 101 answers (4i-i), each control named by its key: line 15's credit counseling
+ * (the form's four choices, or the app's own not_yet), page 8's two awareness questions and the
+ * paid preparer, with the preparer's name typed only under its Yes
+ */
+export interface PersonaReview {
+  credit_counseling: 'certificate' | 'no_certificate' | 'exigent' | 'not_required' | 'not_yet';
+  aware_consequences: 'yes' | 'no';
+  aware_fraud: 'yes' | 'no';
+  paid_preparer: 'yes' | 'no';
+  preparer_name?: string;
+}
+
+// Line 15's certificate was received about three weeks before the fill date (I7); no key stores
+// that date, since line 15 has no date box (R-43).
+export const REVIEW_ANSWERS: PersonaReview = {
+  // DRAFT: counsel C-40
+  credit_counseling: 'certificate',
+  // DRAFT: counsel C-40
+  aware_consequences: 'yes',
+  // DRAFT: counsel C-40
+  aware_fraud: 'yes',
+  // DRAFT: counsel C-43 (DIG-590), production-blocking
+  paid_preparer: 'no',
+};
+
 export interface PersonaData {
   username: string;
   password: string;
@@ -424,6 +450,8 @@ export interface PersonaData {
   petition: PersonaPetition;
   filing_fee: PersonaFilingFee;
   exemptions: PersonaExemptions;
+  /** Review's Form 101 answers, step 12 */
+  review: PersonaReview;
   /** Form 122A-2's answers, given only by a persona above the median */
   means_test?: PersonaMeansTest;
   expected: { passes_means_test: boolean };
@@ -469,6 +497,8 @@ export interface PersonaExemptionClaim {
 export interface PersonaExemptions {
   line_1: 'state_and_federal';
   line_3: 'no';
+  /** Form 101 line 17's estimate, answered last */
+  funds_available: 'yes' | 'no';
   claims: PersonaExemptionClaim[];
 }
 
@@ -688,6 +718,8 @@ export const MARIA: PersonaData = {
   exemptions: {
     line_1: 'state_and_federal',
     line_3: 'no',
+    // DRAFT: counsel C-45
+    funds_available: 'no',
     claims: [
       { property: 'Honda Civic 2015 (line 3.1)', law: '735 ILCS 5/12-1001(c)', amount: 3600 },
       { property: 'Honda Civic 2015 (line 3.1)', law: '735 ILCS 5/12-1001(b)', amount: 2900 },
@@ -710,6 +742,7 @@ export const MARIA: PersonaData = {
       { property: 'JPMorgan Chase (line 17.1)', law: '735 ILCS 5/12-1001(b)', amount: 340 },
     ],
   },
+  review: REVIEW_ANSWERS,
   expected: { passes_means_test: true },
 };
 
@@ -856,6 +889,8 @@ export const JAMES: PersonaData = {
   exemptions: {
     line_1: 'state_and_federal',
     line_3: 'no',
+    // DRAFT: counsel C-45
+    funds_available: 'no',
     claims: [
       { property: 'Toyota Camry 2019 (line 3.1)', law: '735 ILCS 5/12-1001(c)', amount: 3600 },
       { property: 'Toyota Camry 2019 (line 3.1)', law: '735 ILCS 5/12-1001(b)', amount: 1900 },
@@ -879,6 +914,7 @@ export const JAMES: PersonaData = {
       { property: 'Bank of America (line 17.1)', law: '735 ILCS 5/12-1001(b)', amount: 1200 },
     ],
   },
+  review: REVIEW_ANSWERS,
   expected: { passes_means_test: true },
 };
 
@@ -1132,6 +1168,8 @@ export const PRIYA: PersonaData = {
   exemptions: {
     line_1: 'state_and_federal',
     line_3: 'no',
+    // DRAFT: counsel C-45
+    funds_available: 'no',
     claims: [
       {
         property: 'Honda CR-V EX 2021 (line 3.1)',
@@ -1176,6 +1214,7 @@ export const PRIYA: PersonaData = {
     line_36: { answer: 'yes', payment: '1400.00' },
     line_43: 'no',
   },
+  review: REVIEW_ANSWERS,
   expected: { passes_means_test: false },
 };
 
@@ -1422,6 +1461,8 @@ export const DESHAWN: PersonaData = {
   exemptions: {
     line_1: 'state_and_federal',
     line_3: 'no',
+    // DRAFT: counsel C-45
+    funds_available: 'no',
     claims: [
       { property: '7823 S Sangamon St (line 1.1)', law: '735 ILCS 5/12-901', amount: 20000 },
       { property: 'Ford F-150 2012 (line 3.1)', law: '735 ILCS 5/12-1001(c)', amount: 3600 },
@@ -1434,6 +1475,7 @@ export const DESHAWN: PersonaData = {
       { property: 'Fidelity (line 21)', law: '735 ILCS 5/12-1006', amount: 'fair_market_value' },
     ],
   },
+  review: REVIEW_ANSWERS,
   expected: { passes_means_test: true },
 };
 
@@ -1571,8 +1613,11 @@ export const SARAH: PersonaData = {
   exemptions: {
     line_1: 'state_and_federal',
     line_3: 'no',
+    // DRAFT: counsel C-45
+    funds_available: 'no',
     claims: [],
   },
+  review: REVIEW_ANSWERS,
   expected: { passes_means_test: true },
 };
 
@@ -1922,6 +1967,8 @@ export const ANDRES: PersonaData = {
   exemptions: {
     line_1: 'state_and_federal',
     line_3: 'no',
+    // DRAFT: counsel C-45
+    funds_available: 'no',
     claims: [
       {
         property: 'Honda Fit 2017 (line 3.2)',
@@ -1956,5 +2003,6 @@ export const ANDRES: PersonaData = {
       },
     ],
   },
+  review: REVIEW_ANSWERS,
   expected: { passes_means_test: true },
 };

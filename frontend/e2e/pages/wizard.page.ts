@@ -18,6 +18,7 @@ import type {
   PersonaDebt,
   PersonaData,
   PersonaEmployment,
+  PersonaReview,
 } from '../fixtures/personas';
 import { chicagoToday, daysBefore } from '../fixtures/fillDate';
 
@@ -892,13 +893,21 @@ export class WizardPage {
 
   // ── Step 12: Review ─────────────────────────────────────────────
 
-  async fillReview() {
-    // Review step may just need a confirmation/acknowledgment
-    const confirmCheck = this.page.locator(
-      'input[type="checkbox"][name*="confirm"], input[type="checkbox"][name*="review"]'
-    );
-    if ((await confirmCheck.count()) > 0) {
-      await confirmCheck.first().check();
+  /**
+   * Form 101 line 15, page 8's two awareness questions and the paid preparer (4i-i), each control
+   * named by its key; nothing on Review is pre-selected. The preparer's name is typed only under
+   * its Yes. Complete waits for the three gates, so it is enabled once they are answered.
+   */
+  async fillReview(review: PersonaReview) {
+    const pick = (name: keyof PersonaReview, value: string) =>
+      this.page.locator(`input[name="${name}"][value="${value}"]`).check();
+    await pick('credit_counseling', review.credit_counseling);
+    await pick('aware_consequences', review.aware_consequences);
+    await pick('aware_fraud', review.aware_fraud);
+    await pick('paid_preparer', review.paid_preparer);
+    if (review.paid_preparer === 'yes') {
+      await this.page.locator('input[name="preparer_name"]').fill(review.preparer_name ?? '');
     }
+    await expect(this.page.getByRole('button', { name: 'Complete Intake' })).toBeEnabled();
   }
 }

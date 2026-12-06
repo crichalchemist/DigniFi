@@ -74,7 +74,7 @@ test.describe('James Washington — Borderline', () => {
     await wizard.walkLastFewYears2(JAMES);
 
     // Step 12: Review & Complete
-    await wizard.fillReview();
+    await wizard.fillReview(JAMES.review);
     await wizard.completeIntake();
 
     // James pays the fee in full, then the page continues to the exemptions page and the forms

@@ -1,0 +1,380 @@
+[
+  {
+    "name": "untouched",
+    "answers": {},
+    "gaps": [
+      {
+        "kind": "gate",
+        "message": "Say whether you are aware of what Form 101 says about the consequences of filing."
+      },
+      {
+        "kind": "gate",
+        "message": "Say whether you are aware of what Form 101 says about bankruptcy fraud."
+      },
+      {
+        "kind": "gate",
+        "message": "Say whether you paid or agreed to pay someone who is not an attorney to help you fill out your forms."
+      },
+      {
+        "kind": "detail",
+        "message": "Answer Form 101 line 15, about credit counseling. Until you do, it prints blank."
+      }
+    ]
+  },
+  {
+    "name": "answered",
+    "answers": {
+      "credit_counseling": "certificate",
+      "aware_consequences": "yes",
+      "aware_fraud": "yes",
+      "paid_preparer": "no"
+    },
+    "gaps": []
+  },
+  {
+    "name": "a No to each awareness question is an answer",
+    "answers": {
+      "credit_counseling": "certificate",
+      "aware_consequences": "no",
+      "aware_fraud": "no",
+      "paid_preparer": "no"
+    },
+    "gaps": []
+  },
+  {
+    "name": "not_yet",
+    "answers": {
+      "credit_counseling": "not_yet",
+      "aware_consequences": "yes",
+      "aware_fraud": "yes",
+      "paid_preparer": "no"
+    },
+    "gaps": [
+      {
+        "kind": "detail",
+        "message": "Form 101 line 15 prints blank while your answer is not one of the form's four choices."
+      }
+    ]
+  },
+  {
+    "name": "not_required with no reason",
+    "answers": {
+      "credit_counseling": "not_required",
+      "aware_consequences": "yes",
+      "aware_fraud": "yes",
+      "paid_preparer": "no"
+    },
+    "gaps": [
+      {
+        "kind": "detail",
+        "message": "Choose which of Form 101 line 15's reasons applies."
+      }
+    ]
+  },
+  {
+    "name": "not_required, incapacity",
+    "answers": {
+      "credit_counseling": "not_required",
+      "aware_consequences": "yes",
+      "aware_fraud": "yes",
+      "not_required_reason": "incapacity",
+      "paid_preparer": "no"
+    },
+    "gaps": []
+  },
+  {
+    "name": "a reason kept under certificate",
+    "answers": {
+      "credit_counseling": "certificate",
+      "aware_consequences": "yes",
+      "aware_fraud": "yes",
+      "not_required_reason": "incapacity",
+      "paid_preparer": "no"
+    },
+    "gaps": []
+  },
+  {
+    "name": "exigent",
+    "answers": {
+      "credit_counseling": "exigent",
+      "aware_consequences": "yes",
+      "aware_fraud": "yes",
+      "paid_preparer": "no"
+    },
+    "gaps": []
+  },
+  {
+    "name": "exigent with exigent_text stored",
+    "answers": {
+      "credit_counseling": "exigent",
+      "aware_consequences": "yes",
+      "aware_fraud": "yes",
+      "exigent_text": "Demo text",
+      "paid_preparer": "no"
+    },
+    "gaps": []
+  },
+  {
+    "name": "preparer Yes, no name",
+    "answers": {
+      "credit_counseling": "certificate",
+      "aware_consequences": "yes",
+      "aware_fraud": "yes",
+      "paid_preparer": "yes"
+    },
+    "gaps": [
+      {
+        "kind": "detail",
+        "message": "Type the name of the person you paid or agreed to pay."
+      }
+    ]
+  },
+  {
+    "name": "preparer Yes, spaces",
+    "answers": {
+      "credit_counseling": "certificate",
+      "aware_consequences": "yes",
+      "aware_fraud": "yes",
+      "paid_preparer": "yes",
+      "preparer_name": "   "
+    },
+    "gaps": [
+      {
+        "kind": "detail",
+        "message": "Type the name of the person you paid or agreed to pay."
+      }
+    ]
+  },
+  {
+    "name": "preparer Yes, Demo Typing Service",
+    "answers": {
+      "credit_counseling": "certificate",
+      "aware_consequences": "yes",
+      "aware_fraud": "yes",
+      "paid_preparer": "yes",
+      "preparer_name": "Demo Typing Service"
+    },
+    "gaps": []
+  },
+  {
+    "name": "name kept under No, over the cap",
+    "answers": {
+      "credit_counseling": "certificate",
+      "aware_consequences": "yes",
+      "aware_fraud": "yes",
+      "paid_preparer": "no",
+      "preparer_name": "000000000000000000000000000000000000000000000000000000000"
+    },
+    "gaps": []
+  },
+  {
+    "name": "name over the cap under Yes",
+    "answers": {
+      "credit_counseling": "certificate",
+      "aware_consequences": "yes",
+      "aware_fraud": "yes",
+      "paid_preparer": "yes",
+      "preparer_name": "000000000000000000000000000000000000000000000000000000000"
+    },
+    "gaps": [
+      {
+        "kind": "detail",
+        "message": "Your answer for the paid preparer's name is too long for its box on Forms 101, 106Dec and 107."
+      }
+    ]
+  },
+  {
+    "name": "a name kept with the preparer question unanswered",
+    "answers": {
+      "credit_counseling": "certificate",
+      "aware_consequences": "yes",
+      "aware_fraud": "yes",
+      "preparer_name": "000000000000000000000000000000000000000000000000000000000"
+    },
+    "gaps": [
+      {
+        "kind": "gate",
+        "message": "Say whether you paid or agreed to pay someone who is not an attorney to help you fill out your forms."
+      }
+    ]
+  },
+  {
+    "name": "a name of exactly the cap under Yes",
+    "answers": {
+      "credit_counseling": "certificate",
+      "aware_consequences": "yes",
+      "aware_fraud": "yes",
+      "paid_preparer": "yes",
+      "preparer_name": "00000000000000000000000000000000000000000000000000000000"
+    },
+    "gaps": []
+  },
+  {
+    "name": "a name padded with a space past the cap under Yes",
+    "answers": {
+      "credit_counseling": "certificate",
+      "aware_consequences": "yes",
+      "aware_fraud": "yes",
+      "paid_preparer": "yes",
+      "preparer_name": " 00000000000000000000000000000000000000000000000000000000"
+    },
+    "gaps": [
+      {
+        "kind": "detail",
+        "message": "Your answer for the paid preparer's name is too long for its box on Forms 101, 106Dec and 107."
+      }
+    ]
+  },
+  {
+    "name": "a name of spaces past the cap under Yes",
+    "answers": {
+      "credit_counseling": "certificate",
+      "aware_consequences": "yes",
+      "aware_fraud": "yes",
+      "paid_preparer": "yes",
+      "preparer_name": "                                                         "
+    },
+    "gaps": [
+      {
+        "kind": "detail",
+        "message": "Type the name of the person you paid or agreed to pay."
+      }
+    ]
+  },
+  {
+    "name": "a reason kept with line 15 unanswered",
+    "answers": {
+      "not_required_reason": "incapacity",
+      "aware_consequences": "yes",
+      "aware_fraud": "yes",
+      "paid_preparer": "no"
+    },
+    "gaps": [
+      {
+        "kind": "detail",
+        "message": "Answer Form 101 line 15, about credit counseling. Until you do, it prints blank."
+      }
+    ]
+  },
+  {
+    "name": "not_required with no reason and a preparer Yes with no name",
+    "answers": {
+      "credit_counseling": "not_required",
+      "aware_consequences": "yes",
+      "aware_fraud": "yes",
+      "paid_preparer": "yes"
+    },
+    "gaps": [
+      {
+        "kind": "detail",
+        "message": "Choose which of Form 101 line 15's reasons applies."
+      },
+      {
+        "kind": "detail",
+        "message": "Type the name of the person you paid or agreed to pay."
+      }
+    ]
+  },
+  {
+    "name": "not_yet and a preparer Yes with no name",
+    "answers": {
+      "credit_counseling": "not_yet",
+      "aware_consequences": "yes",
+      "aware_fraud": "yes",
+      "paid_preparer": "yes"
+    },
+    "gaps": [
+      {
+        "kind": "detail",
+        "message": "Form 101 line 15 prints blank while your answer is not one of the form's four choices."
+      },
+      {
+        "kind": "detail",
+        "message": "Type the name of the person you paid or agreed to pay."
+      }
+    ]
+  },
+  {
+    "name": "not_yet and a name over the cap under Yes",
+    "answers": {
+      "credit_counseling": "not_yet",
+      "aware_consequences": "yes",
+      "aware_fraud": "yes",
+      "paid_preparer": "yes",
+      "preparer_name": "000000000000000000000000000000000000000000000000000000000"
+    },
+    "gaps": [
+      {
+        "kind": "detail",
+        "message": "Form 101 line 15 prints blank while your answer is not one of the form's four choices."
+      },
+      {
+        "kind": "detail",
+        "message": "Your answer for the paid preparer's name is too long for its box on Forms 101, 106Dec and 107."
+      }
+    ]
+  },
+  {
+    "name": "line 15 unanswered and a name over the cap under Yes",
+    "answers": {
+      "aware_consequences": "yes",
+      "aware_fraud": "yes",
+      "paid_preparer": "yes",
+      "preparer_name": "000000000000000000000000000000000000000000000000000000000"
+    },
+    "gaps": [
+      {
+        "kind": "detail",
+        "message": "Answer Form 101 line 15, about credit counseling. Until you do, it prints blank."
+      },
+      {
+        "kind": "detail",
+        "message": "Your answer for the paid preparer's name is too long for its box on Forms 101, 106Dec and 107."
+      }
+    ]
+  },
+  {
+    "name": "not_required with no reason and a name over the cap under Yes",
+    "answers": {
+      "credit_counseling": "not_required",
+      "aware_consequences": "yes",
+      "aware_fraud": "yes",
+      "paid_preparer": "yes",
+      "preparer_name": "000000000000000000000000000000000000000000000000000000000"
+    },
+    "gaps": [
+      {
+        "kind": "detail",
+        "message": "Choose which of Form 101 line 15's reasons applies."
+      },
+      {
+        "kind": "detail",
+        "message": "Your answer for the paid preparer's name is too long for its box on Forms 101, 106Dec and 107."
+      }
+    ]
+  },
+  {
+    "name": "only the preparer answered, Yes with no name",
+    "answers": {
+      "paid_preparer": "yes"
+    },
+    "gaps": [
+      {
+        "kind": "gate",
+        "message": "Say whether you are aware of what Form 101 says about the consequences of filing."
+      },
+      {
+        "kind": "gate",
+        "message": "Say whether you are aware of what Form 101 says about bankruptcy fraud."
+      },
+      {
+        "kind": "detail",
+        "message": "Answer Form 101 line 15, about credit counseling. Until you do, it prints blank."
+      },
+      {
+        "kind": "detail",
+        "message": "Type the name of the person you paid or agreed to pay."
+      }
+    ]
+  }
+]

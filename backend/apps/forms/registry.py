@@ -180,10 +180,24 @@ def _needs_fee_choice(session: IntakeSession) -> None:
         raise PreconditionMissing("Choose how you will pay the filing fee.", page="/filing-fee")
 
 
-def _needs_debtor_info_county_and_fee_choice(session: IntakeSession) -> None:
+# Form 101 line 17's refusal (4i-i): the exemptions page asks the estimate, Schedule C never does.
+# DRAFT: counsel C-45
+FORM_101_NO_ESTIMATE = (
+    "Answer Form 101 line 17, the last question on the page about the property you claim as exempt."
+)
+
+
+def _needs_funds_available(session: IntakeSession) -> None:
+    answers = getattr(session, "exemption_answers", None)
+    if answers is None or answers.funds_available is None:
+        raise PreconditionMissing(FORM_101_NO_ESTIMATE, page="/exemptions")
+
+
+def _needs_form_101_answers(session: IntakeSession) -> None:
     _needs_debtor_info(session)
     _needs_county(session)
     _needs_fee_choice(session)
+    _needs_funds_available(session)
 
 
 # Form 103B lines 17-19's refusals (4h, H4, OC §2.5), in the form's order.
@@ -417,7 +431,7 @@ def _needs_supp_answers(session: IntakeSession) -> None:
 
 # form_type → PacketForm. Every key must match a GeneratedForm.FORM_TYPE_CHOICES value.
 FORM_REGISTRY: dict[str, PacketForm] = {
-    "form_101": PacketForm(_always, _needs_debtor_info_county_and_fee_choice),
+    "form_101": PacketForm(_always, _needs_form_101_answers),
     "form_101a": PacketForm(_evicted_renter, _needs_landlord),
     "form_103a": PacketForm(_asks_installments, _needs_installments),
     "form_103b": PacketForm(_asks_fee_waiver, _needs_fee_waiver_answers),

@@ -10,10 +10,13 @@ import {
   AFFAIRS_DETAIL_L2_NONE,
   DASHBOARD_ERROR,
   DASHBOARD_GATES_ONE,
+  EXEMPTIONS_LINE_17_GAP,
   FEE_NO_FEE,
   PETITION_DETAIL_DUTY_ENDED,
   PETITION_DETAIL_DUTY_RELEASED,
   PETITION_DETAIL_LANDLORD,
+  REVIEW_DETAIL_PREPARER_NAME,
+  REVIEW_GATE_AWARE_CONSEQUENCES,
 } from '../../constants/copy';
 import {
   MEANS_DEBTS_STEP_PHRASE,
@@ -355,6 +358,38 @@ describe('FormDashboard', () => {
       // Each once on the card and once in the notice
       expect(screen.getAllByText(AFFAIRS_DETAIL_L2_NONE)).toHaveLength(2);
       expect(screen.getAllByText(AFFAIRS_DETAIL_L13_NONE)).toHaveLength(2);
+    });
+
+    // 4i-i: the paid preparer's name prints on Form 101, Form 106Dec and Form 107, so its blank
+    // detail shows on each of those cards and on no other
+    it('the_blank_preparer_name_shows_on_the_101_106dec_and_107_cards', async () => {
+      gapsAre([
+        {
+          message: REVIEW_DETAIL_PREPARER_NAME,
+          step: 'review',
+          kind: 'detail',
+          forms: ['form_101', 'form_106dec', 'form_107'],
+        },
+      ]);
+      renderFormDashboard();
+
+      const labels = [
+        'Form 101 - Voluntary Petition',
+        'Form 106Dec - Declaration',
+        'Form 107 - Financial Affairs',
+      ];
+      for (const label of labels) {
+        const card = await screen.findByRole('article', { name: label });
+        expect(await within(card).findByText(REVIEW_DETAIL_PREPARER_NAME)).toBeInTheDocument();
+      }
+      for (const card of screen.getAllByRole('article')) {
+        const name = card.getAttribute('aria-label') ?? '';
+        if (!labels.includes(name)) {
+          expect(within(card).queryByText(REVIEW_DETAIL_PREPARER_NAME)).not.toBeInTheDocument();
+        }
+      }
+      // Once on each of the three cards and once in the notice
+      expect(screen.getAllByText(REVIEW_DETAIL_PREPARER_NAME)).toHaveLength(4);
     });
 
     it('a gate shows in the notice and on no card', async () => {
@@ -1641,18 +1676,16 @@ describe('FormDashboard', () => {
       for (const page of pages) expect(appSource).toContain(`path="${page}"`);
     });
 
-    it('links a Schedule C refusal to the exemptions page', async () => {
+    // Form 101's line 17 refusal (4i-i) rides the same link: the page asks the estimate.
+    it.each([
+      ['schedule_c', 'Choose which set of exemptions you are claiming.'],
+      ['form_101', EXEMPTIONS_LINE_17_GAP],
+    ])('links a %s refusal to the exemptions page', async (formType, error) => {
       server.use(
         http.post('http://localhost:8000/api/forms/generate_all/', () =>
           HttpResponse.json({
             generated: [],
-            errors: [
-              {
-                form_type: 'schedule_c',
-                error: 'Choose which set of exemptions you are claiming.',
-                page: '/exemptions',
-              },
-            ],
+            errors: [{ form_type: formType, error, page: '/exemptions' }],
             total_generated: 0,
             total_errors: 1,
           })
@@ -1663,6 +1696,7 @@ describe('FormDashboard', () => {
       await userEvent.click(await openGenerateAll());
 
       const alert = await screen.findByRole('alert');
+      expect(alert).toHaveTextContent(error);
       expect(
         within(alert).getByRole('link', { name: 'Go to The property you claim as exempt' })
       ).toHaveAttribute('href', '/exemptions');
@@ -1704,6 +1738,27 @@ describe('FormDashboard', () => {
       expect(within(alert).getByRole('link', { name: 'Go to Income' })).toHaveAttribute(
         'href',
         '/intake?step=income_info'
+      );
+    });
+
+    it('a_generate_all_refused_for_a_review_gate_links_to_review', async () => {
+      server.use(
+        http.post('http://localhost:8000/api/forms/generate_all/', () =>
+          HttpResponse.json(
+            { error: REVIEW_GATE_AWARE_CONSEQUENCES, step: 'review' },
+            { status: 422 }
+          )
+        )
+      );
+
+      renderFormDashboard();
+      await userEvent.click(await openGenerateAll());
+
+      const alert = await screen.findByRole('alert');
+      expect(alert).toHaveTextContent(REVIEW_GATE_AWARE_CONSEQUENCES);
+      expect(within(alert).getByRole('link', { name: 'Go to Review & Results' })).toHaveAttribute(
+        'href',
+        '/intake?step=review'
       );
     });
 

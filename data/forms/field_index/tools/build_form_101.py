@@ -399,6 +399,10 @@ def _bindings():
             asked("petition.debt_nature_text", conditional_on="petition_debt_nature_neither"),
         ),
         ("Line 17: Yes, filing under Chapter 7", constant_box()),
+        (
+            "Line 17: funds will be available, No",
+            asked_radio("exemptions.funds_available", {"no": "/No_7", "yes": "/Yes_5"}),
+        ),
     ]
     # Lines 18-20: one box a range.
     for words, value in CREDITOR_RANGES:
@@ -702,6 +706,43 @@ def addendum_rows(index):
     ]
 
 
+# Where a key prints beyond Form 101: (form type, page, tag) of each box; its cap is the narrowest
+# of them.
+ALSO_MEASURED = {"preparer_name": (("form_106dec", 1, "T7"), ("form_107", 12, "T30"))}
+
+
+def _cap(template, box, key, lines=1):
+    """As many of the widest of the key's measuring letters as fit the box's inner width at 6 pt,
+    with the box's own font and margin."""
+    from apps.forms.services.text_fit import MIN_SIZE, _width, font_for, reverse_cmap_for
+
+    font = font_for(template, box.font)
+    cmap = reverse_cmap_for(template, box.font)
+    widest = max(_width(font, cmap, c, MIN_SIZE) for c in measuring_letters(key))
+    room = box.width - 4 * box.margin
+    return math.floor(lines * room / widest)
+
+
+def box_caps(index):
+    """Each key's cap in each box that prints it: key -> {(form type, page, tag): cap}, Form 101's
+    own box first and then ALSO_MEASURED's, each on its own template, font and margin."""
+    from apps.forms.services.widgets import template_widgets
+
+    widgets = template_widgets(TEMPLATE)
+    out = {}
+    for key, label, _ in LIMITED:
+        row = _by_label(index, label)
+        (box,) = [w for w in widgets if (w.page, w.tag) == (row["page"], row["tag"])]
+        lines = VENUE_LINES // 2 if key == "venue_reason" else 1
+        out[key] = {(FORM_TYPE, row["page"], row["tag"]): _cap(TEMPLATE, box, key, lines)}
+    for key, boxes in ALSO_MEASURED.items():
+        for form, page, tag in boxes:
+            template = json.loads((SCHEMAS_DIR / f"{form}.json").read_text())["template_filename"]
+            (box,) = [w for w in template_widgets(template) if (w.page, w.tag) == (page, tag)]
+            out[key][(form, page, tag)] = _cap(template, box, key)
+    return out
+
+
 def limits(index):
     """
     Each of the filer's text keys → as many of the widest of its measuring letters
@@ -716,20 +757,10 @@ def limits(index):
     holds while no single word is wider than a line, which check() refuses at Generate, naming
     the box.
     """
-    from apps.forms.services.text_fit import MIN_SIZE, _width, font_for, reverse_cmap_for
-    from apps.forms.services.widgets import template_widgets
-
-    widgets = template_widgets(TEMPLATE)
+    per_box = box_caps(index)
     caps, labels = {}, {}
-    for key, label, words in LIMITED:
-        row = _by_label(index, label)
-        (box,) = [w for w in widgets if (w.page, w.tag) == (row["page"], row["tag"])]
-        font = font_for(TEMPLATE, box.font)
-        cmap = reverse_cmap_for(TEMPLATE, box.font)
-        widest = max(_width(font, cmap, c, MIN_SIZE) for c in measuring_letters(key))
-        room = box.width - 4 * box.margin
-        lines = VENUE_LINES // 2 if key == "venue_reason" else 1
-        caps[key] = math.floor(lines * room / widest)
+    for key, _, words in LIMITED:
+        caps[key] = min(per_box[key].values())
         labels[key] = words
     return {"limits": caps, "labels": labels, "cell_labels": cell_labels()}
 

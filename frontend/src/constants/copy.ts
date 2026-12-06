@@ -834,6 +834,10 @@ export const REVIEW_SPOUSE_DEDUCTIONS = "Taken out of your spouse's pay, a month
 export const REVIEW_NO_ENTRIES = 'None';
 export const REVIEW_YES_NO: Record<YesNo, string> = { yes: 'Yes', no: 'No' };
 export const REVIEW_NOTHING_MISSING = 'Nothing is missing.';
+// Review's empty state, its second line (4i-i, I12): shown only with REVIEW_NOTHING_MISSING
+// DRAFT: counsel C-40
+export const REVIEW_NEXT_PAGES =
+  'After you complete your intake, the next pages ask a few more questions, such as how you will pay the filing fee.';
 export const REVIEW_GAPS_UNAVAILABLE =
   "We couldn't check what is still missing. Press Complete to try again.";
 
@@ -1628,6 +1632,89 @@ export const REVIEW_UNNAMED_CONTRACT = 'Unnamed contract';
 
 export const REVIEW_UNNAMED_CODEBTOR = 'Unnamed codebtor';
 
+// Step 12, Review: Form 101's last questions (4i-i). Words from the owner's copy (I14); the
+// form's own words are in formText.ts. Page 8 has no Part number, so every comment says page 8.
+
+// The framing label above line 15's lead-in and over each choice's form-note panel
+// DRAFT: counsel C-40
+export const FORM_101_SAYS = 'Form 101 says:';
+// DRAFT: counsel C-40
+export const REVIEW_COUNSELING_HEADING = 'Credit counseling';
+// DRAFT: counsel C-40
+export const REVIEW_COUNSELING_180 =
+  'Form 101 asks about a briefing from an approved agency in the 180 days before you file.';
+// Scored with "US" for "U.S." (reading-level.test.ts), the grade a reader meets
+// DRAFT: counsel C-40
+export const REVIEW_COUNSELING_LIST =
+  'The U.S. Trustee Program lists the approved agencies on its website.';
+// DRAFT: counsel C-40
+export const REVIEW_COUNSELING_LIST_LINK = "The U.S. Trustee Program's list of approved agencies";
+// A bare address, unscored; read again at build
+// DRAFT: counsel C-40
+export const UST_COUNSELING_AGENCIES_URL =
+  'https://www.justice.gov/ust/list-credit-counseling-agencies-approved-pursuant-11-usc-111';
+// Line 15's app-only fifth choice, value not_yet
+// DRAFT: counsel C-40
+export const REVIEW_COUNSELING_NOT_YET =
+  'I have not received a briefing about credit counseling yet.';
+// DRAFT: counsel C-40
+export const REVIEW_COUNSELING_NOT_YET_NOTE =
+  'This answer is not on the form. It is not an answer about whether you can file. While it is chosen, Form 101 prints line 15 blank.';
+// DRAFT: counsel C-40
+export const REVIEW_NOT_REQUIRED_FRAMING =
+  "Line 15 asks only which reason applies. It doesn't ask you to describe your condition.";
+// DRAFT: counsel C-40
+export const REVIEW_FRAUD_FRAMING =
+  "Form 101 asks this of everyone who files without an attorney. It is part of the form's notice.";
+// DRAFT: counsel C-40
+export const REVIEW_EXIGENT_SHEET =
+  "With this answer, Form 101 prints its box ticked. DigniFi doesn't make the separate sheet the form asks for.";
+// The paid-preparer question's print fact; "Forms 101, 106Dec and 107" names the three forms
+// DRAFT: counsel C-43 (DIG-590)
+export const REVIEW_PREPARER_PRINTS =
+  'Your answer, and any name you type, print on Forms 101, 106Dec and 107.';
+// The three gates, step review
+// DRAFT: counsel C-40
+export const REVIEW_GATE_AWARE_CONSEQUENCES =
+  'Say whether you are aware of what Form 101 says about the consequences of filing.';
+// DRAFT: counsel C-40
+export const REVIEW_GATE_AWARE_FRAUD =
+  'Say whether you are aware of what Form 101 says about bankruptcy fraud.';
+// DRAFT: counsel C-43 (DIG-590)
+export const REVIEW_GATE_PAID_PREPARER =
+  'Say whether you paid or agreed to pay someone who is not an attorney to help you fill out your forms.';
+// The four details
+// DRAFT: counsel C-40
+export const REVIEW_DETAIL_COUNSELING =
+  'Answer Form 101 line 15, about credit counseling. Until you do, it prints blank.';
+// DRAFT: counsel C-40
+export const REVIEW_DETAIL_COUNSELING_NOT_YET =
+  "Form 101 line 15 prints blank while your answer is not one of the form's four choices.";
+// DRAFT: counsel C-40
+export const REVIEW_DETAIL_NOT_REQUIRED = "Choose which of Form 101 line 15's reasons applies.";
+// DRAFT: counsel C-43 (DIG-590)
+export const REVIEW_DETAIL_PREPARER_NAME = 'Type the name of the person you paid or agreed to pay.';
+// The browser's twin of the server's three-form fill for SCHEDULE_I_DETAIL_TOO_LONG's {form}
+// (OC approves that fill's words, not this name; test_the_preparer_label_and_forms_are_the_servers)
+// DRAFT: counsel C-43 (DIG-590)
+export const REVIEW_PREPARER_NAME_FORMS = 'Forms 101, 106Dec and 107';
+// "These print for everyone who files under Chapter 7" (I11)
+// DRAFT: counsel C-40
+export const REVIEW_PRINTS_HEADING = 'These print for everyone who files under Chapter 7';
+// A template: {n} is 7, 13 or 17
+// DRAFT: counsel C-40
+export const REVIEW_PRINTS_FORM_101_LINE = 'Form 101 line {n}';
+// DRAFT: counsel C-40
+export const REVIEW_PRINTS_FORM_107 = 'Form 107';
+// DRAFT: counsel C-40
+export const REVIEW_PRINTS_LINE_17_NOTE =
+  'Line 17 then asks for your own estimate. You answer it after you complete your intake, on the page about the property you claim as exempt.';
+// DRAFT: counsel C-40
+export const REVIEW_PRINTS_ATTACHED_PAGES =
+  'DigniFi answers this box from the pages it attaches. It prints Yes when DigniFi attaches a page, and No when it attaches none.';
+// DRAFT: counsel C-40
+export const REVIEW_PRINTS_BY_HAND = 'If you attach pages yourself, change this box by hand.';
+
 export const CLAIM_GAP_LEGACY_VEHICLE =
   'You told us you pay ${typed} a month for a car, and the payments you linked add up to ${linked}. Add the rest to the loan on Amounts Owed or the lease on Contracts & Leases, or remove this figure.';
 
@@ -1771,6 +1858,14 @@ export const EXEMPTIONS_SHORT_LABEL = 'A shorter description for Schedule C';
 export const EXEMPTIONS_CLAIM_NUMBER = 'Claim {n}';
 export const EXEMPTIONS_REMOVE_CLAIM = 'Remove claim {n}';
 export const EXEMPTIONS_TOTALS_HEADING = 'Totals by law';
+// Form 101 line 17 on this page (4i-i, I5): above FORM_101_LINE_17
+// DRAFT: counsel C-45
+export const EXEMPTIONS_LINE_17_LEAD =
+  'This question is Form 101 line 17. It asks for your own estimate, and your answer prints on Form 101.';
+// The hold reason, one literal with the server's FORM_101_NO_ESTIMATE (registry.py)
+// DRAFT: counsel C-45
+export const EXEMPTIONS_LINE_17_GAP =
+  'Answer Form 101 line 17, the last question on the page about the property you claim as exempt.';
 
 // ============================================================================
 // Your Information: Form 101's questions (forms step 4b)
@@ -1888,7 +1983,7 @@ export const WHY_MAILING =
 // The one requirement the wizard can't meet for the filer, in step 1's intro (spec §6.1)
 // DRAFT: counsel C-40
 export const COUNSELING_REQUIREMENT_INTRO =
-  'Before you file, the court requires a credit counseling briefing from an approved agency, taken within the 180 days before filing. The last step asks about it. The guide there says where the approved agencies are listed.';
+  'Form 101 says the law requires a credit counseling briefing before you file. The form asks about a briefing from an approved agency in the 180 days before you file. The last step asks about it. That step also says where the approved agencies are listed.';
 // Line 6's information: the division follows the county (4b-R6, F-10)
 // DRAFT: counsel C-40
 export const VENUE_DIVISION_EASTERN = 'Your county is in the Eastern Division of this district.';

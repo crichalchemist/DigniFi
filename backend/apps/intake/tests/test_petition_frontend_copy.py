@@ -274,12 +274,37 @@ def _form_text_strings(name: str) -> list[str]:
 # The eviction, hazard, debt-kind and line 4 quotes this test owns: every formText.ts constant with
 # one of these prefixes is a quotation and must be listed below
 OWNED_PREFIXES = re.compile(
-    r"^export const (FORM_101_LINE_1[146]\w*|FORM_101_LINE_4\w*|FORM_101[AB]_\w*)\b", re.M
+    r"^export const (FORM_101_LINE_(?:1[134567]|4|7)\w*|FORM_101_PAGE_8_\w*|FORM_101[AB]_\w*)\b",
+    re.M,
 )
 
 QUOTES = [
     ("FORM_101_LINE_4", "form_b101.pdf", 2),
     ("FORM_101_LINE_4_WARNING", "form_b101.pdf", 2),
+    ("FORM_101_LINE_7_CHAPTER_7", "form_b101.pdf", 3),
+    ("FORM_101_LINE_13_NO", "form_b101.pdf", 4),
+    ("FORM_101_LINE_15", "form_b101.pdf", 5),
+    ("FORM_101_LINE_15_LEAD", "form_b101.pdf", 5),
+    ("FORM_101_LINE_15_CERTIFICATE", "form_b101.pdf", 5),
+    ("FORM_101_LINE_15_CERTIFICATE_NOTE", "form_b101.pdf", 5),
+    ("FORM_101_LINE_15_NO_CERTIFICATE", "form_b101.pdf", 5),
+    ("FORM_101_LINE_15_NO_CERTIFICATE_NOTE", "form_b101.pdf", 5),
+    ("FORM_101_LINE_15_EXIGENT", "form_b101.pdf", 5),
+    ("FORM_101_LINE_15_EXIGENT_SHEET", "form_b101.pdf", 5),
+    ("FORM_101_LINE_15_EXIGENT_NOTE", "form_b101.pdf", 5),
+    ("FORM_101_LINE_15_NOT_REQUIRED", "form_b101.pdf", 5),
+    ("FORM_101_LINE_15_INCAPACITY", "form_b101.pdf", 5),
+    ("FORM_101_LINE_15_DISABILITY", "form_b101.pdf", 5),
+    ("FORM_101_LINE_15_ACTIVE_DUTY", "form_b101.pdf", 5),
+    ("FORM_101_LINE_15_MOTION", "form_b101.pdf", 5),
+    ("FORM_101_LINE_17", "form_b101.pdf", 6),
+    ("FORM_101_LINE_17_CHAPTER_7", "form_b101.pdf", 6),
+    ("FORM_101_PAGE_8_HEADING", "form_b101.pdf", 8),
+    ("FORM_101_PAGE_8_AWARE_CONSEQUENCES", "form_b101.pdf", 8),
+    ("FORM_101_PAGE_8_AWARE_FRAUD", "form_b101.pdf", 8),
+    ("FORM_101_PAGE_8_PAID_PREPARER", "form_b101.pdf", 8),
+    ("FORM_101_PAGE_8_PREPARER_NAME", "form_b101.pdf", 8),
+    ("FORM_101_PAGE_8_FORM_119", "form_b101.pdf", 8),
     ("FORM_101_LINE_16", "form_b101.pdf", 6),
     ("FORM_101_LINE_16A", "form_b101.pdf", 6),
     ("FORM_101_LINE_16B", "form_b101.pdf", 6),
@@ -321,6 +346,16 @@ HEADINGS = ("FORM_101A_CERTIFICATION_HEADING",)
 # the gate sentence follows the address block's last label. Line 4's question follows the Debtor 2
 # column head and its own bare number (12/26).
 LABELS_BEFORE = ("City State ZIP Code", "Joint Case): 4")
+
+# The one quote that may start right after a page's footer mark: page 8's heading follows "page 8"
+# in the text layer. Scoped to that quote, so no other quote may start after "page 8".
+QUOTE_AFTER = {
+    "FORM_101_PAGE_8_HEADING": "page 8",
+    # Page 8's second and third questions start right after the question above's No and Yes
+    # boxes (the glyph is the template's check box), a sentence start in the layer's order
+    "FORM_101_PAGE_8_AWARE_FRAUD": "No  Yes",
+    "FORM_101_PAGE_8_PAID_PREPARER": "No  Yes",
+}
 
 
 def test_the_step_6_body_names_exactly_the_keys_step_6_asks():
@@ -364,9 +399,24 @@ def test_the_eviction_and_hazard_words_are_the_forms_own(name, template, page):
             before.endswith(heading) for h in HEADINGS for heading in _form_text_strings(h)
         )
         after_label = any(before.endswith(label) for label in LABELS_BEFORE)
-        assert WHOLE_BEFORE.search(before) or after_heading or after_label, cut_start
+        after_scoped = name in QUOTE_AFTER and before.endswith(QUOTE_AFTER[name])
+        assert (
+            WHOLE_BEFORE.search(before) or after_heading or after_label or after_scoped
+        ), cut_start
         cut_end = f"{name}: …{text[-40:]!r} stops mid-sentence, before {after[:40]!r}"
         assert WHOLE_AFTER.match(after), cut_end
+
+
+def test_line_7s_quote_is_the_line_7_box():
+    # "Chapter 7" is on pages 1, 3, 6 and 7 of Form 101. Page 1's cover box would also be followed
+    # by "Chapter 11", so the page and the words before it are what tell them apart (PL-2).
+    words = _page_words("form_b101.pdf", 3)
+    (text,) = _form_text_strings("FORM_101_LINE_7_CHAPTER_7")
+    at = words.find(text)
+    assert at >= 0
+    # the template's check box glyph (U+F071) sits between the instruction and the box's words
+    assert re.search(r"check the appropriate box\. [-]? ?$", words[:at])
+    assert re.match(r" [-]? ?Chapter 11", words[at + len(text) :])
 
 
 # Form 122A-1Supp's quotes (4d, E15): every formText.ts constant with this prefix is a quotation of

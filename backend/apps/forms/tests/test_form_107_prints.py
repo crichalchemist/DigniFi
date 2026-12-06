@@ -947,12 +947,15 @@ def test_the_debtor_2_and_same_as_debtor_1_boxes_stay_unbound():
 
 
 def test_page_12_keeps_its_signature_lines_and_the_paid_help_pair():
-    # Page 12's four boxes stay as they were, written by the tool's PAGE_12_KEPT (R-2, R2-12).
+    # Page 12's four boxes are written by the tool's PAGE_12_KEPT (R-2, R2-12); the paid-help
+    # pair reads Review's answers from Form 101's record (4i-i), the name only under the Yes.
     tool = _tool()
     schema = json.loads((settings.FORM_SCHEMAS_DIRECTORY / "form_107.json").read_text())
     by_name = {f["pdf_field"]: f for f in schema["fields"]}
-    assert by_name["check30"]["binding"] == "answer:form_101.paid_non_attorney_preparer"
-    assert by_name["Name of person agreed to pay"]["binding"] == "answer:form_101.preparer_name"
+    assert by_name["check30"]["binding"] == "petition.paid_preparer"
+    name_box = by_name["Name of person agreed to pay"]
+    assert name_box["binding"] == "petition.preparer_name"
+    assert name_box["conditional_on"] == "petition_paid_preparer_yes"
     for name in ("Signature of Debtor 1", "Date signed Debtor 1"):
         assert by_name[name]["binding"] is None
         assert by_name[name]["source"] == "signature"

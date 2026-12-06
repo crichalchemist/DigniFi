@@ -80,7 +80,7 @@ test.describe('Maria Torres — Happy Path', () => {
     await wizard.walkLastFewYears2(MARIA);
 
     // Step 12: Review & Complete
-    await wizard.fillReview();
+    await wizard.fillReview(MARIA.review);
     await wizard.completeIntake();
 
     // Every filer answers Form 101 line 8 after Complete; Maria asks for the waiver (3f spec §10)

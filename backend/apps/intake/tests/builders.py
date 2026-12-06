@@ -301,8 +301,8 @@ def finish_intake(session, **expense_over) -> None:
 
 
 # Form 101's answers that finish its steps (4b-ii, 4d): every step 1 question No, the venue as
-# "lived here", the hazard No, the rent No, and line 16 consumer with both military questions No.
-# Nothing for 4i's keys, which no step asks yet.
+# "lived here", the hazard No, the rent No, line 16 consumer with both military questions No, and
+# step 12's answers as the personas give them (4i-i).
 PETITION_DEFAULTS = MappingProxyType(
     {
         **dict.fromkeys(STEP_1_GATES, "no"),
@@ -310,6 +310,14 @@ PETITION_DEFAULTS = MappingProxyType(
         "hazard_answer": "no",
         "rents_residence": "no",
         **DEBT_NATURE_DEFAULTS,
+        # DRAFT: counsel C-40
+        "credit_counseling": "certificate",
+        # DRAFT: counsel C-40
+        "aware_consequences": "yes",
+        # DRAFT: counsel C-40
+        "aware_fraud": "yes",
+        # DRAFT: counsel C-43 (DIG-590), production-blocking
+        "paid_preparer": "no",
     }
 )
 
@@ -408,17 +416,23 @@ def answer_exemptions(
     line_3: str | None = "no",
     line_3_1: str | None = None,
     no_claims: bool | None = None,
+    # DRAFT: counsel C-45
+    funds_available: str | None = "no",
 ) -> ExemptionAnswers:
     """Store Schedule C's page answers (3g1), through the session's own relation. The defaults
     finish the page: line 1 answered, line 3 No, and "I'm not claiming any property as exempt"
     only while the session has no claim (the API refuses both together); with claims it is
-    False, the column's unanswered. An explicit no_claims wins."""
+    False, the column's unanswered. An explicit no_claims wins. Form 101 line 17's estimate
+    defaults to "no" and is written on every call, as the other keys are:
+    answer_household(exemptions={"funds_available": None}) is the opt-out, and a later call to
+    either builder resets it to "no", so a test of the refusal opts out in its last call."""
     row = getattr(session, "exemption_answers", None) or ExemptionAnswers(session=session)
     if no_claims is None:
         no_claims = not session.exemption_claims.exists()
     row.line_1 = line_1
     row.line_3 = line_3
     row.line_3_1 = line_3_1
+    row.funds_available = funds_available
     row.no_claims = no_claims
     row.save()
     return row

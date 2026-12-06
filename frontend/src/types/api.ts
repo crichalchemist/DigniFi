@@ -1271,6 +1271,7 @@ export interface Exemptions {
   line_1: ExemptionLine1 | null;
   line_3: YesNo | null;
   line_3_1: YesNo | null;
+  funds_available: YesNo | null;
   no_claims: boolean;
   claims: ExemptionClaim[];
   items: ExemptionItem[];
@@ -1279,7 +1280,7 @@ export interface Exemptions {
 }
 
 export type ExemptionsUpdate = Partial<
-  Pick<Exemptions, 'line_1' | 'line_3' | 'line_3_1' | 'no_claims'>
+  Pick<Exemptions, 'line_1' | 'line_3' | 'line_3_1' | 'funds_available' | 'no_claims'>
 > & { claims?: ExemptionClaim[] };
 
 // ============================================================================

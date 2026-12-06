@@ -2053,6 +2053,9 @@ class ExemptionsSerializer(serializers.Serializer):
     )
     line_3 = serializers.ChoiceField(choices=["yes", "no"], required=False, allow_null=True)
     line_3_1 = serializers.ChoiceField(choices=["yes", "no"], required=False, allow_null=True)
+    funds_available = serializers.ChoiceField(
+        choices=["yes", "no"], required=False, allow_null=True
+    )
     no_claims = serializers.BooleanField(required=False)
     claims = serializers.ListField(child=ExemptionClaimSerializer(), required=False, max_length=100)
 

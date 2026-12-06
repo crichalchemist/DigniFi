@@ -176,6 +176,7 @@ PAGES = {
     "FORM_107_NAME": 12,
     "FORM_107_DATE_ISSUED": 12,
     "FORM_107_DATE_FORMAT": 12,
+    "FORM_107_ATTACHED_PAGES": 12,
 }
 
 OWNED = re.compile(r"^export const (FORM_107_\w*)\b", re.M)

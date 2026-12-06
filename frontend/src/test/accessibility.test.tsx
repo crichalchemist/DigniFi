@@ -327,6 +327,7 @@ describe('Accessibility: Pages', () => {
           line_1: 'federal',
           line_3: 'no',
           line_3_1: null,
+          funds_available: null,
           no_claims: false,
           claims: [
             {
