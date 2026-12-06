@@ -68,7 +68,7 @@ from apps.intake.claim_rows import (
 from apps.intake.claims import PRIORITY_TYPES, account_last_4
 from apps.intake.household import RELATIONSHIP_WORDS, dependents
 from apps.intake.income import statement_rows
-from apps.intake.models import AssetInfo, FormAnswer, IntakeSession
+from apps.intake.models import AssetInfo, IntakeSession
 
 if TYPE_CHECKING:
     # Not imported at run time: exemption_items imports this module (the cycle R2 names).
@@ -477,7 +477,6 @@ def resolve_binding(binding: str, session: IntakeSession) -> str | list[str]:
     """
     Resolve a schema ``binding``:
 
-      - "answer:<form_type>.<key>" → the FormAnswer value, or "" if absent
       - "household.dependents[].<attr>" → list of str over Schedule J line 2's dependents
       - "assets.line_<key>[].<attr>" or "assets.line_<key>_<kind>[].<attr>" → list of str over
         that line's Schedule A/B rows, or those of that kind, in the form's order
@@ -498,11 +497,6 @@ def resolve_binding(binding: str, session: IntakeSession) -> str | list[str]:
         affairs record (Form 107 lines 1-12) or the property affairs record (lines 13-28)
     """
     binding = binding.strip()
-
-    if binding.startswith("answer:"):
-        form_type, _, key = binding[len("answer:") :].partition(".")
-        ans = FormAnswer.objects.filter(session=session, form_type=form_type, field_key=key).first()
-        return ans.value if ans else ""
 
     if binding.startswith("household."):
         collection, _, attr = binding[len("household.") :].partition("[].")
@@ -565,13 +559,11 @@ def resolve_binding(binding: str, session: IntakeSession) -> str | list[str]:
     raise ValueError(f"unrecognized binding: {binding!r}")
 
 
-def _section_applies(
-    field: FieldSpec, session: IntakeSession, answer_cache: dict | None = None
-) -> bool:
+def _section_applies(field: FieldSpec, session: IntakeSession) -> bool:
     if field.conditional_on is None:
         return True
     pred = PREDICATES.get(field.conditional_on)
-    return bool(pred and pred(session, answer_cache=answer_cache))
+    return bool(pred and pred(session))
 
 
 def _scalar_value(
@@ -622,11 +614,6 @@ def binding_fix(binding: str) -> dict[str, str]:
     binding.
     """
     binding = binding.strip()
-    if binding.startswith("answer:"):
-        # The form the binding names, which isn't always the one printing it: Form 101's
-        # preparer prints on 106Dec and 107 too.
-        form_type, _, _ = binding[len("answer:") :].partition(".")
-        return {"page": f"/ask/{form_type}"}
     if binding.startswith(("household.", "income.")):
         return {"step": "income_info"}
     if binding.startswith("assets."):
@@ -998,14 +985,11 @@ def _resolve_parts(schema: FormSchema, session: IntakeSession) -> dict:
         agg.ingest_key: agg.value for agg in IngestedAggregate.objects.filter(session=session)
     }
 
-    # Batch-fetch all FormAnswer rows for this session once (avoids per-predicate DB hits)
-    _form_answers = {(fa.field_key): fa for fa in FormAnswer.objects.filter(session=session)}
-
     # Non-repeat fields
     for f in schema.fields:
         if f.repeat is not None or _unmapped(f):
             continue
-        if not _section_applies(f, session, answer_cache=_form_answers):
+        if not _section_applies(f, session):
             continue
         # UPL guard: legal_review fields fill only from an explicit asked answer (or its box)
         if _held_back(f):
@@ -1020,7 +1004,7 @@ def _resolve_parts(schema: FormSchema, session: IntakeSession) -> dict:
     for f in schema.fields:
         if f.repeat is None or _unmapped(f):
             continue
-        if _section_applies(f, session, answer_cache=_form_answers):
+        if _section_applies(f, session):
             groups.setdefault(f.repeat, []).append(f)
 
     copies: list[dict] = []

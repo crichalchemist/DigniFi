@@ -641,7 +641,7 @@ def _means_result_box(session: IntakeSession) -> str:
     return "box_2" if _median_comparison(session) == "above" else "box_1"
 
 
-def _means_parts_1_and_2_print(session: IntakeSession, answer_cache=None) -> bool:
+def _means_parts_1_and_2_print(session: IntakeSession) -> bool:
     """122A-1's Parts 1-2 print unless the stored means test routed the filer to a Supp outcome,
     whose boxes say to leave the rest of the form blank (4d-R6). With no means test they print."""
     means_test = getattr(session, "means_test", None)
@@ -1436,9 +1436,7 @@ for _prefix, _range_rule, _ranges, _fix in (
         _register(f"{_prefix}_{_value}", _is(_range_rule, _value), _fix)
 
 _PETITION_PREDICATES: dict[str, Callable[..., bool]] = {
-    f"petition_{name}": (
-        lambda s, answer_cache=None, key=key, value=value: _petition(s, key) == value
-    )
+    f"petition_{name}": (lambda s, key=key, value=value: _petition(s, key) == value)
     for name, key, value in (
         ("other_names_yes", "other_names_answer", "yes"),
         ("itin_yes", "itin_answer", "yes"),
@@ -1461,7 +1459,7 @@ _PETITION_PREDICATES: dict[str, Callable[..., bool]] = {
 # (D7): lines 8-9g print unless the filer's own line 16 answer is business or neither. No
 # `key == value` row says "anything but these two", so it has its own row.
 _DEBT_NATURE_PREDICATES: dict[str, Callable[..., bool]] = {
-    "debt_nature_consumer_or_unanswered": lambda s, answer_cache=None: (
+    "debt_nature_consumer_or_unanswered": lambda s: (
         _petition(s, "debt_nature") not in ("business", "neither")
     ),
 }
@@ -1470,7 +1468,7 @@ _DEBT_NATURE_PREDICATES: dict[str, Callable[..., bool]] = {
 # 11, so it prints only where line 11 does and D7's line 7 answer allows (D10).
 _MEANS_ROUTE_PREDICATES: dict[str, Callable[..., bool]] = {
     "means_parts_1_and_2_print": _means_parts_1_and_2_print,
-    "summary_line_8_prints": lambda s, answer_cache=None: (
+    "summary_line_8_prints": lambda s: (
         _DEBT_NATURE_PREDICATES["debt_nature_consumer_or_unanswered"](s)
         and _means_parts_1_and_2_print(s)
     ),
@@ -1498,19 +1496,17 @@ def _supp_categories(answers) -> bool:
 # categories under "called to duty" Yes and each date under its own category. Complete asks each
 # question exactly there (petition._SUPP_SHOWN); test_form_122a1_supp_schema.py pins the two.
 _SUPP_PREDICATES: dict[str, Callable[..., bool]] = {
-    "supp_line_2_follow_up": lambda s, answer_cache=None: (
+    "supp_line_2_follow_up": lambda s: (
         (answers := _petition_answers(s)).get("debt_nature") == "consumer"
         and answers.get("disabled_veteran") == "yes"
     ),
-    "supp_line_3": lambda s, answer_cache=None: supp_line_3_reached(_petition_answers(s)),
-    "supp_line_3_follow_up": lambda s, answer_cache=None: (
-        _supp_line_3_follow_up(_petition_answers(s))
-    ),
-    "supp_categories": lambda s, answer_cache=None: _supp_categories(_petition_answers(s)),
-    "supp_date_1": lambda s, answer_cache=None: (
+    "supp_line_3": lambda s: supp_line_3_reached(_petition_answers(s)),
+    "supp_line_3_follow_up": lambda s: (_supp_line_3_follow_up(_petition_answers(s))),
+    "supp_categories": lambda s: _supp_categories(_petition_answers(s)),
+    "supp_date_1": lambda s: (
         _supp_categories(answers := _petition_answers(s)) and answers.get("duty_category") == "2"
     ),
-    "supp_date_2": lambda s, answer_cache=None: (
+    "supp_date_2": lambda s: (
         _supp_categories(answers := _petition_answers(s)) and answers.get("duty_category") == "4"
     ),
 }
@@ -1520,27 +1516,17 @@ _SUPP_PREDICATES: dict[str, Callable[..., bool]] = {
 # while married with the spouse at home (`married_together`: the spouse isn't filing), and each
 # line's text under its own Yes.
 _SCHEDULE_I_PREDICATES: dict[str, Callable[..., bool]] = {
-    "schedule_i_status_answered": lambda s, answer_cache=None: (
-        _schedule_i(s, "employment_status") != ""
-    ),
-    "schedule_i_employed": lambda s, answer_cache=None: (
-        _schedule_i(s, "employment_status") == "employed"
-    ),
-    "schedule_i_spouse_shown": lambda s, answer_cache=None: (
+    "schedule_i_status_answered": lambda s: (_schedule_i(s, "employment_status") != ""),
+    "schedule_i_employed": lambda s: (_schedule_i(s, "employment_status") == "employed"),
+    "schedule_i_spouse_shown": lambda s: (
         married_together(s) and _schedule_i(s, "spouse_employment_status") != ""
     ),
-    "schedule_i_spouse_employed": lambda s, answer_cache=None: (
+    "schedule_i_spouse_employed": lambda s: (
         married_together(s) and _schedule_i(s, "spouse_employment_status") == "employed"
     ),
-    "schedule_i_line_11_yes": lambda s, answer_cache=None: (
-        _schedule_i(s, "line_11_answer") == "yes"
-    ),
-    "schedule_i_line_13_yes": lambda s, answer_cache=None: (
-        _schedule_i(s, "line_13_answer") == "yes"
-    ),
-    "schedule_j_line_24_yes": lambda s, answer_cache=None: (
-        _schedule_i(s, "schedule_j_line_24_answer") == "yes"
-    ),
+    "schedule_i_line_11_yes": lambda s: (_schedule_i(s, "line_11_answer") == "yes"),
+    "schedule_i_line_13_yes": lambda s: (_schedule_i(s, "line_13_answer") == "yes"),
+    "schedule_j_line_24_yes": lambda s: (_schedule_i(s, "schedule_j_line_24_answer") == "yes"),
 }
 
 
@@ -1550,10 +1536,10 @@ def _affairs_answer(session: IntakeSession, key: str) -> str:
 
 
 def _affairs_rows_under_yes(line: int) -> Callable[..., bool]:
-    return lambda s, answer_cache=None: _affairs_answer(s, f"l{line}_answer") == "yes"
+    return lambda s: _affairs_answer(s, f"l{line}_answer") == "yes"
 
 
-def _affairs_l6_rows(session: IntakeSession, answer_cache=None) -> bool:
+def _affairs_l6_rows(session: IntakeSession) -> bool:
     """Line 6's rows print only under its Yes and only for the branch of Form 101 line 16 they
     were given for (R-5): a changed or cleared line 16 prints none (Ruling T1-PAIR: no branch
     stored prints none either)."""
@@ -1708,9 +1694,6 @@ DERIVATIONS: dict[str, Callable[[IntakeSession], str]] = {
     "district_name": lambda s: s.district.name,
     "ssn_formatted": _ssn_formatted,
     "no_ssn_check": lambda s: "" if _has_ssn(s) else "true",
-    "joint_filer_check": lambda s: (
-        "true" if _form_answer_predicate(s, "joint_filer_gate") else ""
-    ),
     "total_real_property": _total_real_property,
     "total_personal_property": _total_personal_property,
     "total_assets": _total_assets,
@@ -2166,32 +2149,7 @@ RULE_FIXES: dict[str, dict[str, str]] = {
 # ---------------------------------------------------------------------------
 
 
-def _form_answer_predicate(
-    session: IntakeSession, key: str, answer_cache: dict | None = None
-) -> bool:
-    if answer_cache is not None:
-        ans = answer_cache.get(key)
-        return bool(ans and ans.value and ans.value.lower() in ("yes", "y", "true", "1"))
-
-    from apps.intake.models import FormAnswer
-
-    ans = FormAnswer.objects.filter(session=session, field_key=key).first()
-    return bool(ans and ans.value and ans.value.lower() in ("yes", "y", "true", "1"))
-
-
 PREDICATES: dict[str, Callable[[IntakeSession], bool]] = {
-    "has_insider_payments": lambda s, answer_cache=None: _form_answer_predicate(
-        s, "insider_payments_gate", answer_cache
-    ),
-    "has_prior_bankruptcy": lambda s, answer_cache=None: _form_answer_predicate(
-        s, "prior_bankruptcy_gate", answer_cache
-    ),
-    "has_joint_filer": lambda s, answer_cache=None: _form_answer_predicate(
-        s, "joint_filer_gate", answer_cache
-    ),
-    "has_address_history": lambda s, answer_cache=None: _form_answer_predicate(
-        s, "address_history_gate", answer_cache
-    ),
     **_PETITION_PREDICATES,
     **_DEBT_NATURE_PREDICATES,
     **_MEANS_ROUTE_PREDICATES,

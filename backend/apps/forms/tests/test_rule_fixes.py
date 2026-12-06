@@ -120,7 +120,7 @@ def test_every_fix_is_a_step_or_page_the_dashboard_links():
         pytest.skip("the frontend's source isn't here (compose's backend mounts backend/ only)")
     targets = {"step": _wizard_steps(), "page": _pages()}
     # Every fix a refusal can carry: each rule's, each text or combo binding's on the forms
-    # (an answer's questions page, a scan's), and
+    # (a scan's), and
     # each one an exception names itself: a missing precondition's, wherever it is raised,
     # income not entered by source and an unfinished intake.
     preconditions = _precondition_fixes()
@@ -256,7 +256,6 @@ def test_a_rule_links_to_where_its_input_is_entered(rule, fix):
     "field,fix",
     [
         (_field("derived", rule="last_name"), {"step": "debtor_info"}),
-        (_field("asked", binding="answer:form_107.gift_description"), {"page": "/ask/form_107"}),
         (_field("asked", binding="household.dependents[].relationship"), {"step": "income_info"}),
         (_field("ingested", ingest_key="paystub.employer_name"), {"page": "/documents"}),
         (_field("db_aggregate", ingest_key="paystub.employer_name"), {"page": "/documents"}),
@@ -268,7 +267,6 @@ def test_a_rule_links_to_where_its_input_is_entered(rule, fix):
     ],
     ids=[
         "derived",
-        "answer",
         "household",
         "ingested",
         "db_aggregate",

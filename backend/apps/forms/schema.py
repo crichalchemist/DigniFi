@@ -274,7 +274,6 @@ _WIDGET_TYPES = {
     "radio": {"CheckBox", "RadioButton"},
 }
 _BINDING_NAMESPACES = (
-    "answer:",
     "household.",
     "assets.",
     "claims.",

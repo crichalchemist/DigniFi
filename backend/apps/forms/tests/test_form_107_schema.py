@@ -23,6 +23,7 @@ from apps.forms.registry import build_field_values
 from apps.forms.schema import load_schema
 from apps.forms.services.affairs_fit import _PRINTED_AS
 from apps.forms.services.answer_records import PAID_FOR_WORDS, WHAT_HAPPENED_WORDS
+from apps.forms.services.derivations import DERIVATIONS, PREDICATES
 from apps.forms.services.fill_resolver import resolve
 from apps.forms.services.pdf_filler import PDFFormFiller
 from apps.forms.tests.pdf_readback import read_drawn
@@ -156,18 +157,22 @@ RETIRED_FORM_ANSWER_PREDICATES = (
     "has_safe_deposit",
     "has_environmental",
     "has_accountant",
+    "has_insider_payments",
+    "has_prior_bankruptcy",
+    "has_joint_filer",
+    "has_address_history",
 )
 
 
-def test_no_schema_names_a_retired_form_answer_predicate():
-    # R-29: nothing reads these FormAnswer gates any more; has_insider_payments stays registered
-    # for 4j (G10), so no schema may start naming it either.
+def test_nothing_registers_the_ask_pages_predicates_or_rule():
+    # R-29: nothing reads these FormAnswer gates any more. P8 deleted the last four, with the
+    # joint_filer_check rule, in 4i-ii, so no schema may name any of the 13 and the registries
+    # hold none.
+    assert [name for name in RETIRED_FORM_ANSWER_PREDICATES if name in PREDICATES] == []
+    assert "joint_filer_check" not in DERIVATIONS
+    retired = (*RETIRED_FORM_ANSWER_PREDICATES, "joint_filer_check")
     named = {
-        path.name: [
-            name
-            for name in (*RETIRED_FORM_ANSWER_PREDICATES, "has_insider_payments")
-            if name in path.read_text()
-        ]
+        path.name: [name for name in retired if name in path.read_text()]
         for path in settings.FORM_SCHEMAS_DIRECTORY.glob("*.json")
     }
     assert {name: found for name, found in named.items() if found} == {}
