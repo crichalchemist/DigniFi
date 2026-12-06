@@ -50,7 +50,7 @@ describe('Source code link', () => {
 });
 
 describe('Old links', () => {
-  // §3: the fee-waiver page is gone, and a link to it (a bookmark, an old email) still lands
+  // §3, I16, I17: a retired page's old link (a bookmark, an old email, a history entry) still lands
   it('an old link to the fee-waiver page opens the filing-fee page', async () => {
     localStorage.setItem('refresh_token', 'refresh-token');
     renderAt('/fee-waiver');
@@ -60,7 +60,6 @@ describe('Old links', () => {
     expect(window.location.pathname).toBe('/filing-fee');
   });
 
-  // §3, I16, I17: a retired page's old link (a bookmark, an old email, a history entry) still lands
   it.each([
     ['a forms questions page', '/ask/form_107'],
     ['the SOFA page', '/sofa'],

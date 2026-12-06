@@ -477,8 +477,8 @@ export function FormDashboard() {
     meansDebtsAnswered !== null &&
     meansDebtsAnswered.answered_on.slice(0, 7) !== meansDebtsAnswered.now.slice(0, 7);
   const meansLink = fixLink({ page: '/means-test' });
-  // The six forms whose questions sit on a step or a page; any other pending card shows Answer
-  // Questions only with a refusal's link (I8)
+  // The six destinations of the forms whose questions sit on a step or a page; any other pending
+  // card shows Answer Questions only with a refusal's link (I8)
   const answerPathOf = (formType: FormType): string | undefined => {
     if (formType === 'form_101a') return '/intake?step=contracts';
     if (formType === 'form_103a' || formType === 'form_103b') return '/filing-fee';

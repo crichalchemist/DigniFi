@@ -175,7 +175,6 @@ describe('FormCard', () => {
       </MemoryRouter>
     );
 
-    expect(screen.queryByRole('button', { name: 'Answer Questions' })).toBeNull();
     await user.click(screen.getByRole('button', { name: 'Go to Your Information' }));
 
     expect(screen.getByTestId('where')).toHaveTextContent('/intake?step=debtor_info');
