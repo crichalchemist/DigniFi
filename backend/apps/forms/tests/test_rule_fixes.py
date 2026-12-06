@@ -2,7 +2,7 @@
 A refused letter or length links the filer to where they change the value (3a2 spec §4.5).
 
 A derived value is fixed where its rule's input is entered (RULE_FIXES), an asked answer
-on its form's questions page and a scanned value on /documents.
+on the step or page that asks it and a scanned value on /documents.
 A constant links nowhere: a constant that can't print is DigniFi's defect, and
 test_check.py's test_every_constant_prints keeps every constant printable.
 """
@@ -35,16 +35,12 @@ def _wizard_steps():
 
 def _pages():
     """
-    The pages the forms dashboard links a refusal to: PAGE_LINK_LABELS in
-    frontend/src/pages/FormDashboard.tsx, and each form's questions page, the prefix fixLink
-    matches there (/ask/) followed by a form type. The form types are the backend's.
+    The pages the forms dashboard links a refusal to: the keys of PAGE_LINK_LABELS in
+    frontend/src/pages/FormDashboard.tsx.
     """
     dashboard = (FRONTEND / "pages" / "FormDashboard.tsx").read_text()
     labels = re.search(r"const PAGE_LINK_LABELS[^{]*\{(.*?)\};", dashboard, re.DOTALL)[1]
-    ask = re.search(r"function fixLink.*?page\.startsWith\('([^']+)'\)", dashboard, re.DOTALL)
-    assert ask, "FormDashboard.tsx's fixLink no longer matches a page.startsWith('...') prefix"
-    questions = {f"{ask[1]}{ft}" for ft in get_all_form_types()}
-    return set(re.findall(r"'(/[^']*)':", labels)) | questions
+    return set(re.findall(r"'(/[^']*)':", labels))
 
 
 def _raises_precondition(node):
@@ -117,9 +113,9 @@ def test_every_refusal_names_where_to_fix_it():
 
 
 def test_every_fix_is_a_step_or_page_the_dashboard_links():
-    # Read from the frontend itself, so a step key, a PAGE_LINK_LABELS page or the questions
-    # pages' prefix in fixLink, renamed on one side only, fails here: the dashboard would
-    # otherwise drop the link and tell the filer to try again.
+    # Read from the frontend itself, so a step key or a PAGE_LINK_LABELS page, renamed on one
+    # side only, fails here: the dashboard would otherwise drop the link and tell the filer to
+    # try again.
     if not FRONTEND.is_dir():
         pytest.skip("the frontend's source isn't here (compose's backend mounts backend/ only)")
     targets = {"step": _wizard_steps(), "page": _pages()}

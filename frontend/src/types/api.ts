@@ -61,8 +61,6 @@ export interface IntakeSession {
   legacy_payments?: LegacyPayments;
   household?: Household | null;
   spouse_income?: SpouseIncome | null;
-  form_answers?: Record<string, unknown>;
-  sofa_report?: Record<string, unknown>;
 }
 
 export type LegacyField = 'vehicle_payment' | 'other_property_mortgages';
@@ -1671,36 +1669,4 @@ export interface APIError {
   step?: string;
   /** The page (a route) that fixes a refusal, when one does */
   page?: string;
-}
-
-// ============================================================================
-// SP4: Ask-Modules UI Spec
-// ============================================================================
-
-export interface UIFieldSpec {
-  binding: string;
-  prompt: string;
-  widget: string;
-  help_text?: string | null;
-  conditional_on?: string | null;
-  repeat?: string | null;
-  repeat_capacity?: number | null;
-  fields?: UIFieldSpec[];
-  options?: Array<{ label: string; value: string }> | null;
-}
-
-export interface UIStep {
-  title: string;
-  fields: UIFieldSpec[];
-}
-
-export interface FormUISpec {
-  form_type: string;
-  steps: UIStep[];
-}
-
-export interface AnswerPayload {
-  form_type: string;
-  binding: string;
-  value: string;
 }

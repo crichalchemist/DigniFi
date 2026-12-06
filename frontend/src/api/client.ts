@@ -40,8 +40,6 @@ import type {
   UploadedDocument,
   DocumentUploadResponse,
   OCRResult,
-  FormUISpec,
-  AnswerPayload,
   FilingFee,
   Exemptions,
   ExemptionsUpdate,
@@ -788,36 +786,12 @@ export async function validateDocument(
 // Export unified API client
 // ============================================================================
 
-// ============================================================================
-// SP4: Ask-Modules API
-// ============================================================================
-
-export const askModulesAPI = {
-  getUISpec: async (formType: string): Promise<FormUISpec> => {
-    return apiFetch<FormUISpec>(`/forms/schema/${formType}/ui-spec/`);
-  },
-
-  bulkUpsertAnswers: async (
-    sessionId: number,
-    answers: AnswerPayload[]
-  ): Promise<{ status: string; created: number; updated: number }> => {
-    return apiFetch<{ status: string; created: number; updated: number }>(
-      `/intake/sessions/${sessionId}/answers/bulk/`,
-      {
-        method: 'POST',
-        body: JSON.stringify({ answers }),
-      }
-    );
-  },
-};
-
 export const api = {
   auth: authAPI,
   intake: intakeAPI,
   assets: assetsAPI,
   debts: debtsAPI,
   forms: formsAPI,
-  askModules: askModulesAPI,
 };
 
 export default api;

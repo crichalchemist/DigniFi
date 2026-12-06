@@ -59,4 +59,35 @@ describe('Old links', () => {
     ).toBeInTheDocument();
     expect(window.location.pathname).toBe('/filing-fee');
   });
+
+  // §3, I16, I17: a retired page's old link (a bookmark, an old email, a history entry) still lands
+  it.each([
+    ['a forms questions page', '/ask/form_107'],
+    ['the SOFA page', '/sofa'],
+  ])('an old link to %s opens the forms dashboard', async (_name, path) => {
+    localStorage.setItem('refresh_token', 'refresh-token');
+    localStorage.setItem('current_session_id', '1');
+    const depth = window.history.length;
+    renderAt(path);
+    expect(
+      await screen.findByRole('heading', { level: 1, name: 'Your Court Forms' })
+    ).toBeInTheDocument();
+    expect(window.location.pathname).toBe('/forms');
+    // replace: renderAt's own pushState adds the one entry, the redirect none
+    expect(window.history.length).toBe(depth + 1);
+  });
+
+  it.each([
+    ['forms questions', '/ask/form_107'],
+    ['SOFA', '/sofa'],
+  ])(
+    'a signed-out visitor following an old %s link meets the sign-in page',
+    async (_name, path) => {
+      renderAt(path);
+      expect(
+        await screen.findByRole('heading', { level: 1, name: 'Welcome back' })
+      ).toBeInTheDocument();
+      expect(window.location.pathname).toBe('/login');
+    }
+  );
 });

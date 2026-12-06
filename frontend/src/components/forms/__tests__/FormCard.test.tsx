@@ -114,12 +114,20 @@ describe('FormCard', () => {
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
   });
 
-  it("a pending card's Answer Questions goes to its answerPath, and to /ask/<form type> without one", async () => {
+  // The location probe: path and query, so a step link reads whole
+  function Where() {
+    const { pathname, search } = useLocation();
+    return <p data-testid="where">{pathname + search}</p>;
+  }
+
+  const refusal = {
+    message: 'Enter your name on the Your Information step.',
+    link: { to: '/intake?step=debtor_info', label: 'Go to Your Information' },
+  };
+
+  it("a pending card's Answer Questions goes to its answerPath", async () => {
     const user = userEvent.setup();
-    function Where() {
-      return <p data-testid="where">{useLocation().pathname}</p>;
-    }
-    const { unmount } = render(
+    render(
       <MemoryRouter>
         <FormCard {...defaultProps} formType="form_122a2" answerPath="/means-test" />
         <Where />
@@ -127,51 +135,83 @@ describe('FormCard', () => {
     );
     await user.click(screen.getByRole('button', { name: 'Answer Questions' }));
     expect(screen.getByTestId('where')).toHaveTextContent('/means-test');
-    unmount();
+  });
 
+  it('a pending card with no destination offers Generate and no Answer Questions', () => {
     render(
       <MemoryRouter>
         <FormCard {...defaultProps} formType="form_106dec" />
-        <Where />
       </MemoryRouter>
     );
-    await user.click(screen.getByRole('button', { name: 'Answer Questions' }));
-    expect(screen.getByTestId('where')).toHaveTextContent('/ask/form_106dec');
+    expect(screen.getAllByRole('button').map((b) => b.textContent)).toEqual(['Generate']);
   });
 
-  const refusal = {
-    message: 'Enter your name on the Your Information step.',
-    link: { to: '/intake?step=debtor_info', label: 'Go to Your Information' },
-  };
-
-  it("a pending card's button goes where its refusal points and takes its label, before answerPath", async () => {
-    const user = userEvent.setup();
-    function Where() {
-      const { pathname, search } = useLocation();
-      return <p data-testid="where">{pathname + search}</p>;
-    }
+  it('a refusal that names no destination shows its words and no button', () => {
     render(
       <MemoryRouter>
-        <FormCard {...defaultProps} answerPath="/means-test" refusal={refusal} />
+        <FormCard
+          {...defaultProps}
+          formType="form_121"
+          refusal={{ message: 'Demo refusal with no step.' }}
+        />
+      </MemoryRouter>
+    );
+    expect(screen.getByText('Demo refusal with no step.')).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Answer Questions' })).toBeNull();
+    expect(screen.getByRole('button', { name: 'Generate' })).toBeInTheDocument();
+  });
+
+  it("a refusal's link wins over the card's answerPath", async () => {
+    const user = userEvent.setup();
+    render(
+      <MemoryRouter>
+        <FormCard
+          {...defaultProps}
+          formType="form_122a2"
+          answerPath="/means-test"
+          refusal={refusal}
+        />
         <Where />
       </MemoryRouter>
     );
 
+    expect(screen.queryByRole('button', { name: 'Answer Questions' })).toBeNull();
     await user.click(screen.getByRole('button', { name: 'Go to Your Information' }));
 
     expect(screen.getByTestId('where')).toHaveTextContent('/intake?step=debtor_info');
   });
 
-  it('a refused pending card offers its fix once, as the button', () => {
+  it("a refusal that names no destination leaves Answer Questions on the card's answerPath", async () => {
+    const user = userEvent.setup();
+    render(
+      <MemoryRouter>
+        <FormCard
+          {...defaultProps}
+          formType="form_108"
+          answerPath="/intake?step=plans"
+          refusal={{ message: 'Demo refusal with no step.' }}
+        />
+        <Where />
+      </MemoryRouter>
+    );
+    expect(screen.getByText('Demo refusal with no step.')).toBeInTheDocument();
+    await user.click(screen.getByRole('button', { name: 'Answer Questions' }));
+    expect(screen.getByTestId('where')).toHaveTextContent('/intake?step=plans');
+  });
+
+  it('a refused pending card offers its fix once, as the button, even with no answerPath', async () => {
+    const user = userEvent.setup();
     const { container } = render(
       <MemoryRouter>
-        <FormCard {...defaultProps} refusal={refusal} />
+        <FormCard {...defaultProps} formType="form_106dec" refusal={refusal} />
+        <Where />
       </MemoryRouter>
     );
 
     expect(screen.queryAllByRole('link', { name: 'Go to Your Information' })).toEqual([]);
     expect(container.querySelector('.form-card-refusal')).toHaveTextContent(refusal.message);
-    expect(screen.getByRole('button', { name: 'Go to Your Information' })).toBeInTheDocument();
+    await user.click(screen.getByRole('button', { name: 'Go to Your Information' }));
+    expect(screen.getByTestId('where')).toHaveTextContent('/intake?step=debtor_info');
   });
 
   it("shows a refusal as the paragraph E2E's fail-fast reads", () => {
