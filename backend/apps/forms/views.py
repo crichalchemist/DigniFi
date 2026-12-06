@@ -16,10 +16,8 @@ from django.http import HttpResponse
 from django.utils import timezone
 from rest_framework import status, viewsets
 from rest_framework.decorators import action
-from rest_framework.exceptions import NotFound
 from rest_framework.permissions import IsAuthenticated
 from rest_framework.response import Response
-from rest_framework.views import APIView
 
 from apps.districts.dated_tables import NoTableInForce, fill_date
 from apps.eligibility.cmi import IncomeNotSplit, answered_window, income_step_gaps, income_window
@@ -783,66 +781,3 @@ class GeneratedFormViewSet(viewsets.ReadOnlyModelViewSet):
         response = HttpResponse(pdf_bytes, content_type="application/pdf")
         response["Content-Disposition"] = f'attachment; filename="{form_type}.pdf"'
         return response
-
-
-class FormSchemaUIView(APIView):
-    permission_classes = []
-
-    def get(self, request, form_type):
-        try:
-            schema = load_schema(form_type)
-        except FileNotFoundError as exc:
-            raise NotFound(f"Schema for form {form_type} not found") from exc
-
-        steps_dict = {}
-        for field in schema.fields:
-            if field.source == "asked" and field.ui:
-                step_title = field.ui.step
-                if step_title not in steps_dict:
-                    steps_dict[step_title] = {"title": step_title, "fields": []}
-
-                fields_list = steps_dict[step_title]["fields"]
-
-                field_dict = {
-                    "binding": field.binding,
-                    "prompt": field.ui.prompt,
-                    "widget": field.ui.widget,
-                    "help_text": field.ui.help_text,
-                    "conditional_on": field.conditional_on,
-                }
-
-                if field.repeat:
-                    repeat_group = next(
-                        (
-                            f
-                            for f in fields_list
-                            if f.get("widget") == "repeat_group" and f.get("repeat") == field.repeat
-                        ),
-                        None,
-                    )
-                    if repeat_group:
-                        if not any(
-                            f.get("binding") == field.binding for f in repeat_group["fields"]
-                        ):
-                            repeat_group["fields"].append(field_dict)
-                    else:
-                        fields_list.append(
-                            {
-                                "widget": "repeat_group",
-                                "repeat": field.repeat,
-                                "repeat_capacity": field.repeat_capacity,
-                                "conditional_on": field.conditional_on,
-                                "fields": [field_dict],
-                            }
-                        )
-                else:
-                    fields_list.append(
-                        {
-                            **field_dict,
-                            "repeat": field.repeat,
-                            "repeat_capacity": field.repeat_capacity,
-                        }
-                    )
-
-        steps_list = list(steps_dict.values())
-        return Response({"form_type": form_type, "steps": steps_list})

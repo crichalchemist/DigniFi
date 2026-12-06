@@ -3,8 +3,7 @@
 Business intent: forms are prepared only from an intake the filer completed, because only
 then does an empty list mean "the filer said none". The browser can't claim that state
 (DIG-151). Changing intake data after Complete sets the intake back to in progress, so the
-filer presses Complete again, which re-runs its checks. Form answers, SOFA and the filing
-fee are not intake data and never reopen it.
+filer presses Complete again, which re-runs its checks. The filing fee, exemptions and means-test pages are not intake data and never reopen it.
 """
 
 from datetime import date
@@ -1269,10 +1268,7 @@ def test_a_write_that_loaded_the_intake_before_complete_still_reopens_it(complet
 # ── What is not intake data ───────────────────────────────────────────
 
 
-def test_form_answers_leave_a_completed_intake_complete(filer, completed):
-    # Form answers posted after Complete must not send the filer back to the wizard. (A waiver
-    # filer answers 103B lines 17-19 on the filing-fee page since 4h; the bulk endpoint still
-    # stores any answer: binding.)
+def test_the_old_answers_endpoint_is_gone_and_a_completed_intake_stays_complete(filer, completed):
     client, _ = filer
 
     answers = client.post(
@@ -1288,7 +1284,7 @@ def test_form_answers_leave_a_completed_intake_complete(filer, completed):
         },
         format="json",
     )
-    assert answers.status_code == 200
+    assert answers.status_code == 404
     assert _status(completed) == "completed"
 
 

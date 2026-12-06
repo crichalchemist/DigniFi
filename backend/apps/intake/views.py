@@ -44,7 +44,6 @@ from .models import (
     ExemptionAnswers,
     ExemptionClaim,
     FilingFee,
-    FormAnswer,
     IntakeSession,
 )
 
@@ -58,7 +57,6 @@ from .serializers import (
     LAW_AND_OTHER_LAW_REFUSAL,
     NO_CLAIMS_AND_CLAIMS_REFUSAL,
     AssetInfoSerializer,
-    BulkAnswerPayloadSerializer,
     CodebtorRowSerializer,
     CodebtorSerializer,
     DebtInfoSerializer,
@@ -426,36 +424,6 @@ class IntakeSessionViewSet(viewsets.ModelViewSet):
         }
 
         return Response(summary_data)
-
-    @action(detail=True, methods=["post"], url_path="answers/bulk", url_name="bulk-answers")
-    def bulk_answers(self, request, pk=None):
-        session = self.get_object()
-        serializer = BulkAnswerPayloadSerializer(data=request.data)
-        serializer.is_valid(raise_exception=True)
-
-        answers_data = serializer.validated_data["answers"]
-        created_count = 0
-        updated_count = 0
-
-        with transaction.atomic():
-            for ans in answers_data:
-                binding = ans["binding"]
-                val = ans["value"]
-
-                if binding.startswith("answer:"):
-                    form_type, _, key = binding[len("answer:") :].partition(".")
-                    obj, created = FormAnswer.objects.update_or_create(
-                        session=session,
-                        form_type=form_type,
-                        field_key=key,
-                        defaults={"value": val},
-                    )
-                    if created:
-                        created_count += 1
-                    else:
-                        updated_count += 1
-
-        return Response({"status": "success", "created": created_count, "updated": updated_count})
 
     @action(detail=True, methods=["get", "post", "put"], url_path="contracts", url_name="contracts")
     def contracts(self, request, pk=None):

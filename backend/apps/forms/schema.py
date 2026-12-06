@@ -33,23 +33,6 @@ from apps.forms.services.widgets import (
 
 
 @dataclass(frozen=True)
-class UIFieldSpec:
-    step: str
-    prompt: str
-    widget: str
-    help_text: str | None = None
-
-    @classmethod
-    def from_dict(cls, data: dict) -> UIFieldSpec:
-        return cls(
-            step=data.get("step", "Unknown Step"),
-            prompt=data.get("prompt", ""),
-            widget=data.get("widget", "text"),
-            help_text=data.get("help_text"),
-        )
-
-
-@dataclass(frozen=True)
 class FieldSpec:
     """Specification for a single form field."""
 
@@ -73,7 +56,6 @@ class FieldSpec:
     choices: dict[str, str] | None = None
     # One widget of pdf_field: its index tag on `page`. None fills every widget of the name.
     tag: str | None = None
-    ui: UIFieldSpec | None = None
 
 
 @dataclass(frozen=True)
@@ -218,9 +200,7 @@ def load_schema(form_type: str) -> FormSchema:
     # Convert field dicts to FieldSpec dataclass instances
     fields = []
     for field_data in raw["fields"]:
-        ui_data = field_data.pop("ui", None)
-        ui_spec = UIFieldSpec.from_dict(ui_data) if ui_data else None
-        fields.append(FieldSpec(**field_data, ui=ui_spec))
+        fields.append(FieldSpec(**field_data))
 
     groups = {
         name: GroupSpec(
