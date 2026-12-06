@@ -1,0 +1,161 @@
+// Every in-app link names a route the app serves, and each `?step=` names a wizard step (4i-ii,
+// T5). The backend half is test_rule_fixes.py, which reads App.tsx the same way.
+import { describe, expect, it } from 'vitest';
+import appSource from '../App.tsx?raw';
+import dashboardSource from '../pages/FormDashboard.tsx?raw';
+import { WIZARD_STEPS } from '../constants/wizardSteps';
+
+// Vite 7's glob form. No typecheck reads this file, so the first assertion below (the glob read
+// App.tsx and a page) is what proves the form works.
+const SOURCES = Object.fromEntries(
+  Object.entries(
+    import.meta.glob<string>('../**/*.{ts,tsx}', {
+      query: '?raw',
+      import: 'default',
+      eager: true,
+    })
+  ).filter(
+    ([key]) =>
+      !key.includes('/__tests__/') &&
+      !key.startsWith('../test/') &&
+      !key.endsWith('.test.ts') &&
+      !key.endsWith('.test.tsx')
+  )
+);
+
+const STEP_KEYS = new Set<string>(WIZARD_STEPS.map((s) => s.key));
+
+// A served route is a <Route> whose element is not a <Navigate>; the pattern reads one line.
+const ROUTES = new Set<string>(
+  [...appSource.matchAll(/<Route path="(\/[^":]*)" element=\{<(?!Navigate\b)/g)].map((m) => m[1])
+);
+const REDIRECTS = new Map<string, string>(
+  [
+    ...appSource.matchAll(
+      /<Route path="([^"]+)" element=\{<Navigate to="([^"]+)" replace \/>\} \/>/g
+    ),
+  ].map((m) => [m[1], m[2]])
+);
+
+// A template literal contributes its text up to the first `${`.
+const LINK_PATTERNS: {
+  name: string;
+  pattern: RegExp;
+  sentinel: [file: string, link: string];
+  floor: number;
+}[] = [
+  {
+    name: 'navigate(',
+    pattern: /navigate\(\s*['"`](\/[^'"`$]*)/g,
+    sentinel: ['../pages/ExemptionsPage.tsx', '/means-test'],
+    floor: 15,
+  },
+  {
+    name: 'to=',
+    pattern: /\bto=\{?\s*['"`](\/[^'"`$]*)/g,
+    sentinel: ['../components/common/AppHeader.tsx', '/intake'],
+    floor: 19,
+  },
+  {
+    name: 'href=',
+    pattern: /href="(\/[^"#]*)"/g,
+    sentinel: ['../pages/RegisterPage.tsx', '/terms'],
+    floor: 1,
+  },
+  {
+    name: 'page:',
+    pattern: /\bpage:\s*['"`](\/[^'"`$]*)/g,
+    sentinel: ['../pages/FormDashboard.tsx', '/means-test'],
+    floor: 1,
+  },
+  {
+    name: 'to:',
+    pattern: /\bto:\s*['"`](\/[^'"`$]*)/g,
+    sentinel: ['../pages/FormDashboard.tsx', '/intake?step='],
+    floor: 1,
+  },
+];
+
+const linksIn = (source: string, pattern: RegExp) => [...source.matchAll(pattern)].map((m) => m[1]);
+
+describe('no dead links', () => {
+  it('every in-app link names a route the app serves', () => {
+    expect(Object.keys(SOURCES)).toContain('../App.tsx');
+    expect(Object.keys(SOURCES)).toContain('../pages/ExemptionsPage.tsx');
+    expect(ROUTES.size).toBeGreaterThanOrEqual(10);
+
+    for (const { name, pattern, sentinel, floor } of LINK_PATTERNS) {
+      const all: string[] = [];
+      for (const [file, source] of Object.entries(SOURCES)) {
+        for (const link of linksIn(source, pattern)) {
+          all.push(link);
+          const route = link.split(/[?#]/)[0];
+          expect(ROUTES.has(route), `${name} in ${file}: ${link} is no served route`).toBe(true);
+          const step = /\?step=(\w+)/.exec(link)?.[1];
+          if (step !== undefined) {
+            expect(STEP_KEYS.has(step), `${name} in ${file}: ${link} names no step`).toBe(true);
+          }
+        }
+      }
+      expect(linksIn(SOURCES[sentinel[0]] ?? '', pattern), `${name} lost its sentinel`).toContain(
+        sentinel[1]
+      );
+      // A removed link lowers its pattern's floor on purpose; there is no total, so one
+      // pattern's links can't stand in for another's.
+      expect(all.length, `${name} found ${all.length} links`).toBeGreaterThanOrEqual(floor);
+    }
+  });
+
+  it('the six forms with a destination each name a route and a step that exist', () => {
+    const start = dashboardSource.indexOf('const answerPathOf');
+    const end = dashboardSource.indexOf('\n  };', start);
+    expect(start).toBeGreaterThan(-1);
+    const body = dashboardSource.slice(start, end);
+    const paths = new Set([...body.matchAll(/'(\/[^']*)'/g)].map((m) => m[1]));
+    expect(paths).toEqual(
+      new Set([
+        '/intake?step=contracts',
+        '/filing-fee',
+        '/intake?step=debts',
+        '/intake?step=plans',
+        '/intake?step=last_few_years_1',
+        '/means-test',
+      ])
+    );
+    for (const path of paths) {
+      expect(ROUTES.has(path.split('?')[0]), path).toBe(true);
+      const step = /\?step=(\w+)/.exec(path)?.[1];
+      if (step !== undefined) expect(STEP_KEYS.has(step), path).toBe(true);
+    }
+  });
+
+  it('nothing links to a retired page, and its old links redirect to the forms dashboard', () => {
+    const retired = /['"`]\/(ask|sofa)/;
+    for (const [file, source] of Object.entries(SOURCES)) {
+      if (file === '../App.tsx') continue;
+      expect(retired.test(source), `${file} names a retired page`).toBe(false);
+    }
+    const lines = appSource.split('\n').map((l) => l.trim());
+    const I16 = '<Route path="/ask/:formType" element={<Navigate to="/forms" replace />} />';
+    const I17 = '<Route path="/sofa" element={<Navigate to="/forms" replace />} />';
+    expect(lines.filter((l) => /['"`]\/(ask|sofa)/.test(l))).toEqual([I16, I17]);
+    const at = lines.indexOf(
+      '<Route path="/fee-waiver" element={<Navigate to="/filing-fee" replace />} />'
+    );
+    expect(at).toBeGreaterThan(-1);
+    expect(lines[at + 1]).toBe(I16);
+    expect(lines[at + 2]).toBe(I17);
+    expect(REDIRECTS.get('/ask/:formType')).toBe('/forms');
+    expect(REDIRECTS.get('/sofa')).toBe('/forms');
+    expect(ROUTES.has('/ask')).toBe(false);
+    expect(ROUTES.has('/sofa')).toBe(false);
+  });
+
+  it('every redirect lands on a page the app serves', () => {
+    expect(REDIRECTS.size).toBeGreaterThanOrEqual(3);
+    for (const [from, to] of REDIRECTS) {
+      expect(ROUTES.has(to), `${from} redirects to ${to}`).toBe(true);
+      expect(ROUTES.has(from), `${from} is both a route and a redirect`).toBe(false);
+    }
+  });
+});

@@ -43,6 +43,128 @@ def _pages():
     return set(re.findall(r"'(/[^']*)':", labels))
 
 
+def _routes():
+    """
+    The routes frontend/src/App.tsx serves: each `<Route path="/x" element={<Page />} />` whose
+    element is not a `<Navigate>`. A redirect is no served route: a link to one lands on its
+    target, and a page the dashboard links must be a page. The pattern reads one `<Route ...>`
+    line at a time, so a wrapped line drops its route (the floor test says so).
+    """
+    app = (FRONTEND / "App.tsx").read_text()
+    return set(re.findall(r'<Route path="(/[^":]*)" element=\{<(?!Navigate\b)', app))
+
+
+def _constant(value):
+    """A string constant, or a conditional whose branches are, recursively; else nothing."""
+    if isinstance(value, ast.Constant) and isinstance(value.value, str):
+        return {value.value}
+    if isinstance(value, ast.IfExp):
+        body, orelse = _constant(value.body), _constant(value.orelse)
+        if body is not None and orelse is not None:
+            return body | orelse
+    return None
+
+
+def _target_name(target):
+    return getattr(target, "id", None) or getattr(target, "attr", None)
+
+
+def _local_functions(tree):
+    """Each function the module defines, nested ones included, by name."""
+    return {
+        node.name: node
+        for node in ast.walk(tree)
+        if isinstance(node, ast.FunctionDef | ast.AsyncFunctionDef)
+    }
+
+
+def _namedtuple_fields(tree):
+    """Each namedtuple the module assigns from a constant field string, to its field names."""
+    fields = {}
+    for node in ast.walk(tree):
+        if not (isinstance(node, ast.Assign) and isinstance(node.value, ast.Call)):
+            continue
+        func = node.value.func
+        if _target_name(func) != "namedtuple" or len(node.value.args) < 2:
+            continue
+        spec = node.value.args[1]
+        if isinstance(spec, ast.Constant) and isinstance(spec.value, str):
+            for target in node.targets:
+                if isinstance(target, ast.Name):
+                    fields[target.id] = spec.value.replace(",", " ").split()
+    return fields
+
+
+def _named_steps_and_pages():
+    """
+    The steps and pages the backend's code names as a fix, by clause (a) to (f), each
+    {"step": set, "page": set}: only string constants are collected, so `step=None`, an int
+    and a non-fix `STEP = 0.5` are skipped. Every apps/**/*.py outside tests and migrations is
+    read.
+
+    (a) a `step=` or `page=` keyword in any call; (b) the second positional argument of Gap or
+    ClaimStepGap; (c) a value assigned to a name or attribute `step`, `STEP`, `page` or `PAGE`
+    (a conditional of constants too); (d) the value under a constant "step" or "page" key of a
+    dict literal; (e) what a call by bare name passes, by keyword or position, to a parameter
+    named `step` or `page` of a function the same module defines; (f) the constant at a field
+    named `step` or `page` in a call of a namedtuple the same module assigns.
+
+    Not read here: PETITION_STEP_OF_KEY (test_answer_records.py); _PETITION_FIXES and
+    _AFFAIRS_FIXES, which are spread into RULE_FIXES and checked by
+    test_every_fix_is_a_step_or_page_the_dashboard_links; record_step's branches
+    (test_every_step_a_namespace_names_is_a_wizard_step). A comparison such as
+    `g.step == "debtor_info"` is no link and is not read.
+    """
+    found = {c: {"step": set(), "page": set()} for c in "abcdef"}
+
+    def add(clause, kind, value):
+        constants = _constant(value) if value is not None else None
+        if constants:
+            found[clause][kind] |= constants
+
+    for path in (settings.BASE_DIR / "apps").rglob("*.py"):
+        if {"tests", "migrations"} & set(path.parts):
+            continue
+        tree = ast.parse(path.read_text())
+        functions = _local_functions(tree)
+        tuples = _namedtuple_fields(tree)
+        for node in ast.walk(tree):
+            if isinstance(node, ast.Call):
+                for keyword in node.keywords:
+                    if keyword.arg in ("step", "page"):
+                        add("a", keyword.arg, keyword.value)
+                name = _target_name(node.func)
+                if name in ("Gap", "ClaimStepGap") and len(node.args) > 1:
+                    add("b", "step", node.args[1])
+                if isinstance(node.func, ast.Name) and node.func.id in functions:
+                    params = [a.arg for a in functions[node.func.id].args.args]
+                    for kind in ("step", "page"):
+                        if kind in params and params.index(kind) < len(node.args):
+                            add("e", kind, node.args[params.index(kind)])
+                        for keyword in node.keywords:
+                            if keyword.arg == kind and kind in params:
+                                add("e", kind, keyword.value)
+                if isinstance(node.func, ast.Name) and node.func.id in tuples:
+                    for kind in ("step", "page"):
+                        if kind in tuples[node.func.id]:
+                            at = tuples[node.func.id].index(kind)
+                            if at < len(node.args):
+                                add("f", kind, node.args[at])
+            elif isinstance(node, ast.Assign | ast.AnnAssign):
+                targets = node.targets if isinstance(node, ast.Assign) else [node.target]
+                for target in targets:
+                    name = _target_name(target)
+                    if name in ("step", "STEP"):
+                        add("c", "step", node.value)
+                    elif name in ("page", "PAGE"):
+                        add("c", "page", node.value)
+            elif isinstance(node, ast.Dict):
+                for key, value in zip(node.keys, node.values, strict=True):
+                    if isinstance(key, ast.Constant) and key.value in ("step", "page"):
+                        add("d", key.value, value)
+    return found
+
+
 def _raises_precondition(node):
     """
     Whether the node calls PreconditionMissing, by its name or as an attribute, such as
@@ -137,9 +259,64 @@ def test_every_fix_is_a_step_or_page_the_dashboard_links():
         *preconditions,
         {"step": IncomeNotSplit.step},
         {"page": IntakeNotFinished.page},
+        *_sheet_column_fixes(),
+        # A derived box stays out: fix_for on a derived checkbox may have no RULE_FIXES entry.
+        *(
+            binding_fix(f.binding)
+            for form_type in get_all_form_types()
+            for f in load_schema(form_type).fields
+            if f.source != "derived" and f.binding
+        ),
     ]
     unlinked = [fix for fix in fixes for kind, target in fix.items() if target not in targets[kind]]
     assert unlinked == []
+
+
+def _sheet_column_fixes():
+    """binding_fix of every sheet column's binding and of each binding it covers."""
+    return [
+        binding_fix(b)
+        for form_type in get_all_form_types()
+        for group in load_schema(form_type).groups.values()
+        if group.sheet is not None
+        for column in group.sheet.columns
+        for b in (column.binding, *(column.covers or ()))
+    ]
+
+
+def test_the_route_pattern_reads_every_route():
+    if not FRONTEND.is_dir():
+        pytest.skip("the frontend's source isn't here (compose's backend mounts backend/ only)")
+    assert (
+        len(_routes()) >= 10
+    ), "the route pattern read fewer routes than App.tsx serves; a <Route> line may have wrapped"
+
+
+def test_every_page_the_dashboard_links_is_a_route_the_app_serves():
+    if not FRONTEND.is_dir():
+        pytest.skip("the frontend's source isn't here (compose's backend mounts backend/ only)")
+    assert _pages()
+    assert _pages() <= _routes(), _pages() - _routes()
+
+
+def test_every_step_and_page_the_backend_names_is_one_the_app_serves():
+    if not FRONTEND.is_dir():
+        pytest.skip("the frontend's source isn't here (compose's backend mounts backend/ only)")
+    steps, pages = _wizard_steps(), _pages()
+    for clause, found in _named_steps_and_pages().items():
+        assert found["step"] | found["page"], f"clause ({clause}) found no constant"
+        assert found["step"] <= steps, (clause, found["step"] - steps)
+        assert found["page"] <= pages, (clause, found["page"] - pages)
+
+
+def test_the_dashboards_form_types_are_the_registrys():
+    if not FRONTEND.is_dir():
+        pytest.skip("the frontend's source isn't here (compose's backend mounts backend/ only)")
+    types = (FRONTEND / "types" / "api.ts").read_text()
+    union = re.search(r"export type FormType =(.*?);", types, re.DOTALL)[1]
+    dashboard = set(re.findall(r"'(\w+)'", union))
+    assert dashboard == set(get_all_form_types())
+    assert len(dashboard) == 21 == len(get_all_form_types())
 
 
 @pytest.mark.parametrize(
@@ -284,6 +461,20 @@ def test_a_refusal_sends_the_filer_to_where_the_value_came_from(field, fix):
 def test_no_fix_names_a_route_the_app_no_longer_serves():
     assert binding_fix("sofa.creditor_payments[].creditor_name") == {}
     assert {"page": "/sofa"} not in RULE_FIXES.values()
+    assert binding_fix("answer:form_107.q1") == {}
+    schemas = [load_schema(form_type) for form_type in get_all_form_types()]
+    # fix_for reads RULE_FIXES for a derived field, and a derived checkbox may have no entry.
+    fixes = [
+        *RULE_FIXES.values(),
+        *(
+            fix_for(f)
+            for schema in schemas
+            for f in schema.fields
+            if f.type in ("text", "choice") or f.source != "derived"
+        ),
+        *_sheet_column_fixes(),
+    ]
+    assert [f for f in fixes if f.get("page", "").startswith(("/ask", "/sofa"))] == []
 
 
 def test_changing_a_refusals_fix_leaves_the_map_alone():
