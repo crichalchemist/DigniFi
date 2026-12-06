@@ -6,16 +6,46 @@ told the same thing on Review as Complete tells them (4i-i, T5a1).
 """
 
 import json
+from datetime import date
+from decimal import Decimal
 from types import MappingProxyType
 
 import pytest
 from django.conf import settings
+from django.contrib.auth import get_user_model
+from django.core.management import call_command
+from rest_framework.test import APIClient
 
+from apps.districts.models import District
+from apps.forms.models import GeneratedForm
+from apps.forms.registry import build_field_values
+from apps.forms.schema import load_schema
 from apps.forms.services import petition_fit
-from apps.intake.models import IntakeSession, PetitionAnswers
+from apps.forms.tests.pdf_readback import read_drawn
+from apps.intake.affairs import AFFAIRS_GATE_L13
+from apps.intake.claims import CLAIM_GAP_LEGACY_VEHICLE
+from apps.intake.completion import completion_gaps
+from apps.intake.models import (
+    DebtorInfo,
+    ExemptionAnswers,
+    ExpenseInfo,
+    IncomeInfo,
+    IntakeSession,
+    PetitionAnswers,
+    PropertyAffairsAnswers,
+)
 from apps.intake.petition import FORMS_OF_KEY
-from apps.intake.review import review_answer_gaps, review_step_gaps
-from apps.intake.tests.builders import answer_petition
+from apps.intake.review import (
+    DETAIL_COUNSELING_NOT_YET,
+    DETAIL_NOT_REQUIRED,
+    GATE_AWARE_CONSEQUENCES,
+    GATE_AWARE_FRAUD,
+    review_answer_gaps,
+    review_step_gaps,
+)
+from apps.intake.tests.builders import answer_household, answer_petition, finish_intake
+
+User = get_user_model()
 
 FRONTEND = settings.BASE_DIR.parent / "frontend" / "src"
 CASES = (
@@ -99,3 +129,208 @@ def test_a_long_name_kept_under_no_is_never_measured(filer, monkeypatch):
 def test_the_default_too_wide_is_empty_and_shared_safely():
     # The argument's default is one immutable empty mapping, never a mutable dict
     assert isinstance(review_answer_gaps.__defaults__[0], MappingProxyType)
+
+
+# --- Step 12 holds Complete (4i-i, T5c) -------------------------------------------------------
+
+
+@pytest.fixture
+def finished(db):
+    """A session whose every step is answered, step 12's included (the builders' defaults), with
+    a median table in force so the forms can be prepared."""
+    call_command("loaddata", "ilnd_2025_data", verbosity=0)
+    user = User.objects.create_user(username="reviewfiler", password="pw")
+    session = IntakeSession.objects.create(
+        user=user, district=District.objects.get(code="ilnd"), current_step=12
+    )
+    DebtorInfo.objects.create(
+        session=session,
+        first_name="Jane",
+        last_name="Doe",
+        ssn="900-12-3456",  # IRS-reserved range: synthetic
+        date_of_birth=date(1990, 1, 15),
+        street_address="123 Main St",
+        city="Chicago",
+        state="IL",
+        zip_code="60601",
+    )
+    IncomeInfo.objects.create(
+        session=session, marital_status="not_married", monthly_gross_wages=Decimal("2000.00")
+    )
+    answer_household(session, payroll_tax=Decimal("250.00"))
+    finish_intake(session)
+    return session
+
+
+@pytest.fixture
+def client(finished):
+    api = APIClient()
+    api.force_authenticate(finished.user)
+    return api
+
+
+def _url(session, action=""):
+    return f"/api/intake/sessions/{session.pk}/{action}"
+
+
+def _fresh(session):
+    return IntakeSession.objects.get(pk=session.pk)
+
+
+def _line_15_boxes():
+    return {
+        f.pdf_field: f
+        for f in load_schema("form_101").fields
+        if f.label.startswith("Debtor 1, line 15")
+    }
+
+
+def _ticked_on_line_15(pdf_bytes):
+    boxes = _line_15_boxes()
+    return {
+        w.full_name
+        for w in read_drawn("form_101", pdf_bytes)
+        if w.full_name in boxes and w.state not in ("", "/Off")
+    }
+
+
+def _generate(client, session, form_type="form_101"):
+    return client.post(
+        "/api/forms/generate/", {"session_id": session.pk, "form_type": form_type}, format="json"
+    )
+
+
+def test_complete_refuses_while_a_review_gate_is_open_with_step_review(finished, client):
+    answer_petition(finished, aware_fraud=None)
+
+    response = client.post(_url(finished, "complete/"))
+
+    assert response.status_code == 400
+    assert response.data["errors"] == [{"step": "review", "message": GATE_AWARE_FRAUD}]
+
+
+def test_step_12s_gaps_come_after_step_11s_and_before_the_legacy_gaps(finished):
+    # A line 13 gate (step 11), a review gate and a typed vehicle payment no link covers (the
+    # claims tail) come in wizard order, the tail last
+    record = PropertyAffairsAnswers.objects.get(session=finished)
+    record.merge({"l13_answer": None})
+    record.save()
+    answer_petition(finished, aware_consequences=None)
+    ExpenseInfo.objects.filter(session=finished).update(vehicle_payment=Decimal("500.00"))
+
+    listed = [(g.step, str(g)) for g in completion_gaps(_fresh(finished))]
+
+    assert listed == [
+        ("last_few_years_2", AFFAIRS_GATE_L13),
+        ("review", GATE_AWARE_CONSEQUENCES),
+        ("debts", CLAIM_GAP_LEGACY_VEHICLE.format(typed="500.00", linked="0.00")),
+    ]
+
+
+def test_not_yet_lets_complete_through_and_form_101_prints_line_15_blank(finished, client):
+    answer_petition(finished, credit_counseling="not_yet")
+
+    assert client.post(_url(finished, "complete/")).status_code == 200
+    gaps = client.get(_url(finished, "gaps/")).data["gaps"]
+    assert gaps == [
+        {
+            "message": DETAIL_COUNSELING_NOT_YET,
+            "step": "review",
+            "kind": "detail",
+            "forms": ["form_101"],
+        }
+    ]
+    values = build_field_values("form_101", _fresh(finished))
+    assert not {k for k in _line_15_boxes() if values.get(k) == "/On"}
+    generated = _generate(client, finished)
+    assert generated.status_code == 200, generated.data
+    download = client.get(f"/api/forms/{generated.data['form']['id']}/download/")
+    assert _ticked_on_line_15(download.content) == set()
+
+
+def test_not_required_with_no_reason_generates_with_the_parent_box_alone(finished, client):
+    answer_petition(finished, credit_counseling="not_required")
+
+    assert client.post(_url(finished, "complete/")).status_code == 200
+    gaps = client.get(_url(finished, "gaps/")).data["gaps"]
+    assert gaps == [
+        {
+            "message": DETAIL_NOT_REQUIRED,
+            "step": "review",
+            "kind": "detail",
+            "forms": ["form_101"],
+        }
+    ]
+    generated = _generate(client, finished)
+    assert generated.status_code == 200, generated.data
+    download = client.get(f"/api/forms/{generated.data['form']['id']}/download/")
+    parent = next(
+        k for k, f in _line_15_boxes().items() if f.rule == "credit_counseling_not_required"
+    )
+    assert _ticked_on_line_15(download.content) == {parent}
+
+
+def test_an_exigent_explanation_stored_prints_nowhere_on_form_101(finished):
+    # R-6: Review doesn't ask the explanation, so a stored one is never printed
+    answer_petition(finished, credit_counseling="exigent", exigent_text="Demo exigent explanation")
+
+    values = build_field_values("form_101", _fresh(finished))
+
+    exigent = next(k for k, f in _line_15_boxes().items() if f.rule == "credit_counseling_exigent")
+    assert values[exigent] == "/On"
+    assert not [v for v in values.values() if "Demo exigent explanation" in str(v)]
+
+
+def test_an_intake_completed_without_step_12s_answers_is_refused_at_generate_with_the_review_step(
+    finished, client
+):
+    assert client.post(_url(finished, "complete/")).status_code == 200
+    record = PetitionAnswers.objects.get(session=finished)
+    record.merge({"aware_consequences": None, "aware_fraud": None, "paid_preparer": None})
+    record.save()  # saved without reopening: the intake is still completed
+    rows = {
+        t: GeneratedForm.objects.create(session=finished, form_type=t, status="generated")
+        for t in ("form_101", "form_122a1")
+    }
+    refusal = {"error": GATE_AWARE_CONSEQUENCES, "step": "review"}
+
+    single = _generate(client, finished)
+    everything = client.post("/api/forms/generate_all/", {"session_id": finished.pk}, format="json")
+    filed = client.post(f"/api/forms/{rows['form_122a1'].pk}/mark_filed/")
+
+    assert (single.status_code, single.data) == (422, {"form_type": "form_101", **refusal})
+    assert (everything.status_code, everything.data) == (422, refusal)
+    assert "form_type" not in everything.data
+    assert GeneratedForm.objects.filter(pk__in=[r.pk for r in rows.values()]).count() == 2
+    assert (filed.status_code, filed.data) == (422, {"form_type": "form_122a1", **refusal})
+    assert GeneratedForm.objects.get(pk=rows["form_122a1"].pk).status == "generated"
+
+    answer_petition(finished, aware_consequences="yes", aware_fraud="yes", paid_preparer="no")
+    ExemptionAnswers.objects.filter(session=finished).update(funds_available=None)
+    refused = _generate(client, finished)
+    assert refused.status_code == 422
+    assert refused.data["page"] == "/exemptions"
+
+
+def test_the_gaps_endpoint_puts_the_blank_preparer_name_on_three_cards(finished, client):
+    answer_petition(finished, paid_preparer="yes")
+
+    (gap,) = client.get(_url(finished, "gaps/")).data["gaps"]
+
+    assert gap["forms"] == ["form_101", "form_106dec", "form_107"]
+
+
+def test_a_review_answer_changed_after_complete_reopens_the_intake_and_complete_finishes_it_again(
+    finished, client
+):
+    assert client.post(_url(finished, "complete/")).status_code == 200
+    assert _fresh(finished).status == "completed"
+
+    patched = client.patch(
+        _url(finished), {"petition_answers": {"aware_fraud": "no"}}, format="json"
+    )
+
+    assert patched.status_code == 200, patched.data
+    assert _fresh(finished).status == "in_progress"
+    assert client.post(_url(finished, "complete/")).status_code == 200
+    assert _fresh(finished).status == "completed"

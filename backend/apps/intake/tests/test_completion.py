@@ -22,7 +22,7 @@ from apps.eligibility.services import MeansTestCalculator
 from apps.forms.models import GeneratedForm
 from apps.forms.schema import load_schema
 from apps.forms.services.fill_resolver import resolve
-from apps.intake import affairs
+from apps.intake import affairs, review
 from apps.intake.affairs import (
     AFFAIRS_GATE_L2,
     AFFAIRS_GATE_L4,
@@ -598,6 +598,10 @@ def test_complete_lists_every_gap_in_wizard_order(filer, district):
         {"step": "last_few_years_1", "message": AFFAIRS_GATE_L12},
         # Step 11's lines, after step 10's and in the form's order (4g-ii).
         *[{"step": "last_few_years_2", "message": gate} for gate in STEP_11_GATES],
+        # Step 12's three gates, after step 11's and before the claims tail (4i-i)
+        {"step": "review", "message": review.GATE_AWARE_CONSEQUENCES},
+        {"step": "review", "message": review.GATE_AWARE_FRAUD},
+        {"step": "review", "message": review.GATE_PAID_PREPARER},
     ]
     assert _status(session) == "started"
 
@@ -654,6 +658,11 @@ def test_complete_lists_every_gap_in_wizard_order(filer, district):
             )
         ],
         *[("last_few_years_2", Gap.GATE, gate) for gate in STEP_11_GATES],
+        # Step 12's three gates, then its line 15 detail, before the claims tail (4i-i)
+        ("review", Gap.GATE, review.GATE_AWARE_CONSEQUENCES),
+        ("review", Gap.GATE, review.GATE_AWARE_FRAUD),
+        ("review", Gap.GATE, review.GATE_PAID_PREPARER),
+        ("review", Gap.DETAIL, review.DETAIL_COUNSELING),
         (
             "debts",
             Gap.GATE,
@@ -674,6 +683,7 @@ def test_complete_lists_every_gap_in_wizard_order(filer, district):
     answer_petition(session, debt_nature="business")
     listed = [(g.step, g.kind, str(g)) for g in completion_gaps(session)]
 
+    # answer_petition above gave step 12 its defaults too, so step 12 lists nothing here (4i-i)
     assert listed[-20:] == [
         ("plans", Gap.DETAIL, LEASE_GAP_NONE.format(name="Demo Leasing")),
         (
