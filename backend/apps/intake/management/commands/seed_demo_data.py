@@ -9,6 +9,7 @@ import json
 from collections.abc import Callable, Mapping, Sequence
 from datetime import date, timedelta
 from decimal import Decimal
+from types import MappingProxyType
 
 from django.contrib.auth import get_user_model
 from django.core.management.base import BaseCommand
@@ -176,11 +177,27 @@ def _exempt(position: str, law: str, amount=None, short: str | None = None) -> d
     return {"position": position, "law": law, "amount": amount, "short": short}
 
 
+# Step 12's answers (4i-i). Line 15's certificate was received about three weeks before the fill
+# date; no key stores that date, since line 15 has no date box (R-43).
+REVIEW_ANSWERS = MappingProxyType(
+    {
+        # DRAFT: counsel C-40
+        "credit_counseling": "certificate",
+        # DRAFT: counsel C-40
+        "aware_consequences": "yes",
+        # DRAFT: counsel C-40
+        "aware_fraud": "yes",
+        # DRAFT: counsel C-43 (DIG-590), production-blocking
+        "paid_preparer": "no",
+    }
+)
+
+
 def _petition(rents_residence: str, **more) -> dict:
     """Form 101's asked answers (4b-ii, 4d): every step 1 question No, filing here because the
     persona lived here, no hazardous property, the rent answer (with no eviction judgment under a
     Yes), and debts mainly consumer debts with No to both of Form 122A-1Supp's military questions
-    (D18). Nothing for 4i's keys, which no step asks yet; `more` adds a persona's own answers.
+    (D18). Step 12's answers come from REVIEW_ANSWERS (4i-i); `more` adds a persona's own answers.
     """
     answers = {
         **dict.fromkeys(STEP_1_GATES, "no"),
@@ -190,6 +207,7 @@ def _petition(rents_residence: str, **more) -> dict:
         "debt_nature": "consumer",
         "disabled_veteran": "no",
         "reservist": "no",
+        **REVIEW_ANSWERS,
     }
     if rents_residence == "yes":
         answers["eviction_judgment"] = "no"

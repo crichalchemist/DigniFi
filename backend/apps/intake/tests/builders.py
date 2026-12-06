@@ -302,7 +302,7 @@ def finish_intake(session, **expense_over) -> None:
 
 # Form 101's answers that finish its steps (4b-ii, 4d): every step 1 question No, the venue as
 # "lived here", the hazard No, the rent No, and line 16 consumer with both military questions No.
-# Nothing for 4i's keys, which no step asks yet.
+# and step 12's answers as the personas give them (4i-i).
 PETITION_DEFAULTS = MappingProxyType(
     {
         **dict.fromkeys(STEP_1_GATES, "no"),
@@ -310,6 +310,14 @@ PETITION_DEFAULTS = MappingProxyType(
         "hazard_answer": "no",
         "rents_residence": "no",
         **DEBT_NATURE_DEFAULTS,
+        # DRAFT: counsel C-40
+        "credit_counseling": "certificate",
+        # DRAFT: counsel C-40
+        "aware_consequences": "yes",
+        # DRAFT: counsel C-40
+        "aware_fraud": "yes",
+        # DRAFT: counsel C-43 (DIG-590), production-blocking
+        "paid_preparer": "no",
     }
 )
 

@@ -26,7 +26,6 @@ from apps.eligibility.means_inputs import read_inputs, read_tables
 from apps.eligibility.means_lines import work_out
 from apps.eligibility.models import MeansTest
 from apps.forms.registry import build_parts, packet
-from apps.forms.services.answer_records import PETITION_STEP_OF_KEY
 from apps.forms.services.exemption_items import exemption_items
 from apps.forms.services.pdf_filler import PDFFormFiller
 from apps.intake.affairs import affairs_step_gaps, property_affairs_step_gaps
@@ -963,18 +962,20 @@ def test_no_persona_gets_the_supp():
     assert [persona for persona, forms in packets.items() if "form_122a2" in forms] == ["priya"]
 
 
-@pytest.mark.django_db
-def test_no_seed_builder_or_fixture_writes_a_4i_key():
-    # 4i asks these on other steps; until then a stored answer would be a sworn answer no screen
-    # collected, printed on Form 101 (PF-R2, PF2-8). The set is derived, so a key 4i adds to the
-    # record is caught by name.
-    forbidden = {
-        key
-        for key, step in PETITION_STEP_OF_KEY.items()
-        if step not in ("debtor_info", "assets", "debts", "contracts")
-    }
-    assert {"paid_preparer", "credit_counseling"} <= forbidden
+STEP_12_ANSWERS = {
+    "credit_counseling": "certificate",
+    "aware_consequences": "yes",
+    "aware_fraud": "yes",
+    "paid_preparer": "no",
+}
+STEP_12_ABSENT = ("exigent_text", "not_required_reason", "preparer_name")
 
+
+@pytest.mark.django_db
+def test_the_seed_and_the_builders_answer_step_12_as_drafted():
+    # R-27: every seeded persona and every builder session answers line 15, page 8's two
+    # awareness questions and the paid preparer as drafted for counsel, and writes none of the
+    # keys that answer only a different choice. exigent_text is forbidden by name.
     call_command("loaddata", "ilnd_2025_data", verbosity=0)
     call_command("seed_demo_data", stdout=StringIO())
     seeded = [s.petition_answers.get_answers() for s in IntakeSession.objects.all()]
@@ -992,7 +993,38 @@ def test_no_seed_builder_or_fixture_writes_a_4i_key():
     ]
 
     assert all(written)
-    assert [sorted(forbidden & set(answers)) for answers in written] == [[]] * len(written)
+    assert [{key: answers.get(key) for key in STEP_12_ANSWERS} for answers in written] == [
+        STEP_12_ANSWERS
+    ] * len(written)
+    assert [sorted(set(STEP_12_ABSENT) & set(answers)) for answers in written] == [[]] * len(
+        written
+    )
+
+
+@pytest.mark.django_db
+def test_a_seeded_persona_prints_its_step_12_answers_and_line_17():
+    # R2-19: the seeded answers reach the forms' boxes: line 15's certificate, page 8's two
+    # awareness answers, the paid preparer's No on Form 101, 106Dec and Form 107, and line 17's No.
+    session = _seed("priya")
+    schema = json.loads((settings.BASE_DIR.parent / "data/forms/schemas/form_101.json").read_text())
+    certificate = next(
+        f["pdf_field"] for f in schema["fields"] if f.get("rule") == "credit_counseling_certificate"
+    )
+
+    form_101 = build_parts("form_101", session)["parts"][0]["values"]
+    assert form_101[certificate] == "/On"
+    assert form_101["consequences"] == "/Yes_6"
+    assert form_101["inaccurate or incomplete you could be fined or imprisoned"] == "/Yes_7"
+    assert form_101["No_10"] == "/On"
+    line_17 = "administrative expenses are paid that funds will be available to distribute to unsecured creditors"
+    assert form_101[line_17] == "/No_7"
+
+    form_106dec = build_parts("form_106dec", session)["parts"][0]["values"]
+    assert form_106dec["check1"] == "/no"
+    assert form_106dec.get("Name of person payed to help file", "") == ""
+    form_107 = build_parts("form_107", session)["parts"][0]["values"]
+    assert form_107["check30"] == "/no"
+    assert form_107.get("Name of person agreed to pay", "") == ""
 
 
 # The owner's Form 108 choices (4e, E5), by creditor or counterparty name. None surrenders the
