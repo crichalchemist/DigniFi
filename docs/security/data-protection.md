@@ -47,7 +47,6 @@
 - `Codebtor` - every answer: name, address (with `street_2` and `outside_us`), relationship and `links` (Schedule H)
 - `ClaimAnswers.answers` - The filer's own answers on Schedules D, E/F, G and H beyond any one row (forms 3c3)
 - `FilingFee` - every answer: how the filer will pay the fee (Form 101 line 8), and Form 103B lines 4, 5, 7 and 9
-- `SOFAPriorIncome.gross_amount`, `SOFACreditorPayment.total_paid` - Financial affairs amounts
 - `MeansTest.calculation_details` - Means test working
 - `MeansTest.calculated_cmi`, `median_income_threshold`, the five old above-median columns (`total_allowable_expenses`, `disposable_income`, `priority_debts_monthly`, `passes_above_median`, `above_median_calculated`) and `outcome` - from 3h1; `passes_means_test` stays a plain boolean for one release
 - `MeansTestAnswers.answers` and `debts_answered_on` - the Form 122A-2 page's answers
@@ -55,7 +54,9 @@
 - `GeneratedForm.field_values` - Resolved form values
 - `OCRResult.extracted_data` - Fields read from uploaded documents
 
-**Not encrypted (among others):** `IngestedAggregate.value` (pay-stub gross pay), `SOFACreditorPayment.creditor_name`, `AdversaryProceeding.lender_name` and `loan_amount` (a plaintext copy of a student-loan debt's creditor name and balance, until step 5), `SOFAPriorIncome.source`
+**Not encrypted (among others):** `IngestedAggregate.value` (pay-stub gross pay), `AdversaryProceeding.lender_name` and `loan_amount` (a plaintext copy of a student-loan debt's creditor name and balance, until step 5)
+
+4i-ii dropped `form_answers` (whose `value` was plain text, DIG-168) and the three SOFA tables. A database backup taken before that release still holds their rows until the backup expires. Undoing intake `0056` recreates the tables empty, so no row comes back that way; to roll code back past 4i-ii, run `migrate intake 0055` with 4i-ii's code first. On Heroku that is `heroku run python manage.py migrate intake 0055` while the 4i-ii release is live: `heroku releases:rollback` alone runs the older code's `migrate`, which leaves `0056` applied and the tables dropped.
 
 ### Database Security
 

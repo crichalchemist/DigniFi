@@ -1355,4 +1355,30 @@ Group B (S:187's year-label rule and S:683's journey count and persona content) 
 11. **S:203.** The lock test gains no write. Review saves through the session PATCH.
 12. **P12.** `SIGNING_LINES` gains Form 107's signature and date. 103B Part 5 waits for 4i-iii.
 
+## Spec amendment, 4i-ii (owner decisions I3, I8, I13, I16-I18, 2026-12-04 and 2026-12-06; as built)
+
+1. **S:436-437 (§7.6).**
+   - The drop is intake `0056_drop_form_answers_and_sofa_tables`, after `0055`. S:436's numbering is long stale.
+   - It writes one `AuditLog` row per table: `action` `retired_table_dropped`, `resource_type` the table, `details` `{"count": n}` only, no user. It writes the row even at 0, then drops `form_answers`, `sofa_creditor_payments`, `sofa_prior_income` and `sofa_reports`.
+   - Undoing it brings the tables back empty and keeps the counts. No production count was taken (I13 declines S:437's offer). Authority: I13, P9.
+2. **S:648 and S:794.** "A test says so" is `test_no_form_prints_an_answer_from_the_old_ask_pages` (4i-i). Since 4i-ii, the startup check also refuses an `answer:` binding as forms.E007. "`FormAnswer` not importable" is pinned by `test_the_retired_models_are_gone`. Authority: R-8, R-12.
+3. **S:650.**
+   - The deletion list's line cites are superseded by the 4i-ii design's §2 (at 3eb4032).
+   - The four `FormAnswer` predicates and `joint_filer_check` are deleted in 4i-ii, not 4j.
+   - No `test_derivations.py`, `test_coverage.py` or `test_signing_lines.py` constructed `FormAnswer` at 3eb4032.
+   - `test_schema.py`'s ui-metadata test is replaced by `test_a_schema_field_with_a_ui_block_is_refused_at_load`.
+
+   Authority: P8, R-9, R-7.
+4. **S:652 and B35 (S:913).** "Renders only when a refusal names one" is refined by I8: `answerPathOf`'s six destinations stay (101A, 103A and 103B, 122A-1Supp, 108, 107, the 122A pair). Any other pending card shows Answer Questions only with a refusal's link, and Generate stays. The refusal region's own link still drops on a pending card. Authority: I8.
+5. **S:662 (§14.3).** As built, the no-dead-links test has two halves. `test_rule_fixes.py` holds every page the dashboard links to a route `App.tsx` serves (a redirect is none), every backend step and page literal in six shapes to a wizard key or a linked page, every asked binding's fix to a link, no fix to `/ask` or `/sofa`, and `FormType` to the registry's 21. `frontend/src/test/no-dead-links.test.ts` holds every in-app link in five shapes to a served route and every `?step=` to a key, pins the six destinations, allows `/ask` and `/sofa` only in their two redirect lines to `/forms`, beside `/fee-waiver`'s, and lands every redirect on a served route.
+
+   The `test_continuation_copies.py`, `test_number_boxes.py` and `test_attached_sheets.py` rewrites were done in 4f. Authority: P10, R-15, I16, I17.
+6. **S:683 (§15.2) and `/ask`.** `AskModulePage` is deleted. `/ask/:formType` redirects to `/forms` (`<Route path="/ask/:formType" element={<Navigate to="/forms" replace />} />`, I16), and `/sofa`, which 4f removed with no redirect, now redirects there too (`<Route path="/sofa" element={<Navigate to="/forms" replace />} />`, I17), as `/fee-waiver` has redirected to `/filing-fee` since 3f. S:683's "no redirect" for `/sofa` is superseded. `App.test.tsx`'s "Old links" block pins both, for a signed-in filer (the dashboard) and a signed-out visitor (the sign-in page). Authority: I16, I17.
+7. **S:816 (§19 row 10, 4j).** `joint_filer_check`, `has_prior_bankruptcy`, `has_joint_filer` and `has_address_history` leave 4j's list (deleted in 4i-ii). `no_ssn_check` and `has_attorney`'s remains stay 4j's. 4j's list gains the unread rule `joint_filer_name`, which reads `_full_name`, not `FormAnswer`, and so stayed in 4i-ii. Authority: P8 (critic C3); R-9 (R2-7).
+8. **S:1241 (4f-ii block).** "`has_insider_payments` stays registered … left to 4j's sweep" is superseded: it was deleted in 4i-ii, since it imports `FormAnswer`. Authority: P8 (R-9).
+9. **S:1226 (4f-i block) and S:1294 (4g-ii block).** `binding_fix`'s `answer:` → `/ask/<form>` return is gone, an old `/ask/form_107` link lands on the dashboard (I16), and the "old plaintext rows" are dropped. Authority: I3, I13, I16.
+10. **S:1001, S:1008, S:1315 and S:1354.** DIG-168 closed with 4i-ii by removal, with I13's backup note. DIG-558 closed with the same note for the SOFA tables. Authority: I13, P20.
+11. **S:815 (§19 row 9).** The row's removal half is 4i-ii's (I3), and its "the File Map (`AskModulePage`)" gotcha is done. Authority: I3.
+12. **DESIGN.md.** Its two mentions of the SOFA page are left for DIG-565 (I18). 4i-ii doesn't touch DESIGN.md.
+
 <!-- prettier-ignore-end -->
