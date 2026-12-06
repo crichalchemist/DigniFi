@@ -116,11 +116,11 @@ Amounts Owed: debts primarily consumer; not a disabled veteran; not a Reservist 
 
 **The last few years, part 2 (step 11, Form 107):** Line 16: Yes. Demo Credit Counseling, 900 Demo Blvd, Chicago, IL 60601, www.democreditcounseling.example; Credit counseling course fee; paid three weeks before the day you fill in the forms; $25; Person Who Made the Payment left blank. Every other line (13 to 15 and 17 to 28): No. These are James's own answers for the demo.
 
-**Review (step 12, Form 101 line 15 and page 8):** Step 12: line 15, a briefing and a certificate (received about three weeks before the fill date); aware Yes, Yes; paid preparer No (production-blocking until counsel answers C-43, DIG-590).
+**Review (step 12, Form 101 line 15 and page 8):** Step 12: line 15, a briefing and a certificate (received about three weeks before the fill date). The two awareness questions, about the consequences of filing and about bankruptcy fraud: Yes and Yes. Paid or agreed to pay someone who is not an attorney to help fill out the forms: No. These are James's own answers for the demo. <!-- The paid-preparer No is production-blocking until counsel answers C-43 (DIG-590). -->
 
 **Exemptions (Schedule C, on the page after the filing-fee page):** Line 1: You are claiming state and federal nonbankruptcy exemptions. You claim: Toyota Camry 2019 (line 3.1): 735 ILCS 5/12-1001(c), $3,600; Toyota Camry 2019 (line 3.1): 735 ILCS 5/12-1001(b), $1,900; Bed, couch, table, kitchenware (secondhand) (line 6): 735 ILCS 5/12-1001(a), 100% of fair market value, up to any applicable statutory limit, shorter description "Bed, couch, table, kitchenware"; TV, laptop, cell phone (line 7): 735 ILCS 5/12-1001(a), 100% of fair market value, up to any applicable statutory limit; Everyday clothes and work clothes (line 11): 735 ILCS 5/12-1001(a), 100% of fair market value, up to any applicable statutory limit; Cash (line 16): 735 ILCS 5/12-1001(b), $40; Bank of America (line 17.1): 735 ILCS 5/12-1001(b), $1,200. Line 3: No.
 
-Exemptions page: line 17 No.
+**Exemptions page (Form 101 line 17):** No.
 
 ## What to Watch For
 

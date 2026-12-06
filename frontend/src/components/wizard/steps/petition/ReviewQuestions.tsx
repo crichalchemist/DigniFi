@@ -63,6 +63,8 @@ const REASONS: [Reason, string][] = [
 ];
 
 const choiceId = (choice: Counseling) => `review-counseling-${choice}`;
+// The paid preparer question's words, which also name the kept name's Show and Delete
+const PAID_PREPARER_LEGEND = 'review-paid-preparer';
 
 const blank = (value: string | null | undefined) =>
   value === null || value === undefined || value.trim() === '';
@@ -131,6 +133,7 @@ export function ReviewQuestions({ answers, onChange }: ReviewQuestionsProps) {
           sentence={HIDDEN_ANSWERS}
           onShow={() => setReasonShown(true)}
           onDelete={() => set({ not_required_reason: null })}
+          labelledby={choiceId('not_required')}
         />
       )
     );
@@ -146,7 +149,8 @@ export function ReviewQuestions({ answers, onChange }: ReviewQuestionsProps) {
           value={answers.preparer_name ?? ''}
           onChange={(e) => set({ preparer_name: e.target.value })}
         />
-        <p className="form-help-text">{FORM_101_PAGE_8_FORM_119}</p>
+        {/* Under Yes only, even while Show keeps the box open under No (PL-16) */}
+        {preparer === 'yes' && <p className="form-help-text">{FORM_101_PAGE_8_FORM_119}</p>}
       </>
     ) : (
       !blank(answers.preparer_name) && (
@@ -154,6 +158,7 @@ export function ReviewQuestions({ answers, onChange }: ReviewQuestionsProps) {
           sentence={HIDDEN_ANSWERS}
           onShow={() => setNameShown(true)}
           onDelete={() => set({ preparer_name: null })}
+          labelledby={PAID_PREPARER_LEGEND}
         />
       )
     );
@@ -246,6 +251,7 @@ export function ReviewQuestions({ answers, onChange }: ReviewQuestionsProps) {
         <YesNoThenDetails
           question={FORM_101_PAGE_8_PAID_PREPARER}
           name="paid_preparer"
+          legendId={PAID_PREPARER_LEGEND}
           value={preparer}
           onChange={(next) => set({ paid_preparer: next })}
         >

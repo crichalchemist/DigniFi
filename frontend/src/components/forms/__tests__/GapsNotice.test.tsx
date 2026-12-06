@@ -47,6 +47,7 @@ import {
   REVIEW_PREPARER_NAME_FORMS,
   SCHEDULE_I_DETAIL_TOO_LONG,
 } from '../../../constants/copy';
+import { PREPARER_NAME_LABEL } from '../../../constants/petitionLimits';
 import type { CompletionGap } from '../../../types/api';
 
 function renderNotice(gaps: CompletionGap[]) {
@@ -377,10 +378,10 @@ describe('GapsNotice', () => {
     renderNotice(blanks);
     expect(screen.getByText(DASHBOARD_GAPS_MANY.replace('{count}', '4'))).toBeInTheDocument();
 
-    const tooLong = SCHEDULE_I_DETAIL_TOO_LONG.replace(
-      '{label}',
-      "the paid preparer's name"
-    ).replace('{form}', REVIEW_PREPARER_NAME_FORMS);
+    const tooLong = SCHEDULE_I_DETAIL_TOO_LONG.replace('{label}', PREPARER_NAME_LABEL).replace(
+      '{form}',
+      REVIEW_PREPARER_NAME_FORMS
+    );
     cleanup();
     renderNotice([
       ...blanks,

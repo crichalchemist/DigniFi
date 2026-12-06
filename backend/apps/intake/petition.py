@@ -2,11 +2,11 @@
 
 The gaps come from the session's `PetitionAnswers` record and from measuring it, never from a
 form's preconditions, `packet()` or the means test, and nothing here writes. The measure is not a
-pure read: `petition_fit.too_long` loads the schemas of the five measured forms (`MEASURED_FORMS`: Forms
-101, 101A, 103B, 106Dec and 107), runs `PDFFormFiller().check()` on what their boxes print, and
-reads the filing fee's `payment_choice` and the rent and eviction answers (through each form's
-`applies`) to know whether 103B and 101A are in the packet. So a filing-fee save, a rent or eviction answer, or a
-schema change, can add or remove a too-long detail.
+pure read: `petition_fit.too_long` loads the schemas of the five measured forms
+(`MEASURED_FORMS`: Forms 101, 101A, 103B, 106Dec and 107), runs `PDFFormFiller().check()` on what
+their boxes print, and reads the filing fee's `payment_choice` and the rent and eviction answers
+(through each form's `applies`) to know whether 103B and 101A are in the packet. So a filing-fee
+save, a rent or eviction answer, or a schema change, can add or remove a too-long detail.
 
 A text is listed too long when it is over its character cap (`PetitionAnswers.TEXT_LIMITS`,
 which the wizard's boxes enforce) or when its box can't take it; Generate refuses only the
@@ -404,11 +404,10 @@ def petition_step_gaps(session) -> list[Gap]:
     7, in step order.
 
     A session with no record has every key unanswered. Step 12's keys are `review_step_gaps`'
-    (`apps/intake/review.py`). Step 6's block
-    (debt_nature_gaps, then line 16c's too-long text) sits between the hazard and the rent.
-    Under a rent Yes and an eviction Yes the landlord block ends step 7's list: Form 101A is
-    refused whole while it is missing (a detail, which Complete lets through), never printed
-    blank.
+    (`apps/intake/review.py`). Step 6's block (debt_nature_gaps, then line 16c's too-long text)
+    sits between the hazard and the rent. Under a rent Yes and an eviction Yes the landlord block
+    ends step 7's list: Form 101A is refused whole while it is missing (a detail, which Complete
+    lets through), never printed blank.
     """
     record = getattr(session, "petition_answers", None)
     answers = record.get_answers() if record else {}

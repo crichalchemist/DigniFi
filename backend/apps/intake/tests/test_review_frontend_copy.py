@@ -19,19 +19,12 @@ from apps.intake.tests.test_petition_frontend_copy import (
     PETITION_DIR,
     _copy_sentences,
 )
+from apps.intake.tests.test_review_gaps import SIX_FILLS
 
 GAPS_TS = PETITION_DIR / "petitionGaps.ts"
 LIMITS_TS = FRONTEND / "constants" / "petitionLimits.ts"
 COPY_TS = FRONTEND / "constants" / "copy.ts"
 THREE_FORMS = ("form_101", "form_106dec", "form_107")
-SIX_FILLS = {
-    ("form_106dec",): "Form 106Dec",
-    ("form_107",): "Form 107",
-    ("form_101", "form_106dec"): "Forms 101 and 106Dec",
-    ("form_101", "form_107"): "Forms 101 and 107",
-    ("form_106dec", "form_107"): "Forms 106Dec and 107",
-    THREE_FORMS: "Forms 101, 106Dec and 107",
-}
 ANSWERED = {
     "credit_counseling": "certificate",
     "aware_consequences": "yes",
@@ -106,8 +99,3 @@ def test_the_preparer_label_and_forms_are_the_servers():
         PetitionAnswers.TEXT_LABELS["preparer_name"]
     )
     assert _string_const(COPY_TS, "REVIEW_PREPARER_NAME_FORMS") == petition.FORMS_WORDS[THREE_FORMS]
-
-
-def test_the_six_preparer_fills_are_the_owners():
-    for forms, words in SIX_FILLS.items():
-        assert petition.FORMS_WORDS[forms] == words

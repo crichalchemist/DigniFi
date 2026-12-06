@@ -1047,6 +1047,32 @@ describe("IntakeWizard Complete's reasons", { timeout: 30_000 }, () => {
     expect(sent).toEqual(['gaps', 'patch', 'gaps', 'patch', 'gaps']);
   });
 
+  it('a review save that lands after a later one reads nothing, since the later one has read', async () => {
+    const firstSave = held();
+    const sent = serveReviewSaves(OPEN_FRAUD, {
+      gaps: () => HttpResponse.json({ gaps: [] }),
+      patch: async (call) => {
+        if (call === 1) await firstSave.promise;
+        return undefined;
+      },
+    });
+    renderWizard();
+    await waitFor(() => expect(sent).toEqual(['gaps']));
+
+    await userEvent.click(radio('aware_fraud', 'yes'));
+    await waitFor(() => expect(sent).toEqual(['gaps', 'patch']), { timeout: 5_000 });
+    await userEvent.click(radio('aware_consequences', 'no'));
+    // The later save goes out while the first is held, lands, and reads the list
+    await waitFor(() => expect(sent).toEqual(['gaps', 'patch', 'patch', 'gaps']), {
+      timeout: 5_000,
+    });
+
+    // The first save lands last: the later save's read already holds, so no fourth read goes
+    firstSave.release();
+    await idle(1_000);
+    expect(sent).toEqual(['gaps', 'patch', 'patch', 'gaps']);
+  });
+
   it('a gap read that lands after a newer read changes nothing', async () => {
     const firstRead = held();
     const sent = serveReviewSaves(sessionOnReview.petition_answers, {
@@ -1265,6 +1291,10 @@ describe("IntakeWizard Review's own questions", { timeout: 30_000 }, () => {
     // One more read of the gap list follows the save (I15); the sidebar's means test is left out
     const readsAndSaves = () => kindsOf(sent).filter((kind) => kind === 'gaps' || kind === 'patch');
     await waitFor(() => expect(readsAndSaves()).toEqual(['gaps', 'patch', 'gaps']));
+    // Past another debounce nothing more goes: the save and its one read are all
+    await idle(2_500);
+    expect(sent.filter((request) => request.kind === 'patch')).toHaveLength(1);
+    expect(readsAndSaves()).toEqual(['gaps', 'patch', 'gaps']);
   });
 
   it('complete waits for reviews three gates then completes on the same visit', async () => {
@@ -1304,8 +1334,8 @@ describe("IntakeWizard Review's own questions", { timeout: 30_000 }, () => {
       },
     });
     // Complete's own save reads no gap list, and a press that completes leaves Review. An autosave
-    // that went out before the press reads quietly after it (I15), so only what follows the press's
-    // own save, the complete POST included, is counted
+    // that settled before the press read quietly as it settled (I15), so only what follows the
+    // press's own save, the complete POST included, is counted
     const pressSave = kindsOf(sent).indexOf('complete') - 1;
     expect(kindsOf(sent).slice(pressSave)).not.toContain('gaps');
   });

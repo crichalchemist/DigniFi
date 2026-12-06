@@ -33,6 +33,7 @@ import {
 } from '../../../../constants/copy';
 import { PETITION_TEXT_LIMITS, PREPARER_NAME_LABEL } from '../../../../constants/petitionLimits';
 import type { PetitionAnswers } from '../../../../types/api';
+import { fill } from '../assets/assetGaps';
 
 // petition.py's STEP_1_GATES, in its order, each with its sentence
 const STEP_1_GATES: [keyof PetitionAnswers, string][] = [
@@ -202,10 +203,10 @@ export function openReviewGaps(answers: PetitionAnswers): ReviewGap[] {
     if (blank(name)) detail(REVIEW_DETAIL_PREPARER_NAME);
     else if ((name as string).length > PETITION_TEXT_LIMITS.preparer_name) {
       detail(
-        SCHEDULE_I_DETAIL_TOO_LONG.replace('{label}', PREPARER_NAME_LABEL).replace(
-          '{form}',
-          REVIEW_PREPARER_NAME_FORMS
-        )
+        fill(SCHEDULE_I_DETAIL_TOO_LONG, {
+          label: PREPARER_NAME_LABEL,
+          form: REVIEW_PREPARER_NAME_FORMS,
+        })
       );
     }
   }

@@ -1439,8 +1439,8 @@ PAGE_12_KEPT = [
 ]
 
 # The rows written before 4f-ii, re-emitted as they were: the header's name, which PAGE_12_KEPT
-# keeps; page 12's paid-help pair reads Review's answers (4i-i) and carries the 4i-i evidence. Line 6's check6 pair (4d) is image-checked with lines
-# 1-12, its basis in BASIS.
+# keeps. Page 12's paid-help pair reads Review's answers (4i-i) and carries the 4i-i evidence.
+# Line 6's check6 pair (4d) is image-checked with lines 1-12, its basis in BASIS.
 KEPT_EVIDENCE = {
     ("check30", "asked:petition.paid_preparer"): (
         "Field index: check30 p12 'Did you pay or agree to pay someone who is not an attorney to"

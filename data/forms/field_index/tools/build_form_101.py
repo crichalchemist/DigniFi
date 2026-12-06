@@ -707,6 +707,7 @@ def addendum_rows(index):
 
 
 # Where a key prints beyond Form 101: (form type, page, tag) of each box; its cap is the narrowest
+# of them.
 ALSO_MEASURED = {"preparer_name": (("form_106dec", 1, "T7"), ("form_107", 12, "T30"))}
 
 

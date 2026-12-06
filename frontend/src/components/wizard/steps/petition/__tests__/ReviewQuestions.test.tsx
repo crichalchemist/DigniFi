@@ -126,7 +126,9 @@ describe('ReviewQuestions', () => {
     );
     expect(screen.getByText(HIDDEN_ANSWERS)).toBeInTheDocument();
     expect(radio('not_required_reason', 'incapacity')).toBeNull();
-    await userEvent.click(screen.getByRole('button', { name: DELETE_HIDDEN }));
+    await userEvent.click(
+      screen.getByRole('button', { name: `${FORM_101_LINE_15_NOT_REQUIRED} ${DELETE_HIDDEN}` })
+    );
     expect(onChange).toHaveBeenLastCalledWith(
       expect.objectContaining({ credit_counseling: 'certificate', not_required_reason: null })
     );
@@ -149,7 +151,9 @@ describe('ReviewQuestions', () => {
     );
     expect(screen.getByText(HIDDEN_ANSWERS)).toBeInTheDocument();
     expect(screen.queryByRole('textbox')).toBeNull();
-    await userEvent.click(screen.getByRole('button', { name: DELETE_HIDDEN }));
+    await userEvent.click(
+      screen.getByRole('button', { name: `${FORM_101_PAGE_8_PAID_PREPARER} ${DELETE_HIDDEN}` })
+    );
     expect(onChange).toHaveBeenLastCalledWith(
       expect.objectContaining({ paid_preparer: 'no', preparer_name: null })
     );
@@ -165,24 +169,58 @@ describe('ReviewQuestions', () => {
     const { unmount } = render(
       <Harness initial={{ paid_preparer: 'no', preparer_name: 'Demo Typing Service' }} />
     );
-    await userEvent.click(screen.getByRole('button', { name: SHOW_HIDDEN }));
+    await userEvent.click(
+      screen.getByRole('button', { name: `${FORM_101_PAGE_8_PAID_PREPARER} ${SHOW_HIDDEN}` })
+    );
     const box = screen.getByRole('textbox', { name: FORM_101_PAGE_8_PREPARER_NAME });
     expect(box).toHaveValue('Demo Typing Service');
+    // The Form 119 sentence stays under Yes only, even while Show keeps the box open (PL-16)
+    expect(screen.queryByText(FORM_101_PAGE_8_FORM_119)).toBeNull();
     await userEvent.clear(box);
     expect(screen.getByRole('textbox', { name: FORM_101_PAGE_8_PREPARER_NAME })).toHaveValue('');
     unmount();
 
-    // The reason under another choice: after Show the three reasons show, and stay after a rerender
-    const { rerender } = render(
+    // The reason under another choice: after Show the three reasons show, and stay when another
+    // line 15 answer is chosen
+    render(
       <Harness initial={{ credit_counseling: 'certificate', not_required_reason: 'incapacity' }} />
     );
-    await userEvent.click(screen.getByRole('button', { name: SHOW_HIDDEN }));
+    await userEvent.click(
+      screen.getByRole('button', { name: `${FORM_101_LINE_15_NOT_REQUIRED} ${SHOW_HIDDEN}` })
+    );
     expect(allRadios().filter((r) => r.name === 'not_required_reason')).toHaveLength(3);
     expect(radio('not_required_reason', 'incapacity')).toBeChecked();
-    rerender(
-      <Harness initial={{ credit_counseling: 'certificate', not_required_reason: 'incapacity' }} />
-    );
+    await userEvent.click(radio('credit_counseling', 'exigent'));
+    expect(radio('credit_counseling', 'exigent')).toBeChecked();
     expect(allRadios().filter((r) => r.name === 'not_required_reason')).toHaveLength(3);
+    expect(radio('not_required_reason', 'incapacity')).toBeChecked();
+  });
+
+  it('two_hidden_lines_name_their_show_and_delete_buttons_apart', () => {
+    // Both kept answers wait at once: each button carries its own question's words, so a screen
+    // reader can tell the two Shows and the two Deletes apart
+    render(
+      <Harness
+        initial={{
+          credit_counseling: 'certificate',
+          not_required_reason: 'incapacity',
+          paid_preparer: 'no',
+          preparer_name: 'Demo Typing Service',
+        }}
+      />
+    );
+    expect(screen.getAllByText(HIDDEN_ANSWERS)).toHaveLength(2);
+    for (const action of [SHOW_HIDDEN, DELETE_HIDDEN]) {
+      const reason = screen.getByRole('button', {
+        name: `${FORM_101_LINE_15_NOT_REQUIRED} ${action}`,
+      });
+      const name = screen.getByRole('button', {
+        name: `${FORM_101_PAGE_8_PAID_PREPARER} ${action}`,
+      });
+      expect(reason).not.toBe(name);
+      expect(reason).toHaveTextContent(action);
+      expect(name).toHaveTextContent(action);
+    }
   });
 
   it('each_form_101_says_panel_is_collapsed_and_holds_its_own_choices_note', () => {

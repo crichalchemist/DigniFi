@@ -1016,7 +1016,10 @@ def test_a_seeded_persona_prints_its_step_12_answers_and_line_17():
     assert form_101["consequences"] == "/Yes_6"
     assert form_101["inaccurate or incomplete you could be fined or imprisoned"] == "/Yes_7"
     assert form_101["No_10"] == "/On"
-    line_17 = "administrative expenses are paid that funds will be available to distribute to unsecured creditors"
+    line_17 = (
+        "administrative expenses are paid that funds will be available to distribute to unsecured "
+        "creditors"
+    )
     assert form_101[line_17] == "/No_7"
 
     form_106dec = build_parts("form_106dec", session)["parts"][0]["values"]

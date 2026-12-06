@@ -574,8 +574,10 @@ class IntakeSessionViewSet(viewsets.ModelViewSet):
 
         In any status. A PUT sets only the answers it sends (and clears 3-1 once line 3 is No)
         and saves the whole claim list when it sends one, under the session lock, and never reopens a completed intake: Schedule C's
-        answers are not intake data. Both reply with the answers, the claims, the property list
-        and the list of laws in force (or why there is none).
+        answers are not intake data. The PUT also saves Form 101 line 17's estimate (I5), which
+        Form 101's `requires` reads live, so it never reopens a completed intake either. Both
+        reply with the answers, the claims, the property list and the list of laws in force (or
+        why there is none).
         """
         session = self.get_object()  # another user's session is a 404
         try:

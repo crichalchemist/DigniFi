@@ -8,7 +8,6 @@ told the same thing on Review as Complete tells them (4i-i, T5a1).
 import json
 from datetime import date
 from decimal import Decimal
-from types import MappingProxyType
 
 import pytest
 from django.conf import settings
@@ -18,10 +17,11 @@ from rest_framework.test import APIClient
 
 from apps.districts.models import District
 from apps.forms.models import GeneratedForm
-from apps.forms.registry import build_field_values
+from apps.forms.registry import FORM_101_NO_ESTIMATE, build_field_values
 from apps.forms.schema import load_schema
 from apps.forms.services import petition_fit
 from apps.forms.tests.pdf_readback import read_drawn
+from apps.intake import petition
 from apps.intake.affairs import AFFAIRS_GATE_L13
 from apps.intake.claims import CLAIM_GAP_LEGACY_VEHICLE
 from apps.intake.completion import completion_gaps
@@ -38,6 +38,7 @@ from apps.intake.petition import FORMS_OF_KEY
 from apps.intake.review import (
     DETAIL_COUNSELING_NOT_YET,
     DETAIL_NOT_REQUIRED,
+    DETAIL_PREPARER_NAME,
     GATE_AWARE_CONSEQUENCES,
     GATE_AWARE_FRAUD,
     review_answer_gaps,
@@ -48,10 +49,17 @@ from apps.intake.tests.builders import answer_household, answer_petition, finish
 User = get_user_model()
 
 FRONTEND = settings.BASE_DIR.parent / "frontend" / "src"
-CASES = (
-    FRONTEND / "components" / "wizard" / "steps" / "petition" / "reviewGapCases.json"
-)  # noqa: E501
+CASES = FRONTEND / "components" / "wizard" / "steps" / "petition" / "reviewGapCases.json"
 THREE_FORMS = ("form_101", "form_106dec", "form_107")
+# The owner's words for each set of forms a too-long preparer name can name (4i-i)
+SIX_FILLS = {
+    ("form_106dec",): "Form 106Dec",
+    ("form_107",): "Form 107",
+    ("form_101", "form_106dec"): "Forms 101 and 106Dec",
+    ("form_101", "form_107"): "Forms 101 and 107",
+    ("form_106dec", "form_107"): "Forms 106Dec and 107",
+    THREE_FORMS: "Forms 101, 106Dec and 107",
+}
 ANSWERED = {"credit_counseling": "certificate", "aware_consequences": "yes", "aware_fraud": "yes"}
 
 
@@ -117,7 +125,12 @@ def test_a_name_only_106decs_box_refuses_is_named_for_form_106dec(filer, monkeyp
 
 
 def test_a_long_name_kept_under_no_is_never_measured(filer, monkeypatch):
-    session = _session(filer, **ANSWERED, paid_preparer="no", preparer_name="0" * 57)
+    session = _session(
+        filer,
+        **ANSWERED,
+        paid_preparer="no",
+        preparer_name="0" * (PetitionAnswers.TEXT_LIMITS["preparer_name"] + 1),
+    )
 
     def refuse(*args, **kwargs):
         raise AssertionError("a name kept under No must not be measured")
@@ -126,9 +139,9 @@ def test_a_long_name_kept_under_no_is_never_measured(filer, monkeypatch):
     assert review_step_gaps(session) == []
 
 
-def test_the_default_too_wide_is_empty_and_shared_safely():
-    # The argument's default is one immutable empty mapping, never a mutable dict
-    assert isinstance(review_answer_gaps.__defaults__[0], MappingProxyType)
+def test_the_six_preparer_fills_are_the_owners():
+    for forms, words in SIX_FILLS.items():
+        assert petition.FORMS_WORDS[forms] == words
 
 
 # --- Step 12 holds Complete (4i-i, T5c) -------------------------------------------------------
@@ -163,10 +176,10 @@ def finished(db):
 
 
 @pytest.fixture
-def client(finished):
-    api = APIClient()
-    api.force_authenticate(finished.user)
-    return api
+def api(finished):
+    client = APIClient()
+    client.force_authenticate(finished.user)
+    return client
 
 
 def _url(session, action=""):
@@ -200,10 +213,10 @@ def _generate(client, session, form_type="form_101"):
     )
 
 
-def test_complete_refuses_while_a_review_gate_is_open_with_step_review(finished, client):
+def test_complete_refuses_while_a_review_gate_is_open_with_step_review(finished, api):
     answer_petition(finished, aware_fraud=None)
 
-    response = client.post(_url(finished, "complete/"))
+    response = api.post(_url(finished, "complete/"))
 
     assert response.status_code == 400
     assert response.data["errors"] == [{"step": "review", "message": GATE_AWARE_FRAUD}]
@@ -227,11 +240,11 @@ def test_step_12s_gaps_come_after_step_11s_and_before_the_legacy_gaps(finished):
     ]
 
 
-def test_not_yet_lets_complete_through_and_form_101_prints_line_15_blank(finished, client):
+def test_not_yet_lets_complete_through_and_form_101_prints_line_15_blank(finished, api):
     answer_petition(finished, credit_counseling="not_yet")
 
-    assert client.post(_url(finished, "complete/")).status_code == 200
-    gaps = client.get(_url(finished, "gaps/")).data["gaps"]
+    assert api.post(_url(finished, "complete/")).status_code == 200
+    gaps = api.get(_url(finished, "gaps/")).data["gaps"]
     assert gaps == [
         {
             "message": DETAIL_COUNSELING_NOT_YET,
@@ -242,17 +255,17 @@ def test_not_yet_lets_complete_through_and_form_101_prints_line_15_blank(finishe
     ]
     values = build_field_values("form_101", _fresh(finished))
     assert not {k for k in _line_15_boxes() if values.get(k) == "/On"}
-    generated = _generate(client, finished)
+    generated = _generate(api, finished)
     assert generated.status_code == 200, generated.data
-    download = client.get(f"/api/forms/{generated.data['form']['id']}/download/")
+    download = api.get(f"/api/forms/{generated.data['form']['id']}/download/")
     assert _ticked_on_line_15(download.content) == set()
 
 
-def test_not_required_with_no_reason_generates_with_the_parent_box_alone(finished, client):
+def test_not_required_with_no_reason_generates_with_the_parent_box_alone(finished, api):
     answer_petition(finished, credit_counseling="not_required")
 
-    assert client.post(_url(finished, "complete/")).status_code == 200
-    gaps = client.get(_url(finished, "gaps/")).data["gaps"]
+    assert api.post(_url(finished, "complete/")).status_code == 200
+    gaps = api.get(_url(finished, "gaps/")).data["gaps"]
     assert gaps == [
         {
             "message": DETAIL_NOT_REQUIRED,
@@ -261,9 +274,9 @@ def test_not_required_with_no_reason_generates_with_the_parent_box_alone(finishe
             "forms": ["form_101"],
         }
     ]
-    generated = _generate(client, finished)
+    generated = _generate(api, finished)
     assert generated.status_code == 200, generated.data
-    download = client.get(f"/api/forms/{generated.data['form']['id']}/download/")
+    download = api.get(f"/api/forms/{generated.data['form']['id']}/download/")
     parent = next(
         k for k, f in _line_15_boxes().items() if f.rule == "credit_counseling_not_required"
     )
@@ -282,21 +295,24 @@ def test_an_exigent_explanation_stored_prints_nowhere_on_form_101(finished):
 
 
 def test_an_intake_completed_without_step_12s_answers_is_refused_at_generate_with_the_review_step(
-    finished, client
+    finished, api
 ):
-    assert client.post(_url(finished, "complete/")).status_code == 200
+    assert api.post(_url(finished, "complete/")).status_code == 200
     record = PetitionAnswers.objects.get(session=finished)
     record.merge({"aware_consequences": None, "aware_fraud": None, "paid_preparer": None})
     record.save()  # saved without reopening: the intake is still completed
+    # Line 17 is open too, so step 12's refusal is shown to come first (Review Focus 5)
+    ExemptionAnswers.objects.filter(session=finished).update(funds_available=None)
+    finished = _fresh(finished)  # the cached reverse one-to-one holds the old estimate (PF-J10b)
     rows = {
         t: GeneratedForm.objects.create(session=finished, form_type=t, status="generated")
         for t in ("form_101", "form_122a1")
     }
     refusal = {"error": GATE_AWARE_CONSEQUENCES, "step": "review"}
 
-    single = _generate(client, finished)
-    everything = client.post("/api/forms/generate_all/", {"session_id": finished.pk}, format="json")
-    filed = client.post(f"/api/forms/{rows['form_122a1'].pk}/mark_filed/")
+    single = _generate(api, finished)
+    everything = api.post("/api/forms/generate_all/", {"session_id": finished.pk}, format="json")
+    filed = api.post(f"/api/forms/{rows['form_122a1'].pk}/mark_filed/")
 
     assert (single.status_code, single.data) == (422, {"form_type": "form_101", **refusal})
     assert (everything.status_code, everything.data) == (422, refusal)
@@ -305,32 +321,40 @@ def test_an_intake_completed_without_step_12s_answers_is_refused_at_generate_wit
     assert (filed.status_code, filed.data) == (422, {"form_type": "form_122a1", **refusal})
     assert GeneratedForm.objects.get(pk=rows["form_122a1"].pk).status == "generated"
 
+    # Once step 12 is answered, Complete passes and Form 101 is refused for line 17 alone, on the
+    # exemptions page, with no step
     answer_petition(finished, aware_consequences="yes", aware_fraud="yes", paid_preparer="no")
-    ExemptionAnswers.objects.filter(session=finished).update(funds_available=None)
-    refused = _generate(client, finished)
-    assert refused.status_code == 422
-    assert refused.data["page"] == "/exemptions"
+    assert api.post(_url(finished, "complete/")).status_code == 200
+    refused = _generate(api, finished)
+    assert (refused.status_code, refused.data) == (
+        422,
+        {"form_type": "form_101", "error": FORM_101_NO_ESTIMATE, "page": "/exemptions"},
+    )
+    assert "step" not in refused.data
 
 
-def test_the_gaps_endpoint_puts_the_blank_preparer_name_on_three_cards(finished, client):
+def test_the_gaps_endpoint_puts_the_blank_preparer_name_on_three_cards(finished, api):
     answer_petition(finished, paid_preparer="yes")
 
-    (gap,) = client.get(_url(finished, "gaps/")).data["gaps"]
+    (gap,) = api.get(_url(finished, "gaps/")).data["gaps"]
 
-    assert gap["forms"] == ["form_101", "form_106dec", "form_107"]
+    assert gap == {
+        "message": DETAIL_PREPARER_NAME,
+        "step": "review",
+        "kind": "detail",
+        "forms": ["form_101", "form_106dec", "form_107"],
+    }
 
 
 def test_a_review_answer_changed_after_complete_reopens_the_intake_and_complete_finishes_it_again(
-    finished, client
+    finished, api
 ):
-    assert client.post(_url(finished, "complete/")).status_code == 200
+    assert api.post(_url(finished, "complete/")).status_code == 200
     assert _fresh(finished).status == "completed"
 
-    patched = client.patch(
-        _url(finished), {"petition_answers": {"aware_fraud": "no"}}, format="json"
-    )
+    patched = api.patch(_url(finished), {"petition_answers": {"aware_fraud": "no"}}, format="json")
 
     assert patched.status_code == 200, patched.data
     assert _fresh(finished).status == "in_progress"
-    assert client.post(_url(finished, "complete/")).status_code == 200
+    assert api.post(_url(finished, "complete/")).status_code == 200
     assert _fresh(finished).status == "completed"

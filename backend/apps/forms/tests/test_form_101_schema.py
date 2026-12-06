@@ -61,9 +61,9 @@ WIDEST_ROW = "9999999999.99"
 # (line 12's business address line `1`, which no key asks: step 1's street label says to
 # include the unit; and line 14's hazard, reason and address second lines `undefined_20`,
 # `undefined_21` and `1_2`, blank by spec §6.5), line 13's other three choices, line 17's No,
-# the three /Sig fields, the 13 date boxes, the stray "Part 7 Sign Below", the attorney block, the notice page's two signature lines, the cell phones and Debtor
-# 2's contact boxes. Line 15's exigent explanation has no box of its own on 12/26, so
-# `exigent_text` binds nothing.
+# the three /Sig fields, the 13 date boxes, the stray "Part 7 Sign Below", the attorney block,
+# the notice page's two signature lines, the cell phones and Debtor 2's contact boxes. Line 15's
+# exigent explanation has no box of its own on 12/26, so `exigent_text` binds nothing.
 BLANK_ON_PURPOSE = {
     # Debtor 2, pages 1 and 2
     "First name_2",

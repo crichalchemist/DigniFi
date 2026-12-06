@@ -5,7 +5,6 @@ from django.db import migrations
 
 
 class Migration(migrations.Migration):
-
     dependencies = [
         ("intake", "0054_filing_fee_schedule_and_payments"),
     ]

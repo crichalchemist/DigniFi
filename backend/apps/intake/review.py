@@ -17,7 +17,7 @@ from apps.intake import petition, schedule_i
 from apps.intake.models import PetitionAnswers
 
 STEP = "review"
-PREPARER_FORMS = ("form_101", "form_106dec", "form_107")
+PREPARER_FORMS = petition.FORMS_OF_KEY["preparer_name"]
 
 # DRAFT: counsel C-40
 GATE_AWARE_CONSEQUENCES = (
@@ -44,10 +44,6 @@ DETAIL_NOT_REQUIRED = "Choose which of Form 101 line 15's reasons applies."
 DETAIL_PREPARER_NAME = "Type the name of the person you paid or agreed to pay."
 
 
-def _blank(value) -> bool:
-    return value is None or (isinstance(value, str) and value.strip() == "")
-
-
 def review_answer_gaps(answers: Mapping, too_wide: Mapping = MappingProxyType({})) -> list:
     """Step 12's gaps from its answers, in order: the three gates (the awareness questions, then
     the paid preparer), line 15's detail, then the preparer's name. Pure: `too_wide` is what
@@ -69,7 +65,7 @@ def review_answer_gaps(answers: Mapping, too_wide: Mapping = MappingProxyType({}
         detail, key = DETAIL_COUNSELING, "credit_counseling"
     elif counseling == "not_yet":
         detail, key = DETAIL_COUNSELING_NOT_YET, "credit_counseling"
-    elif counseling == "not_required" and _blank(answers.get("not_required_reason")):
+    elif counseling == "not_required" and petition._blank(answers.get("not_required_reason")):
         detail, key = DETAIL_NOT_REQUIRED, "not_required_reason"
     else:
         detail = key = None
@@ -78,7 +74,7 @@ def review_answer_gaps(answers: Mapping, too_wide: Mapping = MappingProxyType({}
 
     if petition.text_shows(answers, "preparer_name"):
         name = answers.get("preparer_name")
-        if _blank(name):
+        if petition._blank(name):
             gaps.append(
                 Gap(
                     DETAIL_PREPARER_NAME,

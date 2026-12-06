@@ -206,9 +206,10 @@ function step1PetitionBody(
 
 /**
  * A later step's `petition_answers`: its own keys only (HAZARD_KEYS on Assets, DEBT_NATURE_KEYS on
- * Amounts Owed, RENT_KEYS and LANDLORD_KEYS on Contracts & Leases), null when unanswered, built
- * the same way from loaded and edited answers, so showing the step again sends nothing. A hazard
- * text kept under a No still goes (PF2-T9-8), and so do military answers kept under business.
+ * Amounts Owed, RENT_KEYS and LANDLORD_KEYS on Contracts & Leases, REVIEW_ANSWER_KEYS on Review),
+ * null when unanswered, built the same way from loaded and edited answers, so showing the step
+ * again sends nothing. A hazard text kept under a No still goes (PF2-T9-8), and so do military
+ * answers kept under business.
  */
 function stepPetitionBody(
   answers: PetitionAnswers,
@@ -1099,9 +1100,11 @@ export function IntakeWizard() {
     // Review's body holds no list and no secret, so it needs none of the handling below. Like
     // Expenses' line 4 PATCH, its reply never sets `intention_exempt` (Ruling F1): a Review save
     // changes no exempt state. Once the save settles, landed or failed, the gap list is read again
-    // (I15), unless a later Review save has gone out (its own read follows it) or a press of
-    // Complete sent it (handleComplete reads, if the press fails). A failed save reads too: it
-    // overtook every read sent before it, so with no read after it Review would stay loading.
+    // (I15), unless a later Review save has gone out (its own read follows it) or any press is in
+    // flight as it settles, whether the press sent this save or an autosave went out before it (on
+    // Review that press is Complete's, and handleComplete reads if the press fails). A failed save
+    // reads too: it overtook every read sent before it, so with no read after it Review would stay
+    // loading.
     if (currentStepKey === 'review') {
       const save = ++listSavesRef.current.review;
       try {

@@ -169,10 +169,11 @@ def test_a_filed_form_101_with_no_stored_values_is_refused_for_the_estimate_at_d
 def test_a_filed_form_101_with_stored_values_downloads_with_no_estimate(
     api_client_authed, generated_form_factory
 ):
-    # DIG-155: a filed form draws what it was filed with, so it never meets the new requires.
+    # DIG-155: a filed form draws what it was filed with, so it never meets the new requires: the
+    # stored Yes is drawn though the current estimate is unanswered
     session = IntakeSession.objects.get(pk=generated_form_factory().session.pk)
     parts = build_parts("form_101", session)
-    del parts["parts"][0]["values"][BOX]  # as a document filed before 4i-i holds it
+    parts["parts"][0]["values"][BOX] = "/Yes_5"
     form = GeneratedForm.objects.create(
         session=session,
         form_type="form_101",
@@ -181,9 +182,10 @@ def test_a_filed_form_101_with_stored_values_downloads_with_no_estimate(
         template_version=load_schema("form_101").template_version,
     )
     answer_exemptions(session, funds_available=None)
+    assert _printed(session) is None  # a fresh resolve would meet the refusal
 
     response = _download(api_client_authed, form)
 
     assert response.status_code == 200
     drawn = [w for w in read_drawn("form_101", response.content) if w.full_name == BOX]
-    assert drawn and {w.value for w in drawn} <= {""}
+    assert {w.state for w in drawn if w.state not in ("", "/Off")} == {"/Yes_5"}
