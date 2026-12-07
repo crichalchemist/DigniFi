@@ -46,8 +46,8 @@ interface FormCardProps {
   /** The details (answers the form leaves blank or can't print) that concern this form */
   details?: CompletionGap[];
   /**
-   * Where a pending card's Answer Questions goes; `/ask/<form type>` without one. A refusal's
-   * link, and its label, come first.
+   * Where a pending card's Answer Questions goes; the button shows only with one, or with a
+   * refusal's link (I8).
    */
   answerPath?: string;
   refusal?: FormRefusal;
@@ -83,6 +83,7 @@ export function FormCard({
   // Set when the confirm closes, so focus returns to the Mark as Filed trigger once it is back
   const returnFocus = useRef(false);
   const navigate = useNavigate();
+  const destination = refusal?.link?.to ?? answerPath;
   const metadata = FORM_TYPE_METADATA[formType];
   const status = generatedForm?.status ?? 'pending';
 
@@ -158,13 +159,11 @@ export function FormCard({
             >
               Generate
             </Button>
-            <Button
-              size="sm"
-              variant="outline"
-              onClick={() => navigate(refusal?.link?.to ?? answerPath ?? `/ask/${formType}`)}
-            >
-              {refusal?.link?.label ?? 'Answer Questions'}
-            </Button>
+            {destination && (
+              <Button size="sm" variant="outline" onClick={() => navigate(destination)}>
+                {refusal?.link?.label ?? 'Answer Questions'}
+              </Button>
+            )}
           </>
         )}
 

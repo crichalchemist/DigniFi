@@ -52,7 +52,7 @@ def test_load_schema_missing_file_raises(tmp_path, settings):
         load_schema("does_not_exist")
 
 
-def test_load_schema_with_ui_metadata(tmp_path, settings):
+def test_a_schema_field_with_a_ui_block_is_refused_at_load(tmp_path, settings):
     settings.FORM_SCHEMAS_DIRECTORY = tmp_path
     schema_data = {
         "form_type": "test_form",
@@ -70,7 +70,7 @@ def test_load_schema_with_ui_metadata(tmp_path, settings):
                 "value": None,
                 "rule": None,
                 "ingest_key": None,
-                "binding": "answer:form.street",
+                "binding": "petition.venue_choice",
                 "repeat": None,
                 "repeat_capacity": None,
                 "row": None,
@@ -84,17 +84,10 @@ def test_load_schema_with_ui_metadata(tmp_path, settings):
             }
         ],
     }
-    schema_file = tmp_path / "test_form.json"
-    schema_file.write_text(json.dumps(schema_data))
+    (tmp_path / "test_form.json").write_text(json.dumps(schema_data))
 
-    schema = load_schema("test_form")
-    field = schema.fields[0]
-
-    assert field.ui is not None
-    assert field.ui.step == "Address"
-    assert field.ui.prompt == "What is your street address?"
-    assert field.ui.widget == "text"
-    assert field.ui.help_text == "No PO Boxes"
+    with pytest.raises(TypeError, match="unexpected keyword argument 'ui'"):
+        load_schema("test_form")
 
 
 @pytest.mark.parametrize("form_type", get_all_form_types())

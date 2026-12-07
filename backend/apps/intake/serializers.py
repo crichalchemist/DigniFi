@@ -2415,26 +2415,6 @@ class PolishRequestSerializer(serializers.Serializer):
         return super().to_internal_value(data)
 
 
-class BulkAnswerItemSerializer(serializers.Serializer):
-    form_type = serializers.CharField(max_length=50)
-    binding = serializers.CharField(max_length=200)
-    value = serializers.CharField(allow_blank=True)
-
-    def validate(self, data):
-        binding = data.get("binding", "")
-
-        if not binding.startswith("answer:"):
-            raise serializers.ValidationError(
-                {"binding": "Invalid binding prefix. Must start with 'answer:'."}
-            )
-
-        return data
-
-
-class BulkAnswerPayloadSerializer(serializers.Serializer):
-    answers = BulkAnswerItemSerializer(many=True)
-
-
 def _live_foreign_key(instance, name, model):
     """The row a contract's link names, or None when it is dead (R6).
 

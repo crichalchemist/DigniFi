@@ -2138,3 +2138,9 @@ def test_no_reply_log_or_message_carries_the_filers_number(
     }
     for where, body in echoes.items():
         assert body["property_affairs"]["l27_rows"][0]["ein"] == ein, where
+
+
+def test_the_ui_spec_endpoint_is_gone(api_client, unauth_client):
+    # The view had permission_classes = [], so the anonymous client is checked too.
+    assert api_client.get("/api/forms/schema/form_101/ui-spec/").status_code == 404
+    assert unauth_client.get("/api/forms/schema/form_101/ui-spec/").status_code == 404

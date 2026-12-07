@@ -21,7 +21,6 @@ import { DocumentUploadPage } from './pages/DocumentUploadPage';
 import { FilingFeePage } from './pages/FilingFeePage';
 import { ExemptionsPage } from './pages/ExemptionsPage';
 import { MeansTestPage } from './pages/MeansTestPage';
-import { AskModulePage } from './pages/AskModulePage';
 import { Component, type ReactNode, type ErrorInfo } from 'react';
 
 /** Catch render errors so the whole app doesn't go blank. */
@@ -82,7 +81,8 @@ function App() {
                   <Route path="/exemptions" element={<ExemptionsPage />} />
                   <Route path="/means-test" element={<MeansTestPage />} />
                   <Route path="/fee-waiver" element={<Navigate to="/filing-fee" replace />} />
-                  <Route path="/ask/:formType" element={<AskModulePage />} />
+                  <Route path="/ask/:formType" element={<Navigate to="/forms" replace />} />
+                  <Route path="/sofa" element={<Navigate to="/forms" replace />} />
                 </Route>
               </Route>
             </Routes>

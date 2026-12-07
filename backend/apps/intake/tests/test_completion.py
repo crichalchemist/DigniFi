@@ -3,8 +3,8 @@
 Business intent: forms are prepared only from an intake the filer completed, because only
 then does an empty list mean "the filer said none". The browser can't claim that state
 (DIG-151). Changing intake data after Complete sets the intake back to in progress, so the
-filer presses Complete again, which re-runs its checks. Form answers, SOFA and the filing
-fee are not intake data and never reopen it.
+filer presses Complete again, which re-runs its checks. The filing fee, exemptions and means-test
+pages are not intake data and never reopen it.
 """
 
 from datetime import date
@@ -47,8 +47,6 @@ from apps.intake.models import (
     IncomeInfo,
     IntakeSession,
     PropertyAffairsAnswers,
-    SOFACreditorPayment,
-    SOFAReport,
     SpouseIncome,
 )
 from apps.intake.petition import (
@@ -1269,10 +1267,7 @@ def test_a_write_that_loaded_the_intake_before_complete_still_reopens_it(complet
 # ── What is not intake data ───────────────────────────────────────────
 
 
-def test_form_answers_leave_a_completed_intake_complete(filer, completed):
-    # Form answers posted after Complete must not send the filer back to the wizard. (A waiver
-    # filer answers 103B lines 17-19 on the filing-fee page since 4h; the bulk endpoint still
-    # stores any answer: binding.)
+def test_the_old_answers_endpoint_is_gone_and_a_completed_intake_stays_complete(filer, completed):
     client, _ = filer
 
     answers = client.post(
@@ -1288,7 +1283,7 @@ def test_form_answers_leave_a_completed_intake_complete(filer, completed):
         },
         format="json",
     )
-    assert answers.status_code == 200
+    assert answers.status_code == 404
     assert _status(completed) == "completed"
 
 
@@ -1297,17 +1292,14 @@ def test_the_sofa_report_route_is_gone(filer, completed):
     assert client.get(f"/api/intake/sofa-report/{completed.pk}/").status_code == 404
 
 
-def test_a_session_with_an_old_sofa_report_still_deletes(filer, completed):  # P1
+def test_a_filer_with_a_completed_intake_and_a_debt_still_deletes(filer, completed):
     client, user = filer
-    report = SOFAReport.objects.create(session=completed, has_creditor_payments=True)
-    SOFACreditorPayment.objects.create(
-        report=report, creditor_name="Demo Bank", total_paid=Decimal("100.00")
+    DebtInfo.objects.create(
+        session=completed, creditor_name="Demo Bank", amount_owed=Decimal("100.00")
     )
     user.delete()
-    assert (
-        not SOFAReport.objects.exists()
-        and not IntakeSession.objects.filter(pk=completed.pk).exists()
-    )
+    assert not IntakeSession.objects.filter(pk=completed.pk).exists()
+    assert not DebtInfo.objects.filter(session_id=completed.pk).exists()
 
 
 def test_the_filing_fee_leaves_a_completed_intake_complete_and_a_petition_answer_reopens_it(

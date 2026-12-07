@@ -982,6 +982,22 @@ def test_an_intentions_binding_is_refused_as_an_unknown_namespace(schedule_d_wit
     assert [e for e in _errors("schedule_d") if "unknown binding namespace" in e[1]]
 
 
+def test_an_answer_binding_is_an_unknown_namespace_at_startup(schema_copy):
+    # 4i-ii: the answer: namespace is gone, so a field bound to one is refused, and only for that.
+    _edit(
+        schema_copy,
+        "form_106dec",
+        lambda d: _field(d, "check1").update(binding="answer:form_101.paid_non_attorney_preparer"),
+    )
+    assert _errors("form_106dec") == [
+        (
+            "forms.E007",
+            "form_106dec: 'check1': unknown binding namespace "
+            "'answer:form_101.paid_non_attorney_preparer'",
+        )
+    ]
+
+
 def test_a_claims_list_may_be_a_sheet_column():
     # Form 108's sheets continue Part 1's and Part 2's rows from claims.secured[] and
     # claims.leases[] (4e-R9): forms.E007 takes a claims list as a sheet column.
@@ -1287,12 +1303,12 @@ def _column(n, **change):
     return _sheet(lambda g: g["sheet"]["columns"][n].update(change))
 
 
-def _makes_asked_on_ask_page(d):
-    # The slots and the column bind one answer: a binding, but no list of rows.
+def _makes_bound_to_a_scalar(d):
+    # The slots and the column bind one value: a binding, but no list of rows.
     for f in d["fields"]:
         if f["repeat"] == "ab_line_3" and f["binding"].endswith("name"):
-            f["binding"] = "answer:schedule_a_b.make"
-    d["groups"]["ab_line_3"]["sheet"]["columns"][0]["binding"] = "answer:schedule_a_b.make"
+            f["binding"] = "exemptions.line_1"
+    d["groups"]["ab_line_3"]["sheet"]["columns"][0]["binding"] = "exemptions.line_1"
 
 
 def _community_property_boxes(d):
@@ -1421,10 +1437,10 @@ _AB = "schedule_a_b: group 'ab_line_3'"
             ),
         ),
         (
-            _makes_asked_on_ask_page,
+            _makes_bound_to_a_scalar,
             (
                 "forms.E007",
-                f"{_AB}: sheet column 'Make' binds 'answer:schedule_a_b.make', "
+                f"{_AB}: sheet column 'Make' binds 'exemptions.line_1', "
                 "not a household.dependents[].<attr>, "
                 "income.statement[].<attr>, assets.line_<key>[].<attr>, "
                 "means.line_<key>[].<attr>, claims.<list>[].<attr>, "

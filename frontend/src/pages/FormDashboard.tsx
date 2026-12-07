@@ -101,9 +101,8 @@ const PAGE_LINK_LABELS: Record<string, string> = {
 
 /**
  * The link to what fixes a refusal (step 3a2 spec §4.5): a wizard step opens the intake at that
- * step, `/ask/<form type>` takes its form's label, and any other page its words above. None when
- * the refusal names no fix, or one this page has no words for. Only the maps' own keys count, so a
- * name such as "constructor" is no form and no page.
+ * step, and any page its words above. None when the refusal names no fix, or one this page has no
+ * words for. Only the map's own keys count, so a name such as "constructor" is no page.
  */
 function fixLink({ step, page }: Fix): FormRefusal['link'] {
   const wizardStep = WIZARD_STEPS.find((s) => s.key === step);
@@ -111,15 +110,6 @@ function fixLink({ step, page }: Fix): FormRefusal['link'] {
     return { to: `/intake?step=${wizardStep.key}`, label: `Go to ${wizardStep.label}` };
   }
   if (!page) return undefined;
-  if (page.startsWith('/ask/')) {
-    const formType = page.slice('/ask/'.length);
-    return Object.hasOwn(FORM_TYPE_METADATA, formType)
-      ? {
-          to: page,
-          label: `Answer the questions for ${FORM_TYPE_METADATA[formType as FormType].label}`,
-        }
-      : undefined;
-  }
   return Object.hasOwn(PAGE_LINK_LABELS, page)
     ? { to: page, label: PAGE_LINK_LABELS[page] }
     : undefined;
@@ -487,13 +477,8 @@ export function FormDashboard() {
     meansDebtsAnswered !== null &&
     meansDebtsAnswered.answered_on.slice(0, 7) !== meansDebtsAnswered.now.slice(0, 7);
   const meansLink = fixLink({ page: '/means-test' });
-  // Form 122A-2's questions are on the page; Form 122A-1's only while that form is in the packet
-  // Form 101A's questions are Contracts & Leases' landlord block: it has no `/ask` page (4b2)
-  // Form 122A-1Supp's questions are on the Amounts Owed step: it has no `/ask` page (4d)
-  // Form 108's questions are on the Your Plans step: it has no `/ask` page (4e)
-  // Form 107's questions are on steps 10 and 11: `/ask/form_107` serves none since 4g-ii (R-33)
-  // Form 103A's schedule is asked on the filing-fee page: it has no `/ask` page (4h, R-27)
-  // Form 103B's lines 17-19 are asked there too, with its lines 4, 5, 7 and 9 (4h, R-27)
+  // The six destinations of the forms whose questions sit on a step or a page; any other pending
+  // card shows Answer Questions only with a refusal's link (I8)
   const answerPathOf = (formType: FormType): string | undefined => {
     if (formType === 'form_101a') return '/intake?step=contracts';
     if (formType === 'form_103a' || formType === 'form_103b') return '/filing-fee';

@@ -605,7 +605,7 @@ describe('FormDashboard', () => {
   describe('Form 108 on the dashboard', () => {
     const CARD_108 = 'Form 108 - Statement of Intention';
 
-    // Form 108 has no `/ask` page: a refusal that names no step falls back to Your Plans (4e-R13)
+    // Form 108's questions are on Your Plans: a refusal that names no step falls back to it (4e-R13)
     it('sends a refused Form 108 card’s Answer Questions to Your Plans', async () => {
       server.use(
         http.get('http://localhost:8000/api/forms/packet/', () =>
@@ -639,8 +639,8 @@ describe('FormDashboard', () => {
     });
   });
 
-  // Form 107's questions are on steps 10 and 11, and `/ask/form_107` serves none since 4g-ii
-  // (R-33), so its pending card's one way forward is the wizard's first step of the two
+  // Form 107's questions are on steps 10 and 11 (R-33), so its pending card's one way forward is
+  // the wizard's first step of the two
   it('Form 107’s pending card answers at step 10', async () => {
     localStorage.setItem('current_session_id', '1');
     render(
@@ -659,7 +659,7 @@ describe('FormDashboard', () => {
   });
 
   // Form 103A is in the packet of a filer paying in installments only (4h); its schedule is asked
-  // on the filing-fee page, and it has no `/ask` page that asks anything (R-27)
+  // on the filing-fee page (R-27)
   describe('Form 103A on the dashboard', () => {
     // The card is named by its label (R-28)
     const card103A = () => FORM_TYPE_METADATA.form_103a.label;
@@ -1634,7 +1634,7 @@ describe('FormDashboard', () => {
 
     // The words of each link go to the owner with the plan (ruling R22). Each page is one a
     // binding of that form can name: the filing-fee answers, the exemptions page (the synthetic
-    // Schedule D group's), the pay stub's employer name, and Form 107's asked answers.
+    // Schedule D group's) and the pay stub's employer name.
     it('names each page that fixes a form Generate All refused', async () => {
       server.use(
         http.post('http://localhost:8000/api/forms/generate_all/', () =>
@@ -1644,10 +1644,9 @@ describe('FormDashboard', () => {
               { form_type: 'form_103b', error: TOO_LONG, page: '/filing-fee' },
               { form_type: 'schedule_d', error: TOO_LONG, page: '/exemptions' },
               { form_type: 'schedule_i', error: TOO_LONG, page: '/documents' },
-              { form_type: 'form_107', error: TOO_LONG, page: '/ask/form_107' },
             ],
             total_generated: 0,
-            total_errors: 4,
+            total_errors: 3,
           })
         )
       );
@@ -1663,7 +1662,6 @@ describe('FormDashboard', () => {
         ['Go to How you will pay the filing fee', '/filing-fee'],
         ['Go to The property you claim as exempt', '/exemptions'],
         ['Go to Upload your documents', '/documents'],
-        ['Answer the questions for Form 107 - Financial Affairs', '/ask/form_107'],
       ]);
       expect(screen.queryByText(/try generating them individually/i)).not.toBeInTheDocument();
     });
@@ -1703,25 +1701,28 @@ describe('FormDashboard', () => {
     });
 
     // A page is linked only by words this page has for it, never by a built-in property's name
-    it('offers no link for a page it has no words for, such as /ask/constructor', async () => {
-      server.use(
-        http.post('http://localhost:8000/api/forms/generate_all/', () =>
-          HttpResponse.json({
-            generated: [],
-            errors: [{ form_type: 'form_107', error: TOO_LONG, page: '/ask/constructor' }],
-            total_generated: 0,
-            total_errors: 1,
-          })
-        )
-      );
+    it.each(['/ask/form_107', '/ask/constructor'])(
+      'offers no link for a page it has no words for, such as %s',
+      async (page) => {
+        server.use(
+          http.post('http://localhost:8000/api/forms/generate_all/', () =>
+            HttpResponse.json({
+              generated: [],
+              errors: [{ form_type: 'form_107', error: TOO_LONG, page }],
+              total_generated: 0,
+              total_errors: 1,
+            })
+          )
+        );
 
-      renderFormDashboard();
-      await userEvent.click(await openGenerateAll());
+        renderFormDashboard();
+        await userEvent.click(await openGenerateAll());
 
-      const alert = await screen.findByRole('alert');
-      expect(within(alert).queryByRole('link')).not.toBeInTheDocument();
-      expect(alert).toHaveTextContent('You can try generating them individually below.');
-    });
+        const alert = await screen.findByRole('alert');
+        expect(within(alert).queryByRole('link')).not.toBeInTheDocument();
+        expect(alert).toHaveTextContent('You can try generating them individually below.');
+      }
+    );
 
     it('links a refused Generate All to the step that fixes it', async () => {
       server.use(
@@ -2112,6 +2113,25 @@ describe('FormDashboard', () => {
       expect(
         within(card).getByRole('button', { name: 'Go to Your Information' })
       ).toBeInTheDocument();
+    });
+
+    it('a pending card refused with no named fix shows the refusal and no button', async () => {
+      server.use(
+        http.post('http://localhost:8000/api/forms/generate/', () =>
+          HttpResponse.json(
+            { form_type: 'form_121', error: 'Demo refusal with no step.' },
+            { status: 422 }
+          )
+        )
+      );
+
+      renderFormDashboard();
+      const card = await cardOf(PENDING);
+      await generateOne(card);
+
+      expect(await within(card).findByText('Demo refusal with no step.')).toBeInTheDocument();
+      expect(within(card).queryByRole('button', { name: 'Answer Questions' })).toBeNull();
+      expect(within(card).getByRole('button', { name: 'Generate' })).toBeInTheDocument();
     });
 
     // An unfiled form's download works the means test out again, which needs income by source
@@ -2646,8 +2666,8 @@ describe('FormDashboard', () => {
         return <p data-testid="where">{useLocation().pathname}</p>;
       }
 
-      async function answerQuestionsOf(label: string, formTypes: string[]) {
-        packetWith({ outcome: 'cannot_work_out', family_size: 4 }, formTypes);
+      function renderPacket(formTypes: string[], extra: Record<string, unknown> = {}) {
+        packetWith({ outcome: 'cannot_work_out', family_size: 4, ...extra }, formTypes);
         formsWith();
         localStorage.setItem('current_session_id', '1');
         render(
@@ -2658,6 +2678,10 @@ describe('FormDashboard', () => {
             </IntakeProvider>
           </MemoryRouter>
         );
+      }
+
+      async function answerQuestionsOf(label: string, formTypes: string[]) {
+        renderPacket(formTypes);
         const card = await screen.findByRole('article', { name: label });
         await userEvent.click(within(card).getByRole('button', { name: 'Answer Questions' }));
         return screen.getByTestId('where');
@@ -2675,14 +2699,35 @@ describe('FormDashboard', () => {
         );
       });
 
-      it('below the median, the 122A-1 card still goes to its own questions', async () => {
-        expect(
-          await answerQuestionsOf('Form 122A-1 - Means Test', [
-            'form_101',
-            'form_121',
-            'form_122a1',
-          ])
-        ).toHaveTextContent('/ask/form_122a1');
+      it('below the median the 122A-1 card offers Generate and no Answer Questions', async () => {
+        renderPacket(['form_101', 'form_121', 'form_122a1']);
+        const card = await screen.findByRole('article', { name: 'Form 122A-1 - Means Test' });
+        expect(within(card).getByRole('button', { name: 'Generate' })).toBeInTheDocument();
+        expect(within(card).queryByRole('button', { name: 'Answer Questions' })).toBeNull();
+      });
+
+      it('only the forms answerPathOf names offer Answer Questions on a pending card', async () => {
+        const all = Object.keys(FORM_TYPE_METADATA);
+        expect(all).toHaveLength(21);
+        renderPacket(all);
+        expect(await screen.findAllByRole('article')).toHaveLength(21);
+        expect(screen.getAllByRole('button', { name: 'Generate' })).toHaveLength(21);
+        const offering = screen
+          .getAllByRole('article')
+          .filter((card) => within(card).queryByRole('button', { name: 'Answer Questions' }))
+          .map((card) => card.getAttribute('aria-label'));
+        const expected = [
+          'form_101a',
+          'form_103a',
+          'form_103b',
+          'form_107',
+          'form_108',
+          'form_122a1',
+          'form_122a1_supp',
+          'form_122a2',
+        ].map((t) => FORM_TYPE_METADATA[t as keyof typeof FORM_TYPE_METADATA].label);
+        expect(new Set(offering)).toEqual(new Set(expected));
+        expect(offering).toHaveLength(expected.length);
       });
 
       it('a 103B card answers on the filing-fee page', async () => {
@@ -3474,7 +3519,22 @@ describe('FormDashboard', () => {
         expect(markFiledCalls).toBe(0);
       });
 
-      // The Supp has no /ask page: its questions are on the Amounts Owed step
+      it('with the Supp as its partner, the 122A-1 card offers Generate and no Answer Questions', async () => {
+        packetWith(
+          { outcome: 'military_exclusion', family_size: 4, tables_gap: null, open_on: null },
+          SUPP_PACKET
+        );
+        formsWith();
+        renderWithWhere();
+
+        const card = await screen.findByRole('article', { name: CARD_1 });
+        expect(within(card).getByRole('button', { name: 'Generate' })).toBeInTheDocument();
+        expect(within(card).queryByRole('button', { name: 'Answer Questions' })).toBeNull();
+        const supp = screen.getByRole('article', { name: SUPP_CARD });
+        expect(within(supp).getByRole('button', { name: 'Answer Questions' })).toBeInTheDocument();
+      });
+
+      // The Supp's questions are on the Amounts Owed step
       it('sends a pending Supp card’s Answer Questions to Amounts Owed', async () => {
         packetWith(
           { outcome: 'military_exclusion', family_size: 4, tables_gap: null, open_on: null },

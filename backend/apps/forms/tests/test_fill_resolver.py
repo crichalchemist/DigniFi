@@ -10,6 +10,7 @@ from apps.documents.models import IngestedAggregate
 from apps.eligibility.cmi import HOUSEHOLD_UNANSWERED, IncomeStepGap
 from apps.forms.registry import build_parts
 from apps.forms.schema import FieldSpec, FormSchema, GroupSpec, SheetColumn, SheetSpec
+from apps.forms.services.derivations import DERIVATIONS
 from apps.forms.services.fill_resolver import (
     UnmappedChoice,
     binding_fix,
@@ -20,7 +21,6 @@ from apps.forms.services.fill_resolver import (
 from apps.intake.models import (
     AssetInfo,
     DebtorInfo,
-    FormAnswer,
     IntakeSession,
 )
 from apps.intake.tests.builders import answer_financial_affairs
@@ -41,13 +41,9 @@ def session(db):
     return IntakeSession.objects.create(user=user, district=d, status="in_progress", current_step=1)
 
 
-def test_resolve_answer_binding(session):
-    FormAnswer.objects.create(session=session, form_type="form_107", field_key="q9", value="No")
-    assert resolve_binding("answer:form_107.q9", session) == "No"
-
-
-def test_resolve_answer_binding_missing_returns_empty(session):
-    assert resolve_binding("answer:form_107.q9", session) == ""
+def test_a_retired_answer_binding_is_refused_rather_than_read_blank(session):
+    with pytest.raises(ValueError, match="unrecognized binding"):
+        resolve_binding("answer:form_107.q9", session)
 
 
 def test_resolve_collection_binding_returns_list(session):
@@ -181,36 +177,32 @@ def test_conditional_section_skipped_when_predicate_false(session):
     assert "BizName" not in resolve(schema, session)
 
 
-def _answer(session, value):
-    FormAnswer.objects.create(session=session, form_type="form_107", field_key="q1", value=value)
-
-
 def _box(**kw):
-    return _field(type="checkbox", source="asked", binding="answer:form_107.q1", **kw)
+    return _field(type="checkbox", source="derived", rule="demo_answer", **kw)
 
 
-def test_single_box_ticks_for_a_yes_answer(session):
-    _answer(session, "Yes")
+def test_single_box_ticks_for_a_yes_answer(session, monkeypatch):
+    monkeypatch.setitem(DERIVATIONS, "demo_answer", lambda s: "Yes")
     schema = _schema([_box(pdf_field="Box", choices={"true": "/Yes"})])
     assert resolve(schema, session)["Box"] == "/Yes"
 
 
-def test_single_box_stays_off_for_a_no_answer(session):
+def test_single_box_stays_off_for_a_no_answer(session, monkeypatch):
     # The old _emit ticked any non-empty value, "false" included (DIG-68).
-    _answer(session, "false")
+    monkeypatch.setitem(DERIVATIONS, "demo_answer", lambda s: "false")
     schema = _schema([_box(pdf_field="Box", choices={"true": "/Yes"})])
     assert "Box" not in resolve(schema, session)
 
 
-def test_option_group_ticks_the_chosen_option(session):
-    _answer(session, "Chapter_7")
+def test_option_group_ticks_the_chosen_option(session, monkeypatch):
+    monkeypatch.setitem(DERIVATIONS, "demo_answer", lambda s: "Chapter_7")
     choices = {"chapter_7": "/Chapter 7", "chapter_13": "/Chapter 13"}
     schema = _schema([_box(pdf_field="Chapter", choices=choices)])
     assert resolve(schema, session)["Chapter"] == "/Chapter 7"
 
 
-def test_answer_with_no_box_raises_instead_of_printing_nothing(session):
-    _answer(session, "maybe")
+def test_answer_with_no_box_raises_instead_of_printing_nothing(session, monkeypatch):
+    monkeypatch.setitem(DERIVATIONS, "demo_answer", lambda s: "maybe")
     schema = _schema([_box(pdf_field="Box", choices={"true": "/Yes"})])
     with pytest.raises(UnmappedChoice):
         resolve(schema, session)
@@ -515,7 +507,7 @@ def test_resolve_ingested_source(session):
 @pytest.mark.parametrize(
     "binding,fix",
     [
-        ("answer:form_101.mailing_zip", {"page": "/ask/form_101"}),
+        ("answer:form_101.mailing_zip", {}),
         ("affairs.l6_rows[].name", {"step": "last_few_years_1"}),
         ("household.dependents[].age", {"step": "income_info"}),
         ("income.statement[].net", {"step": "income_info"}),
