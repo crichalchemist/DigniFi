@@ -505,17 +505,24 @@ def _exemptions_bindings():
     )
 
 
+def _exemptions_district():
+    """The district both exemptions fixtures share, made by whichever is built first."""
+    district, _ = District.objects.get_or_create(
+        code="ilnd",
+        defaults={
+            "name": "Northern District of Illinois",
+            "state": "IL",
+            "court_name": "U.S. Bankruptcy Court",
+            "filing_fee_chapter_7": Decimal("338.00"),
+        },
+    )
+    return district
+
+
 @pytest.fixture
 def exemptions_session(db, exemption_catalog_2026):
     user = get_user_model().objects.create_user(username="tier1exemptions", password="pass")
-    district = District.objects.create(
-        code="ilnd",
-        name="Northern District of Illinois",
-        state="IL",
-        court_name="U.S. Bankruptcy Court",
-        filing_fee_chapter_7=Decimal("338.00"),
-    )
-    session = IntakeSession.objects.create(user=user, district=district)
+    session = IntakeSession.objects.create(user=user, district=_exemptions_district())
     row = AssetInfo(
         session=session, ab_line="7", description="Laptop", current_value=Decimal("300.00")
     )
@@ -534,18 +541,82 @@ def exemptions_session(db, exemption_catalog_2026):
     return IntakeSession.objects.get(pk=session.pk)
 
 
-@pytest.mark.parametrize("binding", _exemptions_bindings())
-def test_every_exemptions_binding_reads_the_row_it_names(binding, exemptions_session):
-    # A binding spelled wrong passes the startup check, which reads only its namespace, and
-    # would first fail at Generate. A row binding must give one non-empty cell for the one claim
-    # this filer made; a scalar binding, the filer's answer as a non-empty string.
-    result = resolve_binding(binding, exemptions_session)
+@pytest.fixture
+def exemptions_session_2(db):
+    """One claim of 100% of fair market value on a typed law of 32 words (four lines of 8),
+    line 1 federal and line 3 No: each box exemptions_session leaves blank prints here."""
+    user = get_user_model().objects.create_user(username="tier1exemptions2", password="pass")
+    session = IntakeSession.objects.create(user=user, district=_exemptions_district())
+    row = AssetInfo(
+        session=session, ab_line="7", description="Phone", current_value=Decimal("200.00")
+    )
+    row.set_details({})
+    row.save()
+    answer_asset_lines(session, ["7"])
+    ExemptionClaim.objects.create(
+        session=session,
+        asset=row,
+        other_law=" ".join(["word"] * 32),
+        amount_kind="fair_market_value",
+    )
+    answer_exemptions(session, line_1="federal", line_3="no", no_claims=False)
+    # A reverse one-to-one caches a missing row: read the session fresh.
+    return IntakeSession.objects.get(pk=session.pk)
+
+
+# Which fixture each binding prints under (R2-7). One that prints under one fixture alone is
+# asserted blank under the other, so a cell wrongly blanked under one can't pass on the other.
+# Every binding in neither set prints under both.
+_FIXTURE_1_ONLY = frozenset(
+    {
+        "exemptions.claims[].amount_kind_dollars",
+        "exemptions.claims[].amount",
+        "exemptions.line_1_state_and_federal",
+        "exemptions.line_3_yes",
+        "exemptions.line_3_1",
+    }
+)
+_FIXTURE_2_ONLY = frozenset(
+    {
+        "exemptions.claims[].amount_kind_fair_market_value",
+        "exemptions.claims[].law_2",
+        "exemptions.claims[].law_3",
+        "exemptions.claims[].law_4",
+        "exemptions.line_1_federal",
+        "exemptions.line_3_no",
+    }
+)
+
+
+def test_each_fixture_only_binding_is_an_exemptions_binding_of_one_fixture():
+    # A renamed binding fails here rather than leaving a stale entry that asserts nothing.
+    bindings = set(_exemptions_bindings())
+    assert _FIXTURE_1_ONLY <= bindings
+    assert _FIXTURE_2_ONLY <= bindings
+    assert not _FIXTURE_1_ONLY & _FIXTURE_2_ONLY
+
+
+def _exemptions_cell(binding, session):
+    """The one claim's cell for a row binding; the filer's answer for a scalar one."""
+    result = resolve_binding(binding, session)
     if "[]" in binding:
         (cell,) = result
-        assert cell
-    else:
-        assert isinstance(result, str)
-        assert result
+        return cell
+    assert isinstance(result, str)
+    return result
+
+
+@pytest.mark.parametrize("binding", _exemptions_bindings())
+def test_every_exemptions_binding_reads_the_row_it_names(
+    binding, exemptions_session, exemptions_session_2
+):
+    # A binding spelled wrong passes the startup check, which reads only its namespace, and
+    # would first fail at Generate. Each must print, for the one claim each filer made, under
+    # the fixture whose answers reach it, and print nothing under the one whose answers don't.
+    first = _exemptions_cell(binding, exemptions_session)
+    second = _exemptions_cell(binding, exemptions_session_2)
+    expected = (binding not in _FIXTURE_2_ONLY, binding not in _FIXTURE_1_ONLY)
+    assert (bool(first), bool(second)) == expected, (first, second)
 
 
 def _means_bindings():

@@ -290,6 +290,61 @@ def test_a_text_schedule_c_cannot_hold_is_refused_under_its_own_box(filer, case,
     assert set(body["claims"]["0"]) == {box}
 
 
+DOESNT_FIT = {"claims": {"0": {"other_law": ["This law doesn't fit in its box on Schedule C."]}}}
+
+
+def test_a_typed_law_four_lines_hold_saves_and_one_word_more_is_refused(filer):
+    # R4: Schedule C's four law lines hold 32 "word"s (159 characters); a 33rd is refused in
+    # today's words, and 300 characters stays the cap.
+    client, session, car, _checking = filer
+
+    def law(text):
+        return _put(client, session, {"claims": [_claim(car, law=None, other_law=text)]})
+
+    assert law(" ".join(["word"] * 32)).status_code == 200
+    refused = law(" ".join(["word"] * 33))
+    assert refused.status_code == 400
+    assert refused.json() == DOESNT_FIT
+    too_long = law("x" * 301)
+    assert too_long.status_code == 400
+    assert too_long.json() == {
+        "claims": {"0": {"other_law": ["Ensure this field has no more than 300 characters."]}}
+    }
+
+
+@pytest.mark.parametrize(
+    "text,saves",
+    [
+        (" a b ", True),
+        ("a  b", True),
+        ("a\nb", True),
+        ("a\tb", True),
+        ("\n".join(["word"] * 33), False),
+        ("\n".join(["word"] * 32), True),
+    ],
+    ids=["ends", "double_space", "line_break", "tab", "33_words_on_lines", "32_words_on_lines"],
+)
+def test_the_exemptions_page_and_generate_agree_on_a_typed_law(filer, text, saves):
+    # The page saves a typed law exactly when Generate prints it in a row's four law lines, so a
+    # saved law is never refused at Generate (R4, R-28).
+    from apps.forms.services.exemption_items import law_lines
+    from apps.forms.services.pdf_filler import PDFFormFiller, ValueTooLong
+
+    client, session, car, _checking = filer
+    boxes = ("1", "2", "3", "any applicable statutory limit")  # row 1's four law lines
+    try:
+        PDFFormFiller().check("schedule_c", dict(zip(boxes, law_lines(text), strict=True)))
+        prints = True
+    except ValueTooLong:
+        prints = False
+
+    response = _put(client, session, {"claims": [_claim(car, law=None, other_law=text)]})
+
+    assert (response.status_code == 200, prints) == (saves, saves)
+    if not saves:
+        assert response.json() == DOESNT_FIT
+
+
 def _stored_claim(session, **fields):
     return ExemptionClaim.objects.create(session=session, **fields)
 

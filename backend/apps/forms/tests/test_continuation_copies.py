@@ -34,11 +34,11 @@ PAGE_NUMBERS = {
     "fill_28.1.2": "of",
 }
 
-# Measured on abfca9f's _headers (4i-c Task 1). A key a copy gains or loses here is a change to
-# what every copy of that page prints.
+# Measured on abfca9f's _headers (4i-c Task 1), and Schedule C's on its 12/26 schema (4i-c Task
+# 3). A key a copy gains or loses here is a change to what every copy of that page prints.
 COPY_HEADERS = {
     ("list_of_creditors", 2): frozenset({"Debtor1.Name"}),
-    ("schedule_c", 2): frozenset({"Debtor 1"}),
+    ("schedule_c", 2): frozenset({"Debtor 1_2"}),
     ("schedule_d", 2): frozenset({"Debtor 1"}),
     ("schedule_d", 3): frozenset({"Debtor 1"}),
     ("schedule_e_f", 2): frozenset({"Debtor 1"}),

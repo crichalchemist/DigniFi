@@ -334,6 +334,8 @@ def test_a_line_break_starts_a_new_line_only_in_a_multi_line_box(line_break):
         ("form_101", "First name", 1, "Priya", "height"),
         ("form_101", "Case number if known", 2, "24-10001", "height"),
         ("form_107", "Email 16a", 7, "rosalind.oyelaran.synthetic@example.org", "width"),
+        ("schedule_c", "description", 1, "Laptop", "height"),
+        ("schedule_c", "3", 1, "735 ILCS 5/12-1001(b)", "height"),
     ],
 )
 def test_an_auto_size_box_starts_where_pypdf_would_size_it(form_type, name, page, value, limit):

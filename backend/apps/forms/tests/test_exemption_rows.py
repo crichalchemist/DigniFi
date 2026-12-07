@@ -65,7 +65,15 @@ def test_a_claim_prints_its_items_name_line_and_value_and_its_own_law_and_amount
     _claim(session, laptop, law="il_735_5_12_1001_b", amount_kind="dollars", amount=Decimal("100"))
 
     assert exemption_rows(_fresh(session)) == [
-        ExemptionRow("Laptop", "7", "300.00", "dollars", "100.00", "735 ILCS 5/12-1001(b)")
+        ExemptionRow(
+            "Laptop",
+            "7",
+            "300.00",
+            "dollars",
+            "100.00",
+            "735 ILCS 5/12-1001(b)",
+            ("735 ILCS 5/12-1001(b)", "", "", ""),
+        )
     ]
 
 
@@ -126,6 +134,17 @@ def test_a_short_description_prints_only_while_the_items_name_does_not_fit(sessi
     item.save()
 
     assert exemption_rows(_fresh(session))[0].description == "Beds"
+
+    # The edge of 12/26's description box: 19 "M"s fit it, so the name prints; 20 don't.
+    item.description = "M" * 19
+    item.save()
+
+    assert exemption_rows(_fresh(session))[0].description == "M" * 19
+
+    item.description = "M" * 20
+    item.save()
+
+    assert exemption_rows(_fresh(session))[0].description == "Bed, couch, table"
 
 
 def test_a_typed_law_prints_as_typed_and_needs_no_list_of_laws(session):
@@ -244,24 +263,37 @@ def test_each_column_binding_reads_its_cell_of_every_row(session):
     _claim(session, laptop, law="il_735_5_12_1001_b", amount_kind="dollars", amount=Decimal("100"))
     _claim(session, car, law="il_735_5_12_1001_c", amount_kind="fair_market_value")
     fresh = _fresh(session)
-    rows = exemption_rows(fresh)
+    rows = exemption_rows(fresh)  # in print order: the line 3 car, then the line 7 laptop
+
+    def column(cell):
+        return resolve_binding(f"exemptions.claims[].{cell}", fresh)
 
     assert set(EXEMPTION_CELLS) == {
         "description",
         "line",
         "value",
-        "amount_kind",
+        "amount_kind_dollars",
+        "amount_kind_fair_market_value",
         "amount",
-        "law",
+        "law_1",
+        "law_2",
+        "law_3",
+        "law_4",
     }
-    for attr in EXEMPTION_CELLS:
-        assert resolve_binding(f"exemptions.claims[].{attr}", fresh) == [
-            getattr(r, attr) for r in rows
-        ]
+    for attr in ("description", "line", "value", "amount"):
+        assert column(attr) == [getattr(r, attr) for r in rows], attr
+    assert column("amount_kind_dollars") == ["", "true"]
+    assert column("amount_kind_fair_market_value") == ["true", ""]
+    assert column("law_1") == [r.law for r in rows]
+    for cell in ("law_2", "law_3", "law_4"):
+        assert column(cell) == ["", ""], cell
+    for gone in ("law", "amount_kind"):
+        with pytest.raises(ValueError):
+            column(gone)
 
 
 def test_a_resolve_reads_the_rows_once_for_every_box_that_asks(session, monkeypatch):
-    columns = ("description", "line", "law")
+    columns = ("description", "line", "law_1")
     fields = []
     for column in columns:
         for row in (1, 2):
@@ -309,7 +341,15 @@ def test_a_resolve_reads_the_rows_once_for_every_box_that_asks(session, monkeypa
 
 
 def test_a_printed_row_never_shows_its_cells_in_a_log_line():
-    row = ExemptionRow("Demo Heirloom", "7", "300.00", "dollars", "123456.78", "Demo Statute Words")
+    row = ExemptionRow(
+        "Demo Heirloom",
+        "7",
+        "300.00",
+        "dollars",
+        "123456.78",
+        "Demo Statute Words",
+        ("Demo Statute Words", "", "", ""),
+    )
 
     for text in (repr(row), str(row)):
         for secret in ("Demo Heirloom", "123456.78", "Demo Statute Words"):

@@ -130,7 +130,7 @@ def test_a_letter_outside_latin_1_prints_on_every_box():
     for form_type, full_name, value in [
         # 122A-2's two such boxes are amounts 38.5 pt wide: the whole name won't fit.
         ("form_122a2", "undefined_51", "Ł. O’Brien"),  # page 5
-        ("schedule_c", "2.2", _NAME),  # page 1, multi-line
+        ("schedule_c", "description", _NAME),  # page 1
         ("schedule_d", "undefined_24", _NAME),  # page 2
     ]:
         pdf = PDFFormFiller().fill(form_type, {full_name: value})

@@ -1,11 +1,10 @@
 """
 A box the template gives a background hides what the page prints under it.
 
-The 21 district boxes of the 19 forms below (two on 103B, two on 103A) sit on the page's own
-"__________ District of __________", and 15 of Schedule C's boxes on ruled lines. Form 101
-(12/26) names its court in two text boxes with no background. A viewer paints the box's
-/MK /BG over them. Text read-back can't see a line showing through, so these tests judge
-pixels.
+The 20 district boxes of the 18 forms below (two on 103B, two on 103A) sit on the page's own
+"__________ District of __________". Form 101 (12/26) and Schedule C (12/26) name their court in
+two text boxes with no background. A viewer paints the box's /MK /BG over them. Text read-back
+can't see a line showing through, so these tests judge pixels.
 """
 
 from pathlib import Path
@@ -33,7 +32,6 @@ FORMS_WITH_WORDS_UNDER_THE_DISTRICT = [
     "form_122a1_supp",
     "form_122a2",
     "schedule_a_b",
-    "schedule_c",
     "schedule_d",
     "schedule_e_f",
     "schedule_g",
@@ -83,12 +81,6 @@ def test_the_court_name_prints_clean_over_the_forms_own_district_line(form_type)
     assert rects
     for number, rect in rects:
         assert _ink_past(document, number, rect, "Guam") == 0, f"page {number + 1}"
-
-
-def test_a_schedule_c_box_prints_clean_over_the_forms_ruled_lines():
-    document = pymupdf.open("pdf", PDFFormFiller().fill("schedule_c", {"2.1": "Car"}))
-    ((number, rect),) = _rects("schedule_c", "2.1")
-    assert _ink_past(document, number, rect, "Car") == 0
 
 
 def test_a_box_with_no_background_leaves_the_forms_own_line_showing():

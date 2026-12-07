@@ -443,6 +443,8 @@ def test_a_precondition_is_read_by_its_name_or_as_an_attribute(source, raises):
         ("schedule_i_line_11_amount", {"step": "income_info"}),
         ("schedule_i_line_12", {"step": "income_info"}),
         ("fee_waiver_line_8_amount", {"step": "income_info"}),
+        # 4i-c: Schedule C line 2.1 adds the dollar claims the exemptions page asks
+        ("schedule_c_column_c_total", {"page": "/exemptions"}),
     ],
 )
 def test_a_rule_links_to_where_its_input_is_entered(rule, fix):

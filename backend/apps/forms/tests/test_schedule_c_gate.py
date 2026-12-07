@@ -18,6 +18,7 @@ from rest_framework.test import APIClient
 from apps.districts.exemptions import NO_EXEMPTION_CATALOG, NoExemptionCatalog
 from apps.districts.models import District, ExemptionCatalog
 from apps.forms.registry import PreconditionMissing, build_field_values
+from apps.forms.services.exemption_items import exemption_rows
 from apps.intake.exemptions import EXEMPTION_GAP_DESCRIPTION, EXEMPTION_GAP_LINE_1
 from apps.intake.models import (
     AssetInfo,
@@ -174,3 +175,54 @@ def test_a_name_changed_after_the_claim_no_longer_fitting_raises_the_description
     with pytest.raises(PreconditionMissing) as refused:
         build_field_values("schedule_c", _fresh(session))
     assert str(refused.value) == EXEMPTION_GAP_DESCRIPTION.format(name=name)
+
+
+def test_a_stored_law_longer_than_four_lines_refuses_schedule_c_with_a_link_to_the_exemptions_page(
+    session, api_client
+):
+    # Owner R9: a law saved before 12/26's four lines, too long for them now, is refused at
+    # Generate with a link to the exemptions page; the page's next save shows today's sentence,
+    # and Review and the dashboard list nothing (PL-7).
+    row = _laptop(session)
+    answer_exemptions(session, no_claims=False)
+    gaps = api_client.get(f"/api/intake/sessions/{session.pk}/gaps/")
+    assert gaps.status_code == 200, gaps.data
+    claim = ExemptionClaim.objects.create(
+        session=session,
+        asset=row,
+        law=None,
+        other_law=" ".join(["word"] * 33),
+        amount_kind="fair_market_value",
+    )
+    assert [r.description for r in exemption_rows(_fresh(session))] == ["Laptop"]
+
+    response = api_client.post(
+        "/api/forms/generate/",
+        {"session_id": session.pk, "form_type": "schedule_c"},
+        format="json",
+    )
+
+    assert response.status_code == 422, response.data
+    assert response.data == {
+        "form_type": "schedule_c",
+        "error": (
+            "“Exemption claim: Specific laws that allow exemption” is too long to fit on the "
+            "court form, even in small print. Shorten it."
+        ),
+        "page": "/exemptions",
+    }
+
+    url = f"/api/intake/sessions/{session.pk}/exemptions/"
+    stored = ExemptionClaim.objects.values_list(
+        "law", "other_law", "amount_kind", "amount", "short_description"
+    )
+    before = list(stored.filter(pk=claim.pk))
+    claims = api_client.get(url).data["claims"]
+    saved = api_client.put(url, {"claims": claims}, format="json")
+
+    assert saved.status_code == 400, saved.data
+    assert saved.json() == {
+        "claims": {"0": {"other_law": ["This law doesn't fit in its box on Schedule C."]}}
+    }
+    assert list(stored.filter(pk=claim.pk)) == before
+    assert api_client.get(f"/api/intake/sessions/{session.pk}/gaps/").data == gaps.data

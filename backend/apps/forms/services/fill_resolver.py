@@ -310,6 +310,23 @@ def _tick(on: bool) -> str:
     return "true" if on else ""
 
 
+# In neither _TICK nor _NO_TICK, so a single box handed it raises UnmappedChoice (_emit).
+_UNMAPPED = "unmapped"
+
+
+def _answer_tick(answer: str, box: str, known: frozenset[str]) -> str:
+    """One box of a line whose boxes each tick for one answer (PL-2): "true" for the box's own
+    answer, "" for the line's other known answer or none, and _UNMAPPED for any other, so a
+    stored answer no box names is refused, never printed as a guess. Compared as _emit compares
+    a box's answer: stripped and lower-cased."""
+    key = answer.strip().lower()
+    if key == box:
+        return "true"
+    if key == "" or key in known:
+        return ""
+    return _UNMAPPED
+
+
 def _status(kind: str) -> Callable[[DebtRow], str]:
     return lambda row: _tick(kind in (row.debt.get_claim_status() or []))
 
@@ -444,17 +461,28 @@ _CLAIM_BINDING = re.compile(r"claims\.(\w+)\[\]\.(\w+)")
 _AFFAIRS_ROWS_BINDING = re.compile(r"affairs\.(\w+)\[\]\.(\w+)")
 # The Form 108 cells of a secured row that Your Plans asks (4e-R10).
 _PLANS_CELLS = frozenset({"intention", "explain", "explain_1", "explain_2"})
-# Schedule C's slot columns, one getter per ExemptionRow field (3g2 R1).
+# Schedule C's slot columns (3g2 R1; the 12/26 edition, 4i-c): the amount kind ticks one of two
+# boxes, and the law prints across four lines (ExemptionRow.law_lines).
+_AMOUNT_KINDS = frozenset({"dollars", "fair_market_value"})
 EXEMPTION_CELLS: dict[str, Callable[[ExemptionRow], str]] = {
     "description": lambda row: row.description,
     "line": lambda row: row.line,
     "value": lambda row: row.value,
-    "amount_kind": lambda row: row.amount_kind,
+    "amount_kind_dollars": lambda row: _answer_tick(row.amount_kind, "dollars", _AMOUNT_KINDS),
+    "amount_kind_fair_market_value": lambda row: _answer_tick(
+        row.amount_kind, "fair_market_value", _AMOUNT_KINDS
+    ),
     "amount": lambda row: row.amount,
-    "law": lambda row: row.law,
+    "law_1": lambda row: row.law_lines[0],
+    "law_2": lambda row: row.law_lines[1],
+    "law_3": lambda row: row.law_lines[2],
+    "law_4": lambda row: row.law_lines[3],
 }
 _EXEMPTION_ROWS_BINDING = re.compile(r"exemptions\.claims\[\]\.(\w+)")
-_EXEMPTION_ANSWER_BINDING = re.compile(r"exemptions\.(line_1|line_3|line_3_1|funds_available)")
+_EXEMPTION_ANSWER_BINDING = re.compile(
+    r"exemptions\.(line_1|line_3|line_3_1|funds_available"
+    r"|line_1_state_and_federal|line_1_federal|line_3_no|line_3_yes)"
+)
 
 
 def is_money_binding(binding: str) -> bool:
@@ -485,9 +513,13 @@ def resolve_binding(binding: str, session: IntakeSession) -> str | list[str]:
         each cell from CLAIM_CELLS; or over `creditor_list`, the List of Creditors' entries
         (`creditor_entries`: a CreditorEntry, its `entry` cell the entry's text)
       - "exemptions.claims[].<attr>" → list of str over Schedule C's printed claims, each cell
-        from EXEMPTION_CELLS
+        from EXEMPTION_CELLS: description, line, value, amount_kind_dollars,
+        amount_kind_fair_market_value, amount, and law_1 to law_4
       - "exemptions.line_1" | "exemptions.line_3" | "exemptions.line_3_1" |
         "exemptions.funds_available" → the filer's answer as a str, "" when unanswered
+      - "exemptions.line_1_state_and_federal" | "exemptions.line_1_federal" |
+        "exemptions.line_3_no" | "exemptions.line_3_yes" → one box of line 1 or line 3: "true"
+        for its own answer, "" for the other answer or none (_answer_tick)
       - "means.…" reads the calculator's record, held once a resolve: each cell as
         means_cells.means_value gives it, a scalar str or a list of str
       - "petition.<key>" | "petition.<key>[].<attr>" → the PetitionAnswers key, a str, or a list
@@ -986,7 +1018,8 @@ def resolve_parts(schema: FormSchema, session: IntakeSession) -> dict:
     """
     # A/B's rules and bindings each ask for the rows: measured at 0.62 s more with 20 rows, a read
     # per rule. The read stays in this call, never on the session, so a session held across a save
-    # prints what the save stored. Schedule C's claim rows are a third read, for all 90 slots.
+    # prints what the save stored. Schedule C's claim rows are a third read, for every slot and
+    # line 2.1's total.
     from apps.forms.services.exemption_items import one_read_of_exemptions  # cycle, as above (R2)
 
     with (

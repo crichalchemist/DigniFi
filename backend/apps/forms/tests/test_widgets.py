@@ -72,7 +72,10 @@ def test_every_template_widget_matches_one_index_row():
     # tick and 4 print buttons), counted from the template.
     # 4h registers Form 103A (12/15): 51 widgets (32 text boxes, 13 boxes to tick, the two district
     # combos and 4 print buttons; 26 on page 1 and 25 on page 2), counted from the template.
-    assert total == 3039 - 246 + 279 + 18 + 83 + 51
+    # 4i-c retires Schedule C 04/25 (125 widgets: 83 text boxes, 37 boxes to tick, the district
+    # combo and 4 print buttons) for 12/26 (145: 112 text boxes, 31 boxes to tick and the 2 radio
+    # kids of line 3-1), counted from the two templates.
+    assert total == 3039 - 246 + 279 + 18 + 83 + 51 - 125 + 145
 
 
 def test_only_the_print_buttons_are_left_unprinted():
@@ -80,7 +83,8 @@ def test_only_the_print_buttons_are_left_unprinted():
     unprinted = [w for w in widgets if not w.printed]
     # Form 101 06/24 had 4 print buttons; 11/26 has none.
     # Form 101A (12/15) has 3 print buttons, Form 108 (12/15) 4 and Form 103A (12/15) 4.
-    assert len(unprinted) == 67 - 4 + 0 + 3 + 4 + 4
+    # Schedule C 04/25 had 4 print buttons; 12/26 has none.
+    assert len(unprinted) == 67 - 4 + 0 + 3 + 4 + 4 - 4 + 0
     assert unprinted == [w for w in widgets if w.kind == "Button"]
     # Flagged not to show on screen but to print: it prints, as from the fillable form.
     (hidden,) = _named(
@@ -200,7 +204,8 @@ def test_every_box_is_measured_the_way_pypdf_draws_it(monkeypatch):
     # Form 101A (12/15) in: its 12 text boxes and its district combo.
     # Form 108 (12/15) in: its 39 text boxes and its district combo.
     # Form 103A (12/15) in: its 32 text boxes and its two district combos.
-    assert compared == 2053 + 18 + 36 - 143 + 177 + 13 + 40 + 32 + 2
+    # Schedule C 04/25 out (83 text boxes and its district combo), 12/26 in (112 text boxes).
+    assert compared == 2053 + 18 + 36 - 143 + 177 + 13 + 40 + 32 + 2 - 84 + 112
     # Only what pypdf doesn't read from where the template puts it, and the drawing hands
     # over: MaxLen on the parent field (R4), /Q on the kid widget alone (R26).
     assert differences == {
@@ -216,19 +221,24 @@ def test_text_boxes_start_at_the_templates_font_and_size():
     text = [w for w in _all_widgets() if w.kind == "Text"]
     # 4b retired Form 101 06/24 (124 boxes at /Helv 10, 10 at 12, 8 auto; 8 comb) for 11/26,
     # whose 177 text boxes are all /Helv auto size and none comb or multiline.
+    # 4i-c retired Schedule C 04/25 (83 boxes at /Helv 10, 15 of them multi-line) for 12/26,
+    # whose 112 text boxes are all /Helv auto size and none comb or multiline.
     assert Counter((w.font, w.size) for w in text) == {
         # Form 101A (12/15)'s 12 text boxes: 10 at /Helv 10 and 2 at 12.
         # Form 108 (12/15)'s 39: 37 at /Helv 10 and its two signing dates at 9.
         # Form 103A (12/15)'s 32: 28 at /Helv 10 and 4 at 12, none comb or multiline.
-        ("/Helv", 10.0): 1959 - 124 + 10 + 37 + 28,
+        ("/Helv", 10.0): 1959 - 124 + 10 + 37 + 28 - 83,
         ("/Helv", 9.0): 65 + 2,
         ("/Helv", 12.0): 23 - 10 + 2 + 4,
-        ("/Helv", 0.0): 10 - 8 + 177,  # auto size
+        ("/Helv", 0.0): 10 - 8 + 177 + 112,  # auto size
         ("/TiRo", 11.0): 30,  # the List of Creditors' entry boxes
         ("/TiRo", 12.0): 1,  # its read-only "Debtor 1" label box
     }
     # Form 108's 11 property and lease descriptions are multi-line.
-    assert (sum(w.comb for w in text), sum(w.multiline for w in text)) == (51 - 8, 124 + 11)
+    assert (sum(w.comb for w in text), sum(w.multiline for w in text)) == (
+        51 - 8,
+        124 + 11 - 15,
+    )
 
 
 def test_a_box_lists_its_on_states_and_a_combo_its_options():

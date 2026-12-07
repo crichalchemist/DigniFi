@@ -1,21 +1,26 @@
-"""What Schedule C copies from Schedule A/B (3g1 B6, B12, B13, B16)."""
+"""What Schedule C copies from Schedule A/B (3g1 B6, B12, B13, B16), and what fits its boxes."""
 
 from decimal import Decimal
 
 import pytest
+from django.conf import settings
 from django.contrib.auth import get_user_model
 
-from apps.districts.models import District, ExemptionLaw
+from apps.districts.exemptions import exemption_catalog_in_force
+from apps.districts.models import District
 from apps.forms.schema import load_schema
 from apps.forms.services.exemption_items import (
     _groups,
+    _law_words,
     ab_line_label,
     ab_value,
     exemption_items,
     fits_description,
     fits_law,
+    law_lines,
 )
 from apps.forms.services.fill_resolver import _key, resolve_parts
+from apps.forms.services.pdf_filler import PDFFormFiller, ValueTooLong
 from apps.intake.asset_lines import LINES, exemption_item_name, ordered_assets
 from apps.intake.models import AssetInfo, IntakeSession
 
@@ -161,24 +166,67 @@ def test_the_value_is_what_ab_prints_in_the_portion_box(session):
 
 
 def test_a_description_fits_until_the_box_is_full():
-    for text in ("Honda Civic 2015", "Bed, couch, table, kitchenware", "M" * 18):
+    for text in ("Honda Civic 2015", "Bed, couch, table, kitchenware", "M" * 19):
         assert fits_description(text)
     for text in (
         "Bed, couch, table, kitchenware (secondhand)",
         "Driving payouts already earned, not yet paid by the apps",
-        "M" * 19,
+        "M" * 20,
     ):
         assert not fits_description(text)
 
 
-def test_a_law_fits_until_its_box_is_full():
-    assert fits_law("word " * 40)
-    assert not fits_law("word " * 60)
+def test_a_law_fits_until_its_four_lines_are_full():
+    # R4: four lines of eight "word"s each; a 33rd word has no line left.
+    assert fits_law(" ".join(["word"] * 32))
+    assert not fits_law(" ".join(["word"] * 33))
 
 
 def test_a_letter_the_form_cannot_print_never_fits():
     assert not fits_description("Demo ☃")
     assert not fits_law("Demo ☃")
+
+
+@pytest.mark.parametrize(
+    "text",
+    [" a b ", "a  b", "a\nb", "a\tb", "\n".join(["word"] * 33), "M" * 40],
+    ids=["ends", "double_space", "line_break", "tab", "33_words_on_lines", "one_long_word"],
+)
+def test_a_typed_laws_spaces_tabs_and_line_breaks_print_as_single_spaces(text):
+    # R-28: a stored double space never starts a printed line with a space, and a tab or a line
+    # break never fuses two words that no line could then hold.
+    lines = law_lines(text)
+
+    for line in lines:
+        assert line == line.strip() and "  " not in line, line
+    assert " ".join(line for line in lines if line) == _law_words(text)
+
+
+def test_an_unbroken_word_too_wide_for_a_line_never_fits_and_never_prints_below_a_blank_line():
+    # PL-14: a word no line holds goes whole on line 1, where check() refuses it as Generate does.
+    assert not fits_law("M" * 40)
+    assert law_lines("M" * 40) == ("M" * 40, "", "", "")
+    with pytest.raises(ValueTooLong):
+        PDFFormFiller().check("schedule_c", {"1": "M" * 40})
+
+
+def test_the_seeded_short_descriptions_fit_and_the_names_they_replace_do_not():
+    # The seed and the journeys type these shorts because the items' names don't fit 12/26's
+    # description box: each short must fit, and each name it replaces must not.
+    root = settings.BASE_DIR.parent
+    seed = (root / "backend/apps/intake/management/commands/seed_demo_data.py").read_text()
+    personas = (root / "frontend/e2e/fixtures/personas.ts").read_text()
+    shorts = {
+        "Bed, couch, table, kitchenware": "Bed, couch, table, kitchenware (secondhand)",
+        "Driving payouts earned": "Driving payouts already earned, not yet paid by the apps",
+        "Delivery bags, mount, dash cam": "Insulated delivery bags, phone mount, dash camera",
+    }
+
+    for short, name in shorts.items():
+        assert f'short="{short}"' in seed, short
+        assert f"short: '{short}'" in personas, short
+        assert fits_description(short), short
+        assert not fits_description(name), name
 
 
 def test_the_items_are_the_rows_with_a_line_in_ab_order(session):
@@ -196,7 +244,10 @@ def test_the_items_are_the_rows_with_a_line_in_ab_order(session):
     ]
 
 
-def test_every_listed_law_fits_schedule_cs_law_box(db):
+def test_every_listed_law_prints_on_its_first_line_alone(db):
     # A citation Schedule C can't print would refuse a filer who picked it, with no fix on the page.
-    for law in ExemptionLaw.objects.all():
-        assert fits_law(law.citation), law.key
+    laws = list(exemption_catalog_in_force().laws.all())
+
+    assert laws
+    for law in laws:
+        assert law_lines(law.citation) == (law.citation, "", "", ""), law.key
