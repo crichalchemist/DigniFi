@@ -776,7 +776,7 @@ export const SCHEDULE_H_LINE_2_NAME_LABEL =
 // Cut: the "Column 2: " that leads it. It is the legend of a row's links.
 export const SCHEDULE_H_COLUMN_2 = 'The creditor to whom you owe the debt';
 
-// Schedule C (b_106c.pdf) page 1, line 1: the question as printed
+// Schedule C (form-106c-final.pdf, the 12/26 revision) page 1, line 1: the question as printed
 export const EXEMPTIONS_LINE_1_QUESTION =
   'Which set of exemptions are you claiming? Check one only, even if your spouse is filing with you.';
 // Schedule C line 1's two choices as printed, each with its statute
@@ -1618,6 +1618,7 @@ export const FORM_REVISIONS: Record<string, string> = {
   // never assumed to hold the registry's keys
   form_103a: '12/15',
   form_103b: '12/15',
+  schedule_c: '12/26',
 };
 
 // Line 1, the label under the suffix box
