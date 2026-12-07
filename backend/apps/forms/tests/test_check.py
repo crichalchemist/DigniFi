@@ -444,8 +444,9 @@ def test_every_constant_prints():
 
 _FORM_101 = "form_b101.pdf"
 
-# The templates with a drawn text box that prints below 6 pt (owner R3, 4i-c). Task 2 sets it.
-EXPECTED: set[str] = set()
+# The templates with a drawn text box that prints below 6 pt.
+# Owner ruling R3 (4i-c): Schedule C (12/26)'s 8.64 and 8.52 pt boxes.
+EXPECTED: set[str] = {"form-106c-final.pdf"}
 _FLOOR_RULING = (
     "Owner ruling R3 (4i-c) lets only Schedule C's boxes print below 6 pt. A template here "
     "that isn't in EXPECTED needs a new owner ruling before EXPECTED changes."
