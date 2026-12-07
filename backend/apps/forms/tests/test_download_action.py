@@ -12,10 +12,11 @@ import pytest
 from django.urls import reverse
 
 from apps.forms.checks import validate_form
+from apps.forms.registry import packet
 from apps.forms.schema import load_schema
 from apps.forms.services.pdf_filler import PDFFormFiller, TemplateHasNoForm, UnknownField
 from apps.forms.tests.pdf_readback import read_drawn, read_sheets
-from apps.forms.views import FILED_ON_EARLIER_REVISION
+from apps.forms.views import FILED_ON_EARLIER_REVISION, SCHEDULE_C_FILED_ON_EARLIER_REVISION
 from apps.intake.tests.builders import answer_financial_affairs
 
 
@@ -274,7 +275,8 @@ def test_a_form_101_filed_on_the_live_template_with_an_unknown_box_is_a_logged_5
 def test_another_form_filed_with_a_box_its_template_lacks_stays_the_generic_500(
     api_client_authed, generated_form_factory, caplog
 ):
-    # Only Form 101 has a retired revision: any other form's unknown box is a fault.
+    # Form 101 and Schedule C have retired revisions; Schedule H has none: any other form's
+    # unknown box is a fault.
     form = generated_form_factory(status="filed")
     form.form_type = "schedule_h"
     form.field_values = _FILED_ON_06_24
@@ -325,6 +327,217 @@ def test_an_unfiled_form_never_meets_the_revision_refusal(
     form.refresh_from_db()
     # an unfiled row is resolved fresh and re-stamped
     assert form.template_version == load_schema("form_101").template_version
+
+
+# Schedule C's 04/25 template hash, read with
+# /opt/local/bin/git show abfca9f:data/forms/schemas/schedule_c.json
+_SCHEDULE_C_HASH_OF_04_25 = "913519a5c94e449d98e57dc5b5fef00be0c096725b51d404d75694710d4e2a88"
+_SCHEDULE_C_FILED_ON_04_25 = json.dumps(
+    {
+        "version": 2,
+        "parts": [{"kind": "form", "values": {"2.1": "735 ILCS 5/12-1001(b)", "check 2.1": "/On"}}],
+    }
+)
+# 04/25 values whose keys 12/26 still has as boxes: only the stored hash can refuse them.
+_SCHEDULE_C_KEYS_THAT_STILL_RESOLVE = json.dumps(
+    {
+        "version": 2,
+        "parts": [
+            {"kind": "form", "values": {"description_2": "Demo laptop", "undefined_7": "100.00"}}
+        ],
+    }
+)
+_SCHEDULE_C_SENTENCE = (
+    "This form was filed on an older version of Schedule C. "
+    "DigniFi can no longer print it. Keep the copy you gave the court."
+)
+_SCHEDULE_C_LOG = "filed schedule_c on an earlier template revision"
+_DRAWN_FAILS = AssertionError("drawn")
+
+
+def _filed_schedule_c(
+    factory, status="filed", values=_SCHEDULE_C_FILED_ON_04_25, version=_SCHEDULE_C_HASH_OF_04_25
+):
+    form = factory(status=status)
+    form.form_type = "schedule_c"
+    form.field_values = values
+    form.template_version = version
+    form.save()
+    return form
+
+
+def _refused_schedule_c(response):
+    assert response.status_code == 422
+    assert response.data == {
+        "form_type": "schedule_c",
+        "error": SCHEDULE_C_FILED_ON_EARLIER_REVISION,
+    }
+
+
+def test_a_04_25_schedule_c_whose_keys_still_name_12_26_boxes_is_refused_not_misprinted(
+    api_client_authed, generated_form_factory
+):
+    form = _filed_schedule_c(generated_form_factory, values=_SCHEDULE_C_KEYS_THAT_STILL_RESOLVE)
+    original = PDFFormFiller.fill
+    with patch.object(PDFFormFiller, "fill", autospec=True, side_effect=original) as fill:
+        response = _download(api_client_authed, form)
+    _refused_schedule_c(response)
+    assert "step" not in response.data and "page" not in response.data
+    assert fill.call_count == 0
+
+
+def test_a_schedule_c_filed_on_the_04_25_edition_is_refused_before_it_is_drawn(
+    api_client_authed, generated_form_factory, caplog
+):
+    form = _filed_schedule_c(generated_form_factory)
+    with patch.object(PDFFormFiller, "fill", side_effect=_DRAWN_FAILS) as fill:
+        response = _download(api_client_authed, form)
+    _refused_schedule_c(response)
+    assert response.data["error"] == _SCHEDULE_C_SENTENCE
+    assert SCHEDULE_C_FILED_ON_EARLIER_REVISION == _SCHEDULE_C_SENTENCE
+    assert fill.call_count == 0
+    assert _SCHEDULE_C_LOG in caplog.text
+    form.refresh_from_db()
+    assert (form.status, form.field_values) == ("filed", _SCHEDULE_C_FILED_ON_04_25)
+    # the two forms never share one sentence
+    assert SCHEDULE_C_FILED_ON_EARLIER_REVISION != FILED_ON_EARLIER_REVISION
+
+
+def test_a_filed_schedule_c_with_no_stored_template_version_is_refused(
+    api_client_authed, generated_form_factory
+):
+    form = _filed_schedule_c(generated_form_factory, version="")
+    with patch.object(PDFFormFiller, "fill", side_effect=_DRAWN_FAILS) as fill:
+        response = _download(api_client_authed, form)
+    _refused_schedule_c(response)
+    assert fill.call_count == 0
+
+
+def test_a_schedule_c_prepared_on_04_25_and_marked_filed_after_the_switch_is_refused(
+    api_client_authed, generated_form_factory
+):
+    # R10: Mark as Filed outside the means pair flips the status only, so the hash stays 04/25's.
+    form = _filed_schedule_c(generated_form_factory, status="generated")
+    mark_filed = reverse("generated-forms-mark-filed", kwargs={"pk": form.pk})
+    assert api_client_authed.post(mark_filed).status_code == 200
+    form.refresh_from_db()
+    assert (form.status, form.field_values, form.template_version) == (
+        "filed",
+        _SCHEDULE_C_FILED_ON_04_25,
+        _SCHEDULE_C_HASH_OF_04_25,
+    )
+    with patch.object(PDFFormFiller, "fill", side_effect=_DRAWN_FAILS) as fill:
+        response = _download(api_client_authed, form)
+    _refused_schedule_c(response)
+    assert fill.call_count == 0
+
+
+def test_a_filed_schedule_c_with_nothing_stored_is_drawn_from_the_intake_on_the_live_edition(
+    api_client_authed, generated_form_factory
+):
+    form = _filed_schedule_c(generated_form_factory, values="")
+    response = _download(api_client_authed, form)
+    assert response.status_code == 200
+    form.refresh_from_db()
+    assert form.template_version == load_schema("schedule_c").template_version
+    assert json.loads(form.field_values)["version"] == 2
+
+
+def test_a_schedule_c_filed_on_the_live_edition_downloads_what_was_filed(
+    api_client_authed, generated_form_factory
+):
+    values = json.dumps(
+        {"version": 2, "parts": [{"kind": "form", "values": {"description": "Demo laptop"}}]}
+    )
+    form = _filed_schedule_c(
+        generated_form_factory, values=values, version=load_schema("schedule_c").template_version
+    )
+    response = _download(api_client_authed, form)
+    assert response.status_code == 200
+    drawn = read_drawn("schedule_c", response.content)
+    assert {w.value for w in drawn if w.full_name == "description"} == {"Demo laptop"}
+
+
+def test_a_filed_form_outside_the_retired_revisions_is_drawn_whatever_its_stored_hash(
+    api_client_authed, generated_form_factory, caplog
+):
+    # schedule_h's index has a box named "Debtor 1"
+    values = json.dumps(
+        {"version": 2, "parts": [{"kind": "form", "values": {"Debtor 1": "Maria"}}]}
+    )
+    form = generated_form_factory(status="filed")
+    form.form_type = "schedule_h"
+    form.field_values = values
+    form.template_version = "0" * 64
+    form.save()
+    response = _download(api_client_authed, form)
+    assert response.status_code == 200
+    assert "filed schedule_h on an earlier template revision" not in caplog.text
+
+
+def test_form_101_and_schedule_c_each_refuse_in_their_own_sentence(
+    api_client_authed, generated_form_factory
+):
+    form_101 = _filed_form_101(generated_form_factory)
+    schedule_c = _filed_schedule_c(generated_form_factory)
+    with patch.object(PDFFormFiller, "fill", side_effect=_DRAWN_FAILS):
+        r101 = _download(api_client_authed, form_101)
+        rc = _download(api_client_authed, schedule_c)
+    assert (r101.status_code, r101.data["error"]) == (422, FILED_ON_EARLIER_REVISION)
+    assert (rc.status_code, rc.data["error"]) == (422, SCHEDULE_C_FILED_ON_EARLIER_REVISION)
+    assert FILED_ON_EARLIER_REVISION != SCHEDULE_C_FILED_ON_EARLIER_REVISION
+
+
+def test_a_schedule_c_filed_on_04_25_stays_as_filed_through_generate_all_and_regenerate(
+    api_client_authed, generated_form_factory, caplog
+):
+    form = _filed_schedule_c(generated_form_factory)
+    before = (form.status, form.field_values, form.template_version)
+    response = api_client_authed.post(
+        "/api/forms/generate_all/", {"session_id": form.session.id}, format="json"
+    )
+    assert response.status_code == 200
+    ids = [f["id"] for f in response.data["generated"]]
+    assert ids[packet(form.session).index("schedule_c")] == form.id
+    form.refresh_from_db()
+    assert (form.status, form.field_values, form.template_version) == before
+    assert "earlier template revision" not in caplog.text
+    assert [
+        r for r in caplog.records if r.levelname == "ERROR" and "schedule_c" in r.getMessage()
+    ] == []
+    regenerate = api_client_authed.post(
+        reverse("generated-forms-regenerate", kwargs={"pk": form.pk})
+    )
+    assert regenerate.status_code == 422
+    assert regenerate.data == {
+        "form_type": "schedule_c",
+        "error": "This form is marked as filed, so it keeps the answers it was filed with.",
+    }
+    form.refresh_from_db()
+    assert (form.status, form.field_values, form.template_version) == before
+
+
+@pytest.mark.parametrize("endpoint", ["download", "generate_all"])
+def test_a_schedule_c_prepared_on_04_25_and_still_unfiled_is_prepared_again_on_the_live_edition(
+    endpoint, api_client_authed, generated_form_factory
+):
+    form = _filed_schedule_c(generated_form_factory, status="generated")
+    if endpoint == "download":
+        response = _download(api_client_authed, form)
+        assert response.status_code == 200
+        expected_status = "downloaded"
+    else:
+        response = api_client_authed.post(
+            "/api/forms/generate_all/", {"session_id": form.session.id}, format="json"
+        )
+        assert response.status_code == 200
+        assert form.id in [f["id"] for f in response.data["generated"]]
+        expected_status = "generated"
+    form.refresh_from_db()
+    assert form.status == expected_status
+    assert form.template_version == load_schema("schedule_c").template_version
+    (part,) = [p for p in json.loads(form.field_values)["parts"] if p["kind"] == "form"]
+    assert "2.1" not in part["values"]
 
 
 _FILED_SHEET = [
