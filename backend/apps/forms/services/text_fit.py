@@ -3,7 +3,8 @@ Fitting a value into a template's text box the way pypdf will draw it.
 
 check() (apps.forms.services.pdf_filler) plans each text and combo box with these
 functions, without drawing: whether the box's font can print a letter, and the
-largest size, from the box's own down to 6 pt, at which the value fits. They mirror
+largest size, from the box's own down to 6 pt (or, for a single-line box too short to print
+at 6 pt, at the box's own size and never smaller, owner R3), at which the value fits. They mirror
 the layout of pypdf 6.13.1's TextStreamAppearance (pypdf/generic/_appearance_stream.py):
 the same font, glyph widths, padding, line spacing and clip.
 """
@@ -115,8 +116,9 @@ def fit(
 ) -> tuple[str, float] | None:
     """
     The text as the box will draw it and the size to draw it at: the box's own size,
-    or the first 0.5 pt step below it at which the text fits, down to 6 pt. The box's
-    font is the one its /DA names in the template.
+    or the first 0.5 pt step below it at which the text fits, down to 6 pt, or, for a
+    single-line box too short to print at 6 pt, at the box's own size and never smaller (R3).
+    The box's font is the one its /DA names in the template.
 
     A group's number box (3c spec §5.4) skips /MaxLen, which only stops typing and nothing
     can type in a baked page. Only after every size has failed, so a number that fits keeps
@@ -141,6 +143,7 @@ def fit(
     ):
         return None
 
+    own_size = None
     if widget.size:
         start = widget.size
     elif widget.multiline:
@@ -149,7 +152,10 @@ def fit(
         at_one_point = _width(font, reverse_cmap, text, 1)
         field_height = widget.height - 2 * widget.margin
         start = round(min(field_height / _leading(font), field_width / (at_one_point or 1)), 1)
+        own_size = round(field_height / _leading(font), 1)
     sizes = _sizes(start)
+    if own_size is not None and own_size < MIN_SIZE and not widget.comb:
+        sizes = [own_size]  # owner R3 (4i-c): too short for 6 pt, so its own size, never smaller
 
     if widget.comb:
         # Each character has its own cell, so a smaller size can't make room.

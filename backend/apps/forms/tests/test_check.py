@@ -440,3 +440,80 @@ def test_every_constant_prints():
         assert value is not None
         planned = _plan(form_type, {_key(field): value})
         assert value in [p.value for p in planned], (form_type, field.pdf_field)
+
+
+_FORM_101 = "form_b101.pdf"
+
+# The templates with a drawn text box that prints below 6 pt (owner R3, 4i-c). Task 2 sets it.
+EXPECTED: set[str] = set()
+_FLOOR_RULING = (
+    "Owner ruling R3 (4i-c) lets only Schedule C's boxes print below 6 pt. A template here "
+    "that isn't in EXPECTED needs a new owner ruling before EXPECTED changes."
+)
+
+
+def _short_box(height=8.64, **change):
+    """Form 101's First name, made as short as a 12/26 Schedule C box (4i-c, D§4.2 item 1)."""
+    (box,) = [w for w in _widgets("form_101", "First name") if w.page == 1]
+    return dataclasses.replace(box, height=height, size=0.0, margin=1.0, **change)
+
+
+@pytest.mark.parametrize("height,size", [(8.64, 5.7), (8.52, 5.6)])
+def test_a_box_too_short_for_6_pt_prints_at_its_own_size_and_never_smaller(height, size):
+    # Owner R3 (4i-c): a box too short to print at 6 pt prints at its own size, never smaller.
+    box = _short_box(height)
+    assert fit(box, _FORM_101, "Demo") == ("Demo", size)
+    over = next("M" * n for n in range(1, 200) if _helvetica("M" * n, size) >= _room(box) + 0.1)
+    assert _helvetica(over, 5.0) <= _room(box)  # it would fit smaller
+    assert fit(box, _FORM_101, over) is None
+
+
+@pytest.mark.parametrize(
+    "change",
+    [{"comb": True, "max_len": 4, "multiline": False}, {"multiline": True, "comb": False}],
+    ids=["comb", "multi-line"],
+)
+def test_a_short_comb_or_multi_line_box_never_takes_its_own_size(change):
+    # R3 reaches only a single-line, non-comb box (P2): these refuse as today.
+    assert fit(_short_box(8.64, **change), _FORM_101, "Demo") is None
+
+
+def _prints_below_the_floor(widget, template) -> bool:
+    """fit() itself plans a drawn text box below MIN_SIZE: only R3 can (two probes)."""
+    if widget.kind not in ("Text", "ComboBox") or not widget.drawn:
+        return False
+    for probe in ("1", ""):
+        planned = fit(widget, template, probe)
+        if planned is not None and planned[1] < MIN_SIZE:
+            return True
+    return False
+
+
+def test_only_schedule_c_has_a_box_too_short_for_6_pt():
+    indexed = {
+        p.name.removesuffix(".index.json") + ".pdf"
+        for p in Path(settings.FORM_INDEX_DIRECTORY).glob("*.index.json")
+    }
+    assert {load_schema(t).template_filename for t in get_all_form_types()} <= indexed
+    assert all((Path(settings.PDF_FORMS_DIRECTORY) / t).is_file() for t in indexed)
+    flagged = {
+        t for t in indexed if any(_prints_below_the_floor(w, t) for w in template_widgets(t))
+    }
+    assert flagged == EXPECTED, _FLOOR_RULING
+
+
+@pytest.mark.parametrize(
+    "height,change,flagged",
+    [
+        (8.64, {}, True),
+        (8.52, {}, True),
+        (9.0, {}, False),  # its own size is 6.1
+        (8.64, {"comb": True, "max_len": 4, "multiline": False}, False),
+        (8.64, {"multiline": True, "comb": False}, False),
+    ],
+    ids=["8.64", "8.52", "9.0", "comb", "multi-line"],
+)
+def test_the_floor_scan_flags_a_box_too_short_for_6_pt_and_not_one_tall_enough(
+    height, change, flagged
+):
+    assert _prints_below_the_floor(_short_box(height, **change), _FORM_101) is flagged

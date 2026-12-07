@@ -5,10 +5,14 @@ form asks. 3a2 proves it on a synthetic Schedule D group (§5.4; conftest's
 schedule_d_with_copies): Part 1's rows 2.1 and 2.2 on page 1, then three rows on page 2.
 """
 
+import dataclasses
+
 import pymupdf
 import pytest
 
-from apps.forms.registry import build_parts
+from apps.forms.registry import build_parts, get_all_form_types
+from apps.forms.schema import load_schema
+from apps.forms.services.fill_resolver import _headers, _key
 from apps.forms.services.pdf_filler import PDFFormFiller, UnknownField, UnprintableLetter
 from apps.forms.tests.pdf_readback import read_drawn
 from apps.intake.tests.builders import answer_financial_affairs
@@ -28,6 +32,20 @@ PAGE_NUMBERS = {
     "fill_27.1.1": "of",
     "fill_28.1.1": "this",
     "fill_28.1.2": "of",
+}
+
+# Measured on abfca9f's _headers (4i-c Task 1). A key a copy gains or loses here is a change to
+# what every copy of that page prints.
+COPY_HEADERS = {
+    ("list_of_creditors", 2): frozenset({"Debtor1.Name"}),
+    ("schedule_c", 2): frozenset({"Debtor 1"}),
+    ("schedule_d", 2): frozenset({"Debtor 1"}),
+    ("schedule_d", 3): frozenset({"Debtor 1"}),
+    ("schedule_e_f", 2): frozenset({"Debtor 1"}),
+    ("schedule_e_f", 4): frozenset({"Debtor 1"}),
+    ("schedule_e_f", 5): frozenset({"Debtor 1"}),
+    ("schedule_g", 2): frozenset({"Debtor 1"}),
+    ("schedule_h", 2): frozenset({"Debtor 1"}),
 }
 
 
@@ -258,3 +276,47 @@ def test_a_part_of_a_kind_check_does_not_know_is_refused(schedule_d_with_copies)
             "schedule_d",
             {"version": 2, "parts": [{"kind": "poster", "values": {"Debtor 1": "Maria Torres"}}]},
         )
+
+
+def test_every_group_continued_on_copies_has_its_headers_written_down():
+    continued = {
+        (form_type, group.extra_page)
+        for form_type in get_all_form_types()
+        for group in load_schema(form_type).groups.values()
+        if group.extra_page
+    }
+    assert continued == set(COPY_HEADERS)
+
+
+@pytest.mark.parametrize("form_type,page", sorted(COPY_HEADERS))
+def test_a_copy_repeats_its_pages_headers_and_nothing_else(form_type, page):
+    schema = load_schema(form_type)
+    form = {_key(f): "x" for f in schema.fields}
+    assert set(_headers(schema, form, page)) == COPY_HEADERS[(form_type, page)]
+
+
+def test_a_copy_takes_a_one_page_box_only_when_it_shares_a_producer_with_a_box_on_another_page():
+    # Schedule C (12/26) names its page 2 header "Debtor 1_2": the same full_name producer as
+    # page 1's "Debtor 1", a box of its own. undefined_23 and undefined_24 print on page 2 alone.
+    real = load_schema("schedule_d")
+    name = next(f for f in real.fields if f.pdf_field == "Debtor 1")
+    shared = dataclasses.replace(name, pdf_field="undefined_23", page=2)
+    unshared = dataclasses.replace(name, pdf_field="undefined_24", page=2, rule="not_the_name")
+    # A signature producer is "signature:": two of them are not "the same producer".
+    signed_here = dataclasses.replace(
+        name, pdf_field="fill_27.1.0", page=2, source="signature", rule=None
+    )
+    signed_elsewhere = dataclasses.replace(
+        name, pdf_field="check1", page=1, source="signature", rule=None
+    )
+    schema = dataclasses.replace(
+        real, fields=[*real.fields, shared, unshared, signed_here, signed_elsewhere]
+    )
+    load_schema.cache_clear()
+    try:
+        headers = _headers(schema, {_key(f): "x" for f in schema.fields}, 2)
+    finally:
+        load_schema.cache_clear()
+    assert "undefined_23" in headers
+    assert "undefined_24" not in headers
+    assert "fill_27.1.0" not in headers

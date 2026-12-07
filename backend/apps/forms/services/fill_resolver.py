@@ -741,11 +741,22 @@ def _number_page(values: dict[str, str], boxes: PageNumberBoxes, position: int, 
         values[boxes.of] = str(total)
 
 
+def _producer_key(field: FieldSpec) -> str:
+    """`<source>:<producer>`, the producer empty for signature and presume (step 2 spec §7.2)."""
+    if field.source in ("signature", "presume"):
+        return f"{field.source}:"
+    producer = field.rule or field.binding or field.value or field.ingest_key or ""
+    return f"{field.source}:{producer}"
+
+
 def _headers(schema: FormSchema, form: dict[str, str], page: int) -> dict[str, str]:
     """
     The form's values a copy of `page` repeats: those of a box whose full name prints on
     `page` and on another page too, such as "Debtor 1" and "Case number" (R24). Never a
     box that prints on one page alone, such as a page total, and never a group's own box.
+    The one exception is a single-page box that a field drawn on another page fills from the
+    same producer, such as Schedule C (12/26)'s page 2 name, `Debtor 1_2` (PL-3). A page total
+    is a group box with no producer, so it never qualifies, and nor does a signature.
     A page-number box stays out of a copy only because `_number_pages` runs after every
     `_copies` has read these headers.
     """
@@ -756,6 +767,16 @@ def _headers(schema: FormSchema, form: dict[str, str], page: int) -> dict[str, s
     own = {_key(f) for f in schema.fields if f.repeat is not None}
     for group in schema.groups.values():
         own |= set(group.number_boxes.values())
+    elsewhere = {
+        _producer_key(f)
+        for f in schema.fields
+        if f.repeat is None and any(w.page != page for w in drawn.get(f.pdf_field, []))
+    }
+    shared = {
+        _key(f)
+        for f in schema.fields
+        if not _producer_key(f).endswith(":") and _producer_key(f) in elsewhere
+    }
     headers = {}
     for key, value in form.items():
         name, at, tag = parse_key(key)
@@ -763,7 +784,9 @@ def _headers(schema: FormSchema, form: dict[str, str], page: int) -> dict[str, s
         here = [
             w for w in widgets if w.page == page and (tag is None or (at, tag) == (w.page, w.tag))
         ]
-        if key not in own and here and any(w.page != page for w in widgets):
+        if key in own or not here:
+            continue
+        if any(w.page != page for w in widgets) or key in shared:
             headers[key] = value
     return headers
 
