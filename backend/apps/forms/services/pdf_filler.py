@@ -117,7 +117,8 @@ class UnprintableLetter(Exception):
 
 
 class ValueTooLong(Exception):
-    """A value doesn't fit its box even at the smallest size: 6 pt, or a too-short box's own (R3)."""
+    """A value doesn't fit its box even at the smallest size: 6 pt, or a too-short box's own
+    (R3)."""
 
     def __init__(
         self, form_type: str, label: str, fix: dict[str, str], ending: str = "Shorten it."

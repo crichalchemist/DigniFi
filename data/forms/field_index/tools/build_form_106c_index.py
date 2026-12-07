@@ -5,12 +5,12 @@ Writes the field index of the court's Schedule C: The Property You Claim as Exem
     python -I data/forms/field_index/tools/build_form_106c_index.py index
     python -I data/forms/field_index/tools/build_form_106c_index.py render <dir>
 
-The template is `form-106c-final.pdf`, 278,814 bytes, downloaded on 2026-12-07 from SOURCE_URL; its
+The template is `form-106c-final.pdf`, 278,814 bytes, downloaded on 2026-12-04 from SOURCE_URL; its
 sha256 is TEMPLATE_SHA256 and its page 1 reads "Schedule C: The Property You Claim as Exempt 12/26".
 The court's server answered a HEAD request with `Last-Modified: Tue, 03 Nov 2026 15:46:59 GMT` and
 `ETag "4411e-65f612c4af345"` (0x4411e is 278,814). It has 145 widgets on 2 pages: 112 text boxes,
 31 check boxes and 2 radio kids. The edition it replaces is the court's 04/25 one; this tool never
-reads it, and nothing names this template yet (the schema moves onto it in a later step).
+reads it.
 
 `render` writes one PNG per page with every widget outlined and tagged as `index` tags it, one crop
 per widget (`p<page>-T<n>.png`: a band the page's width around the widget, so the words that name
@@ -29,7 +29,8 @@ as PyMuPDF reports it, never the widget order or the field names, because the na
 - Page 2's name box is `Debtor 1_2`, on that one page.
 - Every text widget carries its own `/DR` with no `/Encoding`.
 
-Every widget was read by eye on its crop, so each row's `basis` is "adjudicated" (no vision run).
+Every row was judged on tagged page renders and per-widget crop bands, with its rectangle, name and
+type checked against the PDF, so each row's `basis` is "adjudicated" (no vision run).
 A tooltip (`/TU`) goes only into `tooltip`, never into a label: the court's tooltips are, for
 example, "undefined", "[1]" and "[2]". The tool exits on a template whose sha256 isn't
 TEMPLATE_SHA256, a widget type outside TYPES, a widget with no row, a row with no widget, or a

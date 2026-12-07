@@ -28,9 +28,8 @@ PDF_DIR = ROOT / "data/forms/pdfs"
 TEMPLATE = "form-106c-final.pdf"
 INDEX = ROOT / "data/forms/field_index/form-106c-final.index.json"
 
-# The 13 text boxes 8.52 pt tall (a dagger beside each in the plan's table), as (page, full name):
-# the law line that sits against the next line of the claim row. Task 3's every-box size test
-# imports this.
+# The 13 text boxes 8.52 pt tall (a dagger beside each in the plan's table), as (page, full name).
+# Task 3's every-box size test imports this.
 DAGGER = frozenset(
     {
         (1, "3"),
