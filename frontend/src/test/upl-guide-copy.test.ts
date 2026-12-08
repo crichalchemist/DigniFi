@@ -8,10 +8,13 @@
  * (R-21) over the new sentences and the shipped ones the guide renders.
  */
 
+import { render, screen } from '@testing-library/react';
+import { createElement } from 'react';
 import { describe, expect, it } from 'vitest';
 import * as copy from '../constants/copy';
 import copySource from '../constants/copy.ts?raw';
 import formTextSource from '../constants/formText.ts?raw';
+import { mockGuide } from './mocks/handlers';
 
 const strings = copy as Record<string, unknown>;
 
@@ -749,5 +752,31 @@ describe("the signing and filing guide's sentences are information, never advice
   it('marks_96_constants_C_36_in_copy_and_none_in_form_text', () => {
     expect(copySource.match(/^\/\/ DRAFT: counsel C-36$/gm)).toHaveLength(96);
     expect(formTextSource.match(/DRAFT: counsel C-36/g)).toBeNull();
+  });
+});
+
+// R-20 (h): the guide writes Form 101's two headings inside straight quotation marks, as Review's
+// print note does. PF-4: createElement, since this file is .ts, and the component is loaded inside
+// the test.
+describe("the guide's quotes of Form 101's headings", () => {
+  it('form_101s_headings_render_inside_straight_quotation_marks', async () => {
+    // A literal path is resolved when the file is transformed, which would turn (a)-(f) red too
+    // while the module is missing; a variable is resolved when this test runs
+    const modulePath = '../components/guide/FilingGuide';
+    const { FilingGuide } = await import(/* @vite-ignore */ modulePath);
+    render(
+      createElement(FilingGuide, {
+        view: 'review',
+        facts: mockGuide,
+        division: 'Eastern',
+        counselingNotYet: false,
+      })
+    );
+    const rows = screen
+      .getAllByText(/^Page [78], headed:/)
+      .map((label) => label.parentElement?.textContent ?? '');
+    expect(rows).toHaveLength(2);
+    expect(rows[0]).toContain('"Part 7: Sign Below"');
+    expect(rows[1]).toContain('"For you if you are filing this bankruptcy without an attorney"');
   });
 });
