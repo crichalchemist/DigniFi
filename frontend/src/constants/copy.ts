@@ -2698,9 +2698,349 @@ export const LANDLORD_PICK_HINT = 'You can change what is copied.';
 // DRAFT: counsel C-46
 export const GUIDE_FORM_101A_BOXES_BLANK =
   'On Form 101A, DigniFi leaves both boxes of the sworn statement blank.';
+// DRAFT: counsel C-46
+export const GUIDE_FORM_101A_LINE_11 =
+  "The court's checklist does not name Form 101A. Beside its eviction question, Form 101 line 11 says:";
+// DRAFT: counsel C-46
+export const GUIDE_FORM_101A_DEPOSIT =
+  "The second box of the sworn statement is about a rent deposit given to the court's clerk. The court's rules and pages that DigniFi read don't say how that deposit is made.";
+// DRAFT: counsel C-46
+export const GUIDE_FORM_101A_FORM_101B_LINK = "Form 101B on the federal courts' website";
 // DRAFT: counsel C-40
 export const FORM_101B_LINK = 'Get Form 101B from the U.S. Courts website';
-// The court's Form 101B page, read 2026-11-21
+// The court's Form 101B page; the signing and filing guide links it, and each re-read of the guide's sources checks it (guideSourcesReadOn.ts)
 // DRAFT: counsel C-40
 export const COURT_FORM_101B_URL =
   'https://www.uscourts.gov/forms-rules/forms/statement-about-payment-eviction-judgment-against-you-individuals';
+
+// The signing and filing guide (4i-iii, spec §16)
+// DRAFT: counsel C-36
+export const GUIDE_TITLE = 'Signing and filing your packet';
+// DRAFT: counsel C-36
+export const GUIDE_INTRO =
+  'Here is some of what the court, the forms and the law say about signing and filing. Most facts give the number of their source, listed at the end.';
+// DRAFT: counsel C-36
+export const GUIDE_COUNT_BACK =
+  "The forms' questions about “before you filed” count back from the day you file, not from today.";
+// DRAFT: counsel C-36
+export const GUIDE_REVISIONS_LEAD = 'DigniFi fills in these editions of the official forms:';
+// DRAFT: counsel C-36
+export const GUIDE_REVISION_ITEM = '{form} ({edition})';
+// DRAFT: counsel C-36
+export const GUIDE_WHEN_IN_PACKET = '{form}, when it is in your packet';
+// DRAFT: counsel C-36
+export const GUIDE_REVISION_LIST_OF_CREDITORS =
+  "The list of creditors the rule requires, on the court's own form, which prints no edition";
+// DRAFT: counsel C-36
+export const GUIDE_FORM_NAMES: Record<string, string> = {
+  form_101: 'Form 101',
+  form_101a: 'Form 101A',
+  form_103a: 'Form 103A',
+  form_103b: 'Form 103B',
+  form_106dec: 'Form 106Dec',
+  form_106sum: 'Form 106Sum',
+  form_107: 'Form 107',
+  form_108: 'Form 108',
+  form_121: 'Form 121',
+  list_of_creditors: 'List of Creditors',
+  form_122a1: 'Form 122A-1',
+  form_122a1_supp: 'Form 122A-1Supp',
+  form_122a2: 'Form 122A-2',
+  schedule_a_b: 'Schedule A/B (Form 106A/B)',
+  schedule_c: 'Schedule C (Form 106C)',
+  schedule_d: 'Schedule D (Form 106D)',
+  schedule_e_f: 'Schedule E/F (Form 106E/F)',
+  schedule_g: 'Schedule G (Form 106G)',
+  schedule_h: 'Schedule H (Form 106H)',
+  schedule_i: 'Schedule I (Form 106I)',
+  schedule_j: 'Schedule J (Form 106J)',
+};
+// DRAFT: counsel C-36
+export const GUIDE_HEADING_SIGNING = 'Signing';
+// DRAFT: counsel C-36
+export const GUIDE_SIGNING_HAND =
+  "The court's instructions say each signature must be written by hand. They say a signature added on a computer, in any form, is not acceptable.";
+// DRAFT: counsel C-36
+export const GUIDE_SIGNING_BLANK =
+  'DigniFi leaves each signature line and each date line blank for this reason.';
+// DRAFT: counsel C-36
+export const GUIDE_SIGNING_FORMS_REVIEW =
+  'These forms have a place to sign, with a date line beside it:';
+// DRAFT: counsel C-36
+export const GUIDE_SIGNING_FORMS_PACKET =
+  'These forms in your packet have a place to sign, with a date line beside it:';
+// DRAFT: counsel C-36
+export const GUIDE_SIGN_PLACES: Record<string, string> = {
+  form_101: 'Form 101',
+  form_101a: 'Form 101A',
+  form_103a: 'Form 103A, Part 2',
+  form_103b: 'Form 103B, Part 5',
+  form_106dec: 'Form 106Dec',
+  form_107: 'Form 107, Part 12',
+  form_108: 'Form 108, Part 3',
+  form_121: 'Form 121, Part 3',
+  form_122a1: 'Form 122A-1, Part 3',
+  form_122a2: 'Form 122A-2, Part 5',
+};
+// DRAFT: counsel C-36
+export const GUIDE_PAGE_LABEL = 'Page {n}, headed:';
+// DRAFT: counsel C-36
+export const GUIDE_FROM_THE_FORM = 'From the form itself';
+// DRAFT: counsel C-36
+export const GUIDE_SIGNING_DATE =
+  'Beside each signature line, the form asks for the date you sign it.';
+// DRAFT: counsel C-36
+export const GUIDE_SIGNING_LINE_15 =
+  'Form 101 is the petition. Your answer to its line 15 is part of what you sign in its Part 7.';
+// DRAFT: counsel C-36
+export const GUIDE_SIGNING_PAGE_8 =
+  'On page 8, DigniFi prints the phone number and email address you gave. It leaves the cell phone boxes blank.';
+// DRAFT: counsel C-36
+export const GUIDE_SIGNING_NONE =
+  'The schedules, Form 106Sum and the List of Creditors have no place to sign. Form 106Dec is the declaration you sign for the schedules.';
+// DRAFT: counsel C-36
+export const GUIDE_SIGNING_SUPP = 'Form 122A-1Supp has no place to sign.';
+// DRAFT: counsel C-36
+export const GUIDE_SIGNING_SUPP_REVIEW =
+  'Form 122A-1Supp, when it is in your packet, has no place to sign.';
+// DRAFT: counsel C-36
+export const GUIDE_SIGNING_BLANKS =
+  'When DigniFi can check your answers, this page lists any you have not given yet. Some boxes, such as the case number, are blank on every packet.';
+// DRAFT: counsel C-36
+export const GUIDE_COPIES =
+  "The court's instructions say to make at least two copies of everything you will file with the clerk. They say the clerk's office charges 50 cents a page.";
+// DRAFT: counsel C-36
+export const GUIDE_PHOTO_ID =
+  "The court's checklist says a copy of the front and back of your photo ID is required to open a case.";
+// DRAFT: counsel C-36
+export const GUIDE_HEADING_COUNSELING = 'Credit counseling';
+// DRAFT: counsel C-36
+export const GUIDE_COUNSELING_180 =
+  'By law, a briefing from an approved agency is needed in the 180 days before you file.';
+// DRAFT: counsel C-36
+export const GUIDE_COUNSELING_EXCEPTIONS =
+  "The law has a few exceptions. Form 101 line 15's third and fourth choices come from them, and the court decides whether one applies.";
+// DRAFT: counsel C-36
+export const GUIDE_COUNSELING_HOW =
+  "The court's checklist says the briefing can be one-on-one or in a group, by phone or by internet.";
+// DRAFT: counsel C-36
+export const GUIDE_COUNSELING_PACKET_LIST =
+  "The court's instructions also print a list of agencies.";
+// DRAFT: counsel C-36
+export const GUIDE_CERTIFICATE_CHECKLIST =
+  "The court's checklist of papers required when you file lists the certificate.";
+// DRAFT: counsel C-36
+export const GUIDE_CERTIFICATE_FORM_LEAD = "Under line 15's second choice, Form 101 says:";
+// DRAFT: counsel C-36
+export const GUIDE_CERTIFICATE_GUIDE =
+  "The court's guide says the certificate is filed with the petition or within 14 days.";
+// DRAFT: counsel C-36
+export const GUIDE_CERTIFICATE_DIFFER =
+  "The checklist and the court's guide give different times for filing it.";
+// DRAFT: counsel C-36
+export const GUIDE_CERTIFICATE_CLERK =
+  "The clerk's office can tell you when the court expects the certificate:";
+// DRAFT: counsel C-36
+export const GUIDE_CERTIFICATE_CLERK_NO_DIVISION =
+  "The clerk's office can tell you when the court expects the certificate.";
+// DRAFT: counsel C-36
+export const GUIDE_COUNSELING_NOT_YET =
+  'Your line 15 answer says you have not received a briefing yet, so Form 101 prints that line blank. The question is above, on this step.';
+// DRAFT: counsel C-36
+export const GUIDE_HEADING_FILING = 'Filing';
+// DRAFT: counsel C-36
+export const GUIDE_LABELS: Record<string, string> = {
+  at_filing: 'At the time of filing',
+  rest: 'The rest of the packet',
+  ways: 'Ways to file',
+  office: "The clerk's office",
+  fee: 'The filing fee',
+  meeting: 'The meeting of creditors',
+  trustee: 'Papers for the trustee',
+  course: 'The second course',
+  amend: 'Adding a creditor',
+};
+// DRAFT: counsel C-36
+export const GUIDE_AT_FILING_LEAD =
+  "The court's checklist lists these as required at the time of filing:";
+// DRAFT: counsel C-36
+export const GUIDE_AT_FILING_ITEMS: string[] = [
+  'Form 101',
+  'Form 121',
+  'The names and addresses of all your creditors (the List of Creditors)',
+  'The filing fee',
+  'Form 122A-1',
+  'Your credit counseling certificate',
+  'A copy of the front and back of your photo ID',
+];
+// DRAFT: counsel C-36
+export const GUIDE_OR_FORM = 'Or {form}';
+// DRAFT: counsel C-36
+export const GUIDE_AT_FILING_PAGE_9 =
+  'The checklist asks for your email and phone number on page 9 of Form 101. On the edition DigniFi fills in, they are on page 8.';
+// DRAFT: counsel C-36
+export const GUIDE_SUPP_TIMING =
+  'Form 122A-1Supp is the supplement to Form 122A-1. Form 122A-1 says:';
+// DRAFT: counsel C-36
+export const GUIDE_REST_LEAD =
+  "Bankruptcy Rule 1007 and the court's guide say these can be filed with the petition or within 14 days after it:";
+// DRAFT: counsel C-36
+export const GUIDE_REST_ITEMS: string[] = [
+  'Schedules A/B, C, D, E/F, G, H, I and J',
+  'Form 106Sum',
+  'Form 106Dec',
+  'Form 107',
+];
+// DRAFT: counsel C-36
+export const GUIDE_REST_LATER =
+  'The guide says that if you file them later, you send copies to the trustee and every creditor. It says you also file a certificate of service, a paper saying what was sent, to whom, when and how.';
+// DRAFT: counsel C-36
+export const GUIDE_PAY_ADVICES =
+  'Rule 1007 also asks for copies of pay stubs or other proof of pay from any employer, for the 60 days before you file. The rule says you black out all but the last 4 digits of your Social Security number on each copy.';
+// DRAFT: counsel C-36
+export const GUIDE_FORM_108_LAW = 'The Bankruptcy Code sets the time to file Form 108:';
+// DRAFT: counsel C-36
+export const GUIDE_FORM_108_COPIES =
+  'Rule 1007 says you send a copy to the trustee and to each creditor it names. It says you do this before or when you file Form 108.';
+// DRAFT: counsel C-36
+export const GUIDE_FORM_108_PACKET =
+  "The court's instructions name a time for sending a copy to secured creditors. It is no later than 14 days after filing the case.";
+// DRAFT: counsel C-36
+export const GUIDE_FORM_108_DIFFER =
+  'The rule and the instructions give different times to send the copies.';
+// DRAFT: counsel C-36
+export const GUIDE_WAYS_LEAD = "The court's guide lists these ways to file:";
+// DRAFT: counsel C-36
+export const GUIDE_WAYS_ITEMS: string[] = [
+  "In person at the clerk's office",
+  "By mail to the clerk's office",
+  "In the clerk's office drop box",
+  "Through eSR, the court's online system",
+  "Through the Electronic Drop Box (eDB), on the court's website",
+];
+// DRAFT: counsel C-36
+export const GUIDE_EDB_LIMITS =
+  'The eDB page says it takes scans of pages signed by hand, up to 3 submissions a day of up to 5 documents each.';
+// DRAFT: counsel C-36
+export const GUIDE_EDB_PETITION =
+  'The eDB page says a person without a lawyer may send in a bankruptcy petition through it, as a PDF.';
+// DRAFT: counsel C-36
+export const GUIDE_ESR =
+  "eSR is the court's own online system. It asks its own questions and fills in the forms itself. A filer who uses it gives their answers there instead of filing these forms.";
+// DRAFT: counsel C-36
+export const GUIDE_ESR_DOCS =
+  'The eSR page also lists papers of its own, such as Form G-20, for filings made through eSR.';
+// DRAFT: counsel C-36
+export const GUIDE_WHERE_OFFICE =
+  "The court's guide gives this address for the clerk's office in your division:";
+// DRAFT: counsel C-36
+export const GUIDE_WHERE_BOTH =
+  "The court has two divisions. Its guide gives an address for the clerk's office in each:";
+// DRAFT: counsel C-36
+export const GUIDE_DROP_BOX_LEAD =
+  "The court's Drop Box page gives the drop box's place and hours:";
+// DRAFT: counsel C-36
+export const GUIDE_FEE = "The Chapter 7 filing fee on the court's fee schedule is {fee}.";
+// DRAFT: counsel C-36
+export const GUIDE_FEE_NONE =
+  "DigniFi doesn't have the filing fee for today's date. The court's fee schedule lists it.";
+// DRAFT: counsel C-36
+export const GUIDE_FEE_LR_A =
+  "The court's Local Rule 1006-1(A) says the clerk must not accept a petition unless the fee is paid. It allows one when Bankruptcy Rule 1006 is met in another way. Rule 1006 covers paying in installments and asking the court to waive the fee.";
+// DRAFT: counsel C-36
+export const GUIDE_FEE_LR_C =
+  'Part (C) is about people with no lawyer and others not signed up to file online. It says the clerk must not take their credit cards or personal checks that are not certified.';
+// DRAFT: counsel C-36
+export const GUIDE_PACKET_SAYS = "The court's instructions say:";
+// DRAFT: counsel C-36
+export const GUIDE_FEE_EDB_LEAD = "For a filing made through eDB, the court's instructions say:";
+// DRAFT: counsel C-36
+export const GUIDE_FEE_WAIVER =
+  "The court's guide says the judge decides a fee waiver application and may hold a hearing on it.";
+// DRAFT: counsel C-36
+export const GUIDE_FEE_WAIVER_TABLE =
+  "The court's instructions have a page of income figures for fee waivers.";
+// DRAFT: counsel C-36
+export const GUIDE_HEADING_AFTER = 'After filing';
+// DRAFT: counsel C-36
+export const GUIDE_MEETING =
+  "The court's guide says the meeting of creditors is usually held 21 to 40 days after the case is filed.";
+// DRAFT: counsel C-36
+export const GUIDE_MEETING_ZOOM = 'It says these meetings are held by Zoom.';
+// DRAFT: counsel C-36
+export const GUIDE_MEETING_OATH =
+  'The Bankruptcy Code says you appear at the meeting and answer questions under oath.';
+// DRAFT: counsel C-36
+export const GUIDE_TRUSTEE_TAX =
+  'The Bankruptcy Code says you give the trustee your latest federal tax return, or a transcript of it. It says this is done at least 7 days before the first date set for the meeting.';
+// DRAFT: counsel C-36
+export const GUIDE_TRUSTEE_LEAD =
+  "The court's guide lists these papers for the trustee at least 14 days before the meeting, or when the trustee asks:";
+// DRAFT: counsel C-36
+export const GUIDE_TRUSTEE_ITEMS: string[] = [
+  'A photo ID issued by the government',
+  'Proof of your Social Security number',
+  'Proof of your current income, such as your most recent pay stub',
+  'Statements for your bank and investment accounts',
+];
+// DRAFT: counsel C-36
+export const GUIDE_TRUSTEE_PREFERENCES =
+  "The court's website has a page of what Chapter 7 trustees prefer.";
+// DRAFT: counsel C-36
+export const GUIDE_COURSE =
+  "The court's guide says every filer must finish a second course after the case is filed. It is a course on managing money.";
+// DRAFT: counsel C-36
+export const GUIDE_COURSE_LIST =
+  'The U.S. Trustee Program lists the approved providers of this course.';
+// DRAFT: counsel C-36
+export const GUIDE_GUIDE_SAYS = "The court's guide says:";
+// DRAFT: counsel C-36
+export const GUIDE_COURSE_DISCHARGE =
+  'Bankruptcy Rule 4004 is about the discharge. It says the court does not grant one while a needed course certificate is missing.';
+// DRAFT: counsel C-36
+export const GUIDE_COURSE_CERTIFICATE =
+  "Bankruptcy Rule 1007 says the course provider may tell the court you finished. If it has not, the rule says you file the provider's certificate. It also says this does not apply to someone the law does not require to take the course.";
+// DRAFT: counsel C-36
+export const GUIDE_COURSE_NOTICE =
+  'Bankruptcy Rule 5009 says that if the certificate is not filed in a set time, the clerk sends a notice. The notice says the case can be closed without a discharge.';
+// DRAFT: counsel C-36
+export const GUIDE_FORM_108_PERFORM =
+  'For doing what Form 108 says you plan to do, the Bankruptcy Code gives this time:';
+// DRAFT: counsel C-36
+export const GUIDE_FORM_108_STATUTES = 'Two more parts of the Bankruptcy Code follow:';
+// DRAFT: counsel C-36
+export const GUIDE_AMEND_FEE =
+  "The court's fee schedule lists {fee} for adding creditors after you file.";
+// DRAFT: counsel C-36
+export const GUIDE_AMEND_FEE_NONE =
+  "The court's fee schedule lists a fee for adding creditors after you file.";
+// DRAFT: counsel C-36
+export const GUIDE_AMEND_SERVE =
+  "Part (C) of the court's Local Rule 1009-1 is about adding a creditor once the meeting notice is sent. It applies until the meeting is held. It says you mail that creditor a copy of the notice and file proof that you did.";
+// DRAFT: counsel C-36
+export const GUIDE_SOURCES_HEADING = 'Sources';
+// DRAFT: counsel C-36
+export const GUIDE_SOURCES_NOTE =
+  'Each number in the guide points to a source below. DigniFi last read each source on the date beside it.';
+// DRAFT: counsel C-36
+export const GUIDE_SOURCE_READ = 'read {read_date}';
+// DRAFT: counsel C-36
+export const GUIDE_DIVISION_NAMES: Record<string, string> = {
+  eastern: 'Eastern Division',
+  western: 'Western Division',
+};
+// DRAFT: counsel C-36
+export const GUIDE_ADDRESS_EASTERN: string[] = [
+  'Dirksen Federal Building',
+  '219 South Dearborn Street',
+  'Chicago, IL 60604',
+];
+// DRAFT: counsel C-36
+export const GUIDE_ADDRESS_WESTERN: string[] = ['327 South Church Street', 'Rockford, IL 61101'];
+// DRAFT: counsel C-36
+export const GUIDE_PHONE_LABEL = 'Phone:';
+// DRAFT: counsel C-36
+export const GUIDE_DROP_BOX_HOURS: Record<string, string> = {
+  eastern: '7:00 AM to 6:00 PM',
+  western: '7:30 AM to 5:15 PM',
+};
