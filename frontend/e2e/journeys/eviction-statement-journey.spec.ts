@@ -7,6 +7,8 @@
  */
 
 import { test, expect } from '@playwright/test';
+import { GUIDE_FORM_101A_FORM_101B_LINK, GUIDE_FORM_101A_LINE_11 } from '../../src/constants/copy';
+import { FORM_101_LINE_11_NOTICE } from '../../src/constants/formText';
 import { JAMES } from '../fixtures/personas';
 import { LandingPage } from '../pages/landing.page';
 import { RegisterPage } from '../pages/register.page';
@@ -103,5 +105,11 @@ test.describe('Eviction statement — Form 101A', () => {
     // James's 16 forms (Form 108 among them, for his car loan) and Form 101A
     await dashboard.generateAllForms(17);
     await expect(page.getByText('Form 101A - Eviction Judgment Statement')).toBeVisible();
+
+    // The guide's Form 101A bullet and the form's own line 11 notice, with the link to Form 101B
+    const guide = dashboard.filingGuide();
+    await expect(guide).toContainText(GUIDE_FORM_101A_LINE_11);
+    await expect(guide).toContainText(FORM_101_LINE_11_NOTICE);
+    await expect(guide.getByRole('link', { name: GUIDE_FORM_101A_FORM_101B_LINK })).toBeVisible();
   });
 });

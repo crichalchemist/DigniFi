@@ -6,6 +6,8 @@
  */
 
 import { test, expect } from '@playwright/test';
+import { GUIDE_SIGN_PLACES, GUIDE_WHEN_IN_PACKET } from '../../src/constants/copy';
+import { fill } from '../../src/components/wizard/steps/assets/assetGaps';
 import { MARIA } from '../fixtures/personas';
 import { chicagoToday, daysBefore } from '../fixtures/fillDate';
 import { LandingPage } from '../pages/landing.page';
@@ -81,6 +83,12 @@ test.describe('Maria Torres — Happy Path', () => {
 
     // Step 12: Review & Complete
     await wizard.fillReview(MARIA.review);
+
+    // The signing and filing guide on Review names Form 103B, her waiver form, as in her packet
+    await wizard.openFilingGuide();
+    await expect(wizard.filingGuide()).toContainText(
+      fill(GUIDE_WHEN_IN_PACKET, { form: GUIDE_SIGN_PLACES.form_103b })
+    );
     await wizard.completeIntake();
 
     // Every filer answers Form 101 line 8 after Complete; Maria asks for the waiver (3f spec §10)
@@ -95,6 +103,17 @@ test.describe('Maria Torres — Happy Path', () => {
     await dashboard.generateAllForms(16); // 15 forms + Form 103B (she asks for the waiver)
     const count = await dashboard.getGeneratedCount();
     expect(count).toBe(16);
+
+    // The guide on the dashboard: her waiver form, the fee and the amendment fee (the table's row
+    // in force on the real date), and the Eastern Division's office. Nothing of Form 103A or the
+    // Western Division's office, since neither applies to her.
+    const guide = dashboard.filingGuide();
+    await expect(guide).toContainText(GUIDE_SIGN_PLACES.form_103b);
+    await expect(guide).toContainText('$338.00');
+    await expect(guide).toContainText('$38.00');
+    await expect(guide).toContainText('219 South Dearborn Street');
+    await expect(guide).not.toContainText('Form 103A');
+    await expect(guide).not.toContainText('Rockford');
 
     // Download Form 107
     const form107Card = page.locator('.form-card').filter({ hasText: /form 107/i });

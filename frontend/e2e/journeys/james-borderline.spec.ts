@@ -5,6 +5,11 @@
  */
 
 import { test, expect } from '@playwright/test';
+import {
+  FORM_108_DEADLINE,
+  STATUTE_362_H_CITATION,
+  STATUTE_521_A_6_CITATION,
+} from '../../src/constants/formText';
 import { JAMES } from '../fixtures/personas';
 import { LandingPage } from '../pages/landing.page';
 import { RegisterPage } from '../pages/register.page';
@@ -88,5 +93,12 @@ test.describe('James Washington — Borderline', () => {
     await dashboard.generateAllForms(16);
     const count = await dashboard.getGeneratedCount();
     expect(count).toBe(16);
+
+    // His packet holds Form 108, so the guide gives the form's deadline and shows both statutes
+    // behind collapsed summaries
+    const guide = dashboard.filingGuide();
+    await expect(guide).toContainText(FORM_108_DEADLINE);
+    await expect(guide.locator('summary', { hasText: STATUTE_362_H_CITATION })).toBeVisible();
+    await expect(guide.locator('summary', { hasText: STATUTE_521_A_6_CITATION })).toBeVisible();
   });
 });
