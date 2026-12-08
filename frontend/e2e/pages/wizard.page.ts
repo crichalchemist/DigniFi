@@ -919,6 +919,6 @@ export class WizardPage {
 
   /** Opens the guide: Chromium hides a closed `<details>`'s content, so its text is not visible */
   async openFilingGuide() {
-    await this.filingGuide().locator('summary').click();
+    await this.filingGuide().locator('summary', { hasText: GUIDE_TITLE }).click();
   }
 }

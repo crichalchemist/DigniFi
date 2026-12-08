@@ -158,7 +158,7 @@ The signing and filing guide names the court's fee for amending the list of cred
 
 1. Run `python manage.py makemigrations districts --empty -n amendment_fee_schedule_<year>`. Write it as `0015_amendment_fee_schedule_2023_2026.py` is written: a `RunPython` that creates the new `AmendmentFeeSchedule` row, with a reverse that removes it by its `effective_date`.
 2. In the same migration, set the previous row's `valid_through` to the day before the new row's `effective_date`, and restore it in the reverse.
-3. Add the new row to the restore fixture `amendment_fees` (`backend/conftest.py`), which loads the migration's rows back after a transactional test empties the table, and add a test that pins the row to the court's page.
+3. Add the new row to the restore fixture `amendment_fees` (`backend/conftest.py`), which loads the migration's rows back after a transactional test empties the table, and add a test that pins the row to the court's page. A new row also changes the amendment fee Maria's journey expects (`$38.00` in `frontend/e2e/journeys/maria-happy-path.spec.ts`).
 
 Undoing the migration removes its row and gives the previous row back its old `valid_through`.
 
