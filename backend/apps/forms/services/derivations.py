@@ -1673,6 +1673,13 @@ def _affairs_fix(name: str) -> dict[str, str]:
 _AFFAIRS_FIXES: dict[str, dict[str, str]] = {name: _affairs_fix(name) for name in _AFFAIRS_RULES}
 
 
+def _schedule_c_column_c_total(session) -> str:
+    """Line 2.1: the dollar claims Schedule C prints, added up; 0.00 with none (owner R5)."""
+    from apps.forms.services.exemption_items import exemption_rows  # it imports this module
+
+    return _fmt(sum((Decimal(r.amount) for r in exemption_rows(session) if r.amount), _ZERO))
+
+
 # ---------------------------------------------------------------------------
 # DERIVATIONS dict (all referenced functions must be defined above)
 # ---------------------------------------------------------------------------
@@ -1917,6 +1924,8 @@ DERIVATIONS: dict[str, Callable[[IntakeSession], str]] = {
     "schedule_h_spouse_city": lambda s: community_answers(s)["spouse_city"],
     "schedule_h_spouse_state": lambda s: community_answers(s)["spouse_state"],
     "schedule_h_spouse_zip": lambda s: community_answers(s)["spouse_zip"],
+    # Schedule C line 2.1 (4i-c): the dollar claims it prints, added up
+    "schedule_c_column_c_total": _schedule_c_column_c_total,
     **_PETITION_DERIVATIONS,
     **_AFFAIRS_RULES,
 }
@@ -2127,6 +2136,8 @@ RULE_FIXES: dict[str, dict[str, str]] = {
     "fee_waiver_paid_amount": {"page": "/filing-fee"},
     "fee_waiver_promised_amount": {"page": "/filing-fee"},
     "fee_waiver_someone_paid_amount": {"page": "/filing-fee"},
+    # Schedule C line 2.1 adds the dollar claims the exemptions page asks (4i-c)
+    "schedule_c_column_c_total": {"page": "/exemptions"},
     # No link. The district and its median income table come from DigniFi's own data.
     "district_name": {},
     "line13a_median_income": {},

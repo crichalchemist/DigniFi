@@ -8,6 +8,10 @@ Never hand-edit `schedule_c.json` or Schedule C's addendum rows: change this too
 again. `test_schedule_c_is_what_the_generator_writes` fails on any difference. It owns every
 Schedule C row of `step2_verification.json`, the header rules' included.
 
+It binds the court's 12/26 edition, `form-106c-final.pdf` (4i-c), through the index that
+`build_form_106c_index.py` writes, `form-106c-final.index.json`: 13 claim rows of ten boxes each,
+the law on four lines, and line 2.1's total of the dollar claims.
+
 Like `build_claims_schedules.py`, it reads only the repo (the field index and the template) and
 copies `field()`, `Index`, `export_state` and `dumps()` rather than importing them: the tools
 folder isn't a package. `field()` takes a `legal_review` keyword (True on every `exemptions.`
@@ -26,72 +30,111 @@ PDFS = ROOT / "data" / "forms" / "pdfs"
 ADDENDUM = INDEX_DIR / "audit" / "step2_verification.json"
 
 FORM_TYPE = "schedule_c"
-TEMPLATE = "b_106c_0425-form.pdf"
+TEMPLATE = "form-106c-final.pdf"
 GROUP = "c_part_2"
 
-# Row → column → full name. Rows 1-3 sit on page 1, rows 4-15 on page 2 (the index's row labels:
-# page 2's row N is "Part 2 Additional Page row N - 3"; page 2's law boxes are named one less than
-# their row's checkbox). Read from the field index's own labels, 2026-11-12.
-COLUMNS = ("description", "line", "value", "amount_kind", "amount", "law")
+# Row → column → full name. Rows 1-2 sit on page 1, rows 3-13 on page 2 (page 2's rows 1-11),
+# read from the template by geometry (the 4i-c plan's Reference, D§3.2): each row's four law
+# lines run top to bottom, whatever their names.
+COLUMNS = (
+    "description",
+    "line",
+    "value",
+    "amount_kind_dollars",
+    "amount_kind_fair_market_value",
+    "amount",
+    "law_1",
+    "law_2",
+    "law_3",
+    "law_4",
+)
+_FMV = "100 of fair market value up to"
+_LIMIT = "any applicable statutory limit"
+# fmt: off
 _ROWS = [
-    ("description", "Schedule AB", "undefined", "check 2.1", "undefined_2", "2.1"),
-    ("description_2", "Schedule AB_2", "undefined_6", "check 2.2", "undefined_7", "2.2"),
-    ("description_3", "Schedule AB_3", "undefined_8", "check 2.3", "undefined_9", "2.3"),
-    ("description_4", "Line from", "undefined_11", "check 4", "undefined_12", "3"),
-    ("description_5", "Schedule AB_4", "undefined_13", "check 5", "undefined_26", "4"),
-    ("description_6", "Schedule AB_5", "undefined_27", "check 6", "undefined_28", "5"),
-    ("description_7", "Line from_2", "undefined_29", "check 7", "undefined_30", "6"),
-    ("description_8", "Schedule AB_6", "undefined_31", "check 8", "undefined_32", "7"),
-    ("description_9", "Schedule AB_7", "undefined_34", "check 9", "undefined_35", "8"),
-    ("description_10", "Line from_3", "undefined_36", "check 10", "undefined_37", "9"),
-    ("description_11", "Schedule AB_8", "undefined_38", "check 11", "undefined_39", "10"),
-    ("description_12", "Schedule AB_9", "undefined_40", "check 12", "undefined_41", "11"),
-    ("description_13", "Line from_4", "undefined_42", "check 13", "undefined_43", "12"),
-    ("description_14", "Schedule AB_10", "undefined_44", "check 14", "undefined_45", "13"),
-    ("description_15", "Schedule AB_11", "undefined_47", "check 15", "undefined_48", "14"),
+    ("description", "Schedule AB", "undefined", "undefined_3", _FMV, "undefined_2",
+     "1", "2", "3", _LIMIT),
+    ("description_2", "Schedule AB_2", "undefined_4", "undefined_6", f"{_FMV}_2", "undefined_5",
+     "1_2", "2_2", "3_2", f"{_LIMIT}_2"),
+    ("description_3", "Line from", "undefined_9", "undefined_11", f"{_FMV}_3", "undefined_10",
+     "1_3", "2_3", "3_3", f"{_LIMIT} 1"),
+    ("description_4", "Schedule AB_3", "undefined_12", "undefined_13", f"{_FMV}_4",
+     "undefined_14", f"{_LIMIT} 2", "undefined_15", f"{_LIMIT} 3", f"{_LIMIT}_3"),
+    ("description_5", "Schedule AB_4", "undefined_16", "undefined_18", f"{_FMV}_5",
+     "undefined_17", "1_4", "2_4", "3_4", f"{_LIMIT}_4"),
+    ("description_6", "Line from_2", "undefined_19", "undefined_21", f"{_FMV}_6", "undefined_20",
+     "1_5", "2_5", "3_5", f"{_LIMIT} 1_2"),
+    ("description_7", "Schedule AB_5", "undefined_22", "undefined_23", f"{_FMV}_7",
+     "undefined_24", f"{_LIMIT} 2_2", "undefined_25", f"{_LIMIT} 3_2", f"{_LIMIT}_5"),
+    ("description_8", "Schedule AB_6", "undefined_26", "undefined_28", f"{_FMV}_8",
+     "undefined_27", "1_6", "2_6", "3_6", f"{_LIMIT}_6"),
+    ("description_9", "Line from_3", "undefined_29", "undefined_31", f"{_FMV}_9", "undefined_30",
+     "1_7", "2_7", "3_7", f"{_LIMIT} 1_3"),
+    ("description_10", "Schedule AB_7", "undefined_32", "undefined_34", f"{_FMV}_10",
+     "undefined_33", f"{_LIMIT} 2_3", "1_8", "2_8", f"{_LIMIT}_7"),
+    ("description_11", "Schedule AB_8", "undefined_35", "undefined_37", f"{_FMV}_11",
+     "undefined_36", "1_9", "2_9", "3_8", f"{_LIMIT}_8"),
+    ("description_12", "Line from_4", "undefined_38", "undefined_40", f"{_FMV}_12",
+     "undefined_39", "1_10", "2_10", "3_9", f"{_LIMIT} 1_4"),
+    ("description_13", "Schedule AB_9", "undefined_41", "undefined_42", f"{_FMV}_13",
+     "undefined_43", f"{_LIMIT} 2_4", "undefined_44", f"{_LIMIT} 3_3", f"{_LIMIT}_9"),
 ]
+# fmt: on
 SLOTS = {n: dict(zip(COLUMNS, names, strict=True)) for n, names in enumerate(_ROWS, start=1)}
+TICKS = ("amount_kind_dollars", "amount_kind_fair_market_value")
 
 CELL_WORDS = {
     "description": "Brief description",
     "line": "Line from Schedule A/B",
     "value": "Current value of the portion you own",
-    "amount_kind": "Amount of the exemption you claim",
+    "amount_kind_dollars": "Amount of the exemption you claim",
+    "amount_kind_fair_market_value": "Amount of the exemption you claim",
     "amount": "Amount of the exemption you claim",
-    "law": "Specific laws that allow exemption",
+    "law_1": "Specific laws that allow exemption",
+    "law_2": "Specific laws that allow exemption",
+    "law_3": "Specific laws that allow exemption",
+    "law_4": "Specific laws that allow exemption",
 }
 
-# R7 and R6: the answer → the box's export state.
-AMOUNT_KIND_CHOICES = {"dollars": "/On", "fair_market_value": "/fair market"}
-YES_NO = {"no": "/no", "yes": "/yes"}
+# Lines 1, 3 and 3-1 (P8a): each of lines 1 and 3 is two single boxes, ticked by the filer's
+# answer; line 3-1 is one radio. The answer → the box's export state.
+TICK = {"true": "/On"}
+LINE_1 = "Which set of exemptions are you claiming?"
+LINE_3 = "Are you claiming a homestead exemption of more than $214,000?"
 LINES = [
     (
-        "check 1",
-        "exemptions.line_1",
-        "Which set of exemptions are you claiming?",
-        {"state_and_federal": "/state and federal", "federal": "/federal"},
+        "You are claiming state and federal nonbankruptcy exemptions 11 USC  522b3",
+        "exemptions.line_1_state_and_federal",
+        LINE_1,
+        TICK,
     ),
     (
-        "check 3",
-        "exemptions.line_3",
-        "Are you claiming a homestead exemption of more than $214,000?",
-        YES_NO,
+        "You are claiming federal exemptions 11 USC  522b2",
+        "exemptions.line_1_federal",
+        LINE_1,
+        TICK,
+    ),
+    ("No", "exemptions.line_3_no", LINE_3, TICK),
+    (
+        "Yes Did you acquire the property covered by the exemption within 1215 days before you "
+        "filed this case",
+        "exemptions.line_3_yes",
+        LINE_3,
+        TICK,
     ),
     (
-        "check 3-1",
+        "undefined_8",
         "exemptions.line_3_1",
         "Did you acquire the property covered by the exemption within 1,215 days before you "
         "filed this case?",
-        YES_NO,
+        {"no": "/No_2", "yes": "/Yes"},
     ),
 ]
-DISTRICT = ("Bankruptcy District Information", "choice", 1, "District Information")
-
-# R12: the tagged keys, since "page" names a widget on each page.
-PAGE_NUMBERS = [
-    {"page": 1, "this": None, "of": "page@1:T33"},
-    {"page": 2, "this": "page 2", "of": "page@2:T88"},
-]
+# Line 2.1, in the form's own words (R-9).
+LINE_2_1 = (
+    "Add the dollar value of all entries with a specific amount from Column C, including any "
+    "entries for pages you have attached."
+)
 
 KIND = {"Text": "text", "CheckBox": "checkbox", "RadioButton": "radio"}
 
@@ -173,9 +216,9 @@ def slot(index, row, column, name):
     widgets = index.widgets(name)
     kind, page = _kind_and_page(name, widgets)
     choices = None
-    if column == "amount_kind":
-        choices = AMOUNT_KIND_CHOICES
-        assert set(choices.values()) == _states(widgets), (name, _states(widgets))
+    if column in TICKS:
+        choices = TICK
+        assert _states(widgets) == {"/On"}, (name, _states(widgets))
     spec = field(
         name,
         kind,
@@ -217,10 +260,17 @@ def evidence(spec, widgets):
     readers = "test_schedule_c_rows.py and tier 1"
     if spec["rule"] == "full_name":
         basis = "full_name prints the filer's name as on every schedule (3g2 plan R9)."
-        readers = "test_schedule_c_rows.py (on a copy) and tier 1"
-    elif spec["rule"] == "district_name":
-        basis = "district_name prints the district as on every schedule (3g2 plan R9)."
+        # Page 2's name box is the one each copy of page 2 repeats (4i-c R-3, R-11).
+        where = "page 2 and each copy" if spec["page"] == 2 else "page 1"
+        readers = f"test_schedule_c_rows.py ({where}) and tier 1"
+    elif spec["rule"] in ("court_district", "court_state"):
+        basis = f"{spec['rule']} prints the court as on Form 101 (4i-c P10)."
         readers = "tier 1"
+    elif spec["rule"] == "schedule_c_column_c_total":
+        basis = (
+            "schedule_c_column_c_total: line 2.1 adds the dollar claims Schedule C prints, "
+            "0.00 with none (owner R5)."
+        )
     elif spec["repeat"]:
         basis = (
             f"Row {spec['row']} of group {spec['repeat']} prints {spec['binding']} here "
@@ -252,11 +302,17 @@ def owned(row):
 def build():
     """(the schema, the addendum rows it owns), reading only the repo."""
     index = Index(TEMPLATE)
+    court = "United States Bankruptcy Court for the"
     placed = [
         rule_field(index, "Debtor 1", "text", 1, "Debtor 1", "full_name"),
-        rule_field(index, DISTRICT[0], DISTRICT[1], DISTRICT[2], DISTRICT[3], "district_name"),
+        rule_field(index, "Debtor 1_2", "text", 2, "Debtor 1", "full_name"),
+        rule_field(index, court, "text", 1, court, "court_district"),
+        rule_field(index, "District of", "text", 1, "District of", "court_state"),
     ]
     placed += [line_field(index, *line) for line in LINES]
+    placed.append(
+        rule_field(index, "undefined_7", "text", 1, LINE_2_1, "schedule_c_column_c_total")
+    )
     for row, cells in SLOTS.items():
         for column in COLUMNS:
             placed.append(slot(index, row, column, cells[column]))
@@ -266,7 +322,6 @@ def build():
         "template_filename": TEMPLATE,
         "template_version": version,
         "groups": {GROUP: {"extra_page": 2}},
-        "page_numbers": PAGE_NUMBERS,
         "fields": [spec for spec, _ in placed],
     }
     return schema, [addendum_row(spec, widgets) for spec, widgets in placed]

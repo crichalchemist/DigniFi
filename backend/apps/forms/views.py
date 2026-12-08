@@ -50,13 +50,22 @@ from .services.pdf_filler import (
 
 logger = logging.getLogger(__name__)
 
-# A Form 101 filed on an earlier edition (06/24 in 4b, 11/26 in 4i-0) was drawn on that edition's
-# page art, so download refuses it before drawing (owner R8, 4i-0; 4b-R7). Wording approved by
-# the owner on 2026-11-21 (4b-i Ruling T6-sentence).
+# A form filed on an earlier edition (Form 101 on 06/24 or 11/26, Schedule C on 04/25) was drawn
+# on that edition's page art, so download refuses it before drawing (owner R8, 4i-0; owner R6,
+# 4i-c; 4b-R7). Form 101's wording approved 2026-11-21 (4b-i T6-sentence), Schedule C's
+# 2026-12-04 (R6).
 FILED_ON_EARLIER_REVISION = (
     "This form was filed on an older version of Form 101. "
     "DigniFi can no longer print it. Keep the copy you gave the court."
 )
+SCHEDULE_C_FILED_ON_EARLIER_REVISION = (
+    "This form was filed on an older version of Schedule C. "
+    "DigniFi can no longer print it. Keep the copy you gave the court."
+)
+_RETIRED_REVISION_SENTENCES = {
+    "form_101": FILED_ON_EARLIER_REVISION,
+    "schedule_c": SCHEDULE_C_FILED_ON_EARLIER_REVISION,
+}
 
 # Form 122A-1 and the two forms that can be its partner: 122A-2, which works its result out, or
 # 122A-1Supp, which says to submit it with the signed 122A-1 (D4). A packet holds one of them.
@@ -727,27 +736,28 @@ class GeneratedFormViewSet(viewsets.ReadOnlyModelViewSet):
         filed form with no stored values is drawn as one not yet filed, through the completion
         gap list (`_prepare`) and the packet check, from the current intake, and the parts it
         draws are kept as its filed ones if it is still filed when the draw ends. A filed
-        Form 101 stored on an earlier edition's hash, or with an empty `template_version`,
-        is refused before drawing (R8).
+        Form 101 (06/24 or 11/26) or Schedule C (04/25) stored on an earlier edition's hash,
+        or with an empty `template_version`, is refused before drawing (R8, R6).
         """
         generated_form = self.get_object()
         form_type = generated_form.form_type
         session = generated_form.session
         filed = generated_form.status == "filed" and bool(generated_form.field_values)
 
-        # A filed row keeps what it was filed with (DIG-155, B62), and a Form 101 stored on
-        # another edition's hash, or an empty one, is never redrawn on the live template, whatever
-        # fill() would do (R8). A filed row with no stored values is drawn from the intake
-        # below (Ruling 4i0-2). A row stored with the live hash whose values name an unknown
-        # box falls through to the logged 500 (PF2-9).
+        # A filed row keeps what it was filed with (DIG-155, B62), and a Form 101 or Schedule C
+        # stored on another edition's hash, or an empty one, is never redrawn on the live
+        # template, whatever fill() would do (R8, R6). A filed row with no stored values is drawn
+        # from the intake below (Ruling 4i0-2). A row stored with the live hash whose values
+        # name an unknown box falls through to the logged 500 (PF2-9).
+        sentence = _RETIRED_REVISION_SENTENCES.get(form_type)
         if (
             filed
-            and form_type == "form_101"
+            and sentence is not None
             and generated_form.template_version != load_schema(form_type).template_version
         ):
-            logger.warning("filed form_101 on an earlier template revision")
+            logger.warning("filed %s on an earlier template revision", form_type)
             return Response(
-                {"form_type": form_type, "error": FILED_ON_EARLIER_REVISION},
+                {"form_type": form_type, "error": sentence},
                 status=status.HTTP_422_UNPROCESSABLE_ENTITY,
             )
 

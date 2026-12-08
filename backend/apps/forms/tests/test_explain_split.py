@@ -9,7 +9,12 @@ print, so the second box never starts with words the first had room for.
 
 import pytest
 
-from apps.forms.services.explain_split import _fits_explain_1, split_explain
+from apps.forms.services.explain_split import (
+    _fits_explain_1,
+    split_at_box,
+    split_explain,
+    split_into_boxes,
+)
 
 # Twenty synthetic texts: short and long, one word and many, a double space, a word wider than
 # Explain1, and words with leading and trailing spaces.
@@ -67,3 +72,31 @@ def test_a_first_word_too_wide_for_explain_1_leaves_it_blank():
 
 def test_an_empty_text_splits_into_two_blanks():
     assert split_explain("") == ("", "")
+
+
+@pytest.mark.parametrize("text", TEXTS)
+def test_the_box_split_keeps_every_word_and_never_leaves_a_blank_line_above_a_printed_one(text):
+    lines, rest = split_into_boxes(text, "form_b108.pdf", "Explain1 1a", 3)
+
+    assert len(lines) == 3
+    assert " ".join(p for p in [*lines, rest] if p) == text
+    assert all(lines[k] or not lines[k + 1] for k in range(2))
+
+
+def test_a_first_word_too_wide_for_the_box_leaves_every_line_blank_and_returns_the_text():
+    assert split_into_boxes("M" * 40, "form_b108.pdf", "Explain1 1a", 3) == (
+        ["", "", ""],
+        "M" * 40,
+    )
+
+
+def test_the_split_stops_at_count_and_returns_what_is_left():
+    template, box = "form_b108.pdf", "Explain1 1a"
+    words = " ".join(["word"] * 60)
+
+    lines, rest = split_into_boxes(words, template, box, 2)
+
+    assert lines[0] and lines[1] and rest
+    first, after = split_at_box(words, template, box)
+    assert lines[0] == first
+    assert lines[1] == split_at_box(after, template, box)[0]

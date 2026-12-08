@@ -232,6 +232,10 @@ def test_the_revision_the_wizard_names_is_the_one_the_template_prints():
         r"Application to Have the Chapter 7 Filing Fee Waived\s+(\d{2}/\d{2})", page_103b
     )
     assert mark_103b, "Form 103B's page 1 has no title line with an edition mark"
+    with fitz.open(PDFS / "form-106c-final.pdf") as doc_c:
+        page_c = " ".join(doc_c[0].get_text().split())
+    mark_c = re.search(r"Schedule C: The Property You Claim as Exempt\s+(\d{2}/\d{2})", page_c)
+    assert mark_c, "Schedule C's page 1 has no title line with an edition mark"
     form_text = FRONTEND / "constants" / "formText.ts"
     assert _string_record(form_text, "FORM_REVISIONS") == {
         "form_101": mark.group(1),
@@ -241,6 +245,7 @@ def test_the_revision_the_wizard_names_is_the_one_the_template_prints():
         "form_107": mark_107.group(1),
         "form_103a": mark_103a.group(1),
         "form_103b": mark_103b.group(1),
+        "schedule_c": mark_c.group(1),
     }
 
 

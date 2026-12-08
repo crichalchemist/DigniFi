@@ -8,6 +8,7 @@ the one printed on A/B, a sheet's number included.
 It also says what Schedule C prints (3g2): `exemption_rows` turns the filer's claims into the rows
 of its slots, each cell a string, and `exemption_answer` reads lines 1, 3 and 3-1. Nothing there
 chooses a law, an amount or an answer: each is the filer's own, and the rest is copied from A/B.
+On the 12/26 edition (4i-c) a claim's law flows across four one-line boxes (`law_lines`, R4).
 """
 
 import json
@@ -22,7 +23,8 @@ from apps.districts.exemptions import exemption_catalog_in_force
 from apps.forms.field_index import index_path
 from apps.forms.schema import load_schema
 from apps.forms.services.derivations import money_or_blank
-from apps.forms.services.fill_resolver import ASSET_CELLS
+from apps.forms.services.explain_split import split_into_boxes
+from apps.forms.services.fill_resolver import ASSET_CELLS, _answer_tick
 from apps.forms.services.pdf_filler import _as_printed, _refused_letter
 from apps.forms.services.text_fit import fit, font_for, printable
 from apps.forms.services.widgets import template_widgets
@@ -30,7 +32,10 @@ from apps.intake.asset_lines import LINE_BY_KEY, exemption_item_name, ordered_as
 from apps.intake.exemptions import ordered_claims
 from apps.intake.models import AssetInfo
 
-SCHEDULE_C = "b_106c_0425-form.pdf"
+SCHEDULE_C = "form-106c-final.pdf"
+# Row 1's first law line: 8.64 pt tall, so it prints at 5.7 pt, and holds the least of the 52
+# law lines, which are all as wide (the 13 that are 8.52 pt tall print at 5.6 pt) (R-13).
+LAW_LINE = "1"
 _AB = "schedule_a_b"
 _SLOT_BINDING = re.compile(r"assets\.line_(\d+)(?:_(\w+))?\[\]\.(\w+)")
 
@@ -138,9 +143,27 @@ def fits_description(text: str) -> bool:
     return _fits("description", text)
 
 
+def _law_words(text: str) -> str:
+    """A law as Schedule C prints it: composed as the filler prints it, every run of spaces,
+    tabs or line breaks one space, and none at either end (R-28)."""
+    return " ".join(_as_printed(text).split())
+
+
+def law_lines(text: str) -> tuple[str, str, str, str]:
+    """A law across Schedule C's four law lines (R4): each line the longest run of whole words
+    left that fits it. A law with words left over goes whole on line 1, which check() refuses on
+    every row, as fits_law and the exemptions page do (PL-16), so no line prints below a blank
+    one."""
+    words = _law_words(text)
+    lines, rest = split_into_boxes(words, SCHEDULE_C, LAW_LINE, 4)
+    if rest:
+        return (words, "", "", "")
+    return tuple(lines)
+
+
 def fits_law(text: str) -> bool:
-    """The text prints in Schedule C's law box, letters and size alike (B6, P10)."""
-    return _fits("2.1", text)
+    """The text prints on Schedule C's four law lines, letters and size alike (B6, P10; R4)."""
+    return split_into_boxes(_law_words(text), SCHEDULE_C, LAW_LINE, 4)[1] == ""
 
 
 def exemption_items(session) -> list[ExemptionItem]:
@@ -173,6 +196,7 @@ class ExemptionRow:
     amount_kind: str
     amount: str
     law: str
+    law_lines: tuple[str, str, str, str]
 
 
 # Session id -> its rows, while one_read_of_exemptions is open (as claim_rows.one_read_of_claims).
@@ -210,15 +234,18 @@ def _read_rows(session) -> list[ExemptionRow]:
         if claim.law is not None:
             law = citations.get(claim.law, "")
         else:
-            law = (claim.other_law or "").strip()
+            law = _law_words(claim.other_law or "")
+        # PL-2: read as its box reads it, so a ticked dollars box always prints its amount.
+        kind = (claim.amount_kind or "").strip().lower()
         rows.append(
             ExemptionRow(
                 description=description,
                 line=item.line_label,
                 value=item.value or "",
-                amount_kind=claim.amount_kind or "",
-                amount=money_or_blank(claim.amount) if claim.amount_kind == "dollars" else "",
+                amount_kind=kind,
+                amount=money_or_blank(claim.amount) if kind == "dollars" else "",
                 law=law,
+                law_lines=law_lines(law),
             )
         )
     return rows
@@ -235,12 +262,21 @@ def exemption_rows(session) -> list[ExemptionRow]:
     return rows
 
 
+_LINE_1_ANSWERS = frozenset({"state_and_federal", "federal"})
+_LINE_3_ANSWERS = frozenset({"no", "yes"})
+
+
 def exemption_answer(session, key: str) -> str:
     """Line 1, line 3, line 3-1 or Form 101 line 17's estimate (`funds_available`) as the filer
-    answered; "" when unanswered (R7)."""
+    answered; "" when unanswered (R7). Each box of lines 1 and 3 (`line_1_<answer>`,
+    `line_3_<answer>`) reads "true" for its own answer and "" for the other or none (PL-2)."""
     answers = getattr(session, "exemption_answers", None)
     if answers is None:
         return ""
+    if key in ("line_1_state_and_federal", "line_1_federal"):
+        return _answer_tick(answers.line_1 or "", key.removeprefix("line_1_"), _LINE_1_ANSWERS)
+    if key in ("line_3_no", "line_3_yes"):
+        return _answer_tick(answers.line_3 or "", key.removeprefix("line_3_"), _LINE_3_ANSWERS)
     if key == "line_3_1" and answers.line_3 != "yes":
         return ""
     return getattr(answers, key) or ""

@@ -215,10 +215,10 @@ def test_print_buttons_never_print(form_type):
         w.key: "".join(g.text for g in _glyphs(as_it_stands[w.page - 1]) if g.inside(w.rect))
         for w in buttons
     }
-    # The court's List of Creditors and Form 101 (12/26) have no buttons; every other template
-    # does, so button discovery breaking would show here instead of passing with nothing to
-    # judge.
-    if form_type not in ("list_of_creditors", "form_101"):
+    # The court's List of Creditors, Form 101 (12/26) and Schedule C (12/26) have no buttons;
+    # every other template does, so button discovery breaking would show here instead of passing
+    # with nothing to judge.
+    if form_type not in ("list_of_creditors", "form_101", "schedule_c"):
         assert buttons
     assert all(label.strip() for label in labels.values()), labels
     drawn = _printed(_drawn_packet()[form_type])
@@ -493,11 +493,12 @@ def _overshoot(template, widget):
 
 
 # (form type, box, side) where _overshoot finds a letter past the rect: the only boxes the
-# cut-off test lets a letter cross, by that much. Å rises up to 0.228 pt above 45 boxes (Form
+# cut-off test lets a letter cross, by that much. Å rises up to 0.228 pt above 33 boxes (Form
 # 101A's Case number and Debtor 1 among them, and Form 103A's on both its pages, 0.048 pt at
 # /Helv 12) and µ hangs up to 0.048 pt below 10 of them (g and q 0.024 pt); Ç stays inside.
 # Whether filers' forms may print this hairline is the owner's R38 question. Form 101 (12/26)
-# has no row: each of its text boxes sizes its own text, so none reaches past its rect.
+# and Schedule C (12/26) have no row: each of their text boxes sizes its own text, so none
+# reaches past its rect.
 _R38_HAIRLINES = [
     ("form_101a", "Case number@1:T4", "top"),
     ("form_101a", "Debtor 1@1:T1", "top"),
@@ -535,18 +536,6 @@ _R38_HAIRLINES = [
     ("schedule_a_b", "undefined_12@2:T17", "top"),
     ("schedule_a_b", "undefined_4@1:T23", "top"),
     ("schedule_a_b", "undefined_8@1:T47", "top"),
-    ("schedule_c", "Schedule AB@1:T14", "top"),
-    ("schedule_c", "Schedule AB_2@1:T21", "top"),
-    ("schedule_c", "Schedule AB_3@1:T28", "top"),
-    ("schedule_c", "description@1:T9", "top"),
-    ("schedule_c", "description_2@1:T16", "top"),
-    ("schedule_c", "description_3@1:T23", "top"),
-    ("schedule_c", "undefined@1:T10", "top"),
-    ("schedule_c", "undefined_2@1:T12", "top"),
-    ("schedule_c", "undefined_6@1:T17", "top"),
-    ("schedule_c", "undefined_7@1:T19", "top"),
-    ("schedule_c", "undefined_8@1:T24", "top"),
-    ("schedule_c", "undefined_9@1:T26", "top"),
     ("schedule_d", "On which line in Part 1 did you enter the creditor_4@3:T32", "bottom"),
     ("schedule_d", "On which line in Part 1 did you enter the creditor_4@3:T32", "top"),
     ("schedule_d", "On which line in Part 1 did you enter the creditor_5@3:T41", "bottom"),
@@ -694,8 +683,9 @@ def test_no_value_is_ever_cut_off(form_type):
     ] == []
     assert _cut_off(form_type, just) == []
     assert _cut_off(form_type, short) == []
-    # Every form but the List of Creditors and Form 101 (12/26, whose court boxes are text) has
-    # its district box, which lists every district (the list's one combo box is its chapter).
+    # Every form but the List of Creditors, Form 101 (12/26) and Schedule C (12/26), whose court
+    # boxes are text, has its district box, which lists every district (the list's one combo box
+    # is its chapter).
     widest = {
         w.key: max(
             (o for o in w.options if o.strip()),
@@ -704,7 +694,7 @@ def test_no_value_is_ever_cut_off(form_type):
         for w in template_widgets(_template(form_type))
         if w.drawn and w.kind == "ComboBox"
     }
-    if form_type != "form_101":
+    if form_type not in ("form_101", "schedule_c"):
         assert widest
     assert _cut_off(form_type, widest) == []
 

@@ -8,6 +8,7 @@ Ground truth for every fillable box on the 21 templates in `../pdfs/` that the a
 - `ilnb_list_of_creditors.index.json`: the court's two-page List of Creditors, taken from its pro se bundle. Its rows were adjudicated by hand (every box read and rendered against the bundle) and are read off the template by `tools/build_list_of_creditors.py`, basis `adjudicated`, with no vision run. Never hand-edit it: change the tool and run it again.
 - `form_b101.index.json`: Form 101 (12/26), written by `tools/build_form_101_index.py`. Never hand-edit it: change the tool and run it again. See "Form 101 (12/26)" below.
 - `form_b101a_fillable.index.json`: Form 101A (12/15), the court's older fillable copy, written by `tools/build_form_101a_index.py`. Never hand-edit it: change the tool and run it again. See "Form 101A (12/15)" below.
+- `form-106c-final.index.json`: Schedule C (Official Form 106C, 12/26), written by `tools/build_form_106c_index.py`. Never hand-edit it: change the tool and run it again. See "Schedule C (12/26)" below.
 - `audit/<schema>.audit.json`: every schema binding checked against the index. For each binding it records the field it targets, what it writes, its verdicts and the correct target.
 - `audit/<schema>.unbound.json`: boxes a complete filing needs that no binding fills.
 - `audit/verification.json`: an independent re-check of every non-correct verdict, plus a sample of correct ones. **Where it disagrees with a per-schema audit file, `verification.json` wins.** It modifies 13 verdicts and adds 18 the audit files mark correct.
@@ -28,7 +29,7 @@ Ground truth for every fillable box on the 21 templates in `../pdfs/` that the a
 | `form_control`  | the template's Print, Save As, Reset and Attach buttons                             | 66   |
 
 - **Checked box by box:** every widget on 122A-1, 122A-1 Supp, 122A-2, Schedule I and Schedule J, and Form 107 lines 1–28 (rendered crops, `build_form_107.py render`, each label read and recorded in the row's evidence).
-- **Checked by pattern:** the repeating rows on Schedules C, D, E/F, G and H.
+- **Checked by pattern:** the repeating rows on Schedules D, E/F, G and H.
 
 ## Method
 
@@ -63,6 +64,18 @@ Ground truth for every fillable box on the 21 templates in `../pdfs/` that the a
 - **The template.** `../pdfs/form_b103a.pdf` is the court's Form 103A, Application for Individuals to Pay the Filing Fee in Installments, committed with the other court templates on 2026-06-05: 101,213 bytes, sha256 `0f25f8fc11c6b562c551c3efdf326672f9dc3c8f9c4ec5cb51ba38651ea6ba5b`, and page 1 reads "Official Form 103A … 12/15". The court's page for B 103A, https://www.uscourts.gov/forms-rules/forms/application-individuals-pay-filing-fee-installments-0, read on 2026-11-30, says "Effective on December 1, 2015" and links https://www.uscourts.gov/sites/default/files/form_b103a.pdf; the committed bytes were not compared with a fresh download. 2 pages, 51 widgets (32 text, 13 check boxes, 2 combos, 4 push buttons) under 37 full names. Every widget has a tooltip, so no vision run was needed.
 - **The method.** As for Form 108: `tools/build_form_103a_index.py render <dir>` tags the widgets on the page images and writes one crop per widget (`p<page>-T<n>.png`, a band the page's width around the box), and `index` writes one row each from a hand table keyed by page and rectangle (PyMuPDF's normalised rectangle), basis `adjudicated`; the four push buttons are `form_control` rows. All 51 crops were viewed. `form_b103a.index.json` is written by the tool and never hand-edited, and `backend/apps/forms/tests/test_form_103a_template.py` fails on any difference.
 - **Traps.** Page 2 is the court's order, and it repeats page 1's names, states and tooltips. Its two "[ ]" boxes (T9, T10) are `Application.Fee.Amt.1st.When` with the states `WithPetition` and `OtherDate` and the tooltip "When are you sending 1st installment?", yet they are the judge's choice between "may pay … on the terms proposed" and "must pay … according to the following terms". So every page 2 row below the caption (T1–T8) but the push buttons is labelled "Court's order: …", and the tool exits on one that isn't. Page 1's own first-payment choice is the same name's T10 (`WithPetition`) and T13 (`OtherDate`), so a binding names each by its tag. Page 1's payment boxes end in `.0` (`Install.1.0`, `1st.Date.0`, `Ttl.0`) and the order's in `.1`. Page 2's four `Filing Chapter1` boxes overlap their neighbours by 4.5–5 pt, less than half a box, so none is the second of a stacked pair.
+
+## Schedule C (12/26)
+
+- **The template.** `../pdfs/form-106c-final.pdf` is the court's Schedule C: The Property You Claim as Exempt (Official Form 106C, 12/26), downloaded on 2026-12-04 from https://www.uscourts.gov/sites/default/files/document/form-106c-final.pdf: 278,814 bytes, sha256 `e15e4a5f13de36399cc267ff02b98bd11c57e7bfca1a8bd57350a990e97d3f42`. The court's server answered a HEAD request with `Last-Modified: Tue, 03 Nov 2026 15:46:59 GMT` and `ETag "4411e-65f612c4af345"` (0x4411e is 278,814). 2 pages, 145 widgets (112 text, 31 check boxes, 2 radio kids), no push button.
+- **The method.** `tools/build_form_106c_index.py render <dir>` tags the widgets on the page images and writes one crop per widget, and `index` writes one row each from a hand table keyed by page and rectangle, basis `adjudicated`. Every row was judged on tagged page renders and per-widget crop bands, and its rectangle, name and type were checked against the PDF. `form-106c-final.index.json` is written by the tool and never hand-edited, and `backend/apps/forms/tests/test_form_106c_template.py` fails on any difference.
+- **The edition it replaced.** The 04/25 template `b_106c_0425-form.pdf` and its index were deleted in 4i-c. Its sha256 was `913519a5c94e449d98e57dc5b5fef00be0c096725b51d404d75694710d4e2a88`, the `template_version` a Schedule C filed on 04/25 carries, which `SCHEDULE_C_FILED_ON_EARLIER_REVISION` refuses.
+- **Traps.**
+  - The names reuse the 04/25 edition's spellings with other meanings: `description_3` is page 2's first row, `undefined_7` is line 2.1's total.
+  - The four law lines of a claim row are named in no order (row 4's first law line is `limit 2`, its second `undefined_15`), so only the rectangles say which is line 1 and which is line 4.
+  - Line 3-1 is a radio group (`undefined_8`) whose two kids are `/No_2` and `/Yes`; its tag order is the reading order, with No above Yes.
+  - Page 2's name box is `Debtor 1_2`, on that one page.
+  - Every text widget carries its own `/DR` with no `/Encoding`.
 
 ## Filling facts
 

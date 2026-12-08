@@ -1381,4 +1381,27 @@ Group B (S:187's year-label rule and S:683's journey count and persona content) 
 11. **S:815 (§19 row 9).** The row's removal half is 4i-ii's (I3), and its "the File Map (`AskModulePage`)" gotcha is done. Authority: I3.
 12. **DESIGN.md.** Its two mentions of the SOFA page are left for DIG-565 (I18). 4i-ii doesn't touch DESIGN.md.
 
+## Spec amendment, 4i-c (owner decisions R3-R6, 2026-12-04, and R9-R10, 2026-12-07; as built)
+
+1. **The template.** Schedule C moves from 04/25 to the court's 12/26 edition: `form-106c-final.pdf`, 278,814 bytes, sha256 `e15e4a5f…3f42`, from uscourts.gov. Its index is hand-adjudicated by `build_form_106c_index.py`. The 04/25 template and index are deleted (P5). Authority: I2, R1, P4, P5.
+2. **What changed.** The form has 13 claim rows with four law lines each; single boxes for the amount kind and for lines 1 and 3; a radio for line 3-1; two court text boxes; line 2.1's Column C total; no page numbers; and auto-size boxes 8.64 and 8.52 pt tall.
+3. **R3.** A single-line, non-comb, auto-size box too short for 6 pt prints at its own size (5.7 or 5.6 pt), never smaller. Only Schedule C has one, which a pin proves by asking `fit()` on every indexed template. `MIN_SIZE` and every cap are unchanged. A later re-template whose boxes the pin flags needs a new owner ruling before the pin's `EXPECTED` takes it: R3 covers Schedule C only. Authority: R3, P2.
+4. **R4 and R9.** A law flows across the four lines by whole words, and four lines hold 32 × "word". The PUT refuses the rest in today's words, and the 300-character limit stays. A stored law too long for four lines is refused at Generate (`ValueTooLong`, `page="/exemptions"`) on every row, since such a law is placed whole on its first line, which no row prints at 5.6 pt; the exemptions page's next save shows today's sentence, and Review and the dashboard list nothing (R9). A typed law's runs of spaces, tabs or line breaks are measured and printed as one space, as Form 101's venue reason is (R-28). Authority: R4, R9, P12.
+5. **R5.** Line 2.1 prints the sum of the dollar claims Schedule C prints, 0.00 with none, with no counsel mark. The page shows no total. Authority: R5, P11.
+6. **R6 and R10.** A filed Schedule C whose stored `template_version` is not the live hash, an empty one included, refuses with `SCHEDULE_C_FILED_ON_EARLIER_REVISION`, before drawing, with no `step` or `page`. A filed row with nothing stored draws from the intake (4i0-2). Mark as Filed on a row prepared on 04/25 files its 04/25 document and hash, and its download then refuses (R10, as Form 101's has since 4i-0). There is no counting migration (4i0-4 followed, R-16). Authority: R6, R8, R10, P18.
+7. **Copies.** Rows from 14 print on copies of page 2, 11 a copy, with no page numbers (P9) and with the filer's name through the shared-producer header (R-11).
+8. **Corrections:**
+   - S:44 and S:151 (the non-goals "outside step 4"): 106C's amendment is 4i-c's;
+   - S:484 ("stays on its 04/25 template in step 4"): Form 106C moves to 12/26 in 4i-c;
+   - S:740 ("Form 106C stays on `b_106c_0425` … the guide's revision line will show 'Form 106C (04/25)' until that ticket lands"): 4i-c moved it, and the guide names "Form 106C (12/26)";
+   - S:1018 (Appendix A's DIG-519 row, "outside step 4"): read "4i-c".
+
+   Authority: R1 ("a Schedule C (106C) 12/26 PR before 4i-iii … closes DIG-519"), I2 ("With 106C too").
+9. **Counts:**
+   - 21 form types;
+   - 69 PDFs (one replaced);
+   - Schedule C has 145 widgets, and 140 bindings and addendum rows (13 slots × 10 cells and 10 scalars);
+   - `ASSERTED_CASES` 2333 (2288 − 95 + 140);
+   - no migration.
+
 <!-- prettier-ignore-end -->

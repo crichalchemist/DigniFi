@@ -117,7 +117,8 @@ class UnprintableLetter(Exception):
 
 
 class ValueTooLong(Exception):
-    """A value doesn't fit its box even at the smallest size, 6 pt."""
+    """A value doesn't fit its box even at the smallest size: 6 pt, or a too-short box's own
+    (R3)."""
 
     def __init__(
         self, form_type: str, label: str, fix: dict[str, str], ending: str = "Shorten it."
@@ -427,7 +428,8 @@ class PDFFormFiller:
                 is neither form of key.
             InvalidFieldValue: a box state or combo option the template lacks.
             UnprintableLetter: a letter the box, or the sheet, can't print.
-            ValueTooLong: a value too long for its box even at 6 pt, or for its sheet.
+            ValueTooLong: a value too long for its box even at its smallest size (6 pt, or a
+                too-short box's own, R3), or for its sheet.
             ValueError: a part of a kind other than "form", "copy" and "sheet", or a sheet
                 row's line that doesn't print whole on one line of the line column
                 (sheets.plan_sheet).
