@@ -18,9 +18,11 @@ import {
   GUIDE_SIGNING_SUPP,
   GUIDE_SIGNING_SUPP_REVIEW,
   GUIDE_SOURCES_HEADING,
+  GUIDE_SOURCES_NOTE,
   GUIDE_TITLE,
 } from '../../../constants/copy';
 import * as copy from '../../../constants/copy';
+import { FORM_101_LINE_15_NO_CERTIFICATE_NOTE } from '../../../constants/formText';
 import type { FormType } from '../../../types/api';
 import { formatIsoDate } from '../../../utils/formatIsoDate';
 import { mockGuide } from '../../../test/mocks/handlers';
@@ -410,6 +412,92 @@ describe('the render sweep', () => {
     expect(Array.from(el.querySelectorAll('a')).map((a) => a.getAttribute('aria-label'))).toEqual([
       '[S1] Instructions Packet for Filing Bankruptcy (Effective February 2026)',
       '[S2] Electronic Drop Box (eDB)',
+    ]);
+  });
+});
+
+// Document order, from Reference F's items 1-4 and 8 (not from the component): each holder follows
+// the one before it
+describe('the guide keeps Reference F order', () => {
+  const VIEWS: Array<[string, 1 | 3 | 4, string]> = [
+    ['review (not yet)', 1, `${GUIDE_CERTIFICATE_CLERK} ${CLERK_PHONE_EASTERN}.`],
+    ['dashboard with the Supp', 3, `${GUIDE_CERTIFICATE_CLERK} ${CLERK_PHONE_WESTERN}.`],
+    ['dashboard without a division', 4, GUIDE_CERTIFICATE_CLERK_NO_DIVISION],
+  ];
+
+  function expectInOrder(group: HTMLElement, sequence: Array<string | Element>) {
+    const found = sequence.map((entry) =>
+      typeof entry === 'string' ? holders(group, entry)[0] : entry
+    );
+    found.forEach((el, i) => {
+      expect(el, `entry ${i}: ${String(sequence[i]).slice(0, 40)}`).toBeDefined();
+      if (i === 0) return;
+      const follows = found[i - 1].compareDocumentPosition(el) & Node.DOCUMENT_POSITION_FOLLOWING;
+      expect(follows, `"${sequence[i - 1]}" then "${sequence[i]}"`).toBeTruthy();
+    });
+  }
+
+  it.each(VIEWS)('signing_keeps_its_order (%s)', (_label, n) => {
+    const props = RENDERS[n];
+    const group = draw(props);
+    const byRule = props.view === 'review' || props.packet === null;
+    const lead = word(byRule ? 'GUIDE_SIGNING_FORMS_REVIEW' : 'GUIDE_SIGNING_FORMS_PACKET');
+    const places = within(group).getByText(lead).nextElementSibling!;
+    const supp =
+      props.view === 'review'
+        ? [word('GUIDE_SIGNING_SUPP_REVIEW')]
+        : props.packet?.includes('form_122a1_supp')
+          ? [word('GUIDE_SIGNING_SUPP')]
+          : [];
+    expectInOrder(group, [
+      within(group).getByRole('heading', { name: GUIDE_HEADING_SIGNING, hidden: true }),
+      word('GUIDE_SIGNING_HAND'),
+      word('GUIDE_SIGNING_BLANK'),
+      lead,
+      places,
+      word('GUIDE_SIGNING_DATE'),
+      word('GUIDE_SIGNING_LINE_15'),
+      word('GUIDE_SIGNING_NONE'),
+      ...supp,
+      GUIDE_SIGNING_BLANKS,
+      word('GUIDE_COPIES'),
+      word('GUIDE_PHOTO_ID'),
+    ]);
+  });
+
+  it.each(VIEWS)('credit_counseling_keeps_its_order (%s)', (_label, n, clerk) => {
+    const group = draw(RENDERS[n]);
+    expectInOrder(group, [
+      within(group).getByRole('heading', { name: word('GUIDE_HEADING_COUNSELING'), hidden: true }),
+      word('GUIDE_COUNSELING_180'),
+      word('GUIDE_COUNSELING_EXCEPTIONS'),
+      word('GUIDE_COUNSELING_HOW'),
+      word('REVIEW_COUNSELING_LIST'),
+      word('REVIEW_COUNSELING_LIST_LINK'),
+      word('GUIDE_COUNSELING_PACKET_LIST'),
+      word('GUIDE_CERTIFICATE_CHECKLIST'),
+      word('GUIDE_CERTIFICATE_FORM_LEAD'),
+      FORM_101_LINE_15_NO_CERTIFICATE_NOTE,
+      word('GUIDE_CERTIFICATE_GUIDE'),
+      word('GUIDE_CERTIFICATE_DIFFER'),
+      clerk,
+      ...(n === 1 ? [GUIDE_COUNSELING_NOT_YET] : []),
+    ]);
+    if (n !== 1) expect(holders(group, GUIDE_COUNSELING_NOT_YET)).toHaveLength(0);
+  });
+
+  it.each(VIEWS)('the_opening_signing_counseling_and_sources_come_in_order (%s)', (_label, n) => {
+    const group = draw(RENDERS[n]);
+    const heading = (name: string) => within(group).getByRole('heading', { name, hidden: true });
+    expectInOrder(group, [
+      GUIDE_INTRO,
+      GUIDE_COUNT_BACK,
+      GUIDE_REVISIONS_LEAD,
+      listAfter(group, GUIDE_REVISIONS_LEAD),
+      heading(GUIDE_HEADING_SIGNING),
+      heading(word('GUIDE_HEADING_COUNSELING')),
+      heading(GUIDE_SOURCES_HEADING),
+      GUIDE_SOURCES_NOTE,
     ]);
   });
 });
