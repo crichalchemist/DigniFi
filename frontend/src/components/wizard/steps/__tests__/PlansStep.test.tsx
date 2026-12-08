@@ -502,7 +502,7 @@ describe('Your Plans', () => {
   });
 });
 
-describe("the statutes' own words (uscode.house.gov, fetched 2026-11-24)", () => {
+describe("the statutes' own words", () => {
   it('pins each provision word for word', () => {
     expect(STATUTE_521_A_2_A_CITATION).toBe('11 U.S.C. § 521(a)(2)(A)');
     expect(STATUTE_521_A_2_A).toBe(

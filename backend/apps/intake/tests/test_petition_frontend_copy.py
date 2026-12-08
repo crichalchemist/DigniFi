@@ -326,7 +326,7 @@ def _form_text_strings(name: str) -> list[str]:
 # The eviction, hazard, debt-kind and line 4 quotes this test owns: every formText.ts constant with
 # one of these prefixes is a quotation and must be listed below
 OWNED_PREFIXES = re.compile(
-    r"^export const (FORM_101_LINE_(?:1[134567]|4|7)\w*|FORM_101_PAGE_8_\w*|FORM_101[AB]_\w*)\b",
+    r"^export const (FORM_101_LINE_(?:1[134567]|4|7)\w*|FORM_101_PART_7_\w*|FORM_101_PAGE_8_\w*|FORM_101[AB]_\w*)\b",
     re.M,
 )
 
@@ -351,6 +351,7 @@ QUOTES = [
     ("FORM_101_LINE_15_MOTION", "form_b101.pdf", 5),
     ("FORM_101_LINE_17", "form_b101.pdf", 6),
     ("FORM_101_LINE_17_CHAPTER_7", "form_b101.pdf", 6),
+    ("FORM_101_PART_7_HEADING", "form_b101.pdf", 7),
     ("FORM_101_PAGE_8_HEADING", "form_b101.pdf", 8),
     ("FORM_101_PAGE_8_AWARE_CONSEQUENCES", "form_b101.pdf", 8),
     ("FORM_101_PAGE_8_AWARE_FRAUD", "form_b101.pdf", 8),
@@ -399,9 +400,11 @@ HEADINGS = ("FORM_101A_CERTIFICATION_HEADING",)
 # column head and its own bare number (12/26).
 LABELS_BEFORE = ("City State ZIP Code", "Joint Case): 4")
 
-# The one quote that may start right after a page's footer mark: page 8's heading follows "page 8"
-# in the text layer. Scoped to that quote, so no other quote may start after "page 8".
+# The two quotes that may start right after a page's footer mark: page 7's heading follows "page 7"
+# and page 8's heading follows "page 8" in the text layer. Each is scoped to its own page's mark, so
+# no other quote may start after "page 7" or "page 8".
 QUOTE_AFTER = {
+    "FORM_101_PART_7_HEADING": "page 7",
     "FORM_101_PAGE_8_HEADING": "page 8",
     # Page 8's second and third questions start right after the question above's No and Yes
     # boxes (the glyph is the template's check box), a sentence start in the layer's order
@@ -472,7 +475,8 @@ def test_line_7s_quote_is_the_line_7_box():
 
 
 # Form 122A-1Supp's quotes (4d, E15): every formText.ts constant with this prefix is a quotation of
-# the Supp and must be listed below. Its own pattern beside OWNED_PREFIXES, which stays Form 101's
+# the Supp and must be listed below. Its own pattern beside OWNED_PREFIXES, which stays Form 101's.
+# FORM_122A1_SUPP_INSTRUCTION is not in this family (FORM_122A1_PREFIXES, below, lists it)
 SUPP_PREFIXES = re.compile(r"^export const (FORM_122A1SUPP_\w*)\b", re.M)
 
 SUPP_TEMPLATE = "form_b122a-1supp.pdf"
@@ -514,3 +518,22 @@ def test_the_supp_words_are_the_forms_own(name):
         before, after = page[:at], page[at + len(squeezed) :]
         assert WHOLE_BEFORE.search(before), f"{name}: {text[:40]!r}… begins mid-sentence"
         assert WHOLE_AFTER.match(after), f"{name}: …{text[-40:]!r} stops mid-sentence"
+
+
+# Form 122A-1's own quotes (4i-iii): FORM_122A1_SUPP_INSTRUCTION, the sentence that tells a filer to
+# file the Supp with Form 122A-1, sits outside SUPP_PREFIXES' FORM_122A1SUPP_ family (no underscore
+# before SUPP). Its own pattern, so a second FORM_122A1_ quote can't arrive unread
+FORM_122A1_PREFIXES = re.compile(r"^export const (FORM_122A1_\w*)\b", re.M)
+
+
+def test_form_122a1s_supp_instruction_is_its_page_1_words():
+    # The guide shows the form's own sentence after its timing sentence, so it is found word for
+    # word on page 1 of Form 122A-1 (12/19); squeezed, as the Supp's words are
+    page = _squeezed(pypdf.PdfReader(PDFS / "b_122a-1.pdf").pages[0].extract_text())
+    (text,) = _form_text_strings("FORM_122A1_SUPP_INSTRUCTION")
+    assert _squeezed(text) in page
+
+
+def test_the_form_122a1_quotes_are_listed():
+    source = (FRONTEND / "constants" / "formText.ts").read_text()
+    assert set(FORM_122A1_PREFIXES.findall(source)) == {"FORM_122A1_SUPP_INSTRUCTION"}
