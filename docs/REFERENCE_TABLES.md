@@ -1,7 +1,7 @@
 # Reference Tables
 
 - **Operator:** the project owner
-- **Last updated:** November 14, 2026
+- **Last updated:** December 8, 2026
 
 DigniFi reads public tables that change on a schedule. Each row of such a table is stored with the first day it applies (`effective_date`), the last day before its next scheduled change (`valid_through`) and the page it comes from (`source_url`). DigniFi uses the newest row that has started by the day the forms are filled, in Chicago time, which stands in for the filing date. If that row's `valid_through` has passed, or no row has started yet, DigniFi refuses to prepare forms. It never falls back to an older row. For the two means test sets, the U.S. Trustee means test standards and the Bankruptcy Code dollar amounts, only an above-median filer's Form 122A-2 and Form 122A-1 refuse: a filer at or below the median never reads them (see their sections below).
 
@@ -142,6 +142,33 @@ Two sentences in `copy.ts` carry the date DigniFi read the court's pages, and th
 - `FEE_AMOUNT` and `FEE_TERMS_READ` both say "November 30, 2026". A re-read of the court's pages changes both together. `upl-fee-copy.test.ts` pins the two dates equal.
 - `FEE_TERMS_READ`'s second sentence names the edition of Local Rule 1006-1 DigniFi read ("the rules dated September 1, 2024"). A new edition of the rule changes that sentence.
 - Either change is new words. They go to the owner and to counsel (C-38) before they ship, since H9 approved these words only.
+
+---
+
+## Amendment fee
+
+The signing and filing guide names the court's fee for amending the list of creditors. The fee is one national figure, so the table has no district. It is stored as `AmendmentFeeSchedule`, one row per fee, each loaded by a data migration. `amendment_fee_in_force` (`backend/apps/districts/amendment_fee.py`) looks it up on the fill date, and a day with no row in force raises `NoTableInForce`.
+
+### Where it is posted
+
+- The court's fee schedule page: https://www.ilnb.uscourts.gov/fee-schedule. Its row "Amendment to Debtor's Schedule of Creditors, List of Creditors or Mailing List" has two columns: the header "Effective 12/01/2023" ($34) and the column "FEES Effective 12/01/26" ($38).
+- The court's required-documents sheet, which lists "Amended Schedules $34 $38".
+
+### How to add a row
+
+1. Run `python manage.py makemigrations districts --empty -n amendment_fee_schedule_<year>`. Write it as `0015_amendment_fee_schedule_2023_2026.py` is written: a `RunPython` that creates the new `AmendmentFeeSchedule` row, with a reverse that removes it by its `effective_date`.
+2. In the same migration, set the previous row's `valid_through` to the day before the new row's `effective_date`, and restore it in the reverse.
+3. Add the new row to the restore fixture `amendment_fees` (`backend/conftest.py`), which loads the migration's rows back after a transactional test empties the table, and add a test that pins the row to the court's page.
+
+Undoing the migration removes its row and gives the previous row back its old `valid_through`.
+
+### A check each December 1
+
+The Judicial Conference's fees change on December 1. Open the court's page each December 1, beside the filing fee's check, and compare the amendment fee's column with the row in force.
+
+### The words that name it
+
+The guide fills `{fee}` in `GUIDE_AMEND_FEE` from the row in force. While no row is in force, `GUIDE_AMEND_FEE_NONE` shows instead, and the guide never shows an older fee.
 
 ---
 
