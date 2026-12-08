@@ -1606,19 +1606,30 @@ export const FORM_122A2_LINE_43_AMOUNT = 'Average monthly expense or income adju
 // Form 101 (form_b101.pdf, the 12/26 revision) and Form 121, asked on Your Information (forms
 // step 4b). Copied from the template's text layer; each constant names its line and any cut.
 
-// The edition each template prints beside its title (4b-R9), one key per line;
-// test_petition_frontend_copy.py pins it to page 1's title line
+// The edition each template prints beside its title (4b-R9), one key a line: every form type
+// but the List of Creditors, which prints none; the signing and filing guide lists them, and
+// test_petition_frontend_copy.py pins them to page 1's title line and to the registry
 export const FORM_REVISIONS: Record<string, string> = {
   form_101: '12/26',
   form_101a: '12/15',
   form_122a1_supp: '12/15',
   form_108: '12/15',
   form_107: '04/25',
-  // 4h: form_103a is a forward reference until the type joins the registry; this record is
-  // never assumed to hold the registry's keys
   form_103a: '12/15',
   form_103b: '12/15',
   schedule_c: '12/26',
+  form_106dec: '12/15',
+  form_106sum: '12/15',
+  form_121: '12/15',
+  form_122a1: '12/19',
+  form_122a2: '04/25',
+  schedule_a_b: '12/15',
+  schedule_d: '12/15',
+  schedule_e_f: '12/15',
+  schedule_g: '12/15',
+  schedule_h: '12/15',
+  schedule_i: '12/15',
+  schedule_j: '12/15',
 };
 
 // Line 1, the label under the suffix box

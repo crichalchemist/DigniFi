@@ -15,6 +15,7 @@ import pypdf
 import pytest
 from django.conf import settings
 
+from apps.forms.registry import get_all_form_types
 from apps.forms.services.answer_records import LANDLORD_KEYS, PETITION_STEP_OF_KEY
 from apps.intake import petition
 from apps.intake.models import PetitionAnswers
@@ -182,6 +183,28 @@ def test_the_step_1_body_names_exactly_the_keys_step_1_asks():
     ]
 
 
+# (form type, template, title) of the forms whose edition mark follows the title on page 1
+# (4i-iii); each is matched with the mark after it on the whitespace-collapsed page text
+PAGE_1_TITLES = (
+    ("form_106dec", "form_b106dec.pdf", r"Declaration About an Individual Debtor’s Schedules"),
+    ("form_106sum", "form_b106sum.pdf", r"Certain Statistical Information"),
+    ("form_121", "form_b121.pdf", r"Statement About Your Social Security Numbers"),
+    ("form_122a1", "b_122a-1.pdf", r"Chapter 7 Statement of Your Current Monthly Income"),
+    ("form_122a2", "b_122a-2_0425-form.pdf", r"Chapter 7 Means Test Calculation"),
+    ("schedule_a_b", "form_b106ab.pdf", r"Schedule A/B: Property"),
+    ("schedule_d", "form_b106d.pdf", r"Schedule D: Creditors Who Have Claims Secured by Property"),
+    ("schedule_e_f", "form_b106ef.pdf", r"Schedule E/F: Creditors Who Have Unsecured Claims"),
+    (
+        "schedule_g",
+        "form_b106g.pdf",
+        r"Schedule G: Executory Contracts and Unexpired Leases",
+    ),
+    ("schedule_h", "form_b106h.pdf", r"Schedule H: Your Codebtors"),
+    ("schedule_i", "form_b106i.pdf", r"Schedule I: Your Income"),
+    ("schedule_j", "form_b106j.pdf", r"Schedule J: Your Expenses"),
+)
+
+
 def test_the_revision_the_wizard_names_is_the_one_the_template_prints():
     # 4b-R9, PF2-11: the whole record, against the edition mark on page 1's title line
     page = pypdf.PdfReader(TEMPLATE).pages[0].extract_text()
@@ -236,6 +259,13 @@ def test_the_revision_the_wizard_names_is_the_one_the_template_prints():
         page_c = " ".join(doc_c[0].get_text().split())
     mark_c = re.search(r"Schedule C: The Property You Claim as Exempt\s+(\d{2}/\d{2})", page_c)
     assert mark_c, "Schedule C's page 1 has no title line with an edition mark"
+    marks = {}
+    for form_type, template, title in PAGE_1_TITLES:
+        with fitz.open(PDFS / template) as doc:
+            page_one = " ".join(doc[0].get_text().split())
+        found = re.search(rf"{title}\s+(\d{{2}}/\d{{2}})", page_one)
+        assert found, f"{form_type}'s page 1 has no title line with an edition mark"
+        marks[form_type] = found.group(1)
     form_text = FRONTEND / "constants" / "formText.ts"
     assert _string_record(form_text, "FORM_REVISIONS") == {
         "form_101": mark.group(1),
@@ -246,7 +276,24 @@ def test_the_revision_the_wizard_names_is_the_one_the_template_prints():
         "form_103a": mark_103a.group(1),
         "form_103b": mark_103b.group(1),
         "schedule_c": mark_c.group(1),
+        **marks,
     }
+
+
+def test_every_form_type_but_the_list_of_creditors_has_an_edition():
+    form_text = FRONTEND / "constants" / "formText.ts"
+    assert set(_string_record(form_text, "FORM_REVISIONS")) == set(get_all_form_types()) - {
+        "list_of_creditors"
+    }
+
+
+def test_the_list_of_creditors_prints_no_edition():
+    # It is the one form with no mark, so FORM_REVISIONS has no key for it
+    with fitz.open(PDFS / "ilnb_list_of_creditors.pdf") as doc:
+        for number, page in enumerate(doc, start=1):
+            text = " ".join(page.get_text().split())
+            assert not re.search(r"\d\d/\d\d", text), f"page {number} prints an edition mark"
+            assert "Rev" not in text, f"page {number} prints Rev"
 
 
 PDFS = settings.BASE_DIR.parent / "data" / "forms" / "pdfs"
