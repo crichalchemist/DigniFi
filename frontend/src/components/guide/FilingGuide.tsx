@@ -20,7 +20,27 @@ import {
   GUIDE_AT_FILING_ITEMS,
   GUIDE_AT_FILING_LEAD,
   GUIDE_AT_FILING_PAGE_9,
+  GUIDE_AMEND_FEE,
+  GUIDE_AMEND_FEE_NONE,
+  GUIDE_AMEND_SERVE,
   GUIDE_COUNT_BACK,
+  GUIDE_COURSE,
+  GUIDE_COURSE_CERTIFICATE,
+  GUIDE_COURSE_DISCHARGE,
+  GUIDE_COURSE_LIST,
+  GUIDE_COURSE_NOTICE,
+  GUIDE_GUIDE_SAYS,
+  GUIDE_HEADING_AFTER,
+  GUIDE_MEETING,
+  GUIDE_MEETING_OATH,
+  GUIDE_MEETING_ZOOM,
+  GUIDE_FORM_108_PERFORM,
+  GUIDE_FORM_108_STATUTES,
+  GUIDE_TRUSTEE_ITEMS,
+  GUIDE_TRUSTEE_LEAD,
+  GUIDE_TRUSTEE_PREFERENCES,
+  GUIDE_TRUSTEE_TAX,
+  PLANS_EFFECTS_HELP,
   GUIDE_DIVISION_NAMES,
   GUIDE_DROP_BOX_HOURS,
   GUIDE_DROP_BOX_LEAD,
@@ -115,6 +135,7 @@ import {
   FORM_122A1_SUPP_INSTRUCTION,
   FORM_REVISIONS,
   ILND_DROP_BOX_DAYS,
+  ILND_GUIDE_DISCHARGE,
   ILND_DROP_BOX_LOCATION_EASTERN,
   ILND_DROP_BOX_LOCATION_WESTERN,
   ILND_PACKET_COUNTER_PAYMENTS,
@@ -124,11 +145,18 @@ import {
   ILND_PACKET_MAIL_ROCKFORD,
   STATUTE_521_A_2_A,
   STATUTE_521_A_2_A_CITATION,
+  STATUTE_521_A_2_B,
+  STATUTE_521_A_2_B_CITATION,
+  STATUTE_362_H,
+  STATUTE_362_H_CITATION,
+  STATUTE_521_A_6,
+  STATUTE_521_A_6_CITATION,
 } from '../../constants/formText';
 import type { FormType, GuideFacts } from '../../types/api';
 import { cents, money } from '../../pages/filingFee/installmentGaps';
 import { formatIsoDate } from '../../utils/formatIsoDate';
 import { fill } from '../wizard/steps/assets/assetGaps';
+import { WhatDoesThisMean } from '../wizard/WhatDoesThisMean';
 import { GUIDE_CONDITIONAL_FORMS } from './guideForms';
 import { GUIDE_CITES, GUIDE_SOURCES, type SourceId } from './guideSources';
 
@@ -552,6 +580,77 @@ export function FilingGuide(props: FilingGuideProps) {
             <Cited name="GUIDE_FEE_WAIVER_TABLE" text={GUIDE_FEE_WAIVER_TABLE} />
           </div>
         )}
+      </div>
+
+      <div>
+        <Sub>{GUIDE_HEADING_AFTER}</Sub>
+        <p className="form-help-text">
+          <strong>{GUIDE_LABELS.meeting}</strong>
+        </p>
+        <Cited name="GUIDE_MEETING" text={GUIDE_MEETING} />
+        <Cited name="GUIDE_MEETING_ZOOM" text={GUIDE_MEETING_ZOOM} />
+        <Cited name="GUIDE_MEETING_OATH" text={GUIDE_MEETING_OATH} />
+
+        <p className="form-help-text">
+          <strong>{GUIDE_LABELS.trustee}</strong>
+        </p>
+        <Cited name="GUIDE_TRUSTEE_TAX" text={GUIDE_TRUSTEE_TAX} />
+        <Cited name="GUIDE_TRUSTEE_LEAD" text={GUIDE_TRUSTEE_LEAD} />
+        <ul className="review-list">
+          {GUIDE_TRUSTEE_ITEMS.map((item) => (
+            <li key={item} className="review-list-item">
+              {item}
+            </li>
+          ))}
+        </ul>
+        <Cited name="GUIDE_TRUSTEE_PREFERENCES" text={GUIDE_TRUSTEE_PREFERENCES} />
+
+        <p className="form-help-text">
+          <strong>{GUIDE_LABELS.course}</strong>
+        </p>
+        <Cited name="GUIDE_COURSE" text={GUIDE_COURSE} />
+        <Cited name="GUIDE_COURSE_LIST" text={GUIDE_COURSE_LIST} />
+        <Cited name="GUIDE_GUIDE_SAYS" text={GUIDE_GUIDE_SAYS} />
+        <p className="form-help-text">{ILND_GUIDE_DISCHARGE}</p>
+        <Cited name="GUIDE_COURSE_DISCHARGE" text={GUIDE_COURSE_DISCHARGE} />
+        <Cited name="GUIDE_COURSE_CERTIFICATE" text={GUIDE_COURSE_CERTIFICATE} />
+        <Cited name="GUIDE_COURSE_NOTICE" text={GUIDE_COURSE_NOTICE} />
+
+        {shows('form_108') && (
+          <ul className="review-list">
+            <li className="review-list-item">
+              <strong>{named('form_108', GUIDE_FORM_NAMES.form_108)}</strong>
+              <Cited name="GUIDE_FORM_108_PERFORM" text={GUIDE_FORM_108_PERFORM} />
+              <blockquote>
+                <Lines lines={STATUTE_521_A_2_B.split('\n')} />
+              </blockquote>
+              <p className="form-help-text">{STATUTE_521_A_2_B_CITATION}</p>
+              <Cited name="GUIDE_FORM_108_STATUTES" text={GUIDE_FORM_108_STATUTES} />
+              <WhatDoesThisMean label={STATUTE_362_H_CITATION}>
+                <Lines lines={STATUTE_362_H.split('\n')} />
+              </WhatDoesThisMean>
+              <WhatDoesThisMean label={STATUTE_521_A_6_CITATION}>
+                <Lines lines={STATUTE_521_A_6.split('\n')} />
+              </WhatDoesThisMean>
+            </li>
+          </ul>
+        )}
+
+        <p className="form-help-text">
+          <strong>{GUIDE_LABELS.amend}</strong>
+        </p>
+        {props.facts !== null &&
+          (props.facts.amendment_fee !== null ? (
+            <Cited
+              name="GUIDE_AMEND_FEE"
+              text={fill(GUIDE_AMEND_FEE, { fee: money(cents(props.facts.amendment_fee.amount)) })}
+            />
+          ) : (
+            <Cited name="GUIDE_AMEND_FEE_NONE" text={GUIDE_AMEND_FEE_NONE} />
+          ))}
+        <Cited name="GUIDE_AMEND_SERVE" text={GUIDE_AMEND_SERVE} />
+
+        <Cited name="PLANS_EFFECTS_HELP" text={PLANS_EFFECTS_HELP} />
       </div>
 
       <div>

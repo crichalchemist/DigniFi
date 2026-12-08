@@ -14,6 +14,7 @@ import { describe, expect, it } from 'vitest';
 import * as copy from '../constants/copy';
 import copySource from '../constants/copy.ts?raw';
 import formTextSource from '../constants/formText.ts?raw';
+import guideSource from '../components/guide/FilingGuide.tsx?raw';
 import { mockGuide } from './mocks/handlers';
 
 const strings = copy as Record<string, unknown>;
@@ -752,6 +753,24 @@ describe("the signing and filing guide's sentences are information, never advice
   it('marks_96_constants_C_36_in_copy_and_none_in_form_text', () => {
     expect(copySource.match(/^\/\/ DRAFT: counsel C-36$/gm)).toHaveLength(96);
     expect(formTextSource.match(/DRAFT: counsel C-36/g)).toBeNull();
+  });
+});
+
+// R-20 (g): the guide imports every word it renders from copy.ts, and no other. The plan counts 121
+// (102 + 19); I23 cut two names, so the sets are 100 + 19 = 119.
+describe("the guide's imports from copy.ts", () => {
+  it('the_guide_imports_every_word_it_renders_from_copy_and_no_other', () => {
+    const block = guideSource.match(/import \{([^}]*)\} from '\.\.\/\.\.\/constants\/copy';/);
+    expect(block, 'one import from constants/copy').not.toBeNull();
+    const imported = block![1]
+      .split(',')
+      .map((name) => name.trim())
+      .filter(Boolean);
+    expect(new Set(imported).size).toBe(imported.length);
+    const expected = [...GUIDE_NAMES, ...REUSED_IN_GUIDE];
+    expect(expected).toHaveLength(119);
+    expect([...imported].sort()).toEqual([...expected].sort());
+    expect(guideSource.match(/from '\.\.\/\.\.\/constants\/copy'/g)).toHaveLength(1);
   });
 });
 
