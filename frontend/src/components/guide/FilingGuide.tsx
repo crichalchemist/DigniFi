@@ -2,6 +2,7 @@ import { Fragment, useId } from 'react';
 import {
   CLERK_PHONE_EASTERN,
   CLERK_PHONE_WESTERN,
+  COURT_FORM_101B_URL,
   GUIDE_CERTIFICATE_CHECKLIST,
   GUIDE_CERTIFICATE_CLERK,
   GUIDE_CERTIFICATE_CLERK_NO_DIVISION,
@@ -14,12 +15,48 @@ import {
   GUIDE_COUNSELING_HOW,
   GUIDE_COUNSELING_NOT_YET,
   GUIDE_COUNSELING_PACKET_LIST,
+  GUIDE_ADDRESS_EASTERN,
+  GUIDE_ADDRESS_WESTERN,
+  GUIDE_AT_FILING_ITEMS,
+  GUIDE_AT_FILING_LEAD,
+  GUIDE_AT_FILING_PAGE_9,
   GUIDE_COUNT_BACK,
+  GUIDE_DIVISION_NAMES,
+  GUIDE_DROP_BOX_HOURS,
+  GUIDE_DROP_BOX_LEAD,
+  GUIDE_EDB_LIMITS,
+  GUIDE_EDB_PETITION,
+  GUIDE_ESR,
+  GUIDE_ESR_DOCS,
+  GUIDE_FEE,
+  GUIDE_FEE_EDB_LEAD,
+  GUIDE_FEE_LR_A,
+  GUIDE_FEE_LR_C,
+  GUIDE_FEE_NONE,
+  GUIDE_FEE_WAIVER,
+  GUIDE_FEE_WAIVER_TABLE,
+  GUIDE_FORM_101A_BOXES_BLANK,
+  GUIDE_FORM_101A_DEPOSIT,
+  GUIDE_FORM_101A_FORM_101B_LINK,
+  GUIDE_FORM_101A_LINE_11,
+  GUIDE_FORM_108_COPIES,
+  GUIDE_FORM_108_DIFFER,
+  GUIDE_FORM_108_LAW,
+  GUIDE_FORM_108_PACKET,
   GUIDE_FORM_NAMES,
   GUIDE_FROM_THE_FORM,
   GUIDE_HEADING_COUNSELING,
+  GUIDE_HEADING_FILING,
   GUIDE_HEADING_SIGNING,
   GUIDE_INTRO,
+  GUIDE_LABELS,
+  GUIDE_OR_FORM,
+  GUIDE_PACKET_SAYS,
+  GUIDE_PAY_ADVICES,
+  GUIDE_PHONE_LABEL,
+  GUIDE_REST_ITEMS,
+  GUIDE_REST_LATER,
+  GUIDE_REST_LEAD,
   GUIDE_PAGE_LABEL,
   GUIDE_PHOTO_ID,
   GUIDE_REVISION_ITEM,
@@ -40,19 +77,56 @@ import {
   GUIDE_SOURCE_READ,
   GUIDE_SOURCES_HEADING,
   GUIDE_SOURCES_NOTE,
+  GUIDE_SUPP_TIMING,
   GUIDE_TITLE,
+  GUIDE_WAYS_ITEMS,
+  GUIDE_WAYS_LEAD,
   GUIDE_WHEN_IN_PACKET,
+  GUIDE_WHERE_BOTH,
+  GUIDE_WHERE_OFFICE,
+  FEE_TERMS_FEES_PAGE,
+  FEE_TERMS_JUDGE,
+  FEE_TERMS_NOT_CHECKED,
+  FEE_TERMS_RULE,
+  FORM_101A_DEPOSIT,
+  FORM_101A_DEPOSIT_WITH_CLERK,
+  FORM_101B_NOT_PREPARED,
+  FORM_101A_SAYS,
+  FORM_103A_SAYS,
+  PLANS_DEADLINE_LABEL,
   REVIEW_COUNSELING_LIST,
   REVIEW_COUNSELING_LIST_LINK,
   UST_COUNSELING_AGENCIES_URL,
+  VENUE_DIVISION_EASTERN,
+  VENUE_DIVISION_WESTERN,
 } from '../../constants/copy';
 import {
+  FORM_101_LINE_11_NOTICE,
   FORM_101_LINE_15_NO_CERTIFICATE_NOTE,
   FORM_101_PAGE_8_HEADING,
   FORM_101_PART_7_HEADING,
+  FORM_101A_GATE_SENTENCE,
+  FORM_101A_SERVICE_CONDITIONS,
+  FORM_101A_SERVICE_SENTENCE,
+  FORM_101A_STAY_HEADING_B,
+  FORM_101B_STAY_SENTENCE,
+  FORM_103A_LINE_2_DEADLINE,
+  FORM_108_DEADLINE,
+  FORM_122A1_SUPP_INSTRUCTION,
   FORM_REVISIONS,
+  ILND_DROP_BOX_DAYS,
+  ILND_DROP_BOX_LOCATION_EASTERN,
+  ILND_DROP_BOX_LOCATION_WESTERN,
+  ILND_PACKET_COUNTER_PAYMENTS,
+  ILND_PACKET_FEE_ROUTES,
+  ILND_PACKET_MAIL_CHICAGO,
+  ILND_PACKET_MAIL_PAYMENT_LEAD,
+  ILND_PACKET_MAIL_ROCKFORD,
+  STATUTE_521_A_2_A,
+  STATUTE_521_A_2_A_CITATION,
 } from '../../constants/formText';
 import type { FormType, GuideFacts } from '../../types/api';
+import { cents, money } from '../../pages/filingFee/installmentGaps';
 import { formatIsoDate } from '../../utils/formatIsoDate';
 import { fill } from '../wizard/steps/assets/assetGaps';
 import { GUIDE_CONDITIONAL_FORMS } from './guideForms';
@@ -63,6 +137,29 @@ type Division = 'Eastern' | 'Western' | null;
 export type FilingGuideProps =
   | { view: 'review'; facts: GuideFacts | null; division: Division; counselingNotYet: boolean }
   | { view: 'dashboard'; facts: GuideFacts | null; packet: readonly FormType[] | null };
+
+// divisionOf's words, as W keys its division records (PF-5)
+const DIVISION_KEY: Record<'Eastern' | 'Western', 'eastern' | 'western'> = {
+  Eastern: 'eastern',
+  Western: 'western',
+};
+const DIVISIONS = ['Eastern', 'Western'] as const;
+const DIVISION_FACTS = {
+  Eastern: {
+    venue: VENUE_DIVISION_EASTERN,
+    phone: CLERK_PHONE_EASTERN,
+    address: GUIDE_ADDRESS_EASTERN,
+    dropBox: ILND_DROP_BOX_LOCATION_EASTERN,
+    mail: ILND_PACKET_MAIL_CHICAGO,
+  },
+  Western: {
+    venue: VENUE_DIVISION_WESTERN,
+    phone: CLERK_PHONE_WESTERN,
+    address: GUIDE_ADDRESS_WESTERN,
+    dropBox: ILND_DROP_BOX_LOCATION_WESTERN,
+    mail: ILND_PACKET_MAIL_ROCKFORD,
+  },
+} as const;
 
 const FORM_TYPES = Object.keys(GUIDE_FORM_NAMES) as FormType[];
 const SIGN_PLACE_TYPES = Object.keys(GUIDE_SIGN_PLACES) as FormType[];
@@ -88,6 +185,29 @@ function Tags({ name }: { name: string }) {
           </Fragment>
         );
       })}
+    </>
+  );
+}
+
+/** A sentence in an element of its own, then its tags */
+function Cited({ name, text }: { name: string; text: string }) {
+  return (
+    <p className="form-help-text">
+      {text}
+      <Tags name={name} />
+    </p>
+  );
+}
+
+/** A quote, one element a line */
+function Lines({ lines }: { lines: readonly string[] }) {
+  return (
+    <>
+      {lines.map((line, i) => (
+        <p key={i} className="form-help-text">
+          {line}
+        </p>
+      ))}
     </>
   );
 }
@@ -240,6 +360,197 @@ export function FilingGuide(props: FilingGuideProps) {
         </p>
         {props.view === 'review' && props.counselingNotYet && (
           <p className="form-help-text">{GUIDE_COUNSELING_NOT_YET}</p>
+        )}
+      </div>
+
+      <div>
+        <Sub>{GUIDE_HEADING_FILING}</Sub>
+        <p className="form-help-text">
+          <strong>{GUIDE_LABELS.at_filing}</strong>
+        </p>
+        <Cited name="GUIDE_AT_FILING_LEAD" text={GUIDE_AT_FILING_LEAD} />
+        <ul className="review-list">
+          {GUIDE_AT_FILING_ITEMS.map((item) => (
+            <li key={item} className="review-list-item">
+              {item}
+              {item === GUIDE_LABELS.fee && (shows('form_103a') || shows('form_103b')) && (
+                <ul className="review-list">
+                  {shows('form_103a') && (
+                    <li className="review-list-item">
+                      {fill(GUIDE_OR_FORM, {
+                        form: named('form_103a', GUIDE_FORM_NAMES.form_103a),
+                      })}
+                    </li>
+                  )}
+                  {shows('form_103b') && (
+                    <li className="review-list-item">
+                      {fill(GUIDE_OR_FORM, {
+                        form: named('form_103b', GUIDE_FORM_NAMES.form_103b),
+                      })}
+                    </li>
+                  )}
+                </ul>
+              )}
+            </li>
+          ))}
+        </ul>
+        <Cited name="GUIDE_AT_FILING_PAGE_9" text={GUIDE_AT_FILING_PAGE_9} />
+        {shows('form_122a1_supp') && (
+          <ul className="review-list">
+            <li className="review-list-item">
+              <strong>{named('form_122a1_supp', GUIDE_FORM_NAMES.form_122a1_supp)}</strong>
+              <Cited name="GUIDE_SUPP_TIMING" text={GUIDE_SUPP_TIMING} />
+              <p className="form-help-text">{FORM_122A1_SUPP_INSTRUCTION}</p>
+            </li>
+          </ul>
+        )}
+
+        <p className="form-help-text">
+          <strong>{GUIDE_LABELS.rest}</strong>
+        </p>
+        <Cited name="GUIDE_REST_LEAD" text={GUIDE_REST_LEAD} />
+        <ul className="review-list">
+          {GUIDE_REST_ITEMS.map((item) => (
+            <li key={item} className="review-list-item">
+              {item}
+            </li>
+          ))}
+        </ul>
+        <Cited name="GUIDE_REST_LATER" text={GUIDE_REST_LATER} />
+        <Cited name="GUIDE_PAY_ADVICES" text={GUIDE_PAY_ADVICES} />
+
+        {(shows('form_101a') || shows('form_108')) && (
+          <ul className="review-list">
+            {shows('form_101a') && (
+              <li className="review-list-item">
+                <strong>{named('form_101a', GUIDE_FORM_NAMES.form_101a)}</strong>
+                <Cited name="GUIDE_FORM_101A_LINE_11" text={GUIDE_FORM_101A_LINE_11} />
+                <p className="form-help-text">{FORM_101_LINE_11_NOTICE}</p>
+                <p className="form-help-text">{FORM_101A_SAYS}</p>
+                <p className="form-help-text">{FORM_101A_SERVICE_SENTENCE}</p>
+                <Lines lines={FORM_101A_SERVICE_CONDITIONS} />
+                <p className="form-help-text">{FORM_101A_GATE_SENTENCE}</p>
+                <p className="form-help-text">{GUIDE_FORM_101A_BOXES_BLANK}</p>
+                <Cited name="GUIDE_FORM_101A_DEPOSIT" text={GUIDE_FORM_101A_DEPOSIT} />
+                <p className="form-help-text">
+                  {division === null
+                    ? FORM_101A_DEPOSIT
+                    : `${FORM_101A_DEPOSIT_WITH_CLERK} ${DIVISION_FACTS[division].phone}.`}
+                </p>
+                <p className="form-help-text">{FORM_101A_SAYS}</p>
+                <p className="form-help-text">{FORM_101A_STAY_HEADING_B}</p>
+                <p className="form-help-text">{FORM_101B_STAY_SENTENCE}</p>
+                <p className="form-help-text">
+                  {FORM_101B_NOT_PREPARED}{' '}
+                  <a href={COURT_FORM_101B_URL} target="_blank" rel="noopener noreferrer">
+                    {GUIDE_FORM_101A_FORM_101B_LINK}
+                  </a>
+                </p>
+              </li>
+            )}
+            {shows('form_108') && (
+              <li className="review-list-item">
+                <strong>{named('form_108', GUIDE_FORM_NAMES.form_108)}</strong>
+                <p className="form-help-text">{PLANS_DEADLINE_LABEL}</p>
+                <p className="form-help-text">{FORM_108_DEADLINE}</p>
+                <Cited name="GUIDE_FORM_108_LAW" text={GUIDE_FORM_108_LAW} />
+                <blockquote>
+                  <Lines lines={STATUTE_521_A_2_A.split('\n')} />
+                </blockquote>
+                <p className="form-help-text">{STATUTE_521_A_2_A_CITATION}</p>
+                <Cited name="GUIDE_FORM_108_COPIES" text={GUIDE_FORM_108_COPIES} />
+                <Cited name="GUIDE_FORM_108_PACKET" text={GUIDE_FORM_108_PACKET} />
+                <p className="form-help-text">{GUIDE_FORM_108_DIFFER}</p>
+              </li>
+            )}
+          </ul>
+        )}
+
+        <p className="form-help-text">
+          <strong>{GUIDE_LABELS.ways}</strong>
+        </p>
+        <Cited name="GUIDE_WAYS_LEAD" text={GUIDE_WAYS_LEAD} />
+        <ul className="review-list">
+          {GUIDE_WAYS_ITEMS.map((item) => (
+            <li key={item} className="review-list-item">
+              {item}
+            </li>
+          ))}
+        </ul>
+        <Cited name="GUIDE_EDB_LIMITS" text={GUIDE_EDB_LIMITS} />
+        <Cited name="GUIDE_EDB_PETITION" text={GUIDE_EDB_PETITION} />
+        <Cited name="GUIDE_ESR" text={GUIDE_ESR} />
+        <Cited name="GUIDE_ESR_DOCS" text={GUIDE_ESR_DOCS} />
+
+        <p className="form-help-text">
+          <strong>{GUIDE_LABELS.office}</strong>
+        </p>
+        {division === null ? (
+          <Cited name="GUIDE_WHERE_BOTH" text={GUIDE_WHERE_BOTH} />
+        ) : (
+          <>
+            <p className="form-help-text">{DIVISION_FACTS[division].venue}</p>
+            <Cited name="GUIDE_WHERE_OFFICE" text={GUIDE_WHERE_OFFICE} />
+          </>
+        )}
+        {(division === null ? DIVISIONS : [division]).map((div) => {
+          const key = DIVISION_KEY[div];
+          return (
+            <div key={div}>
+              <p className="form-help-text">
+                <strong>{GUIDE_DIVISION_NAMES[key]}</strong>
+              </p>
+              <Lines lines={DIVISION_FACTS[div].address} />
+              <p className="form-help-text">{`${GUIDE_PHONE_LABEL} ${DIVISION_FACTS[div].phone}`}</p>
+              <Cited name="GUIDE_DROP_BOX_LEAD" text={GUIDE_DROP_BOX_LEAD} />
+              <p className="form-help-text">{DIVISION_FACTS[div].dropBox}</p>
+              <p className="form-help-text">{GUIDE_DROP_BOX_HOURS[key]}</p>
+              <p className="form-help-text">{ILND_DROP_BOX_DAYS}</p>
+            </div>
+          );
+        })}
+
+        <p className="form-help-text">
+          <strong>{GUIDE_LABELS.fee}</strong>
+        </p>
+        {props.facts !== null &&
+          (props.facts.fee !== null ? (
+            <Cited
+              name="GUIDE_FEE"
+              text={fill(GUIDE_FEE, { fee: money(cents(props.facts.fee.amount)) })}
+            />
+          ) : (
+            <p className="form-help-text">{GUIDE_FEE_NONE}</p>
+          ))}
+        <Cited name="GUIDE_FEE_LR_A" text={GUIDE_FEE_LR_A} />
+        <Cited name="GUIDE_FEE_LR_C" text={GUIDE_FEE_LR_C} />
+        <Cited name="GUIDE_PACKET_SAYS" text={GUIDE_PACKET_SAYS} />
+        <p className="form-help-text">{ILND_PACKET_COUNTER_PAYMENTS}</p>
+        <Cited name="GUIDE_FEE_EDB_LEAD" text={GUIDE_FEE_EDB_LEAD} />
+        <p className="form-help-text">{ILND_PACKET_FEE_ROUTES}</p>
+        <p className="form-help-text">{ILND_PACKET_MAIL_PAYMENT_LEAD}</p>
+        {(division === null ? DIVISIONS : [division]).map((div) => (
+          <div key={div}>
+            <Lines lines={DIVISION_FACTS[div].mail} />
+          </div>
+        ))}
+        {shows('form_103a') && (
+          <div>
+            <strong>{named('form_103a', GUIDE_FORM_NAMES.form_103a)}</strong>
+            <p className="form-help-text">{FORM_103A_SAYS}</p>
+            <p className="form-help-text">{FORM_103A_LINE_2_DEADLINE}</p>
+            <Cited name="FEE_TERMS_RULE" text={FEE_TERMS_RULE} />
+            <Cited name="FEE_TERMS_JUDGE" text={FEE_TERMS_JUDGE} />
+            <Cited name="FEE_TERMS_FEES_PAGE" text={FEE_TERMS_FEES_PAGE} />
+            <p className="form-help-text">{FEE_TERMS_NOT_CHECKED}</p>
+          </div>
+        )}
+        {shows('form_103b') && (
+          <div>
+            <strong>{named('form_103b', GUIDE_FORM_NAMES.form_103b)}</strong>
+            <Cited name="GUIDE_FEE_WAIVER" text={GUIDE_FEE_WAIVER} />
+            <Cited name="GUIDE_FEE_WAIVER_TABLE" text={GUIDE_FEE_WAIVER_TABLE} />
+          </div>
         )}
       </div>
 
