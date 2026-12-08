@@ -5,11 +5,13 @@
  * WCAG 2.1 AA violations. No critical or serious violations allowed.
  */
 
+import type { ComponentProps } from 'react';
 import { render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { axe } from 'vitest-axe';
 import { http, HttpResponse } from 'msw';
 import { server } from './mocks/server';
+import { mockGuide } from './mocks/handlers';
 import { BrowserRouter } from 'react-router-dom';
 import { AuthProvider } from '../context/AuthContext';
 import { IntakeProvider } from '../context/IntakeContext';
@@ -21,6 +23,7 @@ import { ExemptionsPage } from '../pages/ExemptionsPage';
 import { MeansTestPage } from '../pages/MeansTestPage';
 import { priyaPage } from './fixtures/meansPage';
 import { ExpenseInfoStep } from '../components/wizard/steps/ExpenseInfoStep';
+import { ReviewStep } from '../components/wizard/steps/ReviewStep';
 import { FormCard } from '../components/forms/FormCard';
 import { FormStatusBadge } from '../components/forms/FormStatusBadge';
 import { UPLDisclaimer } from '../components/compliance/UPLDisclaimer';
@@ -30,6 +33,7 @@ import { FormField, FormSelect } from '../components/common/FormField';
 import { ProgressIndicator } from '../components/common/ProgressIndicator';
 import { UPL_GENERAL_DISCLAIMER } from '../constants/upl';
 import {
+  GUIDE_TITLE,
   MEANS_PAIR_CONFIRM,
   MEANS_POLISH_APPROVE,
   MEANS_POLISH_BUTTON,
@@ -68,6 +72,35 @@ const axeOptions = {
   rules: {
     'color-contrast': { enabled: false },
   },
+};
+
+// ReviewStep.test.tsx's baseProps values, with the two props each of its renders adds. Typed as the
+// component's props, so a new required prop breaks it, and written out here rather than imported,
+// since importing that file would run its tests again in this one.
+const REVIEW_PROPS: ComponentProps<typeof ReviewStep> = {
+  petitionAnswers: {
+    credit_counseling: 'certificate',
+    aware_consequences: 'yes',
+    aware_fraud: 'yes',
+    paid_preparer: 'no',
+  },
+  onPetitionChange: vi.fn(),
+  debtorData: {},
+  incomeData: {},
+  expenseData: {},
+  assetsData: [],
+  debtsData: [],
+  contractsData: [],
+  codebtorsData: [],
+  householdCount: null,
+  county: null,
+  spouseIncomeData: {},
+  entries: null,
+  spouseEntries: null,
+  gaps: null,
+  gapsStatus: 'loading',
+  onValidationChange: vi.fn(),
+  guideFacts: mockGuide,
 };
 
 // ============================================================================
@@ -255,6 +288,20 @@ describe('Accessibility: Pages', () => {
 
     const results = await axe(container, axeOptions);
     expect(results).toHaveNoViolations();
+  });
+
+  it('FormDashboard with the guide shown has no violations', async () => {
+    const { container } = withIntakeProvider(<FormDashboard />);
+
+    const guide = await screen.findByRole('region', { name: GUIDE_TITLE });
+
+    // heading-order is off for the page, whose cards' h3 follow its h1: the defect the pair confirm
+    // test below records. The guide's own headings are scanned apart, with every rule on.
+    const page = await axe(container, {
+      rules: { ...axeOptions.rules, 'heading-order': { enabled: false } },
+    });
+    expect(page).toHaveNoViolations();
+    expect(await axe(guide, axeOptions)).toHaveNoViolations();
   });
 
   it('FormDashboard with the pair confirm open has no violations', async () => {
@@ -572,6 +619,17 @@ describe('Accessibility: Pages', () => {
     );
     expect(container.textContent).toContain('Before this page asked about each utility');
     expect(container.textContent).toContain('Before this page asked about each kind of insurance');
+
+    const results = await axe(container, axeOptions);
+    expect(results).toHaveNoViolations();
+  });
+
+  it('ReviewStep with the guide open has no violations', async () => {
+    const { container } = render(<ReviewStep {...REVIEW_PROPS} />);
+    const guide = screen.getByRole('group', { name: GUIDE_TITLE }) as HTMLDetailsElement;
+
+    await userEvent.click(guide.querySelector('summary')!);
+    expect(guide.open).toBe(true);
 
     const results = await axe(container, axeOptions);
     expect(results).toHaveNoViolations();

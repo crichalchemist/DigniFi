@@ -69,6 +69,7 @@ import type {
   ExemptState,
   FinancialAffairs,
   FinancialAffairsRead,
+  GuideFacts,
   HouseholdMember,
   IncomeEntry,
   IntentionAnswers,
@@ -452,6 +453,9 @@ export function IntakeWizard() {
   // own. The pay stub's employer name is the read's, shown beside the box and never sent (4c-R10).
   const [scheduleIAnswers, setScheduleIAnswers] = useState<ScheduleIAnswers>({});
   const [paystubEmployerName, setPaystubEmployerName] = useState('');
+  // The signing and filing guide's figures on Review, from the mount's read only, never a save's
+  // reply (R-8)
+  const [guideFacts, setGuideFacts] = useState<GuideFacts | null>(null);
   const [incomeData, setIncomeData] = useState<Partial<IncomeInfo>>({});
   // The Income step's household list, saved under `household` beside the income, and whether
   // the filer said no one else lives with them or depends on them
@@ -586,6 +590,7 @@ export function IntakeWizard() {
         );
         setScheduleIAnswers(fresh.schedule_i_answers ?? {});
         setPaystubEmployerName(fresh.paystub_employer_name ?? '');
+        setGuideFacts(fresh.guide ?? null);
         if (fresh.household) {
           setCounty(fresh.household.county);
           // A loaded row's key is its id. A list loaded as [] is the filer's "no one else".
@@ -1619,6 +1624,7 @@ export function IntakeWizard() {
             gapsStatus={gapsStatus}
             onGoToStep={moveToStep}
             affairsAnsweredOn={laterIsoDate(affairsAnsweredOn, propertyAnsweredOn)}
+            guideFacts={guideFacts}
           />
         );
 

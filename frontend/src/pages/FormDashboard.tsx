@@ -18,6 +18,7 @@ import {
 } from '../components/forms';
 import type { DebtClassification } from '../components/forms/DebtExplanationsPanel';
 import type { FormCardPair, FormRefusal } from '../components/forms/FormCard';
+import { FilingGuide } from '../components/guide/FilingGuide';
 import { UPLDisclaimer } from '../components/compliance';
 import { UPL_FORM_DISCLAIMER, UPL_MEANS_TEST_DISCLAIMER } from '../constants/upl';
 import {
@@ -57,6 +58,7 @@ import type {
   FormType,
   GenerateAllFormsResponse,
   DatedTableUsed,
+  GuideFacts,
   MeansOutcome,
   Packet,
   PaymentChoice,
@@ -184,6 +186,12 @@ export function FormDashboard() {
     useState<Packet['means_debts_answered']>(null);
   // Form 101 line 8, as the packet reply holds it; undefined while no reply has come (a refusal carries none)
   const [paymentChoice, setPaymentChoice] = useState<PaymentChoice | null | undefined>(undefined);
+  // The guide's figures, and whether it names the forms by rule (after a refused packet read, I20); undefined hides it
+  const [guide, setGuide] = useState<{ facts: GuideFacts | null; byRule: boolean } | undefined>(
+    undefined
+  );
+  // Counts the packet replies that set the guide, so a session read a later reply overtook writes nothing (I20)
+  const guideReads = useRef(0);
   // The means test's result, as the packet reply holds it (null before it is worked out, or for
   // a row saved before 3h1; a refusal carries none)
   const [outcome, setOutcome] = useState<MeansOutcome | null>(null);
@@ -208,6 +216,29 @@ export function FormDashboard() {
   // before the early return below, with the other hooks.
   const markingPair = useRef(false);
 
+  // A packet reply gives the guide its own figures and this filer's list of forms
+  const guideFromPacket = useCallback((reply: Packet) => {
+    guideReads.current += 1;
+    setGuide({ facts: reply.guide ?? null, byRule: false });
+  }, []);
+
+  // A refused packet read hides the guide until a session read gives its figures, with the forms
+  // named by rule (I20, PL-16). A failed read calls no setter, so the guide stays hidden, and a
+  // failure landing after a later packet reply leaves that reply's guide.
+  const guideFromSession = useCallback((sessionId: number) => {
+    guideReads.current += 1;
+    const read = guideReads.current;
+    setGuide(undefined);
+    api.intake
+      .getSession(sessionId)
+      .then((fresh) => {
+        if (read === guideReads.current) setGuide({ facts: fresh.guide ?? null, byRule: true });
+      })
+      .catch((err) => {
+        console.error('Failed to read the session for the filing guide', err);
+      });
+  }, []);
+
   // Load existing forms on mount
   const loadForms = useCallback(async () => {
     if (!session) return;
@@ -224,6 +255,7 @@ export function FormDashboard() {
       setIncomePeriod(loadedPacket.income_period);
       setMeansDebtsAnswered(loadedPacket.means_debts_answered);
       setPaymentChoice(loadedPacket.payment_choice);
+      guideFromPacket(loadedPacket);
       setOutcome(loadedPacket.outcome);
       setFamilySize(loadedPacket.family_size);
       setTablesGap(loadedPacket.tables_gap);
@@ -233,6 +265,7 @@ export function FormDashboard() {
       setIncomePeriod(null);
       setMeansDebtsAnswered(null);
       setPaymentChoice(undefined);
+      guideFromSession(session.id);
       setOutcome(null);
       setFamilySize(null);
       setTablesGap(null);
@@ -241,7 +274,7 @@ export function FormDashboard() {
     } finally {
       setIsLoading(false);
     }
-  }, [session]);
+  }, [session, guideFromPacket, guideFromSession]);
 
   useEffect(() => {
     loadForms();
@@ -333,6 +366,7 @@ export function FormDashboard() {
       setIncomePeriod(reloaded.income_period);
       setMeansDebtsAnswered(reloaded.means_debts_answered);
       setPaymentChoice(reloaded.payment_choice);
+      guideFromPacket(reloaded);
       setOutcome(reloaded.outcome);
       setFamilySize(reloaded.family_size);
       setTablesGap(reloaded.tables_gap);
@@ -342,6 +376,7 @@ export function FormDashboard() {
       setIncomePeriod(null);
       setMeansDebtsAnswered(null);
       setPaymentChoice(undefined);
+      guideFromSession(session.id);
       setOutcome(null);
       setFamilySize(null);
       setTablesGap(null);
@@ -816,6 +851,11 @@ export function FormDashboard() {
             />
           ))}
         </div>
+      )}
+
+      {/* The signing and filing guide, once the forms list holds a generated form (R-9, I20) */}
+      {!isLoading && forms.length > 0 && guide !== undefined && (
+        <FilingGuide view="dashboard" facts={guide.facts} packet={guide.byRule ? null : packet} />
       )}
 
       {/* Dischargeability summary */}

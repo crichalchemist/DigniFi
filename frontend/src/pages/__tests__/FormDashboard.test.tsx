@@ -3,8 +3,10 @@ import userEvent from '@testing-library/user-event';
 import { MemoryRouter, useLocation } from 'react-router-dom';
 import { delay, http, HttpResponse } from 'msw';
 import { server } from '../../test/mocks/server';
+import { mockGeneratedForm, mockGuide, mockPacket } from '../../test/mocks/handlers';
 import { IntakeProvider } from '../../context/IntakeContext';
 import { FormDashboard } from '../FormDashboard';
+import { fill } from '../../components/wizard/steps/assets/assetGaps';
 import {
   AFFAIRS_DETAIL_L13_NONE,
   AFFAIRS_DETAIL_L2_NONE,
@@ -12,6 +14,14 @@ import {
   DASHBOARD_GATES_ONE,
   EXEMPTIONS_LINE_17_GAP,
   FEE_NO_FEE,
+  GUIDE_FEE_WAIVER,
+  GUIDE_REVISIONS_LEAD,
+  GUIDE_SIGN_PLACES,
+  GUIDE_SIGNING_FORMS_PACKET,
+  GUIDE_SIGNING_FORMS_REVIEW,
+  GUIDE_SIGNING_SUPP_REVIEW,
+  GUIDE_TITLE,
+  GUIDE_WHEN_IN_PACKET,
   PETITION_DETAIL_DUTY_ENDED,
   PETITION_DETAIL_DUTY_RELEASED,
   PETITION_DETAIL_LANDLORD,
@@ -48,6 +58,7 @@ import {
   PRESUMPTION_INSTRUCTIONS,
 } from '../../constants/formText';
 import { FORM_TYPE_METADATA } from '../../types/api';
+import type { GuideFacts } from '../../types/api';
 import dashboardSource from '../FormDashboard.tsx?raw';
 import appSource from '../../App.tsx?raw';
 
@@ -87,6 +98,7 @@ const completedSession = {
   expense_info: null,
   assets: [],
   debts: [],
+  guide: mockGuide,
 };
 
 describe('FormDashboard', () => {
@@ -1445,6 +1457,116 @@ describe('FormDashboard', () => {
   });
 
   // ---------------------------------------------------------------------------
+  // The signing and filing guide (4i-iii): this filer's own packet and figures, from the packet
+  // reply, once the forms list holds a generated form (I9, I20, R-7, R-9)
+  // ---------------------------------------------------------------------------
+
+  describe('the signing and filing guide', { timeout: 15_000 }, () => {
+    const PACKET_URL = 'http://localhost:8000/api/forms/packet/';
+    const guideRegion = () => screen.getByRole('region', { name: GUIDE_TITLE });
+
+    it('a_waiver_filers_guide_names_form_103b_and_never_form_103a', async () => {
+      server.use(
+        http.get(PACKET_URL, () =>
+          HttpResponse.json({
+            session: 1,
+            form_types: ['form_101', 'form_103b', ...mockPacket.filter((f) => f !== 'form_101')],
+            payment_choice: 'waiver',
+            guide: {
+              fee: mockGuide.fee,
+              amendment_fee: {
+                amount: '38.00',
+                source_url: 'https://www.ilnb.uscourts.gov/fee-schedule',
+                effective_date: '2026-12-01',
+              },
+              division: 'Eastern',
+            },
+          })
+        )
+      );
+
+      renderFormDashboard();
+
+      const region = await screen.findByRole('region', { name: GUIDE_TITLE });
+      const inRegion = within(region);
+      expect(inRegion.getByText('Form 103B, Part 5').tagName).toBe('LI');
+      expect(inRegion.getByText('Or Form 103B').tagName).toBe('LI');
+      expect(inRegion.getByText(GUIDE_FEE_WAIVER)).toBeInTheDocument();
+      expect(
+        inRegion.getByText("The Chapter 7 filing fee on the court's fee schedule is $338.00.")
+      ).toBeInTheDocument();
+      expect(
+        inRegion.getByText(
+          "The court's fee schedule lists $38.00 for adding creditors after you file."
+        )
+      ).toBeInTheDocument();
+      expect(region).toHaveTextContent('219 South Dearborn Street');
+      expect(screen.queryByText(/Form 103A/)).toBeNull();
+      expect(region.textContent).not.toMatch(/Rockford/);
+    });
+
+    it('the_guide_shows_once_the_forms_list_holds_a_row', async () => {
+      server.use(http.get('http://localhost:8000/api/forms/', () => HttpResponse.json([])));
+      const { unmount } = renderFormDashboard();
+      // Settled: the packet's cards show with no generated row
+      await screen.findByRole('article', { name: FORM_TYPE_METADATA.form_101.label });
+      expect(screen.queryByRole('region', { name: GUIDE_TITLE })).toBeNull();
+      unmount();
+
+      server.use(
+        http.get('http://localhost:8000/api/forms/', () => HttpResponse.json([mockGeneratedForm]))
+      );
+      renderFormDashboard();
+      expect(await screen.findByRole('region', { name: GUIDE_TITLE })).toBeInTheDocument();
+    });
+
+    it('generate_all_takes_the_reloaded_packets_guide', async () => {
+      let calls = 0;
+      server.use(
+        http.get(PACKET_URL, () => {
+          calls += 1;
+          return HttpResponse.json({
+            session: 1,
+            form_types: ['form_101', 'form_121'],
+            guide: { ...mockGuide, division: calls === 1 ? 'Eastern' : 'Western' },
+          });
+        })
+      );
+
+      renderFormDashboard();
+      expect(await screen.findByRole('region', { name: GUIDE_TITLE })).toHaveTextContent(
+        '219 South Dearborn Street'
+      );
+
+      await userEvent.click(screen.getByRole('button', { name: /generate all/i }));
+      await userEvent.click(screen.getByRole('checkbox'));
+      await userEvent.click(screen.getByRole('button', { name: /continue/i }));
+
+      await waitFor(() => expect(guideRegion()).toHaveTextContent('327 South Church Street'));
+      expect(guideRegion()).not.toHaveTextContent('219 South Dearborn Street');
+    });
+
+    it('the_guide_takes_the_division_from_the_packet_reply', async () => {
+      // The context's session says Eastern (completedSession's mockGuide); the packet says Western
+      server.use(
+        http.get(PACKET_URL, () =>
+          HttpResponse.json({
+            session: 1,
+            form_types: ['form_101', 'form_121'],
+            guide: { ...mockGuide, division: 'Western' },
+          })
+        )
+      );
+
+      renderFormDashboard();
+
+      const region = await screen.findByRole('region', { name: GUIDE_TITLE });
+      expect(region).toHaveTextContent('327 South Church Street');
+      expect(region).not.toHaveTextContent('219 South Dearborn Street');
+    });
+  });
+
+  // ---------------------------------------------------------------------------
   // A refusal of the whole call (forms step 2 §5.6, DIG-156)
   // ---------------------------------------------------------------------------
 
@@ -2038,6 +2160,293 @@ describe('FormDashboard', () => {
       await waitFor(() => expect(calls).toBe(3));
       await waitFor(() => expect(screen.queryByText(INCOME_NOT_SPLIT)).not.toBeInTheDocument());
       expect(screen.getByText('Form 121 - SSN Statement')).toBeInTheDocument();
+    });
+
+    // I20, PL-16: once a load has shown the cards, a refused packet read keeps them and shows the
+    // guide by rule, with the figures of a session read the dashboard makes for it. Each test
+    // starts from a good first load, since a refused first load shows no card (PL-17).
+    describe('after a refused packet read', { timeout: 15_000 }, () => {
+      const PACKET_OK = { session: 1, form_types: ['form_101', 'form_121'], guide: mockGuide };
+      const REFUSED = { error: 'Finish your intake before preparing your forms.', page: '/intake' };
+      // Tokens apart from mockGuide's (Eastern, $34.00), which the context's session carries
+      const SESSION_GUIDE: GuideFacts = {
+        fee: mockGuide.fee,
+        amendment_fee: {
+          amount: '38.00',
+          source_url: 'https://www.ilnb.uscourts.gov/fee-schedule',
+          effective_date: '2026-12-01',
+        },
+        division: 'Western',
+      };
+      const FORBIDDEN = { detail: 'You do not have permission to perform this action.' };
+      const READ_FAILED = 'Failed to read the session for the filing guide';
+      const card101 = () =>
+        screen.getByRole('article', { name: FORM_TYPE_METADATA.form_101.label });
+
+      /** The packet answers PACKET_OK on every read but the second, which is refused */
+      function servePacketRefusedOnTheSecondRead() {
+        let calls = 0;
+        server.use(
+          http.get('http://localhost:8000/api/forms/packet/', () => {
+            calls += 1;
+            return calls === 2
+              ? HttpResponse.json(REFUSED, { status: 422 })
+              : HttpResponse.json(PACKET_OK);
+          })
+        );
+      }
+
+      /**
+       * The session read after a refusal, installed only once the first load's guide shows, so
+       * the provider's own read keeps completedSession. `held` holds every reply until `release`.
+       */
+      function serveSessionRead({ fails = false, held = false } = {}) {
+        let release = () => {};
+        const gate = new Promise<void>((resolve) => {
+          release = () => resolve();
+        });
+        const read = { count: 0, answered: false, release: () => release() };
+        server.use(
+          http.get('http://localhost:8000/api/intake/sessions/:id/', async () => {
+            read.count += 1;
+            if (held) await gate;
+            read.answered = true;
+            return fails
+              ? HttpResponse.json(FORBIDDEN, { status: 403 })
+              : HttpResponse.json({ id: 1, guide: SESSION_GUIDE });
+          })
+        );
+        return read;
+      }
+
+      /** The first load: the guide from the packet reply, and the cards */
+      async function firstLoad() {
+        renderFormDashboard();
+        const region = await screen.findByRole('region', { name: GUIDE_TITLE });
+        expect(region).toHaveTextContent('219 South Dearborn Street');
+        expect(within(region).getByText(GUIDE_SIGNING_FORMS_PACKET)).toBeInTheDocument();
+        expect(within(card101()).getByRole('button', { name: 'Download' })).toBeInTheDocument();
+      }
+
+      /** A Download on the Form 101 card that succeeds, after which the dashboard reloads */
+      async function downloadForm101() {
+        server.use(
+          http.get(
+            'http://localhost:8000/api/forms/:id/download/',
+            () =>
+              new HttpResponse(new Uint8Array([0x25, 0x50, 0x44, 0x46, 0x2d]), {
+                headers: { 'Content-Type': 'application/pdf' },
+              })
+          )
+        );
+        await userEvent.click(within(card101()).getByRole('button', { name: 'Download' }));
+      }
+
+      /** Runs a test with the browser's download calls stubbed, and puts them back after */
+      async function withDownloads(run: () => Promise<void>) {
+        const objectUrls = {
+          createObjectURL: URL.createObjectURL,
+          revokeObjectURL: URL.revokeObjectURL,
+        };
+        URL.createObjectURL = () => 'blob:pdf';
+        URL.revokeObjectURL = () => {};
+        const click = vi.spyOn(HTMLAnchorElement.prototype, 'click').mockImplementation(() => {});
+        try {
+          await run();
+        } finally {
+          click.mockRestore();
+          URL.createObjectURL = objectUrls.createObjectURL;
+          URL.revokeObjectURL = objectUrls.revokeObjectURL;
+        }
+      }
+
+      /** The guide's list of editions: the list right after its lead */
+      function editions(region: HTMLElement) {
+        const list = within(region).getByText(GUIDE_REVISIONS_LEAD).nextElementSibling;
+        expect(list?.tagName).toBe('UL');
+        return Array.from(list?.children ?? []);
+      }
+
+      const regionHoldsThePacketsGuide = () =>
+        waitFor(() => {
+          const region = screen.getByRole('region', { name: GUIDE_TITLE });
+          expect(region).toHaveTextContent('219 South Dearborn Street');
+          expect(within(region).getByText(GUIDE_SIGNING_FORMS_PACKET)).toBeInTheDocument();
+        });
+
+      /** The guide by rule, with the session read's figures, beside the cards the refusal kept */
+      async function expectTheGuideByRule() {
+        await screen.findByText(REFUSED.error);
+        await waitFor(() =>
+          expect(screen.getByRole('region', { name: GUIDE_TITLE })).toHaveTextContent(
+            '327 South Church Street'
+          )
+        );
+        const region = screen.getByRole('region', { name: GUIDE_TITLE });
+        const inRegion = within(region);
+        expect(
+          inRegion.getByText("The Chapter 7 filing fee on the court's fee schedule is $338.00.")
+        ).toBeInTheDocument();
+        expect(
+          inRegion.getByText(
+            "The court's fee schedule lists $38.00 for adding creditors after you file."
+          )
+        ).toBeInTheDocument();
+        expect(region.textContent).not.toMatch(/\$34\.00/);
+        expect(region).not.toHaveTextContent('219 South Dearborn Street');
+        expect(inRegion.getByText(GUIDE_SIGNING_FORMS_REVIEW)).toBeInTheDocument();
+        expect(inRegion.queryByText(GUIDE_SIGNING_FORMS_PACKET)).toBeNull();
+        expect(
+          inRegion.getByText(fill(GUIDE_WHEN_IN_PACKET, { form: GUIDE_SIGN_PLACES.form_103b }))
+            .tagName
+        ).toBe('LI');
+        expect(inRegion.getByText('Or Form 103A, when it is in your packet').tagName).toBe('LI');
+        expect(inRegion.getByText(GUIDE_SIGNING_SUPP_REVIEW)).toBeInTheDocument();
+        // Every edition, as on Review, where PACKET_OK's own list holds two
+        expect(editions(region)).toHaveLength(21);
+        expect(within(card101()).getByRole('button', { name: 'Download' })).toBeInTheDocument();
+      }
+
+      it('a_refused_packet_reload_after_generate_all_shows_the_guide_from_a_session_read_by_rule', async () => {
+        servePacketRefusedOnTheSecondRead();
+        await firstLoad();
+        serveSessionRead();
+
+        await userEvent.click(await openGenerateAll());
+
+        await expectTheGuideByRule();
+      });
+
+      it('a_refused_packet_read_after_a_download_shows_the_guide_from_a_session_read_by_rule', async () => {
+        await withDownloads(async () => {
+          servePacketRefusedOnTheSecondRead();
+          await firstLoad();
+          serveSessionRead();
+
+          await downloadForm101();
+
+          await expectTheGuideByRule();
+        });
+      });
+
+      it('a_refused_packet_read_whose_session_read_fails_hides_the_guide_and_keeps_the_cards', async () => {
+        const consoleError = vi.spyOn(console, 'error').mockImplementation(() => {});
+        try {
+          servePacketRefusedOnTheSecondRead();
+          await firstLoad();
+          const read = serveSessionRead({ fails: true });
+
+          await userEvent.click(await openGenerateAll());
+
+          await screen.findByText(REFUSED.error);
+          await waitFor(() => expect(read.count).toBe(1));
+          // No guide appears in the second after the read failed
+          await expect(
+            screen.findByRole('region', { name: GUIDE_TITLE }, { timeout: 1000 })
+          ).rejects.toThrow();
+          expect(consoleError.mock.calls.filter(([first]) => first === READ_FAILED)).toHaveLength(
+            1
+          );
+          expect(within(card101()).getByRole('button', { name: 'Download' })).toBeInTheDocument();
+        } finally {
+          consoleError.mockRestore();
+        }
+      });
+
+      it('a_later_successful_packet_read_replaces_the_by_rule_guide_with_the_packets_own', async () => {
+        await withDownloads(async () => {
+          servePacketRefusedOnTheSecondRead();
+          await firstLoad();
+          serveSessionRead();
+          await userEvent.click(await openGenerateAll());
+          await expectTheGuideByRule();
+
+          await downloadForm101();
+
+          await waitFor(() =>
+            expect(screen.getByRole('region', { name: GUIDE_TITLE })).toHaveTextContent(
+              '219 South Dearborn Street'
+            )
+          );
+          const region = screen.getByRole('region', { name: GUIDE_TITLE });
+          const inRegion = within(region);
+          expect(inRegion.getByText(GUIDE_SIGNING_FORMS_PACKET)).toBeInTheDocument();
+          expect(
+            inRegion.getByText(
+              "The court's fee schedule lists $34.00 for adding creditors after you file."
+            )
+          ).toBeInTheDocument();
+          expect(inRegion.queryByText(GUIDE_SIGNING_FORMS_REVIEW)).toBeNull();
+          expect(inRegion.queryByText(GUIDE_SIGNING_SUPP_REVIEW)).toBeNull();
+          // The Western street prints twice (its office and its mail block), so counted, not queried
+          expect(inRegion.queryAllByText('327 South Church Street')).toHaveLength(0);
+          expect(region.textContent).not.toMatch(/when it is in your packet/);
+          expect(editions(region)).toHaveLength(2);
+        });
+      });
+
+      it('a_session_reply_landing_after_a_later_packet_read_changes_nothing', async () => {
+        await withDownloads(async () => {
+          servePacketRefusedOnTheSecondRead();
+          await firstLoad();
+          const read = serveSessionRead({ held: true });
+          await userEvent.click(await openGenerateAll());
+          await screen.findByText(REFUSED.error);
+          expect(screen.queryByRole('region', { name: GUIDE_TITLE })).toBeNull();
+
+          await downloadForm101();
+          await regionHoldsThePacketsGuide();
+          read.release();
+
+          await waitFor(() => expect(read.answered).toBe(true));
+          await expect(
+            screen.findAllByText('327 South Church Street', {}, { timeout: 1000 })
+          ).rejects.toThrow();
+          const region = screen.getByRole('region', { name: GUIDE_TITLE });
+          expect(within(region).getByText(GUIDE_SIGNING_FORMS_PACKET)).toBeInTheDocument();
+          expect(region).toHaveTextContent('219 South Dearborn Street');
+          // The refusal's read alone: a packet reply reads no session
+          expect(read.count).toBe(1);
+        });
+      });
+
+      it('a_session_read_failing_after_a_later_packet_read_changes_nothing', async () => {
+        const consoleError = vi.spyOn(console, 'error').mockImplementation(() => {});
+        try {
+          await withDownloads(async () => {
+            servePacketRefusedOnTheSecondRead();
+            await firstLoad();
+            const read = serveSessionRead({ fails: true, held: true });
+            await userEvent.click(await openGenerateAll());
+            await screen.findByText(REFUSED.error);
+            expect(screen.queryByRole('region', { name: GUIDE_TITLE })).toBeNull();
+
+            await downloadForm101();
+            await regionHoldsThePacketsGuide();
+            read.release();
+
+            // The read's catch has run before anything is asserted
+            await waitFor(() =>
+              expect(consoleError).toHaveBeenCalledWith(READ_FAILED, expect.anything())
+            );
+            // The callback returns nothing, so a resolved waitFor prints plainly
+            await expect(
+              waitFor(
+                () => {
+                  expect(screen.queryByRole('region', { name: GUIDE_TITLE })).toBeNull();
+                },
+                { timeout: 1000 }
+              )
+            ).rejects.toThrow();
+            const region = screen.getByRole('region', { name: GUIDE_TITLE });
+            expect(within(region).getByText(GUIDE_SIGNING_FORMS_PACKET)).toBeInTheDocument();
+            expect(region).toHaveTextContent('219 South Dearborn Street');
+            expect(read.count).toBe(1);
+          });
+        } finally {
+          consoleError.mockRestore();
+        }
+      });
     });
   });
 
