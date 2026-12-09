@@ -73,7 +73,7 @@ const UNSCORED_URLS = Object.entries(copy)
 
 // The two U.S. Trustee sentences: the scorer ends a sentence at each period, so "U.S." would hide
 // 8.0 and 7.6 behind 4.7 and 4.6. They are scored as a reader meets them, with "US" (OC §3).
-const US_FILLED = ['REVIEW_COUNSELING_LIST', 'REVIEW_COUNSELING_LIST_LINK'];
+const US_FILLED = ['REVIEW_COUNSELING_LIST', 'REVIEW_COUNSELING_LIST_LINK', 'GUIDE_COURSE_LIST'];
 
 function collectCopyStrings(): TextEntry[] {
   const entries: TextEntry[] = [];
@@ -166,6 +166,28 @@ describe('Reading Level Validation', () => {
           failures.map((f) => `  - ${f}`).join('\n')
       );
     }
+  });
+});
+
+describe("the guide's sentences as the filer reads them, a figure or a form filled in", () => {
+  // The raw strings are scored above with their placeholders; these are the shapes a filer meets
+  const guide = copy as Record<string, string | undefined>;
+  const filled: [string, string | undefined][] = [
+    ['GUIDE_FEE', guide.GUIDE_FEE?.replace('{fee}', '$338.00')],
+    ['GUIDE_AMEND_FEE', guide.GUIDE_AMEND_FEE?.replace('{fee}', '$38.00')],
+    [
+      'GUIDE_WHEN_IN_PACKET',
+      guide.GUIDE_WHEN_IN_PACKET?.replace('{form}', 'Form 122A-1Supp (12/15)'),
+    ],
+    [
+      'GUIDE_OR_FORM',
+      guide.GUIDE_OR_FORM?.replace('{form}', 'Form 103A, when it is in your packet'),
+    ],
+  ];
+
+  it.each(filled)(`scores_the_guides_filled_sentences_at_grade_9_or_below: %s`, (name, text) => {
+    expect(text, name).toBeDefined();
+    expect(fleschKincaidGrade(text as string)).toBeLessThanOrEqual(MAX_GRADE);
   });
 });
 

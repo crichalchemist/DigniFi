@@ -544,6 +544,12 @@ a {
   border-bottom: 1px solid var(--color-sand);
 }
 
+/* The guide's title sits inside its <summary>. A block heading there would put the disclosure
+   marker on a line of its own above the title. */
+.filing-guide > summary > h4 {
+  display: inline;
+}
+
 .review-grid {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));

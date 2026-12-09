@@ -26,6 +26,7 @@ from apps.eligibility.services import MeansTestCalculator
 from apps.intake.asset_lines import AssetStepGap
 from apps.intake.claims import ClaimStepGap
 from apps.intake.completion import Gap, completion_gaps
+from apps.intake.filing_guide import guide_facts
 from apps.intake.locking import lock_session
 from apps.intake.models import IntakeSession
 
@@ -434,6 +435,7 @@ class GeneratedFormViewSet(viewsets.ReadOnlyModelViewSet):
                 "income_period": _income_period(session),
                 "means_debts_answered": _means_debts_answered(session, form_types),
                 "payment_choice": payment_choice(session),
+                "guide": guide_facts(session),
                 **_means_reply(session),
             }
         )

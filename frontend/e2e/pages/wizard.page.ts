@@ -6,6 +6,7 @@
  */
 
 import { expect, type Locator, type Page } from '@playwright/test';
+import { GUIDE_TITLE } from '../../src/constants/copy';
 import { LINE_16_COUNSELING_FEE } from '../fixtures/personas';
 import type {
   DeductionField,
@@ -909,5 +910,15 @@ export class WizardPage {
       await this.page.locator('input[name="preparer_name"]').fill(review.preparer_name ?? '');
     }
     await expect(this.page.getByRole('button', { name: 'Complete Intake' })).toBeEnabled();
+  }
+
+  /** The signing and filing guide on Review: a `<details>` named by its summary's heading (4i-iii) */
+  filingGuide(): Locator {
+    return this.page.getByRole('group', { name: GUIDE_TITLE });
+  }
+
+  /** Opens the guide: Chromium hides a closed `<details>`'s content, so its text is not visible */
+  async openFilingGuide() {
+    await this.filingGuide().locator('summary', { hasText: GUIDE_TITLE }).click();
   }
 }

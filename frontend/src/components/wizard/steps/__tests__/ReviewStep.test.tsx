@@ -2,7 +2,17 @@ import { fireEvent, render, screen, within } from '@testing-library/react';
 import { vi } from 'vitest';
 import { ReviewStep, laterIsoDate } from '../ReviewStep';
 import { fill } from '../claims/claimNames';
+import { mockGuide } from '../../../../test/mocks/handlers';
 import {
+  GUIDE_ADDRESS_EASTERN,
+  GUIDE_ADDRESS_WESTERN,
+  GUIDE_CERTIFICATE_CLERK,
+  GUIDE_CERTIFICATE_CLERK_NO_DIVISION,
+  GUIDE_COUNSELING_NOT_YET,
+  GUIDE_SIGNING_SUPP,
+  GUIDE_SIGNING_SUPP_REVIEW,
+  GUIDE_TITLE,
+  GUIDE_WHERE_BOTH,
   INTENTION_GAP_NONE,
   LEASE_GAP_UNDECIDED,
   REVIEW_ASSISTANCE,
@@ -34,6 +44,8 @@ import {
   REVIEW_TYPED_TOTAL,
   REVIEW_SPOUSE_NOW_DIFFERENT,
   VALUE_UNKNOWN_HEADING,
+  VENUE_DIVISION_EASTERN,
+  VENUE_DIVISION_WESTERN,
 } from '../../../../constants/copy';
 import {
   FORM_101_LINE_13_NO,
@@ -41,6 +53,8 @@ import {
   FORM_101_LINE_17_CHAPTER_7,
   FORM_101_LINE_7_CHAPTER_7,
   FORM_107_ATTACHED_PAGES,
+  ILND_PACKET_MAIL_CHICAGO,
+  ILND_PACKET_MAIL_ROCKFORD,
   MARRIAGE_ANSWER_WORDS,
   NONPRIORITY_AMOUNT_LABEL,
   PRIORITY_AMOUNT_LABEL,
@@ -78,6 +92,7 @@ const baseProps = {
   spouseEntries: null,
   gaps: null,
   gapsStatus: 'loading' as const,
+  guideFacts: mockGuide,
 };
 
 const value = (label: string) => screen.getByText(label).nextElementSibling;
@@ -617,12 +632,12 @@ describe('Review of Schedule A/B', () => {
     details: { value_unknown: true },
   };
 
-  // The rows the filer's own answers made: the print note's four items (4i-i) are the page's
-  // own words and are not among them
+  // The rows the filer's own answers made: the print note's four items (4i-i) and the guide's
+  // (4i-iii) are the page's own words and are not among them
   const listItems = () => {
     const printNote = screen.getByRole('heading', { name: REVIEW_PRINTS_HEADING }).parentElement;
     return Array.from(document.querySelectorAll('.review-list-item'))
-      .filter((item) => !printNote?.contains(item))
+      .filter((item) => !printNote?.contains(item) && !item.closest('.filing-guide'))
       .map((item) => item.textContent);
   };
 
@@ -1170,11 +1185,12 @@ describe('ReviewStep step 12', () => {
     const answeredOn = screen.getByText(/October 9, 2026/);
     const line15 = screen.getByRole('group', { name: FORM_101_LINE_15 });
     const stepRegion = screen.getByRole('status');
+    const guide = screen.getByRole('group', { name: GUIDE_TITLE });
     const prints = screen.getByRole('heading', { name: REVIEW_PRINTS_HEADING });
     const disclaimer = container.querySelector('[role="note"]') as HTMLElement;
-    // The top region, the read-only sections, then the questions, the step-12 region, the print
-    // note and the disclaimer (R-23)
-    const order = [top, codebtors, answeredOn, line15, stepRegion, prints, disclaimer];
+    // The top region, the read-only sections, then the questions, the step-12 region, the signing
+    // and filing guide, the print note and the disclaimer (R-23)
+    const order = [top, codebtors, answeredOn, line15, stepRegion, guide, prints, disclaimer];
     for (let i = 0; i < order.length - 1; i += 1) expect(after(order[i], order[i + 1])).toBe(true);
   });
 
@@ -1197,5 +1213,63 @@ describe('ReviewStep step 12', () => {
     ]) {
       expect(within(region).getByText(sentence)).toBeInTheDocument();
     }
+  });
+});
+
+// Review shows the signing and filing guide before Complete: the filer's own county picks the
+// office, whatever the session read's facts say, and the forms only some packets hold are named
+// by rule, since no packet exists yet (I9, R-7)
+describe('ReviewStep the signing and filing guide', () => {
+  const guide = () => screen.getByRole('group', { name: GUIDE_TITLE });
+
+  it('review_shows_the_filers_own_division_and_names_conditional_forms_by_rule', () => {
+    render(
+      <ReviewStep
+        {...baseProps}
+        county="Winnebago"
+        petitionAnswers={{ credit_counseling: 'not_yet' }}
+        guideFacts={{ ...mockGuide, division: 'Eastern' }}
+        onValidationChange={vi.fn()}
+      />
+    );
+    const group = guide();
+    const inGroup = within(group);
+    expect(inGroup.getByText(VENUE_DIVISION_WESTERN)).toBeInTheDocument();
+    expect(group).toHaveTextContent('327 South Church Street');
+    expect(inGroup.getByText('Rockford, IL 61101')).toBeInTheDocument();
+    expect(inGroup.getByText(`${GUIDE_CERTIFICATE_CLERK} (815) 987-4350.`)).toBeInTheDocument();
+    expect(inGroup.getByText(GUIDE_COUNSELING_NOT_YET)).toBeInTheDocument();
+    // The place to sign and the bullet's label (PF-8)
+    expect(inGroup.getAllByText('Form 101A, when it is in your packet')).toHaveLength(2);
+    expect(inGroup.getByText('Form 103B, Part 5, when it is in your packet')).toBeInTheDocument();
+    expect(inGroup.getByText(GUIDE_SIGNING_SUPP_REVIEW)).toBeInTheDocument();
+    expect(group).not.toHaveTextContent('219 South Dearborn Street');
+    expect(inGroup.queryByText(GUIDE_SIGNING_SUPP)).toBeNull();
+  });
+
+  it('review_with_no_county_shows_both_offices', () => {
+    // The facts name the Eastern Division (baseProps' mockGuide); Review reads only the county
+    render(<ReviewStep {...baseProps} county="" onValidationChange={vi.fn()} />);
+    const group = guide();
+    const inGroup = within(group);
+    expect(inGroup.getByText(GUIDE_WHERE_BOTH)).toBeInTheDocument();
+    for (const line of [
+      ...GUIDE_ADDRESS_EASTERN,
+      ...GUIDE_ADDRESS_WESTERN,
+      ...ILND_PACKET_MAIL_CHICAGO,
+      ...ILND_PACKET_MAIL_ROCKFORD,
+    ]) {
+      expect(group).toHaveTextContent(line);
+    }
+    expect(inGroup.getByText(GUIDE_CERTIFICATE_CLERK_NO_DIVISION)).toBeInTheDocument();
+    expect(inGroup.queryByText(VENUE_DIVISION_EASTERN)).toBeNull();
+    expect(inGroup.queryByText(VENUE_DIVISION_WESTERN)).toBeNull();
+  });
+
+  it('review_shows_the_guide_closed_under_its_title', () => {
+    render(<ReviewStep {...baseProps} onValidationChange={vi.fn()} />);
+    const group = guide();
+    expect(group.tagName).toBe('DETAILS');
+    expect((group as HTMLDetailsElement).open).toBe(false);
   });
 });

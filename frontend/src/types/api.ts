@@ -55,6 +55,7 @@ export interface IntakeSession {
   property_affairs?: PropertyAffairsRead;
   /** Read-only: each secured debt's Form 108 exempt state, by debt id (R-EXEMPT, 4e-R6) */
   intention_exempt?: Record<string, ExemptState>;
+  guide?: GuideFacts;
   /** Read-only: the employer's name a pay stub gave, or "" (4c-R10) */
   paystub_employer_name?: string;
   /** The retired Expenses figures the server still holds, a two-place decimal string or null (3c4) */
@@ -1188,6 +1189,14 @@ export interface FilingFeeAmount {
   effective_date: string;
 }
 
+// The signing and filing guide's facts: the fill date's two fees (null while no row is in force)
+// and the filer's division (null with no county). Read-only, on the session and the packet reply.
+export interface GuideFacts {
+  fee: FilingFeeAmount | null;
+  amendment_fee: FilingFeeAmount | null;
+  division: 'Eastern' | 'Western' | null;
+}
+
 // The session's filing-fee record, as GET and PUT .../filing-fee/ return it. Null is unanswered.
 export interface FilingFee {
   payment_choice: PaymentChoice | null;
@@ -1557,6 +1566,7 @@ export interface FormPacketResponse {
   open_on?: 'debts' | null;
   /** When the secured-debt answers were last changed, and today; null before they were */
   means_debts_answered?: MeansDebtsAnswered | null;
+  guide?: GuideFacts;
 }
 
 /** What `api.forms.packet` returns */
@@ -1570,6 +1580,7 @@ export interface Packet {
   tables_gap: string | null;
   open_on: 'debts' | null;
   means_debts_answered: MeansDebtsAnswered | null;
+  guide?: GuideFacts;
 }
 
 export interface SessionSummaryResponse {

@@ -5,7 +5,7 @@
  */
 
 import { http, HttpResponse } from 'msw';
-import type { Exemptions, FilingFee, MeansTestUpdate } from '../../types/api';
+import type { Exemptions, FilingFee, GuideFacts, MeansTestUpdate } from '../../types/api';
 import { meansPage } from '../fixtures/meansPage';
 
 const API = 'http://localhost:8000/api';
@@ -69,6 +69,20 @@ export const answeredProperty = {
   l28_answer: 'no' as const,
 };
 
+export const mockGuide: GuideFacts = {
+  fee: {
+    amount: '338.00',
+    source_url: 'https://www.ilnb.uscourts.gov/fee-schedule',
+    effective_date: '2023-12-01',
+  },
+  amendment_fee: {
+    amount: '34.00',
+    source_url: 'https://www.ilnb.uscourts.gov/fee-schedule',
+    effective_date: '2023-12-01',
+  },
+  division: 'Eastern',
+};
+
 const mockSession = {
   id: 1,
   user: 1,
@@ -86,9 +100,10 @@ const mockSession = {
   debts: [],
   financial_affairs: answeredAffairs,
   property_affairs: answeredProperty,
+  guide: mockGuide,
 };
 
-const mockGeneratedForm = {
+export const mockGeneratedForm = {
   id: 1,
   session: 1,
   form_type: 'form_101' as const,
@@ -105,7 +120,7 @@ const mockGeneratedForm = {
 };
 
 /** A below-median filer who pays the fee in full: the 15 forms every packet holds */
-const mockPacket = [
+export const mockPacket = [
   'form_101',
   'form_106dec',
   'form_106sum',
@@ -397,6 +412,7 @@ export const handlers = [
       tables_gap: null,
       open_on: null,
       means_debts_answered: null,
+      guide: mockGuide,
     })
   ),
 

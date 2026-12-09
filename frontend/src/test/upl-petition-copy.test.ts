@@ -99,6 +99,9 @@ const PETITION_NAMES = [
   'LANDLORD_PICK_PLACEHOLDER',
   'LANDLORD_PICK_HINT',
   'GUIDE_FORM_101A_BOXES_BLANK',
+  'GUIDE_FORM_101A_LINE_11',
+  'GUIDE_FORM_101A_DEPOSIT',
+  'GUIDE_FORM_101A_FORM_101B_LINK',
   // Amounts Owed's Form 101 line 16 and Form 122A-1Supp block in DigniFi's words (4d)
   ...STEP_6_NAMES,
 ];
@@ -191,6 +194,9 @@ describe("step 1's Form 101 sentences are information, never advice", () => {
     'LANDLORD_PICK_PLACEHOLDER',
     'LANDLORD_PICK_HINT',
     'GUIDE_FORM_101A_BOXES_BLANK',
+    'GUIDE_FORM_101A_LINE_11',
+    'GUIDE_FORM_101A_DEPOSIT',
+    'GUIDE_FORM_101A_FORM_101B_LINK',
   ])('%s carries counsel mark C-46 on the line above', (name) => {
     expect(copySource).toMatch(new RegExp(`// DRAFT: counsel C-46\\nexport const ${name}\\b`));
   });

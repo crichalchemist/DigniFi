@@ -199,6 +199,35 @@ class FilingFeeSchedule(DatedTable):
         return f"Chapter 7 filing fee ({self.effective_date})"
 
 
+class AmendmentFeeSchedule(DatedTable):
+    """
+    The court's fee for an amendment to the list of creditors, in force from a day.
+
+    The court's fee schedule names it "Amendment to Debtor's Schedule of Creditors, List of
+    Creditors or Mailing List". National public data, so it has no district and is not
+    encrypted. Each row is loaded by a data migration (docs/REFERENCE_TABLES.md).
+
+    Fields:
+        amount (Decimal): The amendment fee, in dollars.
+    """
+
+    amount = models.DecimalField(
+        max_digits=8, decimal_places=2, help_text="The amendment fee in dollars."
+    )
+
+    class Meta:
+        verbose_name = "Amendment fee"
+        ordering = ["-effective_date"]
+        constraints = [
+            models.UniqueConstraint(
+                fields=["effective_date"], name="unique_amendment_fee_effective_date"
+            )
+        ]
+
+    def __str__(self):
+        return f"Amendment fee ({self.effective_date})"
+
+
 class ExemptionCatalog(DatedTable):
     """
     One dated list of the Illinois and federal exemption laws a filer can pick for Schedule C.

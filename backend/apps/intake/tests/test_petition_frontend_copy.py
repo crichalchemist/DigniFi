@@ -15,6 +15,7 @@ import pypdf
 import pytest
 from django.conf import settings
 
+from apps.forms.registry import get_all_form_types
 from apps.forms.services.answer_records import LANDLORD_KEYS, PETITION_STEP_OF_KEY
 from apps.intake import petition
 from apps.intake.models import PetitionAnswers
@@ -182,6 +183,28 @@ def test_the_step_1_body_names_exactly_the_keys_step_1_asks():
     ]
 
 
+# (form type, template, title) of the forms whose edition mark follows the title on page 1
+# (4i-iii); each is matched with the mark after it on the whitespace-collapsed page text
+PAGE_1_TITLES = (
+    ("form_106dec", "form_b106dec.pdf", r"Declaration About an Individual Debtor’s Schedules"),
+    ("form_106sum", "form_b106sum.pdf", r"Certain Statistical Information"),
+    ("form_121", "form_b121.pdf", r"Statement About Your Social Security Numbers"),
+    ("form_122a1", "b_122a-1.pdf", r"Chapter 7 Statement of Your Current Monthly Income"),
+    ("form_122a2", "b_122a-2_0425-form.pdf", r"Chapter 7 Means Test Calculation"),
+    ("schedule_a_b", "form_b106ab.pdf", r"Schedule A/B: Property"),
+    ("schedule_d", "form_b106d.pdf", r"Schedule D: Creditors Who Have Claims Secured by Property"),
+    ("schedule_e_f", "form_b106ef.pdf", r"Schedule E/F: Creditors Who Have Unsecured Claims"),
+    (
+        "schedule_g",
+        "form_b106g.pdf",
+        r"Schedule G: Executory Contracts and Unexpired Leases",
+    ),
+    ("schedule_h", "form_b106h.pdf", r"Schedule H: Your Codebtors"),
+    ("schedule_i", "form_b106i.pdf", r"Schedule I: Your Income"),
+    ("schedule_j", "form_b106j.pdf", r"Schedule J: Your Expenses"),
+)
+
+
 def test_the_revision_the_wizard_names_is_the_one_the_template_prints():
     # 4b-R9, PF2-11: the whole record, against the edition mark on page 1's title line
     page = pypdf.PdfReader(TEMPLATE).pages[0].extract_text()
@@ -236,6 +259,13 @@ def test_the_revision_the_wizard_names_is_the_one_the_template_prints():
         page_c = " ".join(doc_c[0].get_text().split())
     mark_c = re.search(r"Schedule C: The Property You Claim as Exempt\s+(\d{2}/\d{2})", page_c)
     assert mark_c, "Schedule C's page 1 has no title line with an edition mark"
+    marks = {}
+    for form_type, template, title in PAGE_1_TITLES:
+        with fitz.open(PDFS / template) as doc:
+            page_one = " ".join(doc[0].get_text().split())
+        found = re.search(rf"{title}\s+(\d{{2}}/\d{{2}})", page_one)
+        assert found, f"{form_type}'s page 1 has no title line with an edition mark"
+        marks[form_type] = found.group(1)
     form_text = FRONTEND / "constants" / "formText.ts"
     assert _string_record(form_text, "FORM_REVISIONS") == {
         "form_101": mark.group(1),
@@ -246,7 +276,24 @@ def test_the_revision_the_wizard_names_is_the_one_the_template_prints():
         "form_103a": mark_103a.group(1),
         "form_103b": mark_103b.group(1),
         "schedule_c": mark_c.group(1),
+        **marks,
     }
+
+
+def test_every_form_type_but_the_list_of_creditors_has_an_edition():
+    form_text = FRONTEND / "constants" / "formText.ts"
+    assert set(_string_record(form_text, "FORM_REVISIONS")) == set(get_all_form_types()) - {
+        "list_of_creditors"
+    }
+
+
+def test_the_list_of_creditors_prints_no_edition():
+    # It is the one form with no mark, so FORM_REVISIONS has no key for it
+    with fitz.open(PDFS / "ilnb_list_of_creditors.pdf") as doc:
+        for number, page in enumerate(doc, start=1):
+            text = " ".join(page.get_text().split())
+            assert not re.search(r"\d\d/\d\d", text), f"page {number} prints an edition mark"
+            assert "Rev" not in text, f"page {number} prints Rev"
 
 
 PDFS = settings.BASE_DIR.parent / "data" / "forms" / "pdfs"
@@ -279,7 +326,7 @@ def _form_text_strings(name: str) -> list[str]:
 # The eviction, hazard, debt-kind and line 4 quotes this test owns: every formText.ts constant with
 # one of these prefixes is a quotation and must be listed below
 OWNED_PREFIXES = re.compile(
-    r"^export const (FORM_101_LINE_(?:1[134567]|4|7)\w*|FORM_101_PAGE_8_\w*|FORM_101[AB]_\w*)\b",
+    r"^export const (FORM_101_LINE_(?:1[134567]|4|7)\w*|FORM_101_PART_7_\w*|FORM_101_PAGE_8_\w*|FORM_101[AB]_\w*)\b",
     re.M,
 )
 
@@ -304,6 +351,7 @@ QUOTES = [
     ("FORM_101_LINE_15_MOTION", "form_b101.pdf", 5),
     ("FORM_101_LINE_17", "form_b101.pdf", 6),
     ("FORM_101_LINE_17_CHAPTER_7", "form_b101.pdf", 6),
+    ("FORM_101_PART_7_HEADING", "form_b101.pdf", 7),
     ("FORM_101_PAGE_8_HEADING", "form_b101.pdf", 8),
     ("FORM_101_PAGE_8_AWARE_CONSEQUENCES", "form_b101.pdf", 8),
     ("FORM_101_PAGE_8_AWARE_FRAUD", "form_b101.pdf", 8),
@@ -352,9 +400,11 @@ HEADINGS = ("FORM_101A_CERTIFICATION_HEADING",)
 # column head and its own bare number (12/26).
 LABELS_BEFORE = ("City State ZIP Code", "Joint Case): 4")
 
-# The one quote that may start right after a page's footer mark: page 8's heading follows "page 8"
-# in the text layer. Scoped to that quote, so no other quote may start after "page 8".
+# The two quotes that may start right after a page's footer mark: page 7's heading follows "page 7"
+# and page 8's heading follows "page 8" in the text layer. Each is scoped to its own page's mark, so
+# no other quote may start after "page 7" or "page 8".
 QUOTE_AFTER = {
+    "FORM_101_PART_7_HEADING": "page 7",
     "FORM_101_PAGE_8_HEADING": "page 8",
     # Page 8's second and third questions start right after the question above's No and Yes
     # boxes (the glyph is the template's check box), a sentence start in the layer's order
@@ -425,7 +475,8 @@ def test_line_7s_quote_is_the_line_7_box():
 
 
 # Form 122A-1Supp's quotes (4d, E15): every formText.ts constant with this prefix is a quotation of
-# the Supp and must be listed below. Its own pattern beside OWNED_PREFIXES, which stays Form 101's
+# the Supp and must be listed below. Its own pattern beside OWNED_PREFIXES, which stays Form 101's.
+# FORM_122A1_SUPP_INSTRUCTION is not in this family (FORM_122A1_PREFIXES, below, lists it)
 SUPP_PREFIXES = re.compile(r"^export const (FORM_122A1SUPP_\w*)\b", re.M)
 
 SUPP_TEMPLATE = "form_b122a-1supp.pdf"
@@ -467,3 +518,22 @@ def test_the_supp_words_are_the_forms_own(name):
         before, after = page[:at], page[at + len(squeezed) :]
         assert WHOLE_BEFORE.search(before), f"{name}: {text[:40]!r}… begins mid-sentence"
         assert WHOLE_AFTER.match(after), f"{name}: …{text[-40:]!r} stops mid-sentence"
+
+
+# Form 122A-1's own quotes (4i-iii): FORM_122A1_SUPP_INSTRUCTION, the sentence that tells a filer to
+# file the Supp with Form 122A-1, sits outside SUPP_PREFIXES' FORM_122A1SUPP_ family (no underscore
+# before SUPP). Its own pattern, so a second FORM_122A1_ quote can't arrive unread
+FORM_122A1_PREFIXES = re.compile(r"^export const (FORM_122A1_\w*)\b", re.M)
+
+
+def test_form_122a1s_supp_instruction_is_its_page_1_words():
+    # The guide shows the form's own sentence after its timing sentence, so it is found word for
+    # word on page 1 of Form 122A-1 (12/19); squeezed, as the Supp's words are
+    page = _squeezed(pypdf.PdfReader(PDFS / "b_122a-1.pdf").pages[0].extract_text())
+    (text,) = _form_text_strings("FORM_122A1_SUPP_INSTRUCTION")
+    assert _squeezed(text) in page
+
+
+def test_the_form_122a1_quotes_are_listed():
+    source = (FRONTEND / "constants" / "formText.ts").read_text()
+    assert set(FORM_122A1_PREFIXES.findall(source)) == {"FORM_122A1_SUPP_INSTRUCTION"}

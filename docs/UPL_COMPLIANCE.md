@@ -143,6 +143,8 @@ PROHIBITED_PHRASES = [
 - Helps users organize information for forms
 - May provide procedural guidance, such as deadlines and filing locations (none is shown yet)
 
+> **Note (4i-iii, C-36):** The signing and filing guide (`frontend/src/components/guide/FilingGuide.tsx`, spec §16) shows procedural information about signing, filing and the steps after filing. Many of its sentences report what the court's pages, the official forms or the law say, and name whose words or rule they report; the forms', the court's and the statutes' own words are quoted. Others state facts about the forms, the court and DigniFi's own work. A sentence listed in `GUIDE_CITES` (`frontend/src/components/guide/guideSources.ts`) carries a numbered link to each source its approved wording cites, and the sources are listed at the guide's end. A test checks that no sentence gives an instruction of DigniFi's own (ruling R-IMP). Counsel C-36 will read the guide's own sentences and its statute and court quotes before production. Until then each of its own sentences carries `// DRAFT: counsel C-36` (C-46 for the four Form 101A sentences). The sentences it reuses keep their own marks, and the quotes in `formText.ts` carry none. The '(none is shown yet)' above predates it.
+
 ---
 
 ## V. Special Circumstances & AI/ML Compliance

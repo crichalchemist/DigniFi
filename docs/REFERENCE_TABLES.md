@@ -1,9 +1,9 @@
 # Reference Tables
 
 - **Operator:** the project owner
-- **Last updated:** November 14, 2026
+- **Last updated:** December 8, 2026
 
-DigniFi reads public tables that change on a schedule. Each row of such a table is stored with the first day it applies (`effective_date`), the last day before its next scheduled change (`valid_through`) and the page it comes from (`source_url`). DigniFi uses the newest row that has started by the day the forms are filled, in Chicago time, which stands in for the filing date. If that row's `valid_through` has passed, or no row has started yet, DigniFi refuses to prepare forms. It never falls back to an older row. For the two means test sets, the U.S. Trustee means test standards and the Bankruptcy Code dollar amounts, only an above-median filer's Form 122A-2 and Form 122A-1 refuse: a filer at or below the median never reads them (see their sections below).
+DigniFi reads public tables that change on a schedule. Each row of such a table is stored with the first day it applies (`effective_date`), the last day before its next scheduled change (`valid_through`) and the page it comes from (`source_url`). DigniFi uses the newest row that has started by the day the forms are filled, in Chicago time, which stands in for the filing date. If that row's `valid_through` has passed, or no row has started yet, DigniFi refuses to prepare forms. It never falls back to an older row. For the two means test sets, the U.S. Trustee means test standards and the Bankruptcy Code dollar amounts, only an above-median filer's Form 122A-2 and Form 122A-1 refuse: a filer at or below the median never reads them (see their sections below). The amendment fee is an exception of another kind: it never refuses a form, and the signing and filing guide shows its no-fee sentence (see its section below).
 
 The code lives in `backend/apps/districts/dated_tables.py`. Each table below has its own section. A pull request that loads a new kind of table adds its section here.
 
@@ -142,6 +142,62 @@ Two sentences in `copy.ts` carry the date DigniFi read the court's pages, and th
 - `FEE_AMOUNT` and `FEE_TERMS_READ` both say "November 30, 2026". A re-read of the court's pages changes both together. `upl-fee-copy.test.ts` pins the two dates equal.
 - `FEE_TERMS_READ`'s second sentence names the edition of Local Rule 1006-1 DigniFi read ("the rules dated September 1, 2024"). A new edition of the rule changes that sentence.
 - Either change is new words. They go to the owner and to counsel (C-38) before they ship, since H9 approved these words only.
+
+---
+
+## Amendment fee
+
+The signing and filing guide names the court's fee for amending the list of creditors. The fee is one national figure, so the table has no district. It is stored as `AmendmentFeeSchedule`, one row per fee, each loaded by a data migration. `amendment_fee_in_force` (`backend/apps/districts/amendment_fee.py`) looks it up on the fill date, and a day with no row in force raises `NoTableInForce`.
+
+### Where it is posted
+
+- The court's fee schedule page: https://www.ilnb.uscourts.gov/fee-schedule. Its row "Amendment to Debtor's Schedule of Creditors, List of Creditors or Mailing List" has two columns: the header "Effective 12/01/2023" ($34) and the column "FEES Effective 12/01/26" ($38).
+- The court's required-documents sheet, which lists "Amended Schedules $34 $38".
+
+### How to add a row
+
+1. Run `python manage.py makemigrations districts --empty -n amendment_fee_schedule_<year>`. Write it as `0015_amendment_fee_schedule_2023_2026.py` is written: a `RunPython` that creates the new `AmendmentFeeSchedule` row, with a reverse that removes it by its `effective_date`.
+2. In the same migration, set the previous row's `valid_through` to the day before the new row's `effective_date`, and restore it in the reverse.
+3. Add the new row to the restore fixture `amendment_fees` (`backend/conftest.py`), which loads the migration's rows back after a transactional test empties the table, and add a test that pins the row to the court's page. A new row also changes the amendment fee Maria's journey expects (`$38.00` in `frontend/e2e/journeys/maria-happy-path.spec.ts`).
+
+Undoing the migration removes its row and gives the previous row back its old `valid_through`.
+
+### A check each December 1
+
+The Judicial Conference's fees change on December 1. Open the court's page each December 1, beside the filing fee's check, and compare the amendment fee's column with the row in force.
+
+### The words that name it
+
+The guide fills `{fee}` in `GUIDE_AMEND_FEE` from the row in force. While no row is in force, `GUIDE_AMEND_FEE_NONE` shows instead, and the guide never shows an older fee.
+
+---
+
+## The signing and filing guide's sources
+
+The signing and filing guide (`frontend/src/components/guide/FilingGuide.tsx`) cites 27 sources: court pages and forms, the statutes and rules, and the U.S. Trustee Program's pages. Unlike the tables above, they hold no rows and DigniFi stores nothing from them. The guide states what they say, with a numbered link to each, and shows the day DigniFi last read them.
+
+### The record
+
+- `frontend/src/components/guide/guideSources.ts` lists every source (`GUIDE_SOURCES`: its number, the title the source gives itself and its link) and which sentences cite which (`GUIDE_CITES`). Both views of the guide list all 27.
+- `frontend/src/components/guide/guideSourcesReadOn.ts` holds the one read date, `GUIDE_SOURCES_READ_ON`. It is the only place the guide's sources' read date is written: no other file, comment, test or doc carries it, so a later re-read changes one value and leaves every other sentence true.
+
+### The re-read
+
+A re-read opens every source again, as Task 1 of 4i-iii did, and checks each fact a guide sentence states against the page:
+
+1. The statutes the guide shows or states (11 U.S.C. §§ 109(h), 343, 362(h), 521(a)(1)(B)(iv), 521(a)(2)(A), 521(a)(2)(B), 521(a)(6) and (e)(2)(A)(i)), from Cornell's Legal Information Institute, compared word for word with `STATUTE_*` in `formText.ts`.
+2. The Federal Rules of Bankruptcy Procedure the guide states (1006, 1007, 2003, 4004 and 5009), each as its `GUIDE_` sentence states it.
+3. The court's pages and PDFs: the packet checklist, the eDB and eSR pages, the court's guide and its fee schedule, the drop-box page, the Local Rules page, and the clerk's phone numbers and addresses. The nine `ILND_` quotes in `formText.ts` are compared word for word, each against its own source.
+4. The U.S. Trustee Program's pages on justice.gov, each answering and titled as the record lists it, and the federal courts' Form 101B page.
+5. The recorded absence behind `GUIDE_FORM_101A_DEPOSIT`: how a Form 101A rent deposit is given to the court's clerk is not found in [S1], [S3], [S4], [S5] or [S9]. That is true only of those pages as read on the day `GUIDE_SOURCES_READ_ON` names.
+
+A changed fact stops the work. A changed word of a quote, a figure, an effective date, an address, a phone number, hours, or a statement a `GUIDE_` sentence makes, or a page that no longer answers, goes to the owner and to counsel (C-36; C-38 for the fee pages [S12] and [S15] (numbered as in `guideSources.ts`) and Local Rule 1006-1) before anything ships, since the owner and counsel approved those words against the old facts. A moved page or line number, or a changed page title or address on a page that says the same thing, is not a stop: it changes `guideSources.ts` and any comment that names it.
+
+When the re-read finds nothing changed, one commit changes only the value of `GUIDE_SOURCES_READ_ON`, with nothing else in it.
+
+### A check each re-read and each December 1
+
+The Judicial Conference's fees change on December 1. Each December 1, and at each re-read, check the guide's links by hand, since CI has no network: open each of the 27 sources and see that it still answers and says what its sentences say. Check the court's fee schedule page beside the filing fee's and the amendment fee's checks above. A scheduled checker of the guide's links is a Plane follow-up, and until it exists this check is by hand.
 
 ---
 

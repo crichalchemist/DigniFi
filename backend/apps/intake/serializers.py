@@ -30,6 +30,7 @@ from .claims import (
     ordered_debts,
 )
 from .exemptions import exempt_states
+from .filing_guide import guide_facts
 from .household import (
     MAX_AGE,
     MAX_MEMBERS,
@@ -1411,6 +1412,7 @@ class IntakeSessionSerializer(serializers.ModelSerializer):
     legacy_payments = serializers.SerializerMethodField()
     paystub_employer_name = serializers.SerializerMethodField()
     intention_exempt = serializers.SerializerMethodField()
+    guide = serializers.SerializerMethodField()
 
     class Meta:
         model = IntakeSession
@@ -1439,6 +1441,7 @@ class IntakeSessionSerializer(serializers.ModelSerializer):
             "legacy_payments",
             "paystub_employer_name",
             "intention_exempt",
+            "guide",
             "created_at",
             "completed_at",
         ]
@@ -1455,6 +1458,7 @@ class IntakeSessionSerializer(serializers.ModelSerializer):
             "legacy_payments",
             "paystub_employer_name",
             "intention_exempt",
+            "guide",
         ]
 
     def validate_asset_lines(self, answers):
@@ -1608,6 +1612,10 @@ class IntakeSessionSerializer(serializers.ModelSerializer):
         """The six full months before today, which the Income step's figures cover."""
         start, end = income_window(fill_date())
         return {"start": start.isoformat(), "end": end.isoformat()}
+
+    def get_guide(self, obj) -> dict:
+        """The signing and filing guide's fees and division; never builds the packet (I9)."""
+        return guide_facts(obj)
 
     def get_legacy_payments(self, obj) -> dict:
         """The car and other-property payments typed before they moved to the links (3c4 R6)."""

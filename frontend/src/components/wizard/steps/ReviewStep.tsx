@@ -8,7 +8,9 @@
 import { useEffect } from 'react';
 import { Button } from '../../common';
 import { UPLDisclaimer } from '../../compliance';
+import { FilingGuide } from '../../guide/FilingGuide';
 import { UPL_REVIEW_DISCLAIMER } from '../../../constants/upl';
+import { divisionOf } from '../../../constants/counties';
 import {
   AFFAIRS_REVIEW_ANSWERED_ON,
   GO_TO_STEP_FOR_ROW,
@@ -89,6 +91,7 @@ import type {
   ExecutoryContract,
   ClaimAnswers,
   Codebtor,
+  GuideFacts,
   IncomeEntry,
   PetitionAnswers,
   SpouseIncome,
@@ -131,6 +134,8 @@ interface ReviewStepProps {
   onGoToStep?: (stepNumber: number) => void;
   /** The day step 10's answers last changed (an ISO date), or null before they are first given */
   affairsAnsweredOn?: string | null;
+  /** The signing and filing guide's figures, from the wizard's session read, or null (R-8) */
+  guideFacts: GuideFacts | null;
 }
 
 const MONTHS = [
@@ -190,6 +195,7 @@ export function ReviewStep({
   gapsStatus,
   onGoToStep,
   affairsAnsweredOn = null,
+  guideFacts,
 }: ReviewStepProps) {
   // Invalid only while a list that came back holds a gate. While the check is loading or has
   // failed the server decides: it refuses a gate anyway, and a check that never answers must not
@@ -648,7 +654,12 @@ export function ReviewStep({
         )}
       </div>
 
-      {/* 4i-iii: the signing and filing guide goes here */}
+      <FilingGuide
+        view="review"
+        facts={guideFacts}
+        division={divisionOf(county)}
+        counselingNotYet={petitionAnswers.credit_counseling === 'not_yet'}
+      />
 
       {/* What prints for everyone who files under Chapter 7, in the forms' own words (I11). Four
           tests pin what each item claims: test_petition_ticks_chapter_7_on_both_pages (line 7's

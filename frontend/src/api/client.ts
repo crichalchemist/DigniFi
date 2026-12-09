@@ -657,6 +657,7 @@ export const formsAPI = {
       tables_gap: response.tables_gap ?? null,
       open_on: response.open_on ?? null,
       means_debts_answered: response.means_debts_answered ?? null,
+      guide: response.guide,
     };
   },
 

@@ -2,7 +2,8 @@
  * FormDashboard Page Object — form generation and survey interaction.
  */
 
-import { expect, type Page } from '@playwright/test';
+import { expect, type Locator, type Page } from '@playwright/test';
+import { GUIDE_TITLE } from '../../src/constants/copy';
 
 export class DashboardPage {
   constructor(private page: Page) {}
@@ -79,5 +80,10 @@ export class DashboardPage {
 
   uplDisclaimer() {
     return this.page.locator('.upl-disclaimer--banner');
+  }
+
+  /** The signing and filing guide: a `<section>` named by its heading, after the cards (4i-iii) */
+  filingGuide(): Locator {
+    return this.page.getByRole('region', { name: GUIDE_TITLE });
   }
 }

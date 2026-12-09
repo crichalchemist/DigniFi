@@ -800,6 +800,11 @@ export const EXEMPTIONS_LINE_3_1_QUESTION =
 export const PRESUMPTION_INSTRUCTIONS =
   'A presumption of abuse does not mean you are actually trying to abuse the bankruptcy system. Rather, the presumption simply means that you are presumed to have enough income that you should not be granted relief under chapter 7. You may overcome the presumption by showing special circumstances that reduce your income or increase your expenses.';
 
+// Form 122A-1 (12/19), b_122a-1.pdf, page 1, as printed: the signing and filing guide quotes it
+// (sources record: guideSources.ts)
+export const FORM_122A1_SUPP_INSTRUCTION =
+  'If you believe that you are exempted from a presumption of abuse because you do not have primarily consumer debts or because of qualifying military service, complete and file Statement of Exemption from Presumption of Abuse Under § 707(b)(2) (Official Form 122A-1Supp) with this form.';
+
 // Form 122A-1Supp (12/15) page 1, line 3's last sentence, as printed: shown after the military
 // exclusion's outcome sentence (D8)
 export const FORM_122A1SUPP_AMENDED =
@@ -903,6 +908,7 @@ export const FORM_108_LEASED_PROPERTY_LABEL = 'Description of leased property:';
 // each paragraph (one <p> on the page) is one line.
 // https://uscode.house.gov/us/usc/t11/s521 (R-521-LEAD: what makes (A) a sentence; "[…]" where
 // text is left out)
+// The signing and filing guide cites Cornell LII's copy [S10]: https://www.law.cornell.edu/uscode/text/11/521
 // DRAFT: counsel C-37
 export const STATUTE_521_A_2_A_CITATION = '11 U.S.C. § 521(a)(2)(A)';
 // DRAFT: counsel C-37
@@ -926,6 +932,25 @@ export const STATUTE_365_P_2_CITATION = '11 U.S.C. § 365(p)(2)';
 // DRAFT: counsel C-37
 export const STATUTE_365_P_2 =
   '(2)(A) If the debtor in a case under chapter 7 is an individual, the debtor may notify the creditor in writing that the debtor desires to assume the lease. Upon being so notified, the creditor may, at its option, notify the debtor that it is willing to have the lease assumed by the debtor and may condition such assumption on cure of any outstanding default on terms set by the contract.\n(B) If, not later than 30 days after notice is provided under subparagraph (A), the debtor notifies the lessor in writing that the lease is assumed, the liability under the lease will be assumed by the debtor and not by the estate.\n(C) The stay under section 362 and the injunction under section 524(a)(2) shall not be violated by notification of the debtor and negotiation of cure under this subsection.';
+
+// The signing and filing guide's statutes (Cornell LII, 11 U.S.C. § 521 [S10], § 362 [S25]; the
+// sources record, guideSources.ts, holds the links). Same form as the four above: "(a) The
+// debtor shall—", "[…]" where text is left out, one paragraph a line.
+// Cornell LII, 11 U.S.C. § 521 [S10]
+export const STATUTE_521_A_2_B_CITATION = '11 U.S.C. § 521(a)(2)(B)';
+// Cornell LII, 11 U.S.C. § 521 [S10], subsection (a)(2)(B)
+export const STATUTE_521_A_2_B =
+  '(a) The debtor shall—\n[…]\n(2) if an individual debtor’s schedule of assets and liabilities includes debts which are secured by property of the estate—\n[…]\n(B) within 30 days after the first date set for the meeting of creditors under section 341(a), or within such additional time as the court, for cause, within such 30-day period fixes, perform his intention with respect to such property, as specified by subparagraph (A) of this paragraph;\n[…]';
+// Cornell LII, 11 U.S.C. § 521 [S10]
+export const STATUTE_521_A_6_CITATION = '11 U.S.C. § 521(a)(6)';
+// Cornell LII, 11 U.S.C. § 521 [S10], subsection (a)(6) and the closing paragraph of subsection (a)
+export const STATUTE_521_A_6 =
+  '(a) The debtor shall—\n[…]\n(6) in a case under chapter 7 of this title in which the debtor is an individual, not retain possession of personal property as to which a creditor has an allowed claim for the purchase price secured in whole or in part by an interest in such personal property unless the debtor, not later than 45 days after the first meeting of creditors under section 341(a), either—\n(A) enters into an agreement with the creditor pursuant to section 524(c) with respect to the claim secured by such property; or\n(B) redeems such property from the security interest pursuant to section 722; and\n[…]\nIf the debtor fails to so act within the 45-day period referred to in paragraph (6), the stay under section 362(a) is terminated with respect to the personal property of the estate or of the debtor which is affected, such property shall no longer be property of the estate, and the creditor may take whatever action as to such property as is permitted by applicable nonbankruptcy law, unless the court determines on the motion of the trustee filed before the expiration of such 45-day period, and after notice and a hearing, that such property is of consequential value or benefit to the estate, orders appropriate adequate protection of the creditor’s interest, and orders the debtor to deliver any collateral in the debtor’s possession to the trustee.';
+// Cornell LII, 11 U.S.C. § 362 [S25]
+export const STATUTE_362_H_CITATION = '11 U.S.C. § 362(h)';
+// Cornell LII, 11 U.S.C. § 362 [S25], subsection (h) whole
+export const STATUTE_362_H =
+  '(h)(1) In a case in which the debtor is an individual, the stay provided by subsection (a) is terminated with respect to personal property of the estate or of the debtor securing in whole or in part a claim, or subject to an unexpired lease, and such personal property shall no longer be property of the estate if the debtor fails within the applicable time set by section 521(a)(2)—\n(A) to file timely any statement of intention required under section 521(a)(2) with respect to such personal property or to indicate in such statement that the debtor will either surrender such personal property or retain it and, if retaining such personal property, either redeem such personal property pursuant to section 722, enter into an agreement of the kind specified in section 524(c) applicable to the debt secured by such personal property, or assume such unexpired lease pursuant to section 365(p) if the trustee does not do so, as applicable; and\n(B) to take timely the action specified in such statement, as it may be amended before expiration of the period for taking action, unless such statement specifies the debtor’s intention to reaffirm such debt on the original contract terms and the creditor refuses to agree to the reaffirmation on such terms.\n(2) Paragraph (1) does not apply if the court determines, on the motion of the trustee filed before the expiration of the applicable time set by section 521(a)(2), after notice and a hearing, that such personal property is of consequential value or benefit to the estate, and orders appropriate adequate protection of the creditor’s interest, and orders the debtor to deliver any collateral in the debtor’s possession to the trustee. If the court does not so determine, the stay provided by subsection (a) shall terminate upon the conclusion of the hearing on the motion.';
 
 // Form 107 (b_107_0425-form.pdf, 04/25), asked on step 10, The last few years, part 1 (forms step
 // 4f-ii, R-FORM-WORDS). Copied from the template's text layer, whitespace collapsed, apostrophes as
@@ -1606,19 +1631,30 @@ export const FORM_122A2_LINE_43_AMOUNT = 'Average monthly expense or income adju
 // Form 101 (form_b101.pdf, the 12/26 revision) and Form 121, asked on Your Information (forms
 // step 4b). Copied from the template's text layer; each constant names its line and any cut.
 
-// The edition each template prints beside its title (4b-R9), one key per line;
-// test_petition_frontend_copy.py pins it to page 1's title line
+// The edition each template prints beside its title (4b-R9), one key a line: every form type
+// but the List of Creditors, which prints none; the signing and filing guide lists them, and
+// test_petition_frontend_copy.py pins them to page 1's title line and to the registry
 export const FORM_REVISIONS: Record<string, string> = {
   form_101: '12/26',
   form_101a: '12/15',
   form_122a1_supp: '12/15',
   form_108: '12/15',
   form_107: '04/25',
-  // 4h: form_103a is a forward reference until the type joins the registry; this record is
-  // never assumed to hold the registry's keys
   form_103a: '12/15',
   form_103b: '12/15',
   schedule_c: '12/26',
+  form_106dec: '12/15',
+  form_106sum: '12/15',
+  form_121: '12/15',
+  form_122a1: '12/19',
+  form_122a2: '04/25',
+  schedule_a_b: '12/15',
+  schedule_d: '12/15',
+  schedule_e_f: '12/15',
+  schedule_g: '12/15',
+  schedule_h: '12/15',
+  schedule_i: '12/15',
+  schedule_j: '12/15',
 };
 
 // Line 1, the label under the suffix box
@@ -1708,6 +1744,9 @@ export const FORM_101_LINE_17 =
 // Line 17, page 6: the box DigniFi ticks for everyone. Cut: the printed box reads "Yes. I am filing
 // under Chapter 7." and goes on with FORM_101_LINE_17's question; this is its first sentence only
 export const FORM_101_LINE_17_CHAPTER_7 = 'Yes. I am filing under Chapter 7.';
+// Form 101 (12/26), form_b101.pdf, page 7, the heading above the signature block; the text layer
+// prints it right after the page footer's "page 7"
+export const FORM_101_PART_7_HEADING = 'Part 7: Sign Below';
 // Page 8, the section heading above its three questions; the text layer prints it right after the
 // page footer's "page 8"
 export const FORM_101_PAGE_8_HEADING =
@@ -1893,3 +1932,38 @@ export const FORM_106J_LINE_24_EXAMPLE =
   'For example, do you expect to finish paying for your car loan within the year or do you expect your mortgage payment to increase or decrease because of a modification to the terms of your mortgage?';
 export const FORM_106J_LINE_24_NO = 'No.';
 export const FORM_106J_LINE_24_YES = 'Yes. Explain here:';
+
+// The court's own words, quoted by the signing and filing guide; each comment names its source and
+// pinpoint, and the sources record (guideSources.ts) holds the title and link of each [Sn].
+// [S1] lines 43-45
+export const ILND_PACKET_COUNTER_PAYMENTS =
+  'Over the counter payments can be made with cash, cashier’s check, certified check, or money order made payable to “Clerk, U.S. Bankruptcy Court.” The Clerk’s Office does not accept personal checks.';
+// [S1] lines 107-110, the eDB section ("PAYMENT OF FILING FEE." run-in heading left out)
+export const ILND_PACKET_FEE_ROUTES =
+  "If the petition or document requires a filing fee, the fee must be sent to the Clerk by electronic payment online, mailing a certified check or money order payable to “Clerk, U.S. Bankruptcy Court” (no cash accepted by mail), or by utilizing the Clerk's Office Drop Box located in the building.";
+// [S1] line 111
+export const ILND_PACKET_MAIL_PAYMENT_LEAD =
+  'Please mail payment by money order or cashier’s check to:';
+// [S1] lines 112-115, Eastern Division
+export const ILND_PACKET_MAIL_CHICAGO: readonly string[] = [
+  'Chicago Cases',
+  'U.S. Bankruptcy Court, Northern District of Illinois',
+  '219 S. Dearborn St, Room 710',
+  'Chicago, Illinois 60604',
+];
+// [S1] lines 116-119, Western Division
+export const ILND_PACKET_MAIL_ROCKFORD: readonly string[] = [
+  'Rockford Cases',
+  'U.S. Bankruptcy Court, Northern District of Illinois',
+  '327 South Church Street',
+  'Rockford, Illinois 61101',
+];
+// [S11], after its "Chicago Office -" prefix
+export const ILND_DROP_BOX_LOCATION_EASTERN = '7th Floor outside of the Intake Office';
+// [S11], after its "Rockford Office -" prefix
+export const ILND_DROP_BOX_LOCATION_WESTERN = '1st Floor (Atrium) outside of the Intake Office';
+// [S9] p.4
+export const ILND_GUIDE_DISCHARGE =
+  'The bankruptcy discharge gets a debtor out of pre-bankruptcy debts unless an exception to discharge applies to a particular debt.';
+// [S11], the close of its sentence about the hours
+export const ILND_DROP_BOX_DAYS = 'Monday through Friday, excluding federal holidays.';

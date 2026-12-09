@@ -192,3 +192,30 @@ describe('the gap list request', () => {
     expect(reply).toEqual({ gaps: [{ ...gap, kind: 'gate' }] });
   });
 });
+
+// The dashboard's signing guide reads its fees and division from the packet reply (4i-iii R-7); the
+// client maps the reply field by field, so a field it doesn't name is dropped.
+describe('the packet request', () => {
+  it('the_packet_reply_keeps_the_guides_facts', async () => {
+    const GUIDE = {
+      fee: {
+        amount: '338.00',
+        source_url: 'https://www.ilnb.uscourts.gov/fee-schedule',
+        effective_date: '2023-12-01',
+      },
+      amendment_fee: {
+        amount: '38.00',
+        source_url: 'https://www.ilnb.uscourts.gov/fee-schedule',
+        effective_date: '2026-12-01',
+      },
+      division: 'Western' as const,
+    };
+    server.use(
+      http.get('http://localhost:8000/api/forms/packet/', () =>
+        HttpResponse.json({ session: 7, form_types: ['form_101'], tables: [], guide: GUIDE })
+      )
+    );
+
+    expect((await api.forms.packet(7)).guide).toEqual(GUIDE);
+  });
+});

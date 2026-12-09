@@ -63,6 +63,7 @@ import {
   CONTRACT_GAP_NO_NAME,
   DELETE_HIDDEN,
   EXPENSES_LEGACY_UTILITIES,
+  GUIDE_TITLE,
   HIDDEN_ANSWERS,
   ITIN_SAVED,
   LEGACY_REMOVE,
@@ -9309,5 +9310,31 @@ describe('IntakeWizard the last few years, part 2', { timeout: 30_000 }, () => {
     });
     expect(screen.getByText(reviewDate('October 16, 2026'))).toBeInTheDocument();
     expect(screen.queryByText(reviewDate('October 1, 2026'))).not.toBeInTheDocument();
+  });
+});
+
+// Review's guide takes its figures from the wizard's own session read, and nothing on Review reads
+// the packet before Complete (I9, R-8, R-10). No session GET is installed here, so the default
+// handler's mockSession, which carries mockGuide, answers the wizard's read.
+describe('IntakeWizard the guide on Review', { timeout: 15_000 }, () => {
+  it('review_shows_the_guide_from_the_session_read_and_reads_no_packet', async () => {
+    const urls: string[] = [];
+    const record = ({ request }: { request: Request }) => {
+      urls.push(request.url);
+    };
+    server.events.on('request:start', record);
+    try {
+      renderWizard('/intake?step=review');
+
+      const group = await screen.findByRole('group', { name: GUIDE_TITLE });
+      // The listener heard the wizard's session read, so its silence on the packet means something
+      expect(urls.some((url) => url.endsWith('/intake/sessions/1/'))).toBe(true);
+      expect(urls.filter((url) => url.includes('/forms/packet/'))).toEqual([]);
+      expect(
+        within(group).getByText("The Chapter 7 filing fee on the court's fee schedule is $338.00.")
+      ).toBeInTheDocument();
+    } finally {
+      server.events.removeListener('request:start', record);
+    }
   });
 });

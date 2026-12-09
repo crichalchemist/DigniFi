@@ -47,6 +47,7 @@ from apps.forms.services.pdf_filler import (
 from apps.forms.tests.pdf_readback import read_drawn, read_sheet_part
 from apps.intake.affairs import AFFAIRS_DETAIL_L27_EIN_SAME, AFFAIRS_GATE_L2, AFFAIRS_GATE_L13
 from apps.intake.completion import EXPENSES_STEP_NEVER_SAVED, Gap
+from apps.intake.filing_guide import guide_facts
 from apps.intake.installments import FORM_103A_NO_SCHEDULE
 from apps.intake.models import (
     AssetInfo,
@@ -54,6 +55,7 @@ from apps.intake.models import (
     ExpenseInfo,
     FilingFee,
     FinancialAffairsAnswers,
+    Household,
     IncomeInfo,
     IntakeSession,
     PropertyAffairsAnswers,
@@ -1131,7 +1133,10 @@ class TestPacketEndpoint:
 
     URL = "/api/forms/packet/"
 
-    def test_lists_the_filers_forms_in_filing_order(self, api_client, session_with_debtor):
+    def test_lists_the_filers_forms_in_filing_order(
+        self, api_client, session_with_debtor, filing_fee_2023, amendment_fees
+    ):
+        Household.objects.update_or_create(session=session_with_debtor, defaults={"county": "Cook"})
         resp = api_client.get(self.URL, {"session": session_with_debtor.id})
         assert resp.status_code == status.HTTP_200_OK
         assert set(resp.data) == {
@@ -1145,7 +1150,12 @@ class TestPacketEndpoint:
             "tables_gap",
             "open_on",
             "means_debts_answered",
+            "guide",
         }
+        assert resp.data["guide"] == guide_facts(session_with_debtor)
+        assert resp.data["guide"]["division"] == "Eastern"
+        assert resp.data["guide"]["fee"] is not None
+        assert resp.data["guide"]["amendment_fee"] is not None
         assert resp.data["form_types"][:3] == ["form_101", "form_106dec", "form_106sum"]
         assert "form_103b" not in resp.data["form_types"]
         assert len(resp.data["form_types"]) == 15
