@@ -853,13 +853,14 @@ export function FormDashboard() {
         </div>
       )}
 
-      {/* The signing and filing guide, once the forms list holds a generated form (R-9, I20) */}
+      {/* Dischargeability summary */}
+      <DebtExplanationsPanel debts={dischargeData} />
+
+      {/* The signing and filing guide, after the cards and the discharge summary, once the forms
+          list holds a generated form (R-9, I20, FR-M1) */}
       {!isLoading && forms.length > 0 && guide !== undefined && (
         <FilingGuide view="dashboard" facts={guide.facts} packet={guide.byRule ? null : packet} />
       )}
-
-      {/* Dischargeability summary */}
-      <DebtExplanationsPanel debts={dischargeData} />
 
       {/* Post-task survey — shown after generating all forms */}
       {showSurvey && session && (

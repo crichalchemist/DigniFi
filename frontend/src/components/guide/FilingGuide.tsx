@@ -374,7 +374,9 @@ export function FilingGuide(props: FilingGuideProps) {
           <Tags name="GUIDE_CERTIFICATE_CHECKLIST" />
         </p>
         <p className="form-help-text">{GUIDE_CERTIFICATE_FORM_LEAD}</p>
-        <p className="form-help-text">{FORM_101_LINE_15_NO_CERTIFICATE_NOTE}</p>
+        <blockquote>
+          <p className="form-help-text">{FORM_101_LINE_15_NO_CERTIFICATE_NOTE}</p>
+        </blockquote>
         <p className="form-help-text">
           {GUIDE_CERTIFICATE_GUIDE}
           <Tags name="GUIDE_CERTIFICATE_GUIDE" />
@@ -428,7 +430,9 @@ export function FilingGuide(props: FilingGuideProps) {
             <li className="review-list-item">
               <strong>{named('form_122a1_supp', GUIDE_FORM_NAMES.form_122a1_supp)}</strong>
               <Cited name="GUIDE_SUPP_TIMING" text={GUIDE_SUPP_TIMING} />
-              <p className="form-help-text">{FORM_122A1_SUPP_INSTRUCTION}</p>
+              <blockquote>
+                <p className="form-help-text">{FORM_122A1_SUPP_INSTRUCTION}</p>
+              </blockquote>
             </li>
           </ul>
         )}
@@ -453,11 +457,15 @@ export function FilingGuide(props: FilingGuideProps) {
               <li className="review-list-item">
                 <strong>{named('form_101a', GUIDE_FORM_NAMES.form_101a)}</strong>
                 <Cited name="GUIDE_FORM_101A_LINE_11" text={GUIDE_FORM_101A_LINE_11} />
-                <p className="form-help-text">{FORM_101_LINE_11_NOTICE}</p>
+                <blockquote>
+                  <p className="form-help-text">{FORM_101_LINE_11_NOTICE}</p>
+                </blockquote>
                 <p className="form-help-text">{FORM_101A_SAYS}</p>
-                <p className="form-help-text">{FORM_101A_SERVICE_SENTENCE}</p>
-                <Lines lines={FORM_101A_SERVICE_CONDITIONS} />
-                <p className="form-help-text">{FORM_101A_GATE_SENTENCE}</p>
+                <blockquote>
+                  <p className="form-help-text">{FORM_101A_SERVICE_SENTENCE}</p>
+                  <Lines lines={FORM_101A_SERVICE_CONDITIONS} />
+                  <p className="form-help-text">{FORM_101A_GATE_SENTENCE}</p>
+                </blockquote>
                 <p className="form-help-text">{GUIDE_FORM_101A_BOXES_BLANK}</p>
                 <Cited name="GUIDE_FORM_101A_DEPOSIT" text={GUIDE_FORM_101A_DEPOSIT} />
                 <p className="form-help-text">
@@ -466,8 +474,10 @@ export function FilingGuide(props: FilingGuideProps) {
                     : `${FORM_101A_DEPOSIT_WITH_CLERK} ${DIVISION_FACTS[division].phone}.`}
                 </p>
                 <p className="form-help-text">{FORM_101A_SAYS}</p>
-                <p className="form-help-text">{FORM_101A_STAY_HEADING_B}</p>
-                <p className="form-help-text">{FORM_101B_STAY_SENTENCE}</p>
+                <blockquote>
+                  <p className="form-help-text">{FORM_101A_STAY_HEADING_B}</p>
+                  <p className="form-help-text">{FORM_101B_STAY_SENTENCE}</p>
+                </blockquote>
                 <p className="form-help-text">
                   {FORM_101B_NOT_PREPARED}{' '}
                   <a href={COURT_FORM_101B_URL} target="_blank" rel="noopener noreferrer">
@@ -480,7 +490,9 @@ export function FilingGuide(props: FilingGuideProps) {
               <li className="review-list-item">
                 <strong>{named('form_108', GUIDE_FORM_NAMES.form_108)}</strong>
                 <p className="form-help-text">{PLANS_DEADLINE_LABEL}</p>
-                <p className="form-help-text">{FORM_108_DEADLINE}</p>
+                <blockquote>
+                  <p className="form-help-text">{FORM_108_DEADLINE}</p>
+                </blockquote>
                 <Cited name="GUIDE_FORM_108_LAW" text={GUIDE_FORM_108_LAW} />
                 <blockquote>
                   <Lines lines={STATUTE_521_A_2_A.split('\n')} />
@@ -531,9 +543,11 @@ export function FilingGuide(props: FilingGuideProps) {
               <Lines lines={DIVISION_FACTS[div].address} />
               <p className="form-help-text">{`${GUIDE_PHONE_LABEL} ${DIVISION_FACTS[div].phone}`}</p>
               <Cited name="GUIDE_DROP_BOX_LEAD" text={GUIDE_DROP_BOX_LEAD} />
-              <p className="form-help-text">{DIVISION_FACTS[div].dropBox}</p>
-              <p className="form-help-text">{GUIDE_DROP_BOX_HOURS[key]}</p>
-              <p className="form-help-text">{ILND_DROP_BOX_DAYS}</p>
+              <blockquote>
+                <p className="form-help-text">{DIVISION_FACTS[div].dropBox}</p>
+                <p className="form-help-text">{GUIDE_DROP_BOX_HOURS[key]}</p>
+                <p className="form-help-text">{ILND_DROP_BOX_DAYS}</p>
+              </blockquote>
             </div>
           );
         })}
@@ -553,20 +567,26 @@ export function FilingGuide(props: FilingGuideProps) {
         <Cited name="GUIDE_FEE_LR_A" text={GUIDE_FEE_LR_A} />
         <Cited name="GUIDE_FEE_LR_C" text={GUIDE_FEE_LR_C} />
         <Cited name="GUIDE_PACKET_SAYS" text={GUIDE_PACKET_SAYS} />
-        <p className="form-help-text">{ILND_PACKET_COUNTER_PAYMENTS}</p>
+        <blockquote>
+          <p className="form-help-text">{ILND_PACKET_COUNTER_PAYMENTS}</p>
+        </blockquote>
         <Cited name="GUIDE_FEE_EDB_LEAD" text={GUIDE_FEE_EDB_LEAD} />
-        <p className="form-help-text">{ILND_PACKET_FEE_ROUTES}</p>
-        <p className="form-help-text">{ILND_PACKET_MAIL_PAYMENT_LEAD}</p>
-        {(division === null ? DIVISIONS : [division]).map((div) => (
-          <div key={div}>
-            <Lines lines={DIVISION_FACTS[div].mail} />
-          </div>
-        ))}
+        <blockquote>
+          <p className="form-help-text">{ILND_PACKET_FEE_ROUTES}</p>
+          <p className="form-help-text">{ILND_PACKET_MAIL_PAYMENT_LEAD}</p>
+          {(division === null ? DIVISIONS : [division]).map((div) => (
+            <div key={div}>
+              <Lines lines={DIVISION_FACTS[div].mail} />
+            </div>
+          ))}
+        </blockquote>
         {shows('form_103a') && (
           <div>
             <strong>{named('form_103a', GUIDE_FORM_NAMES.form_103a)}</strong>
             <p className="form-help-text">{FORM_103A_SAYS}</p>
-            <p className="form-help-text">{FORM_103A_LINE_2_DEADLINE}</p>
+            <blockquote>
+              <p className="form-help-text">{FORM_103A_LINE_2_DEADLINE}</p>
+            </blockquote>
             <Cited name="FEE_TERMS_RULE" text={FEE_TERMS_RULE} />
             <Cited name="FEE_TERMS_JUDGE" text={FEE_TERMS_JUDGE} />
             <Cited name="FEE_TERMS_FEES_PAGE" text={FEE_TERMS_FEES_PAGE} />
@@ -611,7 +631,9 @@ export function FilingGuide(props: FilingGuideProps) {
         <Cited name="GUIDE_COURSE" text={GUIDE_COURSE} />
         <Cited name="GUIDE_COURSE_LIST" text={GUIDE_COURSE_LIST} />
         <Cited name="GUIDE_GUIDE_SAYS" text={GUIDE_GUIDE_SAYS} />
-        <p className="form-help-text">{ILND_GUIDE_DISCHARGE}</p>
+        <blockquote>
+          <p className="form-help-text">{ILND_GUIDE_DISCHARGE}</p>
+        </blockquote>
         <Cited name="GUIDE_COURSE_DISCHARGE" text={GUIDE_COURSE_DISCHARGE} />
         <Cited name="GUIDE_COURSE_CERTIFICATE" text={GUIDE_COURSE_CERTIFICATE} />
         <Cited name="GUIDE_COURSE_NOTICE" text={GUIDE_COURSE_NOTICE} />

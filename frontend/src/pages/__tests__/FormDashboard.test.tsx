@@ -1520,6 +1520,18 @@ describe('FormDashboard', () => {
       expect(await screen.findByRole('region', { name: GUIDE_TITLE })).toBeInTheDocument();
     });
 
+    it('the_guide_follows_the_discharge_summary_and_never_sits_before_it', async () => {
+      // FR-M1: the discharge panel always renders, so a guide mounted before it left the panel
+      // reading as a sixth subsection of the guide
+      renderFormDashboard();
+      const region = await screen.findByRole('region', { name: GUIDE_TITLE });
+      const discharge = screen.getByText(/Discharge Summary|No amounts owed to evaluate\./);
+      expect(
+        discharge.compareDocumentPosition(region) & Node.DOCUMENT_POSITION_FOLLOWING
+      ).toBeTruthy();
+      expect(region.contains(discharge)).toBe(false);
+    });
+
     it('generate_all_takes_the_reloaded_packets_guide', async () => {
       let calls = 0;
       server.use(

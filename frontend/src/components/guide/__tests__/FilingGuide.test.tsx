@@ -696,7 +696,7 @@ describe('the guide keeps Reference F order', () => {
             PLANS_DEADLINE_LABEL,
             FORM_108_DEADLINE,
             GUIDE_FORM_108_LAW,
-            group.querySelector('blockquote')!,
+            blockquoteOf(STATUTE_521_A_2_A)(group),
             STATUTE_521_A_2_A_CITATION,
             GUIDE_FORM_108_COPIES,
             GUIDE_FORM_108_PACKET,
@@ -885,6 +885,30 @@ function childTexts(el: Element): string[] {
   return Array.from(el.children).map((child) => sentenceText(child));
 }
 
+/** An office block: its name, address, phone and the drop box's lead, then the court's drop box
+ *  words as one quote of its own (FR-I1) */
+function expectOfficeBlock(
+  block: Element,
+  office: {
+    name: string;
+    address: readonly string[];
+    phone: string;
+    location: string;
+    hours: string;
+  }
+) {
+  const quote = block.querySelector(':scope > blockquote')!;
+  expect(quote).not.toBeNull();
+  expect(block.lastElementChild).toBe(quote);
+  expect(childTexts(block).slice(0, -1)).toEqual([
+    office.name,
+    ...office.address,
+    `${copy.GUIDE_PHONE_LABEL} ${office.phone}`,
+    GUIDE_DROP_BOX_LEAD,
+  ]);
+  expect(childTexts(quote)).toEqual([office.location, office.hours, ILND_DROP_BOX_DAYS]);
+}
+
 describe('FilingGuide Filing', () => {
   it('the_at_filing_list_names_the_fee_forms_by_rule_or_packet', () => {
     const feeItem = (group: HTMLElement) =>
@@ -999,7 +1023,9 @@ describe('FilingGuide Filing', () => {
       const bullet = holders(group, FORM_108_DEADLINE)[0].closest('li')! as HTMLElement;
       expect(within(bullet).getByText(label).tagName).toBe('STRONG');
       expect(holders(group, PLANS_DEADLINE_LABEL)).toHaveLength(1);
-      const quote = bullet.querySelector('blockquote')!;
+      // the bullet holds two quotes now, the form's deadline and the statute (FR-I1)
+      expect(bullet.querySelectorAll('blockquote')).toHaveLength(2);
+      const quote = blockquoteOf(STATUTE_521_A_2_A)(group);
       expect(Array.from(quote.children).map((p) => p.tagName)).toEqual(lines.map(() => 'P'));
       expect(Array.from(quote.children).map((p) => p.textContent)).toEqual(lines);
       expect(quote.nextElementSibling?.textContent).toBe(STATUTE_521_A_2_A_CITATION);
@@ -1042,15 +1068,7 @@ describe('FilingGuide Filing', () => {
     expect(holders(group, mine.venue)).toHaveLength(1);
     const [name] = exactHolders(group, mine.name);
     expect(name).toBeDefined();
-    expect(childTexts(name.closest('div')!)).toEqual([
-      mine.name,
-      ...mine.address,
-      `${copy.GUIDE_PHONE_LABEL} ${mine.phone}`,
-      GUIDE_DROP_BOX_LEAD,
-      mine.location,
-      mine.hours,
-      ILND_DROP_BOX_DAYS,
-    ]);
+    expectOfficeBlock(name.closest('div')!, mine);
     expectInOrder(group, [mine.venue, GUIDE_WHERE_OFFICE, name]);
     const [mailHead] = holders(group, mine.mail[0]);
     expect(childTexts(mailHead.closest('div')!)).toEqual([...mine.mail]);
@@ -1085,15 +1103,7 @@ describe('FilingGuide Filing', () => {
       const names = [OFFICES.Eastern, OFFICES.Western].map((office) => {
         const [name] = exactHolders(group, office.name);
         expect(name, office.name).toBeDefined();
-        expect(childTexts(name.closest('div')!)).toEqual([
-          office.name,
-          ...office.address,
-          `${copy.GUIDE_PHONE_LABEL} ${office.phone}`,
-          GUIDE_DROP_BOX_LEAD,
-          office.location,
-          office.hours,
-          ILND_DROP_BOX_DAYS,
-        ]);
+        expectOfficeBlock(name.closest('div')!, office);
         const [mailHead] = holders(group, office.mail[0]);
         expect(childTexts(mailHead.closest('div')!)).toEqual([...office.mail]);
         return name;
@@ -1630,6 +1640,25 @@ describe('every quote is attributed by the lead above it', () => {
         expect(sentenceText(lead).endsWith(':'), `${row.lead} ends with a colon`).toBe(true);
         // a quote carries no tag of its own
         expect(el.querySelectorAll('a[aria-label^="[S"]')).toHaveLength(0);
+        checked += 1;
+      }
+    }
+    expect(checked).toBeGreaterThan(5);
+  });
+
+  // FR-I1: a form's or the court's words sit in a <blockquote>, as every other page of the app
+  // sets them, so a reader sees them as quoted and not as DigniFi's own sentence. The statutes
+  // (a blockquote or a panel already) and the two Form 101 heading quotes (inline, test (h)) are
+  // not in QUOTES' plain rows
+  it.each(ALL)('each_form_and_court_quote_sits_in_a_blockquote (render %i)', (n) => {
+    const group = draw(RENDERS[n]);
+    let checked = 0;
+    for (const row of QUOTES.filter((q) => q.renders.includes(n) && !q.find)) {
+      const first = typeof row.quote === 'string' ? row.quote : row.quote[0];
+      for (const el of holders(group, first)) {
+        const quoted = el.closest('blockquote');
+        expect(quoted, `${first.slice(0, 40)} is in a blockquote`).not.toBeNull();
+        expect(group.contains(quoted), `${first.slice(0, 40)} is inside the guide`).toBe(true);
         checked += 1;
       }
     }

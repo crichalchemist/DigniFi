@@ -3,7 +3,7 @@
 - **Operator:** the project owner
 - **Last updated:** December 8, 2026
 
-DigniFi reads public tables that change on a schedule. Each row of such a table is stored with the first day it applies (`effective_date`), the last day before its next scheduled change (`valid_through`) and the page it comes from (`source_url`). DigniFi uses the newest row that has started by the day the forms are filled, in Chicago time, which stands in for the filing date. If that row's `valid_through` has passed, or no row has started yet, DigniFi refuses to prepare forms. It never falls back to an older row. For the two means test sets, the U.S. Trustee means test standards and the Bankruptcy Code dollar amounts, only an above-median filer's Form 122A-2 and Form 122A-1 refuse: a filer at or below the median never reads them (see their sections below).
+DigniFi reads public tables that change on a schedule. Each row of such a table is stored with the first day it applies (`effective_date`), the last day before its next scheduled change (`valid_through`) and the page it comes from (`source_url`). DigniFi uses the newest row that has started by the day the forms are filled, in Chicago time, which stands in for the filing date. If that row's `valid_through` has passed, or no row has started yet, DigniFi refuses to prepare forms. It never falls back to an older row. For the two means test sets, the U.S. Trustee means test standards and the Bankruptcy Code dollar amounts, only an above-median filer's Form 122A-2 and Form 122A-1 refuse: a filer at or below the median never reads them (see their sections below). The amendment fee is an exception of another kind: it never refuses a form, and the signing and filing guide shows its no-fee sentence (see its section below).
 
 The code lives in `backend/apps/districts/dated_tables.py`. Each table below has its own section. A pull request that loads a new kind of table adds its section here.
 
@@ -179,7 +179,7 @@ The signing and filing guide (`frontend/src/components/guide/FilingGuide.tsx`) c
 ### The record
 
 - `frontend/src/components/guide/guideSources.ts` lists every source (`GUIDE_SOURCES`: its number, the title the source gives itself and its link) and which sentences cite which (`GUIDE_CITES`). Both views of the guide list all 27.
-- `frontend/src/components/guide/guideSourcesReadOn.ts` holds the one read date, `GUIDE_SOURCES_READ_ON`. It is the only place a read date is written: no other file, comment, test or doc carries it, so a later re-read changes one value and leaves every other sentence true.
+- `frontend/src/components/guide/guideSourcesReadOn.ts` holds the one read date, `GUIDE_SOURCES_READ_ON`. It is the only place the guide's sources' read date is written: no other file, comment, test or doc carries it, so a later re-read changes one value and leaves every other sentence true.
 
 ### The re-read
 
@@ -191,7 +191,7 @@ A re-read opens every source again, as Task 1 of 4i-iii did, and checks each fac
 4. The U.S. Trustee Program's pages on justice.gov, each answering and titled as the record lists it, and the federal courts' Form 101B page.
 5. The recorded absence behind `GUIDE_FORM_101A_DEPOSIT`: how a Form 101A rent deposit is given to the court's clerk is not found in [S1], [S3], [S4], [S5] or [S9]. That is true only of those pages as read on the day `GUIDE_SOURCES_READ_ON` names.
 
-A changed fact stops the work. A changed word of a quote, a figure, an effective date, an address, a phone number, hours, or a statement a `GUIDE_` sentence makes, or a page that no longer answers, goes to the owner and to counsel (C-36; C-38 for the fee pages [S12] and [S15] and Local Rule 1006-1) before anything ships, since the owner and counsel approved those words against the old facts. A moved page or line number, or a changed page title or address on a page that says the same thing, is not a stop: it changes `guideSources.ts` and any comment that names it.
+A changed fact stops the work. A changed word of a quote, a figure, an effective date, an address, a phone number, hours, or a statement a `GUIDE_` sentence makes, or a page that no longer answers, goes to the owner and to counsel (C-36; C-38 for the fee pages [S12] and [S15] (numbered as in `guideSources.ts`) and Local Rule 1006-1) before anything ships, since the owner and counsel approved those words against the old facts. A moved page or line number, or a changed page title or address on a page that says the same thing, is not a stop: it changes `guideSources.ts` and any comment that names it.
 
 When the re-read finds nothing changed, one commit changes only the value of `GUIDE_SOURCES_READ_ON`, with nothing else in it.
 
