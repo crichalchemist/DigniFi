@@ -821,11 +821,11 @@ describe('the guide keeps Reference F order', () => {
   it.each(VIEWS)('help_keeps_its_order (%s)', (_label, n) => {
     const group = draw(RENDERS[n]);
     expect(holders(group, PLANS_EFFECTS_HELP)).toHaveLength(1);
-    // Help has no heading of its own (Reference F item 7): it closes After filing
+    // Help has no heading of its own: it follows the intro and comes before Signing (I24)
     expectInOrder(group, [
-      word('GUIDE_AMEND_SERVE'),
+      GUIDE_INTRO,
       PLANS_EFFECTS_HELP,
-      within(group).getByRole('heading', { name: GUIDE_SOURCES_HEADING, hidden: true }),
+      within(group).getByRole('heading', { name: GUIDE_HEADING_SIGNING, hidden: true }),
     ]);
   });
 
@@ -834,6 +834,7 @@ describe('the guide keeps Reference F order', () => {
     const heading = (name: string) => within(group).getByRole('heading', { name, hidden: true });
     expectInOrder(group, [
       GUIDE_INTRO,
+      PLANS_EFFECTS_HELP,
       GUIDE_COUNT_BACK,
       GUIDE_REVISIONS_LEAD,
       listAfter(group, GUIDE_REVISIONS_LEAD),

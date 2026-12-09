@@ -267,6 +267,7 @@ export function FilingGuide(props: FilingGuideProps) {
   const body = (
     <>
       <p className="form-help-text">{GUIDE_INTRO}</p>
+      <Cited name="PLANS_EFFECTS_HELP" text={PLANS_EFFECTS_HELP} />
       <p className="form-help-text">{GUIDE_COUNT_BACK}</p>
       <p className="form-help-text">{GUIDE_REVISIONS_LEAD}</p>
       <ul className="review-list">
@@ -671,8 +672,6 @@ export function FilingGuide(props: FilingGuideProps) {
             <Cited name="GUIDE_AMEND_FEE_NONE" text={GUIDE_AMEND_FEE_NONE} />
           ))}
         <Cited name="GUIDE_AMEND_SERVE" text={GUIDE_AMEND_SERVE} />
-
-        <Cited name="PLANS_EFFECTS_HELP" text={PLANS_EFFECTS_HELP} />
       </div>
 
       <div>
