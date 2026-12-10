@@ -277,8 +277,9 @@ class IncomeInfo(IncomeDetail):
     )
     # Line 1's answer, encrypted. The serializer takes only MARITAL_ANSWERS.
     marital_status = EncryptedCharField(max_length=30, null=True, blank=True)
-    # The total the Income step saved before step 2. It is no longer written, and stays for
-    # one release as the only record of what an earlier filer entered.
+    # The total the Income step saved before step 2. It is no longer written, and stays
+    # until after the first production deploy (owner J1, 4j) as the only record of what an
+    # earlier filer entered.
     monthly_income = EncryptedTextField(null=True, blank=True, help_text="6-month income array")
     # JSON text of the array, encrypted; get_monthly_income() parses it.
     # No default: an amount the filer never gave stays empty. A default of 0 would give
@@ -537,7 +538,8 @@ class ExpenseInfo(models.Model):
         "other_expenses",
     )
     # Retired columns: the payments come from the debts and leases that pay them (3c4). They
-    # stay in the table, encrypted, and no total reads them.
+    # stay in the table, encrypted, until after the first production deploy (owner J1, 4j),
+    # and no total reads them.
     LEGACY_FIELDS: ClassVar[tuple[str, ...]] = ("vehicle_payment", "other_property_mortgages")
     SPECIFY_FIELDS: ClassVar[tuple[str, ...]] = (
         "utilities_specify",

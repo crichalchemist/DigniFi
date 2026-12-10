@@ -40,7 +40,7 @@
 **Encrypted Models:**
 
 - `DebtorInfo.ssn` - Social Security Number
-- `AssetInfo.current_value`, `amount_owed`, `account_number` - Asset values and account numbers
+- `AssetInfo.current_value`, `account_number` - Asset values and account numbers
 - `DebtInfo.amount_owed`, `account_number`, `creditor_name`, `monthly_payment`, `notes`, `collateral_description`, `date_incurred` - Debt details
 - `DebtInfo.street_address`, `street_2`, `city`, `state`, `zip_code`, `outside_us`, `home_payment_line`, `collateral_who`, `offset_answer`, `community_debt`, `lien`, `claim_status`, `notice_parties` - The creditor's address and the filer's answers on Schedules D and E/F (forms 3c3). The foreign key `secured_by` and the counter `next_notice_party_id` are plaintext. The status flags `is_contingent`, `is_unliquidated` and `is_disputed` are dropped (migration 0040)
 - `ExecutoryContract.counterparty_name`, `description`, `street_address`, `street_2`, `city`, `state`, `zip_code`, `outside_us`, `lease_kind`, `monthly_payment`, `owes_now` - Contracts and leases (Schedule G). The foreign keys `vehicle_asset` and `owed_debt` are plaintext
@@ -48,7 +48,7 @@
 - `ClaimAnswers.answers` - The filer's own answers on Schedules D, E/F, G and H beyond any one row (forms 3c3)
 - `FilingFee` - every answer: how the filer will pay the fee (Form 101 line 8), and Form 103B lines 4, 5, 7 and 9
 - `MeansTest.calculation_details` - Means test working
-- `MeansTest.calculated_cmi`, `median_income_threshold`, the five old above-median columns (`total_allowable_expenses`, `disposable_income`, `priority_debts_monthly`, `passes_above_median`, `above_median_calculated`) and `outcome` - from 3h1; `passes_means_test` stays a plain boolean for one release
+- `MeansTest.calculated_cmi`, `median_income_threshold` and `outcome` - from 3h1 (the five old above-median columns and `passes_means_test` were dropped in 4j)
 - `MeansTestAnswers.answers` and `debts_answered_on` - the Form 122A-2 page's answers
 - `SecuredDebtAnswers` (every answer column) - each secured debt's Form 122A-2 answers
 - `GeneratedForm.field_values` - Resolved form values
