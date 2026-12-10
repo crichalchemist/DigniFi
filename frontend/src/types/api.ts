@@ -951,10 +951,8 @@ export type MeansOutcome =
   | 'veteran_exemption'
   | 'military_exclusion';
 
-// `passes_means_test` is null while the result can't be worked out, and the words come from
-// `outcome` (see utils/meansOutcome.ts), never from it
+// The words come from `outcome` (see utils/meansOutcome.ts)
 export interface MeansTestResult {
-  passes_means_test: boolean | null;
   cmi: number;
   median_income_threshold: number;
   family_size: number;
@@ -1591,7 +1589,6 @@ export interface SessionSummaryResponse {
     completion_percentage: number;
   };
   means_test?: {
-    passes: boolean | null;
     outcome: MeansOutcome | null;
   };
   forms: {

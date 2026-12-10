@@ -37,7 +37,6 @@ def _create_ilnd_district() -> District:
         state="IL",
         court_name="U.S. Bankruptcy Court, Northern District of Illinois",
         pro_se_efiling_allowed=False,
-        filing_fee_chapter_7=Decimal("338.00"),
     )
 
 

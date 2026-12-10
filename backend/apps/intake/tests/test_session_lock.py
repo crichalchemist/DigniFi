@@ -109,7 +109,6 @@ def ready(transactional_db):
         name="Illinois Northern",
         state="IL",
         court_name="U.S. Bankruptcy Court ILND",
-        filing_fee_chapter_7=Decimal("338.00"),
     )
     user = User.objects.create_user(username="filer", password="pw")
     session = IntakeSession.objects.create(
@@ -530,7 +529,6 @@ def _rows(session):
         description="Car",
         current_value=Decimal("5000.00"),
         entire_value=Decimal("5000.00"),
-        amount_owed=Decimal("0.00"),
     )
     car.set_details({"who": "only_you", "make": "Honda"})
     car.save()

@@ -5,7 +5,6 @@ count holds no filer value.
 """
 
 import json
-from decimal import Decimal
 
 import pytest
 from django.contrib.auth import get_user_model
@@ -70,7 +69,6 @@ def _district():
         name="Illinois Northern",
         state="IL",
         court_name="U.S. Bankruptcy Court ILND",
-        filing_fee_chapter_7=Decimal("338.00"),
     )
 
 

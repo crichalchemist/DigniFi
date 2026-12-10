@@ -3,6 +3,7 @@ import { render, screen, fireEvent, within, cleanup } from '@testing-library/rea
 import { vi } from 'vitest';
 import { IncomeInfoStep } from '../IncomeInfoStep';
 import { INCOME_FIELDS } from '../../../../types/api';
+import { MARRIED_NOT_FILING } from '../../../../constants/formText';
 import type { EntryRow } from '../../../../utils/incomeEntries';
 import type {
   HouseholdMember,
@@ -372,6 +373,56 @@ describe('IncomeInfoStep, family first', () => {
     pick('lives_with_you_0', 'no');
     pick('spouse_household', 'married_separately');
     expect(lastRows()[0].lives_with_you).toBe(false);
+  });
+
+  it('the household questions offer No before Yes and mark nothing required', () => {
+    renderStep({}, { rows: [person(1, 'son')] });
+
+    const group = screen.getByRole('group', { name: /^Lives with you\?/ });
+    const radios = Array.from(group.querySelectorAll('input[name="lives_with_you_0"]'));
+    expect(radios.map((radio) => (radio as HTMLInputElement).value)).toEqual(['no', 'yes']);
+    expect(group.querySelector('[aria-label="required"]')).toBeNull();
+    expect(group.querySelector('[aria-required]')).toBeNull();
+  });
+
+  it('a household answer saved as a boolean shows and saves as a boolean', () => {
+    const { lastRows } = renderStep(
+      {},
+      { rows: [person(1, 'son', { lives_with_you: false, claimed_or_supported: true })] }
+    );
+
+    expect(document.querySelector('input[name="lives_with_you_0"][value="no"]')).toBeChecked();
+    expect(
+      document.querySelector('input[name="claimed_or_supported_0"][value="yes"]')
+    ).toBeChecked();
+
+    pick('lives_with_you_0', 'yes');
+    expect(lastRows()[0].lives_with_you).toBe(true);
+  });
+
+  it('an unanswered household question tells a screen reader it is not answered', () => {
+    renderStep({}, { rows: [person(1, 'son', { claimed_or_supported: null })] });
+
+    expect(
+      screen.getByRole('group', { name: /^Claimed on your tax return, or supported by you\?/ })
+    ).toHaveAccessibleDescription('Not answered yet');
+  });
+
+  it('the married-not-filing question tells a screen reader until it is answered', () => {
+    renderStep({});
+
+    pick('marital_status', 'not_filing');
+    expect(screen.getByRole('group', { name: MARRIED_NOT_FILING })).toHaveAccessibleDescription(
+      /Not answered yet/
+    );
+
+    pick('spouse_household', 'married_together');
+    expect(
+      screen.getByRole('group', { name: MARRIED_NOT_FILING }).getAttribute('aria-describedby')
+    ).toBeNull();
+    expect(screen.getByRole('group', { name: MARRIED_NOT_FILING })).not.toHaveAccessibleDescription(
+      /Not answered yet/
+    );
   });
 
   // The list holds at most 20 rows; Complete names the missing spouse instead

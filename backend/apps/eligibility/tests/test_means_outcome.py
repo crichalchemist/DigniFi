@@ -75,13 +75,9 @@ def api_client(session_at_9000):
     return client
 
 
-def test_a_filer_at_or_below_the_median_is_told_so_and_passes(session_at_3000):
+def test_a_filer_at_or_below_the_median_is_told_so(session_at_3000):
     result = MeansTestCalculator(session_at_3000).calculate()
-    assert (result["outcome"], result["passes_means_test"], result["tables_gap"]) == (
-        "at_or_below_median",
-        True,
-        None,
-    )
+    assert (result["outcome"], result["tables_gap"]) == ("at_or_below_median", None)
     assert result["details"]["tables"] == []
 
 
@@ -89,7 +85,7 @@ def test_an_above_median_filer_cant_be_worked_out_until_the_page_asks_its_questi
     session_at_9000,
 ):
     result = MeansTestCalculator(session_at_9000).calculate()
-    assert (result["outcome"], result["passes_means_test"]) == ("cannot_work_out", None)
+    assert result["outcome"] == "cannot_work_out"
     assert [t["name"] for t in result["details"]["tables"]] == [
         "IRS expense standards",
         "Bankruptcy Code dollar amounts",
@@ -102,18 +98,18 @@ def test_an_above_median_session_with_no_debtor_info_still_gets_an_outcome(sessi
     session = IntakeSession.objects.get(pk=session_at_9000.pk)
     assert not ExpenseInfo.objects.filter(session=session).exists()
     result = MeansTestCalculator(session).calculate()
-    assert (result["outcome"], result["passes_means_test"]) == ("cannot_work_out", None)
+    assert result["outcome"] == "cannot_work_out"
 
 
 @pytest.mark.parametrize(
-    "line_16, line_24, line_39d, outcome, passes",
+    "line_16, line_24, line_39d, outcome",
     [
-        (D("2300.00"), D("7096.00"), D("57444.00"), "presumption", False),
-        (D("3200.00"), D("7996.00"), D("3444.00"), "no_presumption", True),
+        (D("2300.00"), D("7096.00"), D("57444.00"), "presumption"),
+        (D("3200.00"), D("7996.00"), D("3444.00"), "no_presumption"),
     ],
 )
-def test_a_worked_out_result_is_the_comparisons_and_passes_follows_it(
-    session_at_9000, monkeypatch, line_16, line_24, line_39d, outcome, passes
+def test_a_worked_out_result_is_the_comparisons(
+    session_at_9000, monkeypatch, line_16, line_24, line_39d, outcome
 ):
     # The session boundary only: the real reader, with the page's answers merged in (what 3h2
     # will store).
@@ -132,7 +128,7 @@ def test_a_worked_out_result_is_the_comparisons_and_passes_follows_it(
     assert lines.outcome == outcome
 
     result = MeansTestCalculator(session_at_9000).calculate()
-    assert (result["outcome"], result["passes_means_test"]) == (outcome, passes)
+    assert result["outcome"] == outcome
     assert MeansTest.objects.get(session=session_at_9000).outcome == outcome
 
 
@@ -182,7 +178,6 @@ def test_a_below_median_filer_never_reads_the_122a2_tables(session_at_3000, monk
 
 def test_the_calculate_reply_carries_the_outcome_and_no_sentence(session_at_3000):
     assert set(MeansTestCalculator(session_at_3000).calculate()) == {
-        "passes_means_test",
         "cmi",
         "median_income_threshold",
         "family_size",
@@ -197,7 +192,7 @@ def test_the_calculate_reply_carries_the_outcome_and_no_sentence(session_at_3000
 def test_the_session_summary_carries_the_outcome(session_at_9000, api_client):
     api_client.post(f"/api/intake/sessions/{session_at_9000.pk}/calculate_means_test/")
     response = api_client.get(f"/api/intake/sessions/{session_at_9000.pk}/summary/")
-    assert response.data["means_test"] == {"passes": None, "outcome": "cannot_work_out"}
+    assert response.data["means_test"] == {"outcome": "cannot_work_out"}
 
 
 def test_a_row_saved_before_3h1_reads_as_not_worked_out_until_the_next_calculation(
@@ -208,7 +203,6 @@ def test_a_row_saved_before_3h1_reads_as_not_worked_out_until_the_next_calculati
         district=session_at_9000.district,
         median_income_threshold=D("73180.00"),
         calculated_cmi=D("9000.00"),
-        passes_means_test=False,
         outcome=None,
     )
     assert str(row) == f"Means Test {row.id} - not worked out yet"
@@ -266,30 +260,30 @@ def _open_on(session):
     return MeansTest.objects.get(session=session).get_calculation_details()["open_on"]
 
 
-def test_a_business_filer_above_the_median_is_not_consumer_and_passes(session_at_9000):
+def test_a_business_filer_above_the_median_is_not_consumer(session_at_9000):
     # Form 122A-1Supp line 1: debts not primarily consumer debts tick box 1 on 122A-1, whatever
     # the income, so no 122A-2 figure is worked out (D1).
     answer_petition(session_at_9000, debt_nature="business")
     result = MeansTestCalculator(session_at_9000).calculate()
-    assert (result["outcome"], result["passes_means_test"]) == ("not_consumer", True)
+    assert result["outcome"] == "not_consumer"
     row = MeansTest.objects.get(session=session_at_9000)
-    assert (row.outcome, row.passes_means_test) == ("not_consumer", True)
+    assert row.outcome == "not_consumer"
     # The figures stay stored: 106Sum line 8 goes blank with 122A-1 line 11, not by an empty row.
     assert row.calculated_cmi == D("9000.00")
     assert row.median_income_threshold == result["median_income_threshold"] > 0
 
 
 @pytest.mark.parametrize(
-    ("answers", "outcome", "passes"),
-    [(VETERAN, "veteran_exemption", True), (EXCLUSION, "military_exclusion", None)],
+    ("answers", "outcome"),
+    [(VETERAN, "veteran_exemption"), (EXCLUSION, "military_exclusion")],
 )
-def test_a_veteran_exemption_passes_and_a_military_exclusion_is_neither(
-    session_at_9000, answers, outcome, passes
+def test_a_veteran_is_exempt_and_a_military_exclusion_says_the_test_does_not_apply_now(
+    session_at_9000, answers, outcome
 ):
     # Box 1 is "no presumption"; box 3 says the test doesn't apply now but could later (4d-R1).
     answer_petition(session_at_9000, **answers)
     result = MeansTestCalculator(session_at_9000).calculate()
-    assert (result["outcome"], result["passes_means_test"]) == (outcome, passes)
+    assert result["outcome"] == outcome
 
 
 def test_an_unanswered_line_16_above_the_median_cannot_be_worked_out(db):
@@ -297,7 +291,7 @@ def test_an_unanswered_line_16_above_the_median_cannot_be_worked_out(db):
     session = _session("9000.00", debt_nature=None)
     assert not PetitionAnswers.objects.filter(session=session).exists()
     result = MeansTestCalculator(session).calculate()
-    assert (result["outcome"], result["passes_means_test"]) == ("cannot_work_out", None)
+    assert result["outcome"] == "cannot_work_out"
     assert result["details"]["tables"] == []
 
 
@@ -305,7 +299,7 @@ def test_an_unanswered_line_16_below_the_median_stays_below(db):
     session = _session("3000.00", debt_nature=None)
     assert not PetitionAnswers.objects.filter(session=session).exists()
     result = MeansTestCalculator(session).calculate()
-    assert (result["outcome"], result["passes_means_test"]) == ("at_or_below_median", True)
+    assert result["outcome"] == "at_or_below_median"
 
 
 def test_the_builder_default_keeps_todays_presumption(session_at_9000, monkeypatch):
@@ -317,7 +311,7 @@ def test_the_builder_default_keeps_todays_presumption(session_at_9000, monkeypat
     }
     _presumption_reader(monkeypatch)
     result = MeansTestCalculator(session_at_9000).calculate()
-    assert (result["outcome"], result["passes_means_test"]) == ("presumption", False)
+    assert result["outcome"] == "presumption"
 
 
 def test_a_result_that_waits_on_amounts_owed_says_so(db, monkeypatch):

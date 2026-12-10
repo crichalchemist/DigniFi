@@ -36,7 +36,6 @@ def session(db):
         name="N.D. Ill.",
         court_name="x",
         state="IL",
-        filing_fee_chapter_7="338.00",
     )
     return IntakeSession.objects.create(user=user, district=d, status="in_progress", current_step=1)
 
@@ -448,10 +447,21 @@ def test_legal_review_field_not_filled_without_answer(session):
     # derived legal_review field must NOT be silently filled
     schema = _schema(
         [
-            _field(pdf_field="Exemption", source="derived", rule="chapter", legal_review=True),
+            _field(
+                pdf_field="Exemption", source="derived", rule="district_name", legal_review=True
+            ),
         ]
     )
     assert "Exemption" not in resolve(schema, session)
+    # The same field without the legal-review flag resolves, so the test can't pass vacuously.
+    schema = _schema(
+        [
+            _field(
+                pdf_field="Exemption", source="derived", rule="district_name", legal_review=False
+            ),
+        ]
+    )
+    assert resolve(schema, session)["Exemption"] == "N.D. Ill."
 
 
 def test_a_derived_legal_review_box_prints_only_when_its_rule_ticks_the_filers_own_choice(

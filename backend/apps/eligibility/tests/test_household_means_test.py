@@ -161,7 +161,7 @@ def test_a_filer_living_with_their_spouse_is_compared_to_the_median_on_both_inco
     assert result["cmi"] == Decimal("13800.00")
     assert result["details"]["annualized_cmi"] == 165600.0
     assert result["median_income_threshold"] == Decimal("137902.00")
-    assert (result["passes_means_test"], result["outcome"]) == (None, "cannot_work_out")
+    assert result["outcome"] == "cannot_work_out"
 
 
 def test_sarahs_roommate_counts_in_her_household_and_her_median_follows(filer):

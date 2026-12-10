@@ -23,7 +23,6 @@ def session_with_debts(db):
         name="Northern District of Illinois",
         state="IL",
         court_name="U.S. Bankruptcy Court",
-        filing_fee_chapter_7=Decimal("338"),
     )
     session = IntakeSession.objects.create(user=user, district=district)
     DebtInfo.objects.create(
@@ -31,7 +30,6 @@ def session_with_debts(db):
         creditor_name="Navient",
         amount_owed=Decimal("28000"),
         is_secured=False,
-        is_priority=False,
         debt_type="student_loan",
         is_dischargeable=False,
     )
@@ -40,7 +38,6 @@ def session_with_debts(db):
         creditor_name="Chase",
         amount_owed=Decimal("5000"),
         is_secured=False,
-        is_priority=False,
         debt_type="credit_card",
         is_dischargeable=True,
     )
@@ -49,7 +46,6 @@ def session_with_debts(db):
         creditor_name="IRS",
         amount_owed=Decimal("3000"),
         is_secured=False,
-        is_priority=True,
         debt_type="taxes",
         is_dischargeable=False,
     )

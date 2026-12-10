@@ -15,6 +15,7 @@ import { formatPhone } from '../../../utils/formatPhone';
 import { ILND_COUNTIES } from '../../../constants/counties';
 import {
   COUNSELING_REQUIREMENT_INTRO,
+  COUNTY_NOT_CHOSEN,
   COUNTY_OUTSIDE_DISTRICT,
   HOME_ZIP_ERROR,
   SSN_SAVED,
@@ -151,7 +152,7 @@ export function DebtorInfoStep({
       newErrors.phone = 'Please enter a valid phone number (XXX-XXX-XXXX)';
     }
 
-    if (!county) newErrors.county = 'Please choose your county';
+    if (!county) newErrors.county = COUNTY_NOT_CHOSEN;
 
     return newErrors;
   }, [formData, county]);

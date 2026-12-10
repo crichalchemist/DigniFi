@@ -11,18 +11,25 @@ import { FormField, FormSelect, Button } from '../../common';
 import { MAX_AGE, MAX_HOUSEHOLD_ROWS, RELATIONSHIP_WORDS } from '../../../constants/household';
 import { DEPENDENT_GLOSSARY } from '../../../constants/formText';
 import {
+  CLAIMED_OR_SUPPORTED_QUESTION,
   DEPENDENT_GLOSSARY_LEAD,
   HOUSEHOLD_NO_NAMES,
+  HOUSEHOLD_TITLE,
   LIVES_WITH_YOU_HELP,
+  LIVES_WITH_YOU_QUESTION,
   NO_ONE_ELSE,
   NOT_ANSWERED_YET,
   SPOUSE_DEPENDENT_QUESTION,
 } from '../../../constants/copy';
-import { YesNoQuestion } from './YesNoQuestion';
+import { YesNoThenDetails } from '../YesNoThenDetails';
 import { isTouched, newHouseholdMember } from '../../../utils/householdRows';
-import type { HouseholdMember, Relationship, WizardRow } from '../../../types/api';
+import type { HouseholdMember, Relationship, WizardRow, YesNo } from '../../../types/api';
 
 type MemberRow = WizardRow<HouseholdMember>;
+
+/** The stored answers are booleans; the question shows yes and no */
+const asYesNo = (answer: boolean | null | undefined): YesNo | null =>
+  answer == null ? null : answer ? 'yes' : 'no';
 
 interface HouseholdListProps {
   /** The wizard's rows. The list keeps no copy, so an id a save writes into a row stays there. */
@@ -84,7 +91,7 @@ export function HouseholdList({
 
   return (
     <section className="form-section">
-      <h3 className="section-title">People in your home, and people you support</h3>
+      <h3 className="section-title">{HOUSEHOLD_TITLE}</h3>
       <p className="section-description">{HOUSEHOLD_NO_NAMES}</p>
       <p className="section-description">{LIVES_WITH_YOU_HELP}</p>
 
@@ -138,32 +145,35 @@ export function HouseholdList({
               />
             </div>
 
-            <YesNoQuestion
-              legend="Lives with you?"
+            <YesNoThenDetails
+              question={LIVES_WITH_YOU_QUESTION}
               name={`lives_with_you_${index}`}
-              answer={row.lives_with_you}
+              value={asYesNo(row.lives_with_you)}
+              onChange={(next) => answerLivesWithYou(index, next === 'yes')}
               unanswered={touched && row.lives_with_you == null}
-              onAnswer={(livesWithYou) => answerLivesWithYou(index, livesWithYou)}
+              required={false}
             />
 
-            <YesNoQuestion
-              legend="Claimed on your tax return, or supported by you?"
+            <YesNoThenDetails
+              question={CLAIMED_OR_SUPPORTED_QUESTION}
               name={`claimed_or_supported_${index}`}
-              answer={row.claimed_or_supported}
+              value={asYesNo(row.claimed_or_supported)}
+              onChange={(next) => answer(index, { ...row, claimed_or_supported: next === 'yes' })}
               unanswered={touched && row.claimed_or_supported == null}
-              onAnswer={(claimed) => answer(index, { ...row, claimed_or_supported: claimed })}
+              required={false}
             />
 
             {row.relationship === 'spouse' && (
               <>
-                <YesNoQuestion
-                  legend={SPOUSE_DEPENDENT_QUESTION}
+                <YesNoThenDetails
+                  question={SPOUSE_DEPENDENT_QUESTION}
                   name={`spouse_is_dependent_${index}`}
-                  answer={row.spouse_is_dependent}
-                  unanswered={row.spouse_is_dependent == null}
-                  onAnswer={(dependent) =>
-                    answer(index, { ...row, spouse_is_dependent: dependent })
+                  value={asYesNo(row.spouse_is_dependent)}
+                  onChange={(next) =>
+                    answer(index, { ...row, spouse_is_dependent: next === 'yes' })
                   }
+                  unanswered={row.spouse_is_dependent == null}
+                  required={false}
                 />
                 <p className="form-help-text">
                   {DEPENDENT_GLOSSARY_LEAD} “{DEPENDENT_GLOSSARY}”

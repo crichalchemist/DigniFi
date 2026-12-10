@@ -40,7 +40,7 @@
 **Encrypted Models:**
 
 - `DebtorInfo.ssn` - Social Security Number
-- `AssetInfo.current_value`, `amount_owed`, `account_number` - Asset values and account numbers
+- `AssetInfo.current_value`, `account_number` - Asset values and account numbers
 - `DebtInfo.amount_owed`, `account_number`, `creditor_name`, `monthly_payment`, `notes`, `collateral_description`, `date_incurred` - Debt details
 - `DebtInfo.street_address`, `street_2`, `city`, `state`, `zip_code`, `outside_us`, `home_payment_line`, `collateral_who`, `offset_answer`, `community_debt`, `lien`, `claim_status`, `notice_parties` - The creditor's address and the filer's answers on Schedules D and E/F (forms 3c3). The foreign key `secured_by` and the counter `next_notice_party_id` are plaintext. The status flags `is_contingent`, `is_unliquidated` and `is_disputed` are dropped (migration 0040)
 - `ExecutoryContract.counterparty_name`, `description`, `street_address`, `street_2`, `city`, `state`, `zip_code`, `outside_us`, `lease_kind`, `monthly_payment`, `owes_now` - Contracts and leases (Schedule G). The foreign keys `vehicle_asset` and `owed_debt` are plaintext
@@ -48,7 +48,7 @@
 - `ClaimAnswers.answers` - The filer's own answers on Schedules D, E/F, G and H beyond any one row (forms 3c3)
 - `FilingFee` - every answer: how the filer will pay the fee (Form 101 line 8), and Form 103B lines 4, 5, 7 and 9
 - `MeansTest.calculation_details` - Means test working
-- `MeansTest.calculated_cmi`, `median_income_threshold`, the five old above-median columns (`total_allowable_expenses`, `disposable_income`, `priority_debts_monthly`, `passes_above_median`, `above_median_calculated`) and `outcome` - from 3h1; `passes_means_test` stays a plain boolean for one release
+- `MeansTest.calculated_cmi`, `median_income_threshold` and `outcome` - from 3h1 (the five old above-median columns and `passes_means_test` were dropped in 4j)
 - `MeansTestAnswers.answers` and `debts_answered_on` - the Form 122A-2 page's answers
 - `SecuredDebtAnswers` (every answer column) - each secured debt's Form 122A-2 answers
 - `GeneratedForm.field_values` - Resolved form values
@@ -56,7 +56,9 @@
 
 **Not encrypted (among others):** `IngestedAggregate.value` (pay-stub gross pay), `AdversaryProceeding.lender_name` and `loan_amount` (a plaintext copy of a student-loan debt's creditor name and balance, until step 5)
 
-4i-ii dropped `form_answers` (whose `value` was plain text, DIG-168) and the three SOFA tables. A database backup taken before that release still holds their rows until the backup expires. Undoing intake `0056` (`migrate intake 0055`, run with 4i-ii's code) recreates the tables empty, so no row comes back that way. To roll code back to an older release, first migrate each app back to that release's leaf migrations, which `showmigrations` on that release's code lists, with the newer code still checked out; only then deploy the older code. On Heroku that is one `heroku run python manage.py migrate <app> <migration>` per app while the newer release is live: `heroku releases:rollback` alone runs the older code's `migrate`, which leaves every newer migration applied, `0056` among them, so the tables stay dropped. The target is intake `0055` alone only when the older release is 4i-i's. Reversing earlier migrations carries its own losses, outside 4i-ii: undoing intake `0030`, for example, loses the typed fee-waiver answers.
+4i-ii dropped `form_answers` (whose `value` was plain text, DIG-168) and the three SOFA tables. A database backup taken before that release still holds their rows until the backup expires. Undoing intake `0056` (`migrate intake 0055`, run with 4i-ii's code) recreates the tables empty, so no row comes back that way. To roll code back to an older release, first migrate each app back to that release's leaf migrations, which `showmigrations` on that release's code lists, with the newer code still checked out; only then deploy the older code. On Heroku that is one `heroku run python manage.py migrate <app> <migration>` per app while the newer release is live, on a database without 4j's migrations (see the 4j paragraph below): `heroku releases:rollback` alone runs the older code's `migrate`, which leaves every newer migration applied, `0056` among them, so the tables stay dropped. The target is intake `0055` alone only when the older release is 4i-i's, and only on a database without 4j's migrations. Reversing earlier migrations carries its own losses, outside 4i-ii: undoing intake `0030`, for example, loses the typed fee-waiver answers.
+
+4j's four migrations (districts `0016`, intake `0057`, eligibility `0008`, forms `0014`) dropped twelve retired columns. Their values survive only in a backup taken before the deploy, so back up first (D-12). Each migration writes one count row per column to `AuditLog`, holding only the table's row count. Undoing them is `migrate districts 0015`, `migrate intake 0056`, `migrate eligibility 0007` and `migrate forms 0013`, run with 4j's code under maintenance mode, then the older code goes out at once. Do not run them while the release is live. Between the two steps, 4j's code can't create a row of `districts_district`, `debt_info`, `asset_info`, `means_tests` or `generated_forms`: each dropped column comes back NOT NULL with no database default, all but `passes_means_test`. The undo brings each column back empty, with its default and never a stored value. After 4j's undo, `migrate intake 0055` and the other targets of an older release also run with 4j's code. Production (Heroku, release v31) is far behind 4j, so its first deploy of 4j runs every migration from its leaves up.
 
 ### Database Security
 

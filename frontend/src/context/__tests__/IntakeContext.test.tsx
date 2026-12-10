@@ -36,7 +36,7 @@ function IntakeConsumer() {
       <span data-testid="current-step">{session?.current_step ?? 'none'}</span>
       <span data-testid="error">{error ?? 'none'}</span>
       <span data-testid="means-test">
-        {meansTestResult ? String(meansTestResult.passes_means_test) : 'none'}
+        {meansTestResult ? String(meansTestResult.outcome) : 'none'}
       </span>
 
       <button onClick={safe(() => createSession(1))}>Create Session</button>
@@ -270,7 +270,7 @@ describe('IntakeContext', () => {
     });
 
     await waitFor(() => {
-      expect(screen.getByTestId('means-test')).toHaveTextContent('true');
+      expect(screen.getByTestId('means-test')).toHaveTextContent('at_or_below_median');
     });
   });
 

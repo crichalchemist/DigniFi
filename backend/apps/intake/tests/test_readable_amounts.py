@@ -27,7 +27,6 @@ def filer_session(db):
         name="Illinois Northern",
         state="IL",
         court_name="U.S. Bankruptcy Court ILND",
-        filing_fee_chapter_7=Decimal("338.00"),
     )
     user = User.objects.create_user(username="filer", password="pw")
     session = IntakeSession.objects.create(user=user, district=district)
@@ -56,7 +55,6 @@ def filer_session(db):
         asset_type="vehicle",
         description="2015 Honda Civic",
         current_value=Decimal("8000.00"),
-        amount_owed=Decimal("3000.00"),
         account_number=LOAN_NUMBER,
     )
     return session, debt, asset
@@ -151,7 +149,6 @@ def test_session_read_lists_assets_by_id_whatever_order_they_were_fetched_in(fil
             session=session,
             description=name,
             current_value=Decimal("1.00"),
-            amount_owed=Decimal("0"),
         )
     fetched = IntakeSession.objects.prefetch_related(
         Prefetch("assets", queryset=AssetInfo.objects.order_by("-pk"))

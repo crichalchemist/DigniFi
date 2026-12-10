@@ -53,7 +53,6 @@ class MeansTestCalculator:
         Returns:
             dict: Calculation results with structure:
                 {
-                    "passes_means_test": bool | None,
                     "cmi": Decimal,
                     "median_income_threshold": Decimal,
                     "family_size": int,
@@ -75,7 +74,6 @@ class MeansTestCalculator:
                 "district": self.district,
                 "median_income_threshold": Decimal("0"),
                 "calculated_cmi": Decimal("0"),
-                "passes_means_test": None,
             },
         )
 
@@ -100,7 +98,6 @@ class MeansTestCalculator:
         # server (the browser composes the words).
         details = means_test.get_calculation_details()
         return {
-            "passes_means_test": means_test.passes_means_test,
             "cmi": means_test.calculated_cmi,
             "median_income_threshold": means_test.median_income_threshold,
             "family_size": details["family_size"],

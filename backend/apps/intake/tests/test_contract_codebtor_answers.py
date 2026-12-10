@@ -24,7 +24,6 @@ def _car(session):
         ab_line="3",
         description="Demo car",
         current_value=Decimal("5000.00"),
-        amount_owed=Decimal("0.00"),
     )
 
 

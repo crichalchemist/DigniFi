@@ -23,7 +23,6 @@ def filer(db):
         name="Illinois Northern",
         state="IL",
         court_name="U.S. Bankruptcy Court ILND",
-        filing_fee_chapter_7=Decimal("338.00"),
     )
     user = User.objects.create_user(username="filer", password="pw")
     session = IntakeSession.objects.create(user=user, district=district)
@@ -72,7 +71,6 @@ def test_debt_the_filer_changes_to_unsecured_saves_as_unsecured(filer):
         session=session,
         creditor_name="Ally Auto",
         debt_type="auto_loan",
-        priority_classification="secured",
         amount_owed=Decimal("8500.00"),
         is_secured=True,
         collateral_description="2019 Toyota Camry",

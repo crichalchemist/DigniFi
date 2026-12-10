@@ -1754,7 +1754,7 @@ class IntakeSessionSerializer(serializers.ModelSerializer):
             _save_income(instance, income_data)
 
         # An empty body still creates the record with its $0 defaults, so the filer can
-        # complete (DIG-153). The wizard sends all 13 amounts, a blank box as 0.
+        # complete (DIG-153). The wizard sends all 29 amounts, a blank box as 0.
         if expense_data is not None:
             instance.expense_info, _ = ExpenseInfo.objects.update_or_create(
                 session=instance, defaults=expense_data

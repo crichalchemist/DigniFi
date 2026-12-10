@@ -437,7 +437,6 @@ def claims_session(db):
         name="Northern District of Illinois",
         state="IL",
         court_name="U.S. Bankruptcy Court",
-        filing_fee_chapter_7=Decimal("338.00"),
     )
     session = IntakeSession.objects.create(user=user, district=district)
     party = {
@@ -513,7 +512,6 @@ def _exemptions_district():
             "name": "Northern District of Illinois",
             "state": "IL",
             "court_name": "U.S. Bankruptcy Court",
-            "filing_fee_chapter_7": Decimal("338.00"),
         },
     )
     return district
@@ -933,7 +931,6 @@ def affairs_session(db):
         name="Northern District of Illinois",
         state="IL",
         court_name="U.S. Bankruptcy Court",
-        filing_fee_chapter_7=Decimal("338.00"),
     )
     return IntakeSession.objects.create(user=user, district=district)
 
@@ -1031,7 +1028,6 @@ def married_together_session(db):
         name="Northern District of Illinois",
         state="IL",
         court_name="U.S. Bankruptcy Court",
-        filing_fee_chapter_7=Decimal("338.00"),
     )
     session = IntakeSession.objects.create(user=user, district=district)
     answer_income_step(

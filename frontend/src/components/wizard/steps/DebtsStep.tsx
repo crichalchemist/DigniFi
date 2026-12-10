@@ -85,7 +85,7 @@ import {
   PRIORITY_TYPE_WORDS,
 } from '../../../constants/formText';
 import { isBlankDebt, keptRows } from '../../../utils/claimRows';
-import { YesNoField } from './YesNoQuestion';
+import { YesNoField } from './YesNoField';
 import { AddressFields } from './claims/AddressFields';
 import { AmountBox } from './claims/AmountBox';
 import {

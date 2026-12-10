@@ -17,7 +17,6 @@ def district(db):
         name="Illinois Northern",
         state="IL",
         court_name="U.S. Bankruptcy Court ILND",
-        filing_fee_chapter_7=338.00,
     )
 
 
@@ -203,7 +202,6 @@ def test_a_scanned_debt_leaves_the_priority_question_unanswered(db, session, upl
     for debt in debts:
         debt.refresh_from_db()
         assert [getattr(debt, field) for field in PRIORITY_FIELDS] == [None] * 5
-        assert debt.priority_classification == "unsecured"  # the column's default, set by nothing
 
 
 class TestDraftDebtCreatorCreditReport:

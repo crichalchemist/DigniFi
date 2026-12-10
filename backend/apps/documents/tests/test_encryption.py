@@ -25,7 +25,6 @@ class TestOCRResultEncryption(TestCase):
             name="Illinois Northern",
             state="IL",
             court_name="U.S. Bankruptcy Court ILND",
-            filing_fee_chapter_7=338.00,
         )
         session = IntakeSession.objects.create(user=user, district=district)
         self.doc = UploadedDocument.objects.create(

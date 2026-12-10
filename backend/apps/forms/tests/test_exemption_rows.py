@@ -32,7 +32,6 @@ def _district():
         name="Northern District of Illinois",
         state="IL",
         court_name="U.S. Bankruptcy Court",
-        filing_fee_chapter_7=Decimal("338.00"),
     )
 
 

@@ -39,7 +39,6 @@ from apps.intake.management.commands.seed_demo_data import (
     BUSINESS_DAYS_BEFORE,
     COUNSELING_DAYS_BEFORE,
     PERSONAS,
-    _andres_kettleby,
     _schedule,
     affairs_picked,
     asset_at,
@@ -240,7 +239,6 @@ def test_the_seed_gives_each_persona_their_stored_answers(
     )
     # Priya is above the median and her answers work the form out to a presumption (3h2)
     assert means_test.outcome == ("presumption" if persona == "priya" else "at_or_below_median")
-    assert means_test.passes_means_test is (False if persona == "priya" else True)
     forms = packet(session)
     assert ("form_122a2" in forms) is (persona == "priya")
     assert ("form_103b" in forms) is (persona in {"maria", "sarah"})
@@ -411,17 +409,11 @@ def test_andres_is_seeded_with_his_driving_as_a_business():
 
 
 @pytest.mark.django_db
-def test_a_gig_drivers_business_entry_leaves_his_debts_as_he_classed_them_and_he_reaches_his_forms():
+def test_a_gig_driver_with_a_business_entry_reaches_his_forms():
     call_command("loaddata", "ilnd_2025_data", verbosity=0)
     call_command("seed_demo_data", persona="andres", stdout=StringIO())
     session = IntakeSession.objects.get(user__username="demo_andres")
 
-    classed = list(
-        session.debts.order_by("id").values_list("consumer_business_classification", flat=True)
-    )
-
-    assert classed == [d["consumer_business_classification"] for d in _andres_kettleby()["debts"]]
-    assert classed.count("business") == 2
     assert len(packet(session)) == 17
 
 

@@ -6,11 +6,12 @@ from decimal import Decimal
 from pathlib import Path
 
 import pytest
+from django.conf import settings
 from django.contrib.auth import get_user_model
 
 from apps.districts.models import District
 from apps.eligibility.cmi import IncomeStepGap
-from apps.forms.services.derivations import DERIVATIONS, RULE_FIXES
+from apps.forms.services.derivations import DERIVATIONS, PREDICATES, RULE_FIXES
 from apps.intake.models import DebtorInfo, IncomeInfo, IntakeSession
 from apps.intake.tests.builders import answer_household
 
@@ -37,7 +38,6 @@ def session(db):
         name="Northern District of Illinois",
         court_name="x",
         state="IL",
-        filing_fee_chapter_7="338.00",
     )
     s = IntakeSession.objects.create(user=user, district=d, status="completed", current_step=9)
     DebtorInfo.objects.create(
@@ -91,12 +91,30 @@ def test_the_fixed_combined_label_is_gone():
     assert "Insurance (combined)" not in source
 
 
-def test_chapter_constant(session):
-    assert DERIVATIONS["chapter"](session) == "7"
+def _schema_reads():
+    rules, predicates = set(), set()
+
+    def walk(node):
+        if isinstance(node, dict):
+            if isinstance(node.get("rule"), str):
+                rules.add(node["rule"])
+            if isinstance(node.get("conditional_on"), str):
+                predicates.add(node["conditional_on"])
+            for v in node.values():
+                walk(v)
+        elif isinstance(node, list):
+            for v in node:
+                walk(v)
+
+    for path in sorted(Path(settings.FORM_SCHEMAS_DIRECTORY).glob("*.json")):
+        if not path.name.endswith(".limits.json"):
+            walk(json.loads(path.read_text()))
+    return rules, predicates
 
 
-def test_debtor_type_individual(session):
-    assert DERIVATIONS["debtor_type"](session) == "Individual"
+def test_every_registered_rule_and_predicate_is_read_by_a_form():
+    rules, predicates = _schema_reads()
+    assert (set(DERIVATIONS) - rules, set(PREDICATES) - predicates) == (set(), set())
 
 
 def test_district_name(session):

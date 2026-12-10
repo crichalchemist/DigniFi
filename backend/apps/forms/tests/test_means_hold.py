@@ -1570,7 +1570,6 @@ def _stale_presumption(session):
             "calculated_cmi": Decimal("9000.00"),
             "median_income_threshold": Decimal("71304.00"),
             "outcome": "presumption",
-            "passes_means_test": False,
         },
     )
 

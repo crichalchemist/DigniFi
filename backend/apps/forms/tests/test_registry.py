@@ -68,7 +68,6 @@ def session(db):
         name="Northern District of Illinois",
         court_name="U.S. Bankruptcy Court, N.D. Ill.",
         state="IL",
-        filing_fee_chapter_7=Decimal("338.00"),
     )
     return IntakeSession.objects.create(user=user, district=district)
 
@@ -87,14 +86,12 @@ def _debtor(session, ssn="900-55-0005"):
     )
 
 
-def _means_test(session, monthly_cmi, annual_median, above_median_flag=False):
+def _means_test(session, monthly_cmi, annual_median):
     return MeansTest.objects.create(
         session=session,
         district=session.district,
         calculated_cmi=Decimal(monthly_cmi),
         median_income_threshold=Decimal(annual_median),
-        passes_means_test=Decimal(monthly_cmi) * 12 <= Decimal(annual_median),
-        above_median_calculated=above_median_flag,
     )
 
 
@@ -150,12 +147,6 @@ def test_below_median_filer_without_fee_waiver_gets_fifteen_forms(session):
 def test_122a2_applies_only_above_the_median(session, monthly_cmi, annual_median, applies):
     _means_test(session, monthly_cmi, annual_median)
     assert ("form_122a2" in packet(session)) is applies
-
-
-def test_122a2_ignores_the_sticky_above_median_flag(session):
-    # A row calculated before DIG-128 was fixed can still carry above_median_calculated.
-    _means_test(session, "2000.00", "71304.00", above_median_flag=True)
-    assert "form_122a2" not in packet(session)
 
 
 def test_no_means_test_means_no_122a2(session):

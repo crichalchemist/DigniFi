@@ -72,7 +72,6 @@ def session(db):
         name="N.D. Ill.",
         court_name="x",
         state="IL",
-        filing_fee_chapter_7="338.00",
     )
     return IntakeSession.objects.create(user=user, district=d, status="in_progress", current_step=1)
 

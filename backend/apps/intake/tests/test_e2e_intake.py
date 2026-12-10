@@ -56,7 +56,6 @@ def district():
         name="Illinois Northern",
         state="IL",
         court_name="U.S. Bankruptcy Court for the Northern District of Illinois",
-        filing_fee_chapter_7=Decimal("338.00"),
     )
 
 
@@ -227,7 +226,6 @@ class TestAssetCRUD:
             asset_type="vehicle",
             description="2015 Honda Civic",
             current_value=Decimal("8000.00"),
-            amount_owed=Decimal("3000.00"),
         )
 
         # Read asset
@@ -247,7 +245,6 @@ class TestAssetCRUD:
             asset_type="bank_account",
             description="Checking",
             current_value=Decimal("1000.00"),
-            amount_owed=Decimal("0.00"),
         )
 
         # Update asset
@@ -269,7 +266,6 @@ class TestAssetCRUD:
             asset_type="bank_account",
             description="Old Account",
             current_value=Decimal("100.00"),
-            amount_owed=Decimal("0.00"),
         )
 
         # Delete asset
@@ -468,7 +464,6 @@ class TestPermissionIsolation:
             asset_type="bank_account",
             description="Other User's Account",
             current_value=Decimal("5000.00"),
-            amount_owed=Decimal("0.00"),
         )
 
         # Try to access as primary user
@@ -571,7 +566,7 @@ class TestMeansTestCalculation:
         assert response.status_code == status.HTTP_200_OK
         assert "session_id" in response.data
         result = response.data["means_test_result"]
-        assert result["passes_means_test"] is True
+        assert result["outcome"] == "at_or_below_median"
         assert Decimal(result["cmi"]) == Decimal("4000.00")
         assert "median_income_threshold" in result
         assert "outcome" in result
@@ -627,7 +622,7 @@ class TestMeansTestCalculation:
         assert "qualifies_for_fee_waiver" not in result
         assert "message" not in result
         assert summary.status_code == status.HTTP_200_OK
-        assert summary.data["means_test"] == {"passes": True, "outcome": "at_or_below_median"}
+        assert summary.data["means_test"] == {"outcome": "at_or_below_median"}
 
 
 @pytest.mark.django_db
@@ -668,7 +663,6 @@ class TestSessionSummary:
             ab_line="17",
             description="Checking",
             current_value=Decimal("1000.00"),
-            amount_owed=Decimal("0.00"),
         )
         checking.set_details({"kind": "checking"})
         checking.save()

@@ -11,6 +11,7 @@ from decimal import Decimal
 import pytest
 from cryptography.fernet import Fernet
 from django.apps import apps as django_apps
+from django.core.exceptions import FieldDoesNotExist
 from django.db import connection
 from django.db.migrations.executor import MigrationExecutor
 
@@ -91,7 +92,6 @@ def _session(apps):
         name="Illinois Northern",
         state="IL",
         court_name="U.S. Bankruptcy Court ILND",
-        filing_fee_chapter_7=Decimal("338.00"),
     )
     IntakeSession = apps.get_model("intake", "IntakeSession")
     return IntakeSession.objects.create(user_id=user.pk, district_id=district.pk)
@@ -168,7 +168,6 @@ def _income_rows(apps, saved_totals):
         name="Illinois Northern",
         state="IL",
         court_name="U.S. Bankruptcy Court ILND",
-        filing_fee_chapter_7=Decimal("338.00"),
     )
     IntakeSession = apps.get_model("intake", "IntakeSession")
     IncomeInfo = apps.get_model("intake", "IncomeInfo")
@@ -316,7 +315,6 @@ def _plaintext_rows(apps):
         name="Illinois Northern",
         state="IL",
         court_name="U.S. Bankruptcy Court ILND",
-        filing_fee_chapter_7=Decimal("338.00"),
     )
     IntakeSession = apps.get_model("intake", "IntakeSession")
     IncomeInfo = apps.get_model("intake", "IncomeInfo")
@@ -1243,7 +1241,6 @@ def _combined_round_trip(migrate):
         name="Illinois Northern",
         state="IL",
         court_name="U.S. Bankruptcy Court ILND",
-        filing_fee_chapter_7=Decimal("338.00"),
     )
     IntakeSession = apps.get_model("intake", "IntakeSession")
     ExpenseInfo = apps.get_model("intake", "ExpenseInfo")
@@ -1460,3 +1457,112 @@ def test_the_retired_models_are_gone():
         with pytest.raises(LookupError):
             django_apps.get_model("intake", name)
         assert not hasattr(intake_models, name)
+
+
+BEFORE_COLUMN_DROP = [
+    ("intake", "0056_drop_form_answers_and_sofa_tables"),
+    ("audit", "0003_fix_user_agent_default"),
+]
+COLUMNS_DROPPED = [
+    ("intake", "0057_drop_retired_debt_and_asset_columns"),
+    ("audit", "0003_fix_user_agent_default"),
+]
+COLUMN_ACTION = "retired_column_dropped"
+INTAKE_COLUMNS = (
+    "debt_info.consumer_business_classification",
+    "debt_info.priority_classification",
+    "debt_info.is_priority",
+    "asset_info.amount_owed",
+)
+
+
+def _column_log(apps):
+    """The column drop's audit rows for the intake columns, oldest first."""
+    AuditLog = apps.get_model("audit", "AuditLog")
+    return list(
+        AuditLog.objects.filter(action=COLUMN_ACTION, resource_type__in=INTAKE_COLUMNS).order_by(
+            "pk"
+        )
+    )
+
+
+def _clear_column_log(apps):
+    apps.get_model("audit", "AuditLog").objects.filter(action=COLUMN_ACTION).delete()
+
+
+def _plant_debts_and_assets(apps):
+    """Two debts, one carrying the retired labels, and three assets with a loan figure.
+
+    The counts differ (2 and 3), so a column counted on the wrong table shows.
+    """
+    session = _session(apps)
+    _debt(
+        apps,
+        session,
+        "Demo Supply Co",
+        "other",
+        consumer_business_classification="business",
+        priority_classification="priority",
+        is_priority=True,
+    )
+    _debt(apps, session, "Demo Clinic", "medical")
+    AssetInfo = apps.get_model("intake", "AssetInfo")
+    for description, owed in (
+        ("Demo car", Decimal("111.11")),
+        ("Demo van", Decimal("0")),
+        ("Demo bike", Decimal("5")),
+    ):
+        AssetInfo.objects.create(
+            session_id=session.pk, asset_type="vehicle", description=description, amount_owed=owed
+        )
+
+
+def _drop_and_undo_columns(migrate):
+    apps = migrate(BEFORE_COLUMN_DROP)
+    _clear_column_log(apps)
+    _plant_debts_and_assets(apps)
+
+    after = migrate(COLUMNS_DROPPED)
+
+    assert [(r.resource_type, r.details, r.user_id) for r in _column_log(after)] == [
+        (column, {"count": 3 if column.startswith("asset_info.") else 2}, None)
+        for column in INTAKE_COLUMNS
+    ]
+    for column in INTAKE_COLUMNS:
+        table, name = column.split(".")
+        with connection.cursor() as cursor:
+            described = connection.introspection.get_table_description(cursor, table)
+        assert name not in [c.name for c in described]
+
+    back = migrate(BEFORE_COLUMN_DROP)
+
+    debts = back.get_model("intake", "DebtInfo").objects.order_by("pk")
+    labels = ("consumer_business_classification", "priority_classification", "is_priority")
+    assert list(debts.values_list(*labels)) == [("consumer", "unsecured", False)] * 2
+    amounts = back.get_model("intake", "AssetInfo").objects.order_by("pk")
+    assert list(amounts.values_list("amount_owed", flat=True)) == [Decimal("0")] * 3
+
+
+@pytest.mark.slow
+def test_dropping_the_retired_debt_and_asset_columns_counts_each_table_and_undoing_brings_back_the_defaults(
+    migrate,
+):
+    _drop_and_undo_columns(migrate)
+
+
+@pytest.mark.postgres
+@ON_POSTGRES
+def test_dropping_the_retired_debt_and_asset_columns_counts_each_table_and_undoing_brings_back_the_defaults_on_postgres(
+    migrate,
+):
+    _drop_and_undo_columns(migrate)
+
+
+def test_the_retired_debt_and_asset_columns_are_gone():
+    for name in ("consumer_business_classification", "priority_classification", "is_priority"):
+        with pytest.raises(FieldDoesNotExist):
+            intake_models.DebtInfo._meta.get_field(name)
+    with pytest.raises(FieldDoesNotExist):
+        intake_models.AssetInfo._meta.get_field("amount_owed")
+    assert not hasattr(intake_models.DebtInfo, "PRIORITY_CHOICES")
+    assert intake_models.DebtInfo._meta.get_field("amount_owed")

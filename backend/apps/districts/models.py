@@ -22,7 +22,6 @@ class District(models.Model):
         state (str): Two-letter uppercase state abbreviation (e.g., 'IL').
         court_name (str): Official name of the court.
         pro_se_efiling_allowed (bool): True if pro se E-filing is permitted in this district.
-        filing_fee_chapter_7 (Decimal): Standard filing fee for Chapter 7 in this district.
         created_at (datetime): Timestamp of district record creation.
         updated_at (datetime): Timestamp of district record last update.
     """
@@ -42,9 +41,6 @@ class District(models.Model):
     )
     pro_se_efiling_allowed = models.BooleanField(
         default=False, help_text="Is pro se E-filing allowed?"
-    )
-    filing_fee_chapter_7 = models.DecimalField(
-        max_digits=10, decimal_places=2, help_text="Chapter 7 filing fee (USD)."
     )
     created_at = models.DateTimeField(auto_now_add=True, help_text="Record creation time.")
     updated_at = models.DateTimeField(auto_now=True, help_text="Record update time.")

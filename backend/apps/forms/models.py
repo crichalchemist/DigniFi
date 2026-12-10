@@ -62,15 +62,12 @@ class GeneratedForm(models.Model):
         help_text="Current status of the form",
     )
 
-    # Blank since forms step 1 (DIG-124): it held Form 121's full SSN in plain
-    # JSON. Nothing reads or writes it; its column is dropped one release later.
-    form_data = models.JSONField(default=dict, help_text="Unused; see field_values")
-
     # The values the form prints, as encrypted JSON: a parts document,
     # {"version": 2, "parts": [{"kind": "form", "values": {key: value}}, ...]}, or, for
-    # a form filed before 3a2, {full name: value}, read as one form part. The API never
-    # returns it; download draws a filed form from it, or, when it is empty, resolves the
-    # form from the current intake as for an unfiled one and stores that as its filed one.
+    # a form whose values were stored before 3a2, {full name: value}, read as one form part.
+    # The API never returns it; download draws a filed form from it, or, when it is empty,
+    # resolves the form from the current intake as for an unfiled one and stores that as its
+    # filed one.
     field_values = EncryptedTextField(blank=True, default="", help_text="Encrypted JSON")
 
     # Schema / template version (reproducibility)

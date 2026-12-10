@@ -538,7 +538,6 @@ def _maria_torres() -> dict:
                 "amount_owed": Decimal("4200.00"),
                 "monthly_payment": Decimal("85.00"),
                 "is_in_collections": True,
-                "consumer_business_classification": "consumer",
             },
             {
                 **_claim(
@@ -564,7 +563,6 @@ def _maria_torres() -> dict:
                 "amount_owed": Decimal("12800.00"),
                 "monthly_payment": Decimal("0.00"),
                 "is_in_collections": True,
-                "consumer_business_classification": "consumer",
             },
             {
                 **_claim("3 Demo Rd", "Riverwoods", "IL", "60015", last_4="3003", date="05/2024"),
@@ -573,7 +571,6 @@ def _maria_torres() -> dict:
                 "amount_owed": Decimal("3500.00"),
                 "monthly_payment": Decimal("120.00"),
                 "is_in_collections": False,
-                "consumer_business_classification": "consumer",
             },
         ],
         "contracts": [
@@ -716,7 +713,6 @@ def _james_washington() -> dict:
                 "amount_owed": Decimal("9800.00"),
                 "monthly_payment": Decimal("200.00"),
                 "is_in_collections": False,
-                "consumer_business_classification": "consumer",
             },
             {
                 **_claim(
@@ -736,7 +732,6 @@ def _james_washington() -> dict:
                 "amount_owed": Decimal("8500.00"),
                 "monthly_payment": Decimal("350.00"),
                 "is_in_collections": False,
-                "consumer_business_classification": "consumer",
                 "is_secured": True,
                 "collateral_description": "2019 Toyota Camry",
             },
@@ -915,7 +910,6 @@ def _priya_sharma() -> dict:
                 "amount_owed": Decimal("22000.00"),
                 "monthly_payment": Decimal("500.00"),
                 "is_in_collections": False,
-                "consumer_business_classification": "consumer",
             },
             {
                 **_claim(
@@ -941,7 +935,6 @@ def _priya_sharma() -> dict:
                 "amount_owed": Decimal("35000.00"),
                 "monthly_payment": Decimal("0.00"),
                 "is_in_collections": True,
-                "consumer_business_classification": "consumer",
             },
             {
                 "creditor_name": "Kestrel Auto Finance",
@@ -949,7 +942,6 @@ def _priya_sharma() -> dict:
                 "amount_owed": Decimal("14900.00"),
                 "monthly_payment": Decimal("450.00"),
                 "is_in_collections": False,
-                "consumer_business_classification": "consumer",
                 "is_secured": True,
                 "collateral_description": "2021 Honda CR-V EX",
                 **_claim(
@@ -984,7 +976,6 @@ def _priya_sharma() -> dict:
                 "amount_owed": Decimal("3000.00"),
                 "monthly_payment": Decimal("200.00"),
                 "is_in_collections": False,
-                "consumer_business_classification": "consumer",
             },
         ],
         "contracts": [
@@ -1214,7 +1205,6 @@ def _deshawn_mitchell() -> dict:
                 "amount_owed": Decimal("160000.00"),
                 "monthly_payment": Decimal("1200.00"),
                 "is_in_collections": False,
-                "consumer_business_classification": "consumer",
                 "is_secured": True,
                 "collateral_description": "Single-family home, 7823 S Sangamon St",
                 "home_payment_line": "first",
@@ -1226,7 +1216,6 @@ def _deshawn_mitchell() -> dict:
                 "amount_owed": Decimal("6700.00"),
                 "monthly_payment": Decimal("0.00"),
                 "is_in_collections": True,
-                "consumer_business_classification": "consumer",
             },
             {
                 **_claim(
@@ -1252,7 +1241,6 @@ def _deshawn_mitchell() -> dict:
                 "amount_owed": Decimal("800.00"),
                 "monthly_payment": Decimal("0.00"),
                 "is_in_collections": True,
-                "consumer_business_classification": "consumer",
             },
             {
                 **_claim(
@@ -1278,7 +1266,6 @@ def _deshawn_mitchell() -> dict:
                 "amount_owed": Decimal("4200.00"),
                 "monthly_payment": Decimal("0.00"),
                 "is_in_collections": True,
-                "consumer_business_classification": "consumer",
             },
         ],
         "contracts": [],
@@ -1422,7 +1409,6 @@ def _sarah_chen() -> dict:
                 "amount_owed": Decimal("28000.00"),
                 "monthly_payment": Decimal("0.00"),
                 "is_in_collections": False,
-                "consumer_business_classification": "consumer",
             },
             {
                 **_claim(
@@ -1449,7 +1435,6 @@ def _sarah_chen() -> dict:
                 "amount_owed": Decimal("3400.00"),
                 "monthly_payment": Decimal("0.00"),
                 "is_in_collections": True,
-                "consumer_business_classification": "consumer",
             },
         ],
         "contracts": [
@@ -1617,7 +1602,6 @@ def _andres_kettleby() -> dict:
                 # His brother drives the car and pays the loan he co-signed
                 "monthly_payment": Decimal("0.00"),
                 "is_in_collections": False,
-                "consumer_business_classification": "consumer",
                 "is_secured": True,
                 "collateral_description": "2017 Honda Fit, co-owned with my brother",
             },
@@ -1628,7 +1612,6 @@ def _andres_kettleby() -> dict:
                 "amount_owed": Decimal("640.00"),
                 "monthly_payment": Decimal("0.00"),
                 "is_in_collections": False,
-                "consumer_business_classification": "consumer",
             },
             {
                 **_claim(
@@ -1653,7 +1636,6 @@ def _andres_kettleby() -> dict:
                 "amount_owed": Decimal("3850.00"),
                 "monthly_payment": Decimal("0.00"),
                 "is_in_collections": True,
-                "consumer_business_classification": "consumer",
             },
             {
                 **_claim("1650 N Farnsworth Ave", "Aurora", "IL", "60505", date="10/03/2025"),
@@ -1662,7 +1644,6 @@ def _andres_kettleby() -> dict:
                 "amount_owed": Decimal("1180.00"),
                 "monthly_payment": Decimal("0.00"),
                 "is_in_collections": False,
-                "consumer_business_classification": "business",
             },
             {
                 **_claim(
@@ -1678,7 +1659,6 @@ def _andres_kettleby() -> dict:
                 "amount_owed": Decimal("380.00"),
                 "monthly_payment": Decimal("0.00"),
                 "is_in_collections": False,
-                "consumer_business_classification": "consumer",
             },
             {
                 **_claim("PO Box 31544", "Wilmington", "DE", "19850", date="09/05/2025"),
@@ -1687,7 +1667,6 @@ def _andres_kettleby() -> dict:
                 "amount_owed": Decimal("4100.00"),
                 "monthly_payment": Decimal("0.00"),
                 "is_in_collections": False,
-                "consumer_business_classification": "consumer",
             },
             {
                 **_claim("PO Box 60917", "Phoenix", "AZ", "85082", date="05/10/2019"),
@@ -1696,7 +1675,6 @@ def _andres_kettleby() -> dict:
                 "amount_owed": Decimal("6420.00"),
                 "monthly_payment": Decimal("0.00"),
                 "is_in_collections": False,
-                "consumer_business_classification": "consumer",
             },
             {
                 **_claim(
@@ -1707,7 +1685,6 @@ def _andres_kettleby() -> dict:
                 "amount_owed": Decimal("1760.00"),
                 "monthly_payment": Decimal("0.00"),
                 "is_in_collections": False,
-                "consumer_business_classification": "consumer",
             },
             {
                 **_claim(
@@ -1723,7 +1700,6 @@ def _andres_kettleby() -> dict:
                 "amount_owed": Decimal("1850.00"),
                 "monthly_payment": Decimal("0.00"),
                 "is_in_collections": False,
-                "consumer_business_classification": "consumer",
             },
             {
                 **_claim("PO Box 15022", "Columbus", "OH", "43218", date="10/18/2021"),
@@ -1732,7 +1708,6 @@ def _andres_kettleby() -> dict:
                 "amount_owed": Decimal("2980.00"),
                 "monthly_payment": Decimal("0.00"),
                 "is_in_collections": False,
-                "consumer_business_classification": "consumer",
             },
             {
                 **_claim(
@@ -1751,7 +1726,6 @@ def _andres_kettleby() -> dict:
                 "amount_owed": Decimal("2140.00"),
                 "monthly_payment": Decimal("0.00"),
                 "is_in_collections": False,
-                "consumer_business_classification": "business",
             },
         ],
         "contracts": [

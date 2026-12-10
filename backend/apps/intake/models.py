@@ -277,8 +277,9 @@ class IncomeInfo(IncomeDetail):
     )
     # Line 1's answer, encrypted. The serializer takes only MARITAL_ANSWERS.
     marital_status = EncryptedCharField(max_length=30, null=True, blank=True)
-    # The total the Income step saved before step 2. It is no longer written, and stays for
-    # one release as the only record of what an earlier filer entered.
+    # The total the Income step saved before step 2. It is no longer written, and stays
+    # until after the first production deploy (owner J1, 4j) as the only record of what an
+    # earlier filer entered.
     monthly_income = EncryptedTextField(null=True, blank=True, help_text="6-month income array")
     # JSON text of the array, encrypted; get_monthly_income() parses it.
     # No default: an amount the filer never gave stays empty. A default of 0 would give
@@ -537,7 +538,8 @@ class ExpenseInfo(models.Model):
         "other_expenses",
     )
     # Retired columns: the payments come from the debts and leases that pay them (3c4). They
-    # stay in the table, encrypted, and no total reads them.
+    # stay in the table, encrypted, until after the first production deploy (owner J1, 4j),
+    # and no total reads them.
     LEGACY_FIELDS: ClassVar[tuple[str, ...]] = ("vehicle_payment", "other_property_mortgages")
     SPECIFY_FIELDS: ClassVar[tuple[str, ...]] = (
         "utilities_specify",
@@ -716,12 +718,6 @@ class AssetInfo(models.Model):
         null=True,
         blank=True,
         help_text="Value of the entire property, when the filer owns a share",
-    )
-    amount_owed = EncryptedDecimalField(
-        max_digits=12,
-        decimal_places=2,
-        default=0,
-        help_text="Outstanding loan or lien amount",
     )
 
     # For bank/financial accounts
@@ -1718,12 +1714,6 @@ class DebtInfo(models.Model):
         ("other", "Other Amount Owed"),
     ]
 
-    PRIORITY_CHOICES: ClassVar[list[tuple[str, str]]] = [
-        ("unsecured", "Unsecured (Credit Card, Medical)"),
-        ("secured", "Secured (Car Loan, Mortgage)"),
-        ("priority", "Priority (Taxes, Child Support)"),
-    ]
-
     DATA_SOURCE_CHOICES: ClassVar[list[tuple[str, str]]] = [
         ("manual", "Manually Entered"),
         ("credit_report", "Credit Report"),
@@ -1742,12 +1732,6 @@ class DebtInfo(models.Model):
     # Draft until counsel rules on C-17 (DIG-280).
     creditor_name = EncryptedCharField(max_length=255, help_text="Name of creditor")
     debt_type = models.CharField(max_length=30, choices=DEBT_TYPE_CHOICES)
-    priority_classification = models.CharField(
-        max_length=30,
-        choices=PRIORITY_CHOICES,
-        default="unsecured",
-        help_text="Legal classification for bankruptcy filing",
-    )
 
     # Amount information (encrypted)
     account_number = EncryptedCharField(
@@ -1774,17 +1758,6 @@ class DebtInfo(models.Model):
     )
     notes = EncryptedTextField(blank=True, help_text="Additional context about this amount owed")
 
-    # Chapter 7 classification fields
-    consumer_business_classification = models.CharField(
-        max_length=20,
-        choices=[
-            ("consumer", "Consumer Debt"),
-            ("business", "Business Debt"),
-        ],
-        default="consumer",
-        help_text="Consumer vs business classification for means test applicability (11 U.S.C. § 707(b))",
-    )
-
     is_secured = models.BooleanField(
         default=False,
         help_text="Secured debts go on Schedule D; unsecured on Schedule E/F",
@@ -1793,11 +1766,6 @@ class DebtInfo(models.Model):
     collateral_description = EncryptedTextField(
         blank=True,
         help_text="Description of collateral if secured debt (e.g., '2020 Honda Civic VIN: 12345')",
-    )
-
-    is_priority = models.BooleanField(
-        default=False,
-        help_text="Priority unsecured debts (e.g., taxes, child support) on Schedule E/F Part 1",
     )
 
     date_incurred = EncryptedTextField(
@@ -1896,7 +1864,7 @@ class DebtInfo(models.Model):
         db_table = "debt_info"
 
     def __str__(self) -> str:
-        return f"DebtInfo {self.pk} ({self.get_debt_type_display()}, {self.get_consumer_business_classification_display()})"
+        return f"DebtInfo {self.pk} ({self.get_debt_type_display()})"
 
     def get_lien(self) -> dict | None:
         return None if self.lien is None else json.loads(self.lien)

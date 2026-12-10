@@ -50,7 +50,7 @@ DigniFi compares each filer's income with this table on Form 122A-1 (line 13), a
 
 From the day after the last row's `valid_through` until the new row is loaded:
 
-- **Filers** see this sentence: "DigniFi doesn't have the income figures for today's date yet, so it can't prepare your forms. Please try again later." The forms views return it as a 422: Generate All, Generate, Regenerate, the download of an unfiled form, and the packet list of a completed intake. The eligibility check after Complete returns it as a 400, so the filer stays on the Review step.
+- **Filers** see this sentence: "DigniFi doesn't have the income figures for today's date yet, so it can't prepare your forms. Please try again later." The forms views return it as a 422: Generate All, Generate, Regenerate, the download of an unfiled form or of a filed one with no stored values, and the packet list of a completed intake. The eligibility check after Complete returns it as a 400, so the filer stays on the Review step.
 - **Logs and Sentry** get one error line per refusal, naming only the table, the date and the district: `No Census median income table in force on 2026-11-01 for district ilnd`.
 - **`seed_demo_data`** prints a message pointing to this page and changes nothing, even with `--reset`. The E2E journeys fail, in CI too, since they run on the real date.
 

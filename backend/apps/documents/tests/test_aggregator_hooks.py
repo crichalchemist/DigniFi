@@ -14,9 +14,7 @@ from apps.intake.models import IntakeSession
 class TestAggregatorHooks(TestCase):
     def setUp(self):
         self.user = get_user_model().objects.create_user("testuser", "test@test.com", "pass")
-        self.district = District.objects.create(
-            name="Test District", state="IL", filing_fee_chapter_7=0.00
-        )
+        self.district = District.objects.create(name="Test District", state="IL")
         self.session = IntakeSession.objects.create(user=self.user, district=self.district)
         self.client = APIClient()
         self.client.force_authenticate(user=self.user)

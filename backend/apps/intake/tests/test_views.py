@@ -3,7 +3,6 @@ Tests for IntakeSessionViewSet PATCH behaviour.
 """
 
 from datetime import date
-from decimal import Decimal
 
 import pytest
 from rest_framework.test import APIClient
@@ -22,7 +21,6 @@ def auth_client_with_session(db):
         name="Illinois Northern",
         state="IL",
         court_name="U.S. Bankruptcy Court ILND",
-        filing_fee_chapter_7=Decimal("338.00"),
     )
     session = IntakeSession.objects.create(user=user, district=district)
     client = APIClient()

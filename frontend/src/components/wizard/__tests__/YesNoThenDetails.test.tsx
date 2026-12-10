@@ -44,6 +44,24 @@ describe('YesNoThenDetails', () => {
     expect(fieldset.textContent).toBe('Did you own a business?*NoYesdetails');
   });
 
+  it("an unanswered question's note describes its group until it is answered", () => {
+    const { rerender } = ask({ unanswered: true });
+    expect(
+      screen.getByRole('group', { name: /Did you own a business/ })
+    ).toHaveAccessibleDescription(NOT_ANSWERED_YET);
+    rerender(
+      <YesNoThenDetails
+        question="Did you own a business?"
+        name="owned_business"
+        value={null}
+        onChange={() => {}}
+      />
+    );
+    expect(
+      screen.getByRole('group', { name: /Did you own a business/ })
+    ).toHaveAccessibleDescription('');
+  });
+
   it('the legend takes focus through its ref', () => {
     const legendRef = createRef<HTMLLegendElement>();
     ask({ legendRef });

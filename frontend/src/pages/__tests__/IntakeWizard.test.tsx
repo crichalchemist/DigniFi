@@ -355,13 +355,9 @@ describe('IntakeWizard handleComplete routing', { timeout: 30_000 }, () => {
     );
   });
 
-  it.each([
-    [true, 'at_or_below_median'],
-    [false, 'presumption'],
-    [null, 'cannot_work_out'],
-  ])(
-    'opens the filing-fee page after Complete whatever the means test returns (passes %s)',
-    async (passes, outcome) => {
+  it.each([['at_or_below_median'], ['presumption'], ['cannot_work_out']])(
+    'opens the filing-fee page after Complete whatever the means test returns (%s)',
+    async (outcome) => {
       renderWizard();
       await screen.findByRole('button', { name: /complete intake/i });
       // Registered after the session GET resolves, as the test it replaces did (load race)
@@ -369,8 +365,7 @@ describe('IntakeWizard handleComplete routing', { timeout: 30_000 }, () => {
         http.post('http://localhost:8000/api/intake/sessions/:id/calculate_means_test/', () =>
           HttpResponse.json({
             means_test_result: {
-              passes_means_test: passes,
-              cmi: passes ? 1000 : 9000,
+              cmi: outcome === 'at_or_below_median' ? 1000 : 9000,
               median_income_threshold: 5000,
               outcome,
               tables_gap: null,
@@ -6447,7 +6442,6 @@ describe('IntakeWizard contracts and codebtors', { timeout: 15_000 }, () => {
         calls.push(bodies.length);
         return HttpResponse.json({
           means_test_result: {
-            passes_means_test: true,
             cmi: 1000,
             median_income_threshold: 5000,
             outcome: 'at_or_below_median',

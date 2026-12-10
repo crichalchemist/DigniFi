@@ -7,7 +7,6 @@ and a save that leaves `ssn` out keeps the stored one.
 """
 
 from datetime import date
-from decimal import Decimal
 
 import pytest
 from rest_framework.test import APIClient
@@ -26,7 +25,6 @@ def session(db):
         name="Illinois Northern",
         state="IL",
         court_name="U.S. Bankruptcy Court ILND",
-        filing_fee_chapter_7=Decimal("338.00"),
     )
     user = User.objects.create_user(username="filer", password="pw")
     return IntakeSession.objects.create(user=user, district=district)

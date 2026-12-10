@@ -747,7 +747,13 @@ export function IncomeInfoStep({
 
           {pick === 'not_filing' && (
             // The answer above is this question's words, so they name it without showing twice
-            <fieldset className="form-field fee-waiver-question" aria-label={MARRIED_NOT_FILING}>
+            <fieldset
+              className="form-field fee-waiver-question"
+              aria-label={MARRIED_NOT_FILING}
+              aria-describedby={
+                !formData.marital_status ? 'spouse_household-unanswered' : undefined
+              }
+            >
               <label className="fee-waiver-checkbox">
                 <input
                   type="radio"
@@ -772,7 +778,11 @@ export function IncomeInfoStep({
               <p id="living-separately-declaration" className="form-help-text">
                 {LIVING_SEPARATELY_DECLARATION}
               </p>
-              {!formData.marital_status && <p className="form-help-text">{NOT_ANSWERED_YET}</p>}
+              {!formData.marital_status && (
+                <p id="spouse_household-unanswered" className="form-help-text">
+                  {NOT_ANSWERED_YET}
+                </p>
+              )}
             </fieldset>
           )}
         </fieldset>

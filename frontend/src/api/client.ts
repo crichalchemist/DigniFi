@@ -631,7 +631,7 @@ export const formsAPI = {
   /**
    * Generate every form in the session's packet
    * POST /api/forms/generate_all/
-   * Sent once, never retried: a slow or failed run is not repeated behind the filer's back
+   * Sent once, and again only after a 401 and a successful token refresh (`apiFetchOnce`); never retried: a slow or failed run is not repeated behind the filer's back
    * (step 3a2 spec §7). The dashboard shows the error, and the filer can press again.
    */
   generateAll: async (sessionId: number): Promise<GenerateAllFormsResponse> => {

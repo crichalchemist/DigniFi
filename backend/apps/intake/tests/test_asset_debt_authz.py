@@ -5,8 +5,6 @@ onto another user's intake session, even though the ``session`` PK is
 client-supplied and enumerable. ``get_queryset`` scopes reads; these guard writes.
 """
 
-from decimal import Decimal
-
 import pytest
 from rest_framework.test import APIClient
 
@@ -21,7 +19,6 @@ def _district(code="ILND"):
         name="Illinois Northern",
         state="IL",
         court_name="U.S. Bankruptcy Court ILND",
-        filing_fee_chapter_7=Decimal("338.00"),
     )
 
 

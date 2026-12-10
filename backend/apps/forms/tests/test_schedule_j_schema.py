@@ -142,7 +142,6 @@ def session(db):
         name="Northern District of Illinois",
         state="IL",
         court_name="U.S. Bankruptcy Court",
-        filing_fee_chapter_7=Decimal("338.00"),
     )
     session = IntakeSession.objects.create(user=user, district=district)
     # line 2 refuses a list never answered (3e1 spec §9.2): "no one" here

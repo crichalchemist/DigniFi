@@ -870,6 +870,8 @@ export const WHAT_DOES_THIS_MEAN = 'What does this mean?';
 export const COUNTY_OUTSIDE_DISTRICT =
   'DigniFi prepares forms only for the Northern District of Illinois. Its 18 counties are the ones in this list.';
 
+export const COUNTY_NOT_CHOSEN = 'Please choose your county';
+
 // ============================================================================
 // Income Step
 // ============================================================================
@@ -880,10 +882,16 @@ export const SPOUSE_FILING_INFO =
 export const HOUSEHOLD_NO_NAMES =
   "List everyone who lives with you, and anyone you support who lives somewhere else. Don't include yourself. Don't type anyone's name.";
 
+export const HOUSEHOLD_TITLE = 'People in your home, and people you support';
+
 // DRAFT: counsel C-3
 export const LIVES_WITH_YOU_HELP = 'Answer Yes if this person lives in your home with you.';
 
 export const NO_ONE_ELSE = 'No one else lives with me or depends on me.';
+
+export const LIVES_WITH_YOU_QUESTION = 'Lives with you?';
+
+export const CLAIMED_OR_SUPPORTED_QUESTION = 'Claimed on your tax return, or supported by you?';
 
 export const SPOUSE_DEPENDENT_QUESTION = 'Is your spouse a dependent of yours?';
 

@@ -248,9 +248,7 @@ def test_the_predicates_read_the_record_and_are_false_without_one():
         "petition_pending_case_yes": ("pending_case_answer", "yes"),
         "petition_sole_proprietor_yes": ("sole_proprietor_answer", "yes"),
         "petition_hazard_yes": ("hazard_answer", "yes"),
-        "petition_rents_yes": ("rents_residence", "yes"),
         "petition_debt_nature_neither": ("debt_nature", "neither"),
-        "petition_credit_counseling_exigent": ("credit_counseling", "exigent"),
         "petition_paid_preparer_yes": ("paid_preparer", "yes"),
     }
     for name, (key, value) in pairs.items():
@@ -350,8 +348,6 @@ def test_every_petition_rule_has_a_fix_on_the_step_that_asks_it():
 
 @pytest.fixture
 def db_session(db):
-    from decimal import Decimal
-
     from apps.districts.models import District
     from apps.intake.models import IntakeSession
     from apps.users.models import User
@@ -361,7 +357,6 @@ def db_session(db):
         name="Illinois Northern",
         state="IL",
         court_name="U.S. Bankruptcy Court ILND",
-        filing_fee_chapter_7=Decimal("338.00"),
     )
     user = User.objects.create_user(username="filer", password="pw")
     return IntakeSession.objects.create(user=user, district=district)

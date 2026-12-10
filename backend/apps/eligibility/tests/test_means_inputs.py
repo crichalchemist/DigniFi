@@ -75,7 +75,6 @@ def session(db):
         name="Northern District of Illinois",
         state="IL",
         court_name="U.S. Bankruptcy Court, Northern District of Illinois",
-        filing_fee_chapter_7=Decimal("338.00"),
     )
     user = User.objects.create_user(username="means_inputs", password="pw")
     session = IntakeSession.objects.create(user=user, district=district)
