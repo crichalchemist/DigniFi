@@ -1493,7 +1493,6 @@ def _stale_means_test(session, cmi):
             "district": session.district,
             "median_income_threshold": Decimal("71304.00"),
             "calculated_cmi": Decimal(cmi),
-            "passes_means_test": Decimal(cmi) * 12 <= Decimal("71304.00"),
         },
     )
 

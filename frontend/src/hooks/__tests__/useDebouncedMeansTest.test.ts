@@ -8,7 +8,6 @@ import { MEANS_TEST_WAITING } from '../../constants/copy';
 const CALCULATE = 'http://localhost:8000/api/intake/sessions/:id/calculate_means_test/';
 
 const RESULT = {
-  passes_means_test: null,
   cmi: 9000,
   median_income_threshold: 100000,
   family_size: 4,

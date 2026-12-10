@@ -566,7 +566,7 @@ class TestMeansTestCalculation:
         assert response.status_code == status.HTTP_200_OK
         assert "session_id" in response.data
         result = response.data["means_test_result"]
-        assert result["passes_means_test"] is True
+        assert result["outcome"] == "at_or_below_median"
         assert Decimal(result["cmi"]) == Decimal("4000.00")
         assert "median_income_threshold" in result
         assert "outcome" in result
@@ -622,7 +622,7 @@ class TestMeansTestCalculation:
         assert "qualifies_for_fee_waiver" not in result
         assert "message" not in result
         assert summary.status_code == status.HTTP_200_OK
-        assert summary.data["means_test"] == {"passes": True, "outcome": "at_or_below_median"}
+        assert summary.data["means_test"] == {"outcome": "at_or_below_median"}
 
 
 @pytest.mark.django_db

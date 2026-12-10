@@ -135,7 +135,6 @@ export const createMockSession = (overrides?: Partial<IntakeSession>): IntakeSes
 export const createMockMeansTestResult = (
   overrides?: Partial<MeansTestResult>
 ): MeansTestResult => ({
-  passes_means_test: true,
   cmi: 3500,
   median_income_threshold: 71304,
   family_size: 1,

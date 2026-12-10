@@ -6,7 +6,6 @@ from decimal import Decimal
 from django.db import models
 from django.utils import timezone
 from encrypted_model_fields.fields import (
-    EncryptedBooleanField,
     EncryptedCharField,
     EncryptedTextField,
 )
@@ -27,31 +26,13 @@ from .cmi import (
 )
 from .means_inputs import read_inputs, read_tables
 from .means_lines import (
-    AT_OR_BELOW_MEDIAN,
     CANNOT_WORK_OUT,
-    MILITARY_EXCLUSION,
-    NO_PRESUMPTION,
-    NOT_CONSUMER,
-    PRESUMPTION,
-    VETERAN_EXEMPTION,
     route_outcome,
     work_out,
 )
 
 # The means test's dated table, by the name its refusals log and calculation_details records.
 MEDIAN_TABLE = "Census median income"
-
-# passes_means_test by outcome, kept one release; empty while the result can't be worked out,
-# and under a line 3 exclusion, whose box 3 says the test doesn't apply now but could later.
-PASSES = {
-    AT_OR_BELOW_MEDIAN: True,
-    NO_PRESUMPTION: True,
-    PRESUMPTION: False,
-    CANNOT_WORK_OUT: None,
-    NOT_CONSUMER: True,
-    VETERAN_EXEMPTION: True,
-    MILITARY_EXCLUSION: None,
-}
 
 
 class MeansTest(models.Model):
@@ -71,16 +52,6 @@ class MeansTest(models.Model):
     )
 
     # Results
-    passes_means_test = models.BooleanField(
-        null=True,
-        help_text=(
-            "Kept one release; nothing reads it for a decision. True at or below the median, "
-            "with no presumption, with debts not primarily consumer debts or under the disabled "
-            "veteran's exemption, False under a presumption, empty while the result can't be "
-            "worked out or while the means test doesn't apply now (a line 3 exclusion) "
-            "(DIG-226)."
-        ),
-    )
     outcome = EncryptedCharField(
         max_length=20,
         null=True,
@@ -89,32 +60,6 @@ class MeansTest(models.Model):
             "at_or_below_median, cannot_work_out, no_presumption, presumption, not_consumer, "
             "veteran_exemption or military_exclusion; empty until worked out after 3h1."
         ),
-    )
-
-    # Unused since 3h1; the housekeeping PR drops them.
-    total_allowable_expenses = EncryptedDecimalField(
-        max_digits=12,
-        decimal_places=2,
-        default=Decimal("0"),
-        help_text="Unused since 3h1; the housekeeping PR drops it.",
-    )
-    disposable_income = EncryptedDecimalField(
-        max_digits=12,
-        decimal_places=2,
-        default=Decimal("0"),
-        help_text="Unused since 3h1; the housekeeping PR drops it.",
-    )
-    priority_debts_monthly = EncryptedDecimalField(
-        max_digits=12,
-        decimal_places=2,
-        default=Decimal("0"),
-        help_text="Unused since 3h1; the housekeeping PR drops it.",
-    )
-    passes_above_median = EncryptedBooleanField(
-        default=False, help_text="Unused since 3h1; the housekeeping PR drops it."
-    )
-    above_median_calculated = EncryptedBooleanField(
-        default=False, help_text="Unused since 3h1; the housekeeping PR drops it."
     )
 
     # Encrypted calculation details to protect potential PII
@@ -220,7 +165,6 @@ class MeansTest(models.Model):
         details.setdefault("tables", [])
         details.setdefault("tables_gap", None)
         details.setdefault("open_on", None)
-        passes_test = PASSES[outcome]
 
         # Store calculation details (encrypted). JSON has no Decimal, and an empty box stays empty.
         income_by_source = {}
@@ -257,7 +201,6 @@ class MeansTest(models.Model):
                 "income_by_source": income_by_source,
                 "marital_status": income_info.marital_status,
                 "spouse_cmi": None if spouse_cmi is None else float(spouse_cmi),
-                "passes_test": passes_test,
                 "calculated_at": timezone.now().isoformat(),
                 "statute_citation": "11 U.S.C. § 707(b)",
             }
@@ -267,7 +210,6 @@ class MeansTest(models.Model):
         self.calculated_cmi = cmi
         self.median_income_threshold = median_income_threshold
         self.outcome = outcome
-        self.passes_means_test = passes_test
         self.set_calculation_details(details)
 
         return outcome

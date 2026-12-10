@@ -188,7 +188,7 @@ class TestBelowMedianIncomePassesMeansTest:
         calculator = MeansTestCalculator(session)
         result = calculator.calculate()
 
-        assert result["passes_means_test"] is True
+        assert result["outcome"] == "at_or_below_median"
         assert result["cmi"] == Decimal("5000.00")
         assert result["median_income_threshold"] == Decimal("71304.00")
         assert result["family_size"] == 1
@@ -210,7 +210,7 @@ class TestBelowMedianIncomePassesMeansTest:
         calculator = MeansTestCalculator(session)
         result = calculator.calculate()
 
-        assert result["passes_means_test"] is True
+        assert result["outcome"] == "at_or_below_median"
         assert result["cmi"] == Decimal("7000.00")
         assert result["median_income_threshold"] == Decimal("91526.00")
         assert result["family_size"] == 2  # Filer + spouse
@@ -229,7 +229,7 @@ class TestBelowMedianIncomePassesMeansTest:
         calculator = MeansTestCalculator(session)
         result = calculator.calculate()
 
-        assert result["passes_means_test"] is True
+        assert result["outcome"] == "at_or_below_median"
         assert result["cmi"] == Decimal("8500.00")
         assert result["median_income_threshold"] == Decimal("110712.00")
         assert result["family_size"] == 3  # Filer + 2 children
@@ -255,7 +255,6 @@ class TestAboveMedianIncomeCannotBeWorkedOutYet:
         result = calculator.calculate()
 
         assert result["outcome"] == "cannot_work_out"
-        assert result["passes_means_test"] is None
         assert result["cmi"] == Decimal("80000.00")
         assert result["median_income_threshold"] == Decimal("71304.00")
         assert result["family_size"] == 1
@@ -307,7 +306,6 @@ class TestAboveMedianIncomeCannotBeWorkedOutYet:
         result = calculator.calculate()
 
         assert result["outcome"] == "cannot_work_out"
-        assert result["passes_means_test"] is None
         assert result["cmi"] == Decimal("140000.00")
         assert result["median_income_threshold"] == Decimal("110712.00")
         assert result["family_size"] == 3  # Filer + 2 children at home
@@ -332,7 +330,6 @@ class TestAtMedianIncomeEdgeCase:
         calculator = MeansTestCalculator(session)
         result = calculator.calculate()
 
-        assert result["passes_means_test"] is True
         # § 707(b)(7) reads "equal to or less than": at the median is not above it (W-1)
         assert result["outcome"] == "at_or_below_median"
         assert result["cmi"] == Decimal("5942.00")
@@ -350,7 +347,6 @@ class TestAtMedianIncomeEdgeCase:
         result = MeansTestCalculator(session).calculate()
 
         assert result["outcome"] == "cannot_work_out"
-        assert result["passes_means_test"] is None
         assert "form_122a2" in packet(session)
 
     def test_fractional_cent_cmi_rounds_before_the_median_comparison(self, session, median_income):
@@ -368,7 +364,7 @@ class TestAtMedianIncomeEdgeCase:
         result = MeansTestCalculator(session).calculate()
 
         assert result["cmi"] == Decimal("5942.00")
-        assert result["passes_means_test"] is True
+        assert result["outcome"] == "at_or_below_median"
         assert "form_122a2" not in packet(session)
         assert DERIVATIONS["cmi"](session) == "5942.00"
         assert DERIVATIONS["line12b_annualized_cmi"](session) == "71304.00"
@@ -429,7 +425,6 @@ class TestNoFeeWaiverVerdict:
         result = calculator.calculate()
 
         assert result["cmi"] == Decimal(wages)
-        assert result["passes_means_test"] is True  # every figure is under the $5,942 median
         assert "qualifies_for_fee_waiver" not in result
         assert "qualifies_fee_waiver" not in result["details"]
         assert result["outcome"] == "at_or_below_median"
@@ -551,7 +546,7 @@ class TestRecalculationIdempotency:
 
         # First calculation: below median
         result1 = calculator.calculate()
-        assert result1["passes_means_test"] is True
+        assert result1["outcome"] == "at_or_below_median"
 
         # Update income to above median
         income_info.monthly_gross_wages = Decimal("80000.00")
@@ -562,7 +557,6 @@ class TestRecalculationIdempotency:
 
         # Still above the median: cannot_work_out, no passes/fails verdict
         assert result2["outcome"] == "cannot_work_out"
-        assert result2["passes_means_test"] is None
         assert result2["cmi"] == Decimal("80000.00")
 
         # Still only 1 MeansTest record
@@ -640,7 +634,7 @@ class TestIncomeFromSeveralSources:
         result = calculator.calculate()
 
         assert result["cmi"] == Decimal("5000.00")
-        assert result["passes_means_test"] is True
+        assert result["outcome"] == "at_or_below_median"
 
 
 @pytest.mark.django_db
@@ -663,7 +657,6 @@ class TestAnnualizedComparison:
         result = MeansTestCalculator(session).calculate()
 
         assert result["outcome"] == "cannot_work_out"
-        assert result["passes_means_test"] is None
         assert result["details"]["annualized_cmi"] == 120000.00
 
 
@@ -701,7 +694,6 @@ class TestTheOldHouseholdSizeBox:
         assert result["family_size"] == 1
         assert result["median_income_threshold"] == Decimal("71304.00")
         assert result["outcome"] == "cannot_work_out"
-        assert result["passes_means_test"] is None
 
 
 @pytest.fixture
@@ -745,7 +737,7 @@ class TestRecalculatingAcrossTheMedian:
     ):
         session = session_with_above_median_income
         first = MeansTestCalculator(session).calculate()
-        assert (first["outcome"], first["passes_means_test"]) == ("cannot_work_out", None)
+        assert first["outcome"] == "cannot_work_out"
 
         session.income_info.monthly_gross_wages = Decimal("5000.00")
         session.income_info.save()
@@ -753,7 +745,7 @@ class TestRecalculatingAcrossTheMedian:
 
         stored = MeansTest.objects.get(session=session)
         assert (second["outcome"], second["details"]["tables"]) == ("at_or_below_median", [])
-        assert (stored.outcome, stored.passes_means_test) == ("at_or_below_median", True)
+        assert stored.outcome == "at_or_below_median"
 
 
 @pytest.mark.django_db
@@ -811,7 +803,6 @@ class TestAboveMedianEndToEnd:
 
         result = MeansTestCalculator(session).calculate()
         assert result["outcome"] == "cannot_work_out"
-        assert result["passes_means_test"] is None
 
         with pytest.raises(
             PreconditionMissing,

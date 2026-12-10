@@ -46,7 +46,6 @@ async function openPreviewWith(result: Record<string, unknown>) {
     http.post(CALCULATE, () =>
       HttpResponse.json({
         means_test_result: {
-          passes_means_test: true,
           cmi: 3500,
           median_income_threshold: 71304,
           family_size: 4,
@@ -123,7 +122,6 @@ describe('MeansTestPreview when the means test refuses', () => {
           if (calls === 1) {
             return HttpResponse.json({
               means_test_result: {
-                passes_means_test: true,
                 cmi: 3500,
                 median_income_threshold: 71304,
                 family_size: 1,
@@ -159,7 +157,6 @@ describe('MeansTestPreview with a result', () => {
   // The figure includes a spouse's income once the filer lives with them (3e1 spec §8.2)
   it('the means-test preview calls its figure Monthly income for the means test', async () => {
     await openPreviewWith({
-      passes_means_test: null,
       cmi: 13800,
       median_income_threshold: 137902,
       family_size: 4,
@@ -186,29 +183,27 @@ describe('MeansTestPreview with a result', () => {
     expect(screen.queryByText(/fee waiver/i)).not.toBeInTheDocument();
   });
 
-  it.each<[MeansOutcome, boolean | null, string[]]>([
+  it.each<[MeansOutcome, string[]]>([
     [
       'at_or_below_median',
-      true,
       [
         "Your income is at or below the median for a household of 4 in Illinois. Form 122A-2 doesn't apply to you.",
       ],
     ],
     [
       'cannot_work_out',
-      null,
       [
         'Your income is above the median for a household of 4, so Form 122A-2 applies.',
         "Its result can't be worked out until you answer the questions on the Form 122A-2 page, once you finish your intake.",
         "Being above the median doesn't mean a presumption of abuse applies.",
       ],
     ],
-    ['no_presumption', true, [MEANS_OUTCOME_NO_PRESUMPTION]],
-    ['presumption', false, [MEANS_OUTCOME_PRESUMPTION, PRESUMPTION_INSTRUCTIONS]],
+    ['no_presumption', [MEANS_OUTCOME_NO_PRESUMPTION]],
+    ['presumption', [MEANS_OUTCOME_PRESUMPTION, PRESUMPTION_INSTRUCTIONS]],
   ])(
     'shows the %s result in the form’s words, then the closing sentence once',
-    async (outcome, passes, sentences) => {
-      const { container } = await openPreviewWith({ outcome, passes_means_test: passes });
+    async (outcome, sentences) => {
+      const { container } = await openPreviewWith({ outcome });
 
       const text = container.querySelector('.means-test-preview-indicator-text');
       expect(container.querySelectorAll('.means-test-preview-indicator-text')).toHaveLength(1);
@@ -226,7 +221,6 @@ describe('MeansTestPreview with a result', () => {
   it('puts the closing sentence after the instructions for a presumption', async () => {
     const { container } = await openPreviewWith({
       outcome: 'presumption',
-      passes_means_test: false,
     });
 
     const body = container.querySelector('.means-test-preview-indicator')!.textContent!;
@@ -234,13 +228,13 @@ describe('MeansTestPreview with a result', () => {
     expect(body.indexOf(CLOSING)).toBeGreaterThan(body.indexOf(PRESUMPTION_INSTRUCTIONS));
   });
 
-  it.each<[MeansOutcome, boolean | null]>([
-    ['at_or_below_median', true],
-    ['cannot_work_out', null],
-    ['no_presumption', true],
-    ['presumption', false],
-  ])('uses the same markup, with no icon or verdict class, for %s', async (outcome, passes) => {
-    const { container } = await openPreviewWith({ outcome, passes_means_test: passes });
+  it.each<[MeansOutcome]>([
+    ['at_or_below_median'],
+    ['cannot_work_out'],
+    ['no_presumption'],
+    ['presumption'],
+  ])('uses the same markup, with no icon or verdict class, for %s', async (outcome) => {
+    const { container } = await openPreviewWith({ outcome });
 
     const indicator = container.querySelector('.means-test-preview-indicator')!;
     expect([...indicator.classList]).toEqual(['means-test-preview-indicator']);
@@ -248,13 +242,13 @@ describe('MeansTestPreview with a result', () => {
     expect(indicator.querySelector('svg:not(.upl-disclaimer-icon)')).toBeNull();
   });
 
-  it.each<[MeansOutcome, boolean | null]>([
-    ['at_or_below_median', true],
-    ['cannot_work_out', null],
-    ['no_presumption', true],
-    ['presumption', false],
-  ])('never says eligible or estimate for %s', async (outcome, passes) => {
-    const { container } = await openPreviewWith({ outcome, passes_means_test: passes });
+  it.each<[MeansOutcome]>([
+    ['at_or_below_median'],
+    ['cannot_work_out'],
+    ['no_presumption'],
+    ['presumption'],
+  ])('never says eligible or estimate for %s', async (outcome) => {
+    const { container } = await openPreviewWith({ outcome });
 
     expect(container.textContent).not.toMatch(/eligib|estimate/i);
   });
@@ -262,7 +256,6 @@ describe('MeansTestPreview with a result', () => {
   it('says the means test figures are missing under a table gap, still not implying a presumption', async () => {
     const { container } = await openPreviewWith({
       outcome: 'cannot_work_out',
-      passes_means_test: null,
       tables_gap: 'IRS expense standards',
     });
 
@@ -276,7 +269,6 @@ describe('MeansTestPreview with a result', () => {
   it('shows the military exclusion’s sentences and the closing sentence', async () => {
     const { container } = await openPreviewWith({
       outcome: 'military_exclusion',
-      passes_means_test: null,
       open_on: null,
     });
 
@@ -290,7 +282,6 @@ describe('MeansTestPreview with a result', () => {
   it('keeps the 122A-2 page sentence in the sidebar while the result waits on Amounts Owed', async () => {
     const { container } = await openPreviewWith({
       outcome: 'cannot_work_out',
-      passes_means_test: null,
       tables_gap: null,
       open_on: 'debts',
     });
@@ -302,7 +293,7 @@ describe('MeansTestPreview with a result', () => {
   });
 
   it('shows no outcome words and no closing sentence for a null outcome', async () => {
-    const { container } = await openPreviewWith({ outcome: null, passes_means_test: null });
+    const { container } = await openPreviewWith({ outcome: null });
 
     expect(container.querySelector('.means-test-preview-indicator')).toBeNull();
     expect(screen.queryByText(CLOSING)).not.toBeInTheDocument();
@@ -310,21 +301,9 @@ describe('MeansTestPreview with a result', () => {
   });
 
   it('shows no outcome words for a reply that has no outcome key at all (an older server)', async () => {
-    const { container } = await openPreviewWith({ passes_means_test: false });
+    const { container } = await openPreviewWith({});
 
     expect(container.querySelector('.means-test-preview-indicator')).toBeNull();
     expect(screen.queryByText(CLOSING)).not.toBeInTheDocument();
-  });
-
-  // C8.1: no screen picks its words from the truthiness of passes_means_test
-  it('picks its words from the outcome, never from passes_means_test', async () => {
-    const { container } = await openPreviewWith({
-      outcome: 'at_or_below_median',
-      passes_means_test: false,
-    });
-
-    expect(container.querySelector('.means-test-preview-indicator-text')!.textContent).toContain(
-      'at or below the median'
-    );
   });
 });

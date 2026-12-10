@@ -454,7 +454,6 @@ export interface PersonaData {
   review: PersonaReview;
   /** Form 122A-2's answers, given only by a persona above the median */
   means_test?: PersonaMeansTest;
-  expected: { passes_means_test: boolean };
 }
 
 /** Form 101 line 8, answered on the filing-fee page */
@@ -743,7 +742,6 @@ export const MARIA: PersonaData = {
     ],
   },
   review: REVIEW_ANSWERS,
-  expected: { passes_means_test: true },
 };
 
 export const JAMES: PersonaData = {
@@ -915,7 +913,6 @@ export const JAMES: PersonaData = {
     ],
   },
   review: REVIEW_ANSWERS,
-  expected: { passes_means_test: true },
 };
 
 export const PRIYA: PersonaData = {
@@ -1215,7 +1212,6 @@ export const PRIYA: PersonaData = {
     line_43: 'no',
   },
   review: REVIEW_ANSWERS,
-  expected: { passes_means_test: false },
 };
 
 export const DESHAWN: PersonaData = {
@@ -1476,7 +1472,6 @@ export const DESHAWN: PersonaData = {
     ],
   },
   review: REVIEW_ANSWERS,
-  expected: { passes_means_test: true },
 };
 
 export const SARAH: PersonaData = {
@@ -1618,7 +1613,6 @@ export const SARAH: PersonaData = {
     claims: [],
   },
   review: REVIEW_ANSWERS,
-  expected: { passes_means_test: true },
 };
 
 // Data from docs/testing/persona-briefs/andres-kettleby.md, with an SSN of the journey's own:
@@ -2004,5 +1998,4 @@ export const ANDRES: PersonaData = {
     ],
   },
   review: REVIEW_ANSWERS,
-  expected: { passes_means_test: true },
 };

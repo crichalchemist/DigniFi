@@ -239,7 +239,6 @@ def test_the_seed_gives_each_persona_their_stored_answers(
     )
     # Priya is above the median and her answers work the form out to a presumption (3h2)
     assert means_test.outcome == ("presumption" if persona == "priya" else "at_or_below_median")
-    assert means_test.passes_means_test is (False if persona == "priya" else True)
     forms = packet(session)
     assert ("form_122a2" in forms) is (persona == "priya")
     assert ("form_103b" in forms) is (persona in {"maria", "sarah"})

@@ -104,7 +104,6 @@ def test_a_waiver_filer_above_the_median_still_gets_103b(session):
         district=session.district,
         calculated_cmi=Decimal("12000.00"),
         median_income_threshold=Decimal("134366.00"),
-        passes_means_test=False,
     )
     forms = packet(_line_8(session, "waiver", **WAIVER))
     assert {"form_103b", "form_122a2"} <= set(forms)

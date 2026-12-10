@@ -82,7 +82,7 @@ def test_a_filer_who_typed_zero_income_has_a_cmi_of_zero(filer):
     answer_household(session)
 
     assert current_monthly_income(session.income_info) == Decimal("0.00")
-    assert MeansTestCalculator(session).calculate()["passes_means_test"] is True
+    assert MeansTestCalculator(session).calculate()["outcome"] == "at_or_below_median"
 
 
 def test_a_filer_living_on_social_security_alone_has_a_cmi_of_zero_not_a_refusal(filer):
@@ -93,7 +93,7 @@ def test_a_filer_living_on_social_security_alone_has_a_cmi_of_zero_not_a_refusal
     answer_household(session)
 
     assert current_monthly_income(session.income_info) == Decimal("0.00")
-    assert MeansTestCalculator(session).calculate()["passes_means_test"] is True
+    assert MeansTestCalculator(session).calculate()["outcome"] == "at_or_below_median"
     assert DERIVATIONS["cmi"](session) == "0.00"
     assert household_cmi(session) == Decimal("0.00")
 

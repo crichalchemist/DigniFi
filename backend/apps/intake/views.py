@@ -331,7 +331,6 @@ class IntakeSessionViewSet(viewsets.ModelViewSet):
 
         Returns:
             {
-                "passes_means_test": bool or None,
                 "cmi": Decimal,
                 "median_income_threshold": Decimal,
                 "family_size": int,
@@ -412,10 +411,7 @@ class IntakeSessionViewSet(viewsets.ModelViewSet):
 
         # Add means test if calculated
         if hasattr(session, "means_test"):
-            summary_data["means_test"] = {
-                "passes": session.means_test.passes_means_test,
-                "outcome": session.means_test.outcome,
-            }
+            summary_data["means_test"] = {"outcome": session.means_test.outcome}
 
         # Add form generation status
         summary_data["forms"] = {

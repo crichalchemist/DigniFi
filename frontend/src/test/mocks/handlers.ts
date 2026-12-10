@@ -139,7 +139,6 @@ export const mockPacket = [
 ];
 
 const mockMeansTestResult = {
-  passes_means_test: true,
   cmi: 3500,
   median_income_threshold: 71304,
   family_size: 1,

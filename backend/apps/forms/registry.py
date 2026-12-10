@@ -128,8 +128,6 @@ def _above_median(session: IntakeSession) -> bool:
     """
     Annualized income above the median, from the stored MeansTest, by the means test's own
     comparison: income exactly at the median counts as below it (DIG-136).
-
-    Not above_median_calculated: a row calculated before DIG-128 was fixed can still carry it.
     """
     means_test = getattr(session, "means_test", None)
     if means_test is None:

@@ -244,3 +244,101 @@ def test_undoing_the_encryption_refuses_a_result_that_could_not_be_worked_out_on
 @ON_POSTGRES
 def test_undoing_the_encryption_refuses_a_value_this_key_cannot_read_on_postgres(migrate):
     _undo_refuses_a_value_this_key_cannot_read(migrate)
+
+
+BEFORE_COLUMN_DROP = [
+    ("eligibility", "0007_meanstest_outcome_help_text"),
+    ("audit", "0003_fix_user_agent_default"),
+]
+COLUMNS_DROPPED = [
+    ("eligibility", "0008_drop_retired_means_test_columns"),
+    ("audit", "0003_fix_user_agent_default"),
+]
+COLUMN_ACTION = "retired_column_dropped"
+MEANS_COLUMNS = [
+    f"means_tests.{name}"
+    for name in (
+        "total_allowable_expenses",
+        "disposable_income",
+        "priority_debts_monthly",
+        "passes_above_median",
+        "above_median_calculated",
+        "passes_means_test",
+    )
+]
+
+
+def _column_log(apps):
+    return list(
+        apps.get_model("audit", "AuditLog")
+        .objects.filter(action=COLUMN_ACTION, resource_type__in=MEANS_COLUMNS)
+        .order_by("pk")
+        .values_list("resource_type", "details", "user_id")
+    )
+
+
+def _clear_column_log(apps):
+    apps.get_model("audit", "AuditLog").objects.filter(action=COLUMN_ACTION).delete()
+
+
+def _drop_and_undo_columns(migrate):
+    session, district = _session_and_district()
+    other_user = User.objects.create_user(username="filer2", password="pw")
+    other = IntakeSession.objects.create(user_id=other_user.pk, district_id=district.pk)
+    apps = migrate(BEFORE_COLUMN_DROP)
+    _clear_column_log(apps)
+    old = apps.get_model("eligibility", "MeansTest")
+    first = old.objects.create(
+        session_id=session.pk, district_id=district.pk, passes_means_test=True, **VALUES
+    )
+    second = old.objects.create(
+        session_id=other.pk,
+        district_id=district.pk,
+        calculated_cmi=Decimal("0"),
+        median_income_threshold=Decimal("0"),
+        passes_means_test=None,
+    )
+    after = migrate(COLUMNS_DROPPED)
+    log = _column_log(after)
+    columns = _columns()
+    back = migrate(BEFORE_COLUMN_DROP).get_model("eligibility", "MeansTest")
+    return log, columns, back.objects.get(pk=first.pk), back.objects.get(pk=second.pk)
+
+
+def _assert_dropped_counted_and_undone_empty(migrate):
+    log, columns, first, second = _drop_and_undo_columns(migrate)
+    assert log == [(column, {"count": 2}, None) for column in MEANS_COLUMNS]
+    assert not {column.split(".")[1] for column in MEANS_COLUMNS} & columns
+    for row in (first, second):
+        assert row.total_allowable_expenses == Decimal("0")
+        assert row.disposable_income == Decimal("0")
+        assert row.priority_debts_monthly == Decimal("0")
+        assert row.passes_above_median is False
+        assert row.above_median_calculated is False
+        assert row.passes_means_test is None
+    assert first.calculated_cmi == VALUES["calculated_cmi"]
+
+
+@pytest.mark.slow
+def test_dropping_the_old_means_test_columns_counts_the_table_and_undoing_brings_back_empty_columns(
+    migrate,
+):
+    _assert_dropped_counted_and_undone_empty(migrate)
+
+
+@pytest.mark.postgres
+@ON_POSTGRES
+def test_dropping_the_old_means_test_columns_counts_the_table_and_undoing_brings_back_empty_columns_on_postgres(
+    migrate,
+):
+    _assert_dropped_counted_and_undone_empty(migrate)
+
+
+def test_the_means_test_keeps_no_pass_flag_or_old_above_median_figures():
+    from django.core.exceptions import FieldDoesNotExist
+
+    from apps.eligibility.models import MeansTest
+
+    for column in MEANS_COLUMNS:
+        with pytest.raises(FieldDoesNotExist):
+            MeansTest._meta.get_field(column.split(".")[1])
