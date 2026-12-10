@@ -186,7 +186,7 @@ def test_a_debts_text_never_carries_the_creditor_or_address(filer):
     text = str(debt)
     assert "Demo Card Services" not in text
     assert "12 Demo Street" not in text
-    assert text == f"DebtInfo {debt.pk} (Credit Card, Consumer Debt)"
+    assert text == f"DebtInfo {debt.pk} (Credit Card)"
     assert str(ClaimAnswers(session=session)) == f"ClaimAnswers (Session: {session.pk})"
 
 
