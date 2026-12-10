@@ -529,7 +529,6 @@ def _rows(session):
         description="Car",
         current_value=Decimal("5000.00"),
         entire_value=Decimal("5000.00"),
-        amount_owed=Decimal("0.00"),
     )
     car.set_details({"who": "only_you", "make": "Honda"})
     car.save()

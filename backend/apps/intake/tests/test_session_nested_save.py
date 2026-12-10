@@ -71,7 +71,6 @@ def _checking_account(session):
         asset_type="bank_account",
         description="Checking",
         current_value=Decimal("800.00"),
-        amount_owed=Decimal("0.00"),
         account_number="998877",
         financial_institution="First Bank",
     )
@@ -140,7 +139,6 @@ def test_resaving_a_session_exactly_as_received_keeps_amounts_account_numbers_an
     kept_asset = AssetInfo.objects.get(session=session)
     assert kept_asset.pk == asset.pk
     assert kept_asset.current_value == Decimal("800.00")
-    assert kept_asset.amount_owed == Decimal("0.00")
     assert kept_asset.account_number == "998877"
 
 

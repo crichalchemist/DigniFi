@@ -27,7 +27,6 @@ def _car(session):
         description="Demo Sedan",
         current_value=Decimal("5000.00"),
         entire_value=Decimal("5000.00"),
-        amount_owed=Decimal("0.00"),
     )
 
 
@@ -40,7 +39,6 @@ def test_the_api_no_longer_carries_a_priority_label(filer):
     )
     assert response.status_code == 200
     assert "priority_classification" not in response.data["debts"][0]
-    assert session.debts.get().priority_classification == "unsecured"
 
 
 def test_a_half_filled_debt_saves_with_no_name_and_amount_zero(filer):

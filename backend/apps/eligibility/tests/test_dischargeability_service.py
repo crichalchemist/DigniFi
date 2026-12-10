@@ -27,7 +27,6 @@ def session_with_student_loan(db):
         creditor_name="Navient",
         amount_owed=Decimal("28000"),
         is_secured=False,
-        is_priority=False,
         debt_type="student_loan",
     )
     DebtInfo.objects.create(
@@ -35,7 +34,6 @@ def session_with_student_loan(db):
         creditor_name="Chase",
         amount_owed=Decimal("5000"),
         is_secured=False,
-        is_priority=False,
         debt_type="credit_card",
     )
     return session
@@ -82,7 +80,6 @@ class TestDischargeabilityEndToEnd:
             creditor_name="Sallie Mae",
             amount_owed=Decimal("35000"),
             is_secured=False,
-            is_priority=False,
             debt_type="student_loan",
         )
 
@@ -122,7 +119,6 @@ def test_the_dischargeability_list_follows_the_creditor_order():
             creditor_name=name,
             amount_owed=Decimal("1000"),
             is_secured=False,
-            is_priority=False,
             debt_type=debt_type,
         )
 

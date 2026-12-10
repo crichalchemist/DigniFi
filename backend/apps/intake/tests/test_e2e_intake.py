@@ -226,7 +226,6 @@ class TestAssetCRUD:
             asset_type="vehicle",
             description="2015 Honda Civic",
             current_value=Decimal("8000.00"),
-            amount_owed=Decimal("3000.00"),
         )
 
         # Read asset
@@ -246,7 +245,6 @@ class TestAssetCRUD:
             asset_type="bank_account",
             description="Checking",
             current_value=Decimal("1000.00"),
-            amount_owed=Decimal("0.00"),
         )
 
         # Update asset
@@ -268,7 +266,6 @@ class TestAssetCRUD:
             asset_type="bank_account",
             description="Old Account",
             current_value=Decimal("100.00"),
-            amount_owed=Decimal("0.00"),
         )
 
         # Delete asset
@@ -467,7 +464,6 @@ class TestPermissionIsolation:
             asset_type="bank_account",
             description="Other User's Account",
             current_value=Decimal("5000.00"),
-            amount_owed=Decimal("0.00"),
         )
 
         # Try to access as primary user
@@ -667,7 +663,6 @@ class TestSessionSummary:
             ab_line="17",
             description="Checking",
             current_value=Decimal("1000.00"),
-            amount_owed=Decimal("0.00"),
         )
         checking.set_details({"kind": "checking"})
         checking.save()

@@ -138,7 +138,6 @@ def test_the_asset_columns_and_line_answers_are_ciphertext_in_the_table(session)
         financial_institution="Harborline Bank",
         current_value=Decimal("4321.50"),
         entire_value=Decimal("8765.25"),
-        amount_owed=Decimal("111.11"),
         account_number="9876",
     )
     row.set_details({"kind": "savings", "note": "emergency fund"})
@@ -153,7 +152,6 @@ def test_the_asset_columns_and_line_answers_are_ciphertext_in_the_table(session)
         "financial_institution",
         "current_value",
         "entire_value",
-        "amount_owed",
         "account_number",
     )
     with connection.cursor() as cursor:
@@ -164,5 +162,5 @@ def test_the_asset_columns_and_line_answers_are_ciphertext_in_the_table(session)
     assert all(value.startswith("gAAAAA") for value in stored.values())
     assert answers.startswith("gAAAAA")
     # Pieces long enough that base64 can't contain them by chance ("." is not a base64 letter).
-    plain = ("emergency", "Harborline", "4321.50", "8765.25", "111.11")
+    plain = ("emergency", "Harborline", "4321.50", "8765.25")
     assert not any(piece in value for value in stored.values() for piece in plain)

@@ -33,41 +33,6 @@ class TestDebtInfoClassification:
         """Create test intake session."""
         return IntakeSession.objects.create(user=user, district=district)
 
-    def test_consumer_business_classification_defaults_to_consumer(self, session):
-        """Test that consumer_business_classification defaults to consumer."""
-        debt = DebtInfo.objects.create(
-            session=session,
-            creditor_name="Test Creditor",
-            amount_owed=1000.00,
-            debt_type="credit_card",
-        )
-
-        assert debt.consumer_business_classification == "consumer"
-
-    def test_can_mark_debt_as_business(self, session):
-        """Test that debt can be marked as business type."""
-        debt = DebtInfo.objects.create(
-            session=session,
-            creditor_name="Business Vendor",
-            amount_owed=5000.00,
-            debt_type="other",
-            consumer_business_classification="business",
-        )
-
-        assert debt.consumer_business_classification == "business"
-
-    def test_can_mark_debt_as_priority(self, session):
-        """Test that debt can be marked as priority unsecured."""
-        debt = DebtInfo.objects.create(
-            session=session,
-            creditor_name="IRS",
-            amount_owed=8000.00,
-            debt_type="other",
-            is_priority=True,
-        )
-
-        assert debt.is_priority is True
-
     def test_a_debt_incurred_over_time_keeps_its_range_of_dates(self, session):
         """The national instructions ask for the range of dates (3c2 R4)."""
         debt = DebtInfo.objects.create(
@@ -81,17 +46,14 @@ class TestDebtInfoClassification:
 
         assert debt.date_incurred == "2019–2025"
 
-    def test_a_debt_shows_its_id_type_and_classification_but_never_the_creditor(self, session):
-        """Test that __str__ method includes consumer/business classification."""
+    def test_a_debt_shows_its_id_and_kind_but_never_the_creditor(self, session):
+        """__str__ names the debt by id and kind, and never the creditor."""
         debt = DebtInfo.objects.create(
             session=session,
             creditor_name="Business Supplier",
             amount_owed=10000.00,
             debt_type="other",
-            consumer_business_classification="business",
         )
 
-        str_repr = str(debt)
-        assert "Business Supplier" not in str_repr
-        assert str(debt.pk) in str_repr
-        assert "Business" in str_repr  # Should show "Business Debt"
+        assert str(debt) == f"DebtInfo {debt.pk} (Other Amount Owed)"
+        assert "Business Supplier" not in str(debt)

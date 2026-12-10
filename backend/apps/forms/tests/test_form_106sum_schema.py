@@ -68,21 +68,18 @@ def populated_session(session):
         creditor_name="Bank A",
         amount_owed=Decimal("50000"),
         is_secured=True,
-        is_priority=False,
     )
     DebtInfo.objects.create(
         session=session,
         creditor_name="Credit Card B",
         amount_owed=Decimal("10000"),
         is_secured=False,
-        is_priority=False,
     )
     DebtInfo.objects.create(
         session=session,
         creditor_name="IRS",
         amount_owed=Decimal("5000"),
         is_secured=False,
-        is_priority=True,
         priority_answer="taxes",
         past_due_amount=Decimal("5000"),
     )

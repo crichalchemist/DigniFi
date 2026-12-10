@@ -26,7 +26,6 @@ def session_with_student_loan(db):
         creditor_name="Navient",
         amount_owed=Decimal("28000"),
         is_secured=False,
-        is_priority=False,
         debt_type="student_loan",
     )
     return session, debt
