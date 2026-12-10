@@ -1491,7 +1491,10 @@ def _clear_column_log(apps):
 
 
 def _plant_debts_and_assets(apps):
-    """Two debts, one carrying the retired labels, and two assets with a loan figure."""
+    """Two debts, one carrying the retired labels, and three assets with a loan figure.
+
+    The counts differ (2 and 3), so a column counted on the wrong table shows.
+    """
     session = _session(apps)
     _debt(
         apps,
@@ -1504,7 +1507,11 @@ def _plant_debts_and_assets(apps):
     )
     _debt(apps, session, "Demo Clinic", "medical")
     AssetInfo = apps.get_model("intake", "AssetInfo")
-    for description, owed in (("Demo car", Decimal("111.11")), ("Demo van", Decimal("0"))):
+    for description, owed in (
+        ("Demo car", Decimal("111.11")),
+        ("Demo van", Decimal("0")),
+        ("Demo bike", Decimal("5")),
+    ):
         AssetInfo.objects.create(
             session_id=session.pk, asset_type="vehicle", description=description, amount_owed=owed
         )
@@ -1518,7 +1525,8 @@ def _drop_and_undo_columns(migrate):
     after = migrate(COLUMNS_DROPPED)
 
     assert [(r.resource_type, r.details, r.user_id) for r in _column_log(after)] == [
-        (column, {"count": 2}, None) for column in INTAKE_COLUMNS
+        (column, {"count": 3 if column.startswith("asset_info.") else 2}, None)
+        for column in INTAKE_COLUMNS
     ]
     for column in INTAKE_COLUMNS:
         table, name = column.split(".")
@@ -1532,7 +1540,7 @@ def _drop_and_undo_columns(migrate):
     labels = ("consumer_business_classification", "priority_classification", "is_priority")
     assert list(debts.values_list(*labels)) == [("consumer", "unsecured", False)] * 2
     amounts = back.get_model("intake", "AssetInfo").objects.order_by("pk")
-    assert list(amounts.values_list("amount_owed", flat=True)) == [Decimal("0")] * 2
+    assert list(amounts.values_list("amount_owed", flat=True)) == [Decimal("0")] * 3
 
 
 @pytest.mark.slow

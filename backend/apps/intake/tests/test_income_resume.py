@@ -3,7 +3,7 @@
 Business intent: the court forms ask for each kind of income on its own line, and the means
 test leaves Social Security out, so a single total can't fill them. A box the filer left
 empty stays empty, never $0, because a $0 the filer never gave would be sworn on a form.
-The old six-month total is kept, read-only, for one release: it is the only record of what
+The old six-month total is kept, read-only, until after the first production deploy (owner J1, 4j): it is the only record of what
 an earlier filer entered, and the Income step shows it while asking them to split it.
 """
 

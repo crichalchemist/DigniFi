@@ -25,15 +25,18 @@ interface YesNoThenDetailsProps {
   legendRef?: Ref<HTMLLegendElement>;
   /** Says "Not answered yet" under the radios, for a caller that has seen the filer skip it */
   unanswered?: boolean;
-  /** False for a question shown only to be read or changed, which nothing requires (default true) */
+  /** False hides the required mark and `aria-required`: for a question shown only to be read or
+   *  changed, and for the household questions, which Complete still names (owner J2). It doesn't
+   *  change what Complete requires (default true) */
   required?: boolean;
   /** The details: drawn inside the fieldset, under the answer */
   children?: ReactNode;
 }
 
 /**
- * A required Yes/No question, No then Yes, with its details under the answer: the filer answers
- * the yes/no before Continue, the details may wait and print blank.
+ * A Yes/No question, No then Yes, with its details under the answer: the filer answers the
+ * yes/no before Continue, the details may wait and print blank. `required` only decides whether
+ * the required mark and `aria-required` show; it doesn't change what Complete requires.
  */
 export function YesNoThenDetails({
   question,

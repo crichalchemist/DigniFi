@@ -10,8 +10,8 @@ User = get_user_model()
 
 
 @pytest.mark.django_db
-class TestDebtInfoClassification:
-    """Tests for Chapter 7 debt classification fields."""
+class TestDebtInfo:
+    """A debt's stored range of dates and the way it is named."""
 
     @pytest.fixture
     def user(self):
