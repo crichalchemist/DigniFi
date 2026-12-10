@@ -87,13 +87,6 @@ def _full_name(session: IntakeSession) -> str:
     return f"{di.first_name} {di.middle_name} {di.last_name}".replace("  ", " ").strip()
 
 
-def _has_ssn(session: IntakeSession) -> bool:
-    try:
-        return bool(session.debtor_info.ssn)
-    except Exception:
-        return False
-
-
 def _ssn_formatted(session: IntakeSession) -> str:
     try:
         raw = session.debtor_info.ssn or ""
@@ -587,13 +580,8 @@ def _spouse_cmi(session: IntakeSession) -> str:
     return "" if spouse is None else _fmt(spouse)
 
 
-def _line11_annualized_income(session: IntakeSession) -> str:
-    cmi = Decimal(_cmi(session))
-    return _fmt(cmi * Decimal("12"))
-
-
 def _line12b_annualized_cmi(session: IntakeSession) -> str:
-    return _line11_annualized_income(session)
+    return _fmt(Decimal(_cmi(session)) * Decimal("12"))
 
 
 def _family_size(session: IntakeSession) -> str:
@@ -1447,10 +1435,8 @@ _PETITION_PREDICATES: dict[str, Callable[..., bool]] = {
         ("pending_case_yes", "pending_case_answer", "yes"),
         ("sole_proprietor_yes", "sole_proprietor_answer", "yes"),
         ("hazard_yes", "hazard_answer", "yes"),
-        ("rents_yes", "rents_residence", "yes"),
         ("debt_nature_neither", "debt_nature", "neither"),
         ("debt_nature_consumer", "debt_nature", "consumer"),
-        ("credit_counseling_exigent", "credit_counseling", "exigent"),
         ("paid_preparer_yes", "paid_preparer", "yes"),
     )
 }
@@ -1696,11 +1682,8 @@ DERIVATIONS: dict[str, Callable[[IntakeSession], str]] = {
     "county": _county,
     "phone": lambda s: _debtor_text(s, "phone"),
     "email": lambda s: _debtor_text(s, "email"),
-    "chapter": lambda s: "7",
-    "debtor_type": lambda s: "Individual",
     "district_name": lambda s: s.district.name,
     "ssn_formatted": _ssn_formatted,
-    "no_ssn_check": lambda s: "" if _has_ssn(s) else "true",
     "total_real_property": _total_real_property,
     "total_personal_property": _total_personal_property,
     "total_assets": _total_assets,
@@ -1708,7 +1691,6 @@ DERIVATIONS: dict[str, Callable[[IntakeSession], str]] = {
     "total_nonpriority_unsecured": _total_nonpriority_unsecured,
     "total_debts": _total_debts,
     "total_other_assets": _total_other_assets,
-    "joint_filer_name": _full_name,
     "cmi": _cmi,
     "total_monthly_expenses": _total_monthly_expenses,
     # Schedule A/B part totals, line 53 and each line's Yes or No, and the section questions of G

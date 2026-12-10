@@ -7,6 +7,7 @@ from django.contrib.auth import get_user_model
 
 from apps.districts.models import District
 from apps.forms.schema import load_schema
+from apps.forms.services.derivations import DERIVATIONS
 from apps.forms.services.fill_resolver import resolve
 from apps.forms.services.pdf_filler import PDFFormFiller
 from apps.forms.services.widgets import template_widgets
@@ -64,17 +65,10 @@ class TestForm121Schema:
         field_map = resolve(load_schema("form_121"), session_with_ssn)
         assert field_map["Bankruptcy District Information"] == "Northern District of Illinois"
 
-    def test_a_filer_with_a_social_security_number_is_never_marked_as_having_none(
-        self, session_with_ssn
-    ):
-        # Line 2's Debtor 1 box says "You do not have a Social Security number". The old
-        # rule would have ticked it for exactly the filers who have one (DIG-68).
-        field_map = resolve(load_schema("form_121"), session_with_ssn)
-        assert "Check Box1" not in field_map
-
-    def test_a_filer_without_a_social_security_number_is_marked_as_having_none(self, session):
-        # Only resolve() reaches this: the packet refuses Form 121 without a 9-digit
-        # number (registry._needs_ssn), so a generated packet never ticks the box.
+    def test_form_121_never_says_the_filer_has_no_social_security_number(self, session):
+        # Line 2's Debtor 1 box says "You do not have a Social Security number". The packet
+        # refuses Form 121 without a 9-digit number (registry._needs_ssn), so no filer reaches
+        # it saying so, and the box is unbound (DIG-68, 4j R-17).
         DebtorInfo.objects.create(
             session=session,
             first_name="Jane",
@@ -89,8 +83,10 @@ class TestForm121Schema:
             state="IL",
             zip_code="60601",
         )
-        field_map = resolve(load_schema("form_121"), session)
-        assert field_map.get("Check Box1") == "/On"
+        schema = load_schema("form_121")
+        assert all(field.pdf_field != "Check Box1" for field in schema.fields)
+        assert "Check Box1" not in resolve(schema, session)
+        assert "no_ssn_check" not in DERIVATIONS
 
     # Form 121 line 3 and line 2's second box read the petition record Form 101 reads (4b-ii,
     # §13.4). Its number boxes are combs: the ITIN box follows a printed 9, so it takes the eight

@@ -73,7 +73,7 @@ def test_short_name_is_reported(schema_copy):
 
 def test_checkbox_bound_as_text_is_reported(schema_copy):
     def change(d):
-        box = _field(d, "Check Box1")
+        box = _field(d, "Check Box3")
         box.update(type="text")
         del box["choices"]
 
@@ -106,9 +106,9 @@ def test_a_text_binding_on_a_signature_box_is_a_type_mismatch(schema_copy):
 
 
 def test_checkbox_without_choices_is_reported(schema_copy):
-    _edit(schema_copy, "form_121", lambda d: _field(d, "Check Box1").pop("choices"))
+    _edit(schema_copy, "form_121", lambda d: _field(d, "Check Box3").pop("choices"))
     assert _errors("form_121") == [
-        ("forms.E004", "form_121: 'Check Box1': a checkbox binding needs choices")
+        ("forms.E004", "form_121: 'Check Box3': a checkbox binding needs choices")
     ]
 
 
@@ -136,7 +136,7 @@ def test_choices_key_that_isnt_lower_case_is_reported(schema_copy):
 def test_state_the_template_lacks_is_reported(schema_copy):
     # The old schema wrote /Yes; the template's state is /On, so nothing ticked.
     _edit(
-        schema_copy, "form_121", lambda d: _field(d, "Check Box1").update(choices={"true": "/Yes"})
+        schema_copy, "form_121", lambda d: _field(d, "Check Box3").update(choices={"true": "/Yes"})
     )
     assert _ids("form_121") == ["forms.E005"]
 

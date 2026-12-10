@@ -248,9 +248,7 @@ def test_the_predicates_read_the_record_and_are_false_without_one():
         "petition_pending_case_yes": ("pending_case_answer", "yes"),
         "petition_sole_proprietor_yes": ("sole_proprietor_answer", "yes"),
         "petition_hazard_yes": ("hazard_answer", "yes"),
-        "petition_rents_yes": ("rents_residence", "yes"),
         "petition_debt_nature_neither": ("debt_nature", "neither"),
-        "petition_credit_counseling_exigent": ("credit_counseling", "exigent"),
         "petition_paid_preparer_yes": ("paid_preparer", "yes"),
     }
     for name, (key, value) in pairs.items():
