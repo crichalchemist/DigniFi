@@ -50,7 +50,11 @@ export function YesNoThenDetails({
   children,
 }: YesNoThenDetailsProps) {
   return (
-    <fieldset id={id} className="form-field fee-waiver-question">
+    <fieldset
+      id={id}
+      className="form-field fee-waiver-question"
+      aria-describedby={unanswered ? `${name}-unanswered` : undefined}
+    >
       <legend
         className="form-label"
         ref={legendRef}
@@ -80,7 +84,11 @@ export function YesNoThenDetails({
           </label>
         ))}
       </div>
-      {unanswered && <p className="form-help-text">{NOT_ANSWERED_YET}</p>}
+      {unanswered && (
+        <p id={`${name}-unanswered`} className="form-help-text">
+          {NOT_ANSWERED_YET}
+        </p>
+      )}
       {children}
     </fieldset>
   );

@@ -33,7 +33,7 @@ import { tooLongNote } from '../../../constants/claimTextLimits';
 import { CONTRACT_TYPE_WORDS, LEASE_KIND_WORDS } from '../../../constants/claims';
 import { WIZARD_STEPS } from '../../../constants/wizardSteps';
 import { isBlankContract, keptRows } from '../../../utils/claimRows';
-import { YesNoField } from './YesNoQuestion';
+import { YesNoField } from './YesNoField';
 import { AddressFields } from './claims/AddressFields';
 import { AmountBox } from './claims/AmountBox';
 import { assetLabel, claimRowName } from './claims/claimNames';

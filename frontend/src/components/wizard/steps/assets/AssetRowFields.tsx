@@ -54,7 +54,7 @@ import {
   AB_YES,
   AB_ZIP_LABEL,
 } from '../../../../constants/formText';
-import { YesNoField } from '../YesNoQuestion';
+import { YesNoField } from '../YesNoField';
 import { NO_TEXT_BOX } from './assetGaps';
 import { useReportPartial } from './useReportPartial';
 import { amountError, parseAmount } from '../../../../utils/parseAmount';

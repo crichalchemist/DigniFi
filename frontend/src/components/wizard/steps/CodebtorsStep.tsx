@@ -33,7 +33,7 @@ import {
   SCHEDULE_H_LINE_2_STATE_LABEL,
 } from '../../../constants/formText';
 import { isBlankCodebtor, keptRows } from '../../../utils/claimRows';
-import { YesNoField } from './YesNoQuestion';
+import { YesNoField } from './YesNoField';
 import { AddressFields } from './claims/AddressFields';
 import { claimRowName, linkIsLive, type AddressValue } from './claims/claimNames';
 import { firstCodebtorGap, spouseAddress } from './claims/codebtorGaps';
