@@ -1735,13 +1735,15 @@ class TestFieldValuesStayPrivate:
         form = GeneratedForm.objects.get(session=session_with_debtor, form_type="form_121")
         assert "900-12-3456" in form.field_values  # Form 121 prints the full SSN
         with connection.cursor() as cursor:
-            cursor.execute(
-                "SELECT field_values, form_data FROM generated_forms WHERE id = %s", [form.id]
-            )
-            raw_values, raw_form_data = cursor.fetchone()
+            cursor.execute("SELECT field_values FROM generated_forms WHERE id = %s", [form.id])
+            (raw_values,) = cursor.fetchone()
+            columns = {
+                c.name
+                for c in connection.introspection.get_table_description(cursor, "generated_forms")
+            }
         assert "900-12-3456" not in raw_values
         assert "900123456" not in raw_values
-        assert json.loads(raw_form_data) == {}
+        assert "form_data" not in columns
 
 
 # ── An unfinished Assets step refuses the whole call (3b spec §7) ──
