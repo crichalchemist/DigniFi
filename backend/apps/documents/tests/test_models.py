@@ -16,7 +16,6 @@ class TestIngestedAggregate(TestCase):
             state="IL",
             court_name="Test Court",
             pro_se_efiling_allowed=True,
-            filing_fee_chapter_7=338.00,
         )
         session = IntakeSession.objects.create(user=user, district=district)
         IngestedAggregate.objects.create(session=session, ingest_key="paystub.gross", value="100")

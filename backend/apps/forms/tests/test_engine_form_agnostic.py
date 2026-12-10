@@ -26,7 +26,6 @@ def test_resolver_noops_on_empty_schema():
         name="Test District",
         court_name="Test Court",
         state="IL",
-        filing_fee_chapter_7="338.00",
     )
     s = IntakeSession.objects.create(district=d, user=user, status="in_progress", current_step=1)
     empty = FormSchema("form_x", "b_107_0425-form.pdf", "v1", [])

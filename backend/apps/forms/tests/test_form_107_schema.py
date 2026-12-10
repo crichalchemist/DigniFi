@@ -10,7 +10,6 @@ there, in the row it sits on, so a creditor's payment never lands beside another
 import json
 import re
 from datetime import date
-from decimal import Decimal
 
 import pytest
 from django.conf import settings
@@ -38,7 +37,6 @@ def session(db):
         name="Northern District of Illinois",
         state="IL",
         court_name="U.S. Bankruptcy Court",
-        filing_fee_chapter_7=Decimal("338.00"),
     )
     session = IntakeSession.objects.create(user=user, district=district)
     DebtorInfo.objects.create(

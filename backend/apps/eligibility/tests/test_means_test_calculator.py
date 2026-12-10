@@ -65,7 +65,6 @@ def district():
         name="Northern District of Illinois",
         state="IL",
         court_name="U.S. Bankruptcy Court for the Northern District of Illinois",
-        filing_fee_chapter_7=Decimal("338.00"),
     )
 
 
@@ -588,7 +587,6 @@ class TestRecalculationIdempotency:
             name="Central District of Illinois",
             state="IL",
             court_name="U.S. Bankruptcy Court for the Central District of Illinois",
-            filing_fee_chapter_7=Decimal("338.00"),
         )
 
         # Create median income for new district
@@ -768,7 +766,6 @@ class TestAboveMedianEndToEnd:
             name="Northern District of Illinois",
             state="IL",
             court_name="U.S. Bankruptcy Court",
-            filing_fee_chapter_7=Decimal("338"),
         )
         MedianIncome.objects.create(
             district=district,

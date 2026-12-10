@@ -12,7 +12,6 @@ these categories applies to me" (D9) claims nothing, so no category box ticks.
 
 import itertools
 from datetime import date
-from decimal import Decimal
 from types import SimpleNamespace
 
 import pytest
@@ -62,7 +61,6 @@ def session(db):
         name="Northern District of Illinois",
         state="IL",
         court_name="U.S. Bankruptcy Court",
-        filing_fee_chapter_7=Decimal("338.00"),
     )
     session = IntakeSession.objects.create(user=user, district=district)
     DebtorInfo.objects.create(

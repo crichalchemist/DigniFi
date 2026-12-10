@@ -58,7 +58,6 @@ def _drop_and_undo(migrate):
         name="Illinois Northern",
         state="IL",
         court_name="U.S. Bankruptcy Court ILND",
-        filing_fee_chapter_7=Decimal("338.00"),
     )
     session = IntakeSession.objects.create(user_id=user.pk, district_id=district.pk)
     old = migrate(WITH_FLAG).get_model("eligibility", "MeansTest")
@@ -123,7 +122,6 @@ def _session_and_district():
         name="Illinois Northern",
         state="IL",
         court_name="U.S. Bankruptcy Court ILND",
-        filing_fee_chapter_7=Decimal("338.00"),
     )
     session = IntakeSession.objects.create(user_id=user.pk, district_id=district.pk)
     return session, district

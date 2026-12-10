@@ -4,7 +4,6 @@ is flagged once, so its card can say what it lacks (spec O11).
 """
 
 import json
-from decimal import Decimal
 
 import pytest
 from django.contrib.auth import get_user_model
@@ -68,7 +67,6 @@ def test_the_migration_flags_the_pairs_rows_filed_before_3h_in_both_stored_shape
         name="Illinois Northern",
         state="IL",
         court_name="U.S. Bankruptcy Court ILND",
-        filing_fee_chapter_7=Decimal("338.00"),
     )
     flagged = {
         "a2_parts": _row(apps, district, 1, "form_122a2", "filed", _parts({"Line1": "x"})),
@@ -104,7 +102,6 @@ def test_a_filed_row_whose_values_are_not_json_stops_the_migration_without_quoti
         name="Illinois Northern",
         state="IL",
         court_name="U.S. Bankruptcy Court ILND",
-        filing_fee_chapter_7=Decimal("338.00"),
     )
     row = _row(apps, district, 1, "form_122a2", "filed", "Jane Doe 900-12-3456 {not json")
 

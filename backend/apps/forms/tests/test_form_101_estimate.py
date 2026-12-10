@@ -2,7 +2,6 @@
 
 import json
 from datetime import date
-from decimal import Decimal
 
 import pytest
 from django.contrib.auth import get_user_model
@@ -39,7 +38,6 @@ def session(db):
         name="Northern District of Illinois",
         state="IL",
         court_name="U.S. Bankruptcy Court",
-        filing_fee_chapter_7=Decimal("338.00"),
     )
     session = IntakeSession.objects.create(user=user, district=district)
     DebtorInfo.objects.create(

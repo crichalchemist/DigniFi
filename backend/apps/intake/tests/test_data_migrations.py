@@ -91,7 +91,6 @@ def _session(apps):
         name="Illinois Northern",
         state="IL",
         court_name="U.S. Bankruptcy Court ILND",
-        filing_fee_chapter_7=Decimal("338.00"),
     )
     IntakeSession = apps.get_model("intake", "IntakeSession")
     return IntakeSession.objects.create(user_id=user.pk, district_id=district.pk)
@@ -168,7 +167,6 @@ def _income_rows(apps, saved_totals):
         name="Illinois Northern",
         state="IL",
         court_name="U.S. Bankruptcy Court ILND",
-        filing_fee_chapter_7=Decimal("338.00"),
     )
     IntakeSession = apps.get_model("intake", "IntakeSession")
     IncomeInfo = apps.get_model("intake", "IncomeInfo")
@@ -316,7 +314,6 @@ def _plaintext_rows(apps):
         name="Illinois Northern",
         state="IL",
         court_name="U.S. Bankruptcy Court ILND",
-        filing_fee_chapter_7=Decimal("338.00"),
     )
     IntakeSession = apps.get_model("intake", "IntakeSession")
     IncomeInfo = apps.get_model("intake", "IncomeInfo")
@@ -1243,7 +1240,6 @@ def _combined_round_trip(migrate):
         name="Illinois Northern",
         state="IL",
         court_name="U.S. Bankruptcy Court ILND",
-        filing_fee_chapter_7=Decimal("338.00"),
     )
     IntakeSession = apps.get_model("intake", "IntakeSession")
     ExpenseInfo = apps.get_model("intake", "ExpenseInfo")

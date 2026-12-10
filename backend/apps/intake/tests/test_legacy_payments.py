@@ -314,9 +314,7 @@ def test_legacy_payments_names_a_figure_only_above_zero(filer):
 
 def test_legacy_payments_is_null_with_no_expenses_row(db):
     user = User.objects.create_user(username="nobody", password="pw")
-    district = District.objects.create(
-        code="X", name="X", state="IL", court_name="X", filing_fee_chapter_7=Decimal("338.00")
-    )
+    district = District.objects.create(code="X", name="X", state="IL", court_name="X")
     session = IntakeSession.objects.create(user=user, district=district)
 
     assert legacy_payments(session) == {"vehicle_payment": None, "other_property_mortgages": None}

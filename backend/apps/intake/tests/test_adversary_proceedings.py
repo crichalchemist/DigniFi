@@ -19,7 +19,6 @@ def session_with_student_loan(db):
         name="Northern District of Illinois",
         state="IL",
         court_name="U.S. Bankruptcy Court",
-        filing_fee_chapter_7=Decimal("338"),
     )
     session = IntakeSession.objects.create(user=user, district=district)
     debt = DebtInfo.objects.create(

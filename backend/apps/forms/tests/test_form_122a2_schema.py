@@ -4,7 +4,6 @@ carry legal review (3h3 plan R1, R2, R15, R21)."""
 
 import json
 from datetime import date
-from decimal import Decimal
 
 import pytest
 from django.conf import settings
@@ -141,7 +140,6 @@ def session(db):
         name="Northern District of Illinois",
         state="IL",
         court_name="U.S. Bankruptcy Court",
-        filing_fee_chapter_7=Decimal("338.00"),
     )
     session = IntakeSession.objects.create(user=user, district=district)
     # The form's identity boxes read DebtorInfo, which a filer always has here (4c-R11).

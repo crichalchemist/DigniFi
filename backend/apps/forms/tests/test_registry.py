@@ -68,7 +68,6 @@ def session(db):
         name="Northern District of Illinois",
         court_name="U.S. Bankruptcy Court, N.D. Ill.",
         state="IL",
-        filing_fee_chapter_7=Decimal("338.00"),
     )
     return IntakeSession.objects.create(user=user, district=district)
 

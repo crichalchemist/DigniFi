@@ -21,9 +21,7 @@ class TestAggregateIngestionService(TestCase):
     def test_captures_employer_name_from_most_recent_stub(self):
         """Employer name comes from the paystub with the latest pay_period_end."""
         user = get_user_model().objects.create_user("emptest", "emp@test.com", "pass")
-        district = District.objects.create(
-            name="ILND2", code="ILND2", state="IL", filing_fee_chapter_7=Decimal("338.00")
-        )
+        district = District.objects.create(name="ILND2", code="ILND2", state="IL")
         session = IntakeSession.objects.create(user=user, district=district)
 
         for i, (employer, start, end) in enumerate(
@@ -64,9 +62,7 @@ class TestAggregateIngestionService(TestCase):
     def test_unusable_pay_stub_is_logged_without_its_pay_figures(self):
         """Pay figures are the filer's private data; the log names only what went wrong."""
         user = get_user_model().objects.create_user("logtest", "log@test.com", "pass")
-        district = District.objects.create(
-            name="ILND3", code="ILND3", state="IL", filing_fee_chapter_7=Decimal("338.00")
-        )
+        district = District.objects.create(name="ILND3", code="ILND3", state="IL")
         session = IntakeSession.objects.create(user=user, district=district)
         doc = UploadedDocument.objects.create(
             session=session,
@@ -101,9 +97,7 @@ class TestAggregateIngestionService(TestCase):
     def test_failed_recalculation_is_logged_by_error_type_never_its_message(self):
         """Logs reach Sentry; a database error's DETAIL can quote pay figures (DIG-105)."""
         user = get_user_model().objects.create_user("failtest", "fail@test.com", "pass")
-        district = District.objects.create(
-            name="ILND4", code="ILND4", state="IL", filing_fee_chapter_7=Decimal("338.00")
-        )
+        district = District.objects.create(name="ILND4", code="ILND4", state="IL")
         session = IntakeSession.objects.create(user=user, district=district)
         doc = UploadedDocument.objects.create(
             session=session,
