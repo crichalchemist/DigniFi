@@ -350,7 +350,6 @@ def test_every_petition_rule_has_a_fix_on_the_step_that_asks_it():
 
 @pytest.fixture
 def db_session(db):
-
     from apps.districts.models import District
     from apps.intake.models import IntakeSession
     from apps.users.models import User
