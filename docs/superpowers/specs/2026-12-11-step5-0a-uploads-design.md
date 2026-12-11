@@ -101,7 +101,7 @@ Two hosted slots, each read from settings and never from `os.environ` inside a p
 - **The no-AI reader:** `OCR_LOCAL` takes `auto` (the default) or `off`. Under `auto`, the reader is in the list only when `shutil.which("tesseract")` finds the program.
 - **Timing:**
   - `OCR_DEADLINE_SECONDS` (default 25) is the whole reading budget.
-  - `OCR_CALL_TIMEOUT_SECONDS` (default 12) caps one hosted call.
+  - `OCR_CALL_TIMEOUT_SECONDS` (default 8, lowered from 12 after the spike so two slow hosted failures still leave the no-AI reader time) caps one hosted call.
   - Hosted clients are built with `max_retries=0`, because the list does the retrying.
   - The dead `OCR_TIMEOUT_SECONDS` and `OCR_MAX_RETRIES` are removed (DIG-32).
 - **Starting values only:** the numbers above are where the build starts. The plan confirms them against the spike's timings.
@@ -174,8 +174,9 @@ Two hosted slots, each read from settings and never from `os.environ` inside a p
 - **`_serialize_ocr` gains `read_by`:** `"ai"`, `"local"` or null. It also gains `incomplete` (true only for a local credit-report read that dropped blocks). Never the company's name per row, and never `error_message`.
 - **New `GET /api/documents/readers/`:**
   - It returns the companies a document can go to, in order, from the configuration only: no calls, no keys.
-  - Example: `{"hosted": [{"company": "OpenAI"}, {"company": "OpenRouter", "passes_to": "OpenAI"}], "local": true}`.
-  - `passes_to` comes from the model's prefix: `openai/` gives OpenAI, `google/` gives Google, `anthropic/` gives Anthropic, and any other prefix gives "another AI company".
+  - Example: `{"hosted": [{"company": "OpenAI"}, {"company": "OpenRouter", "passes_to": "OpenAI"}], "local": "full"}`.
+  - `local` is `"full"` (Tesseract found), `"text_pdf"` (the no-AI reader runs on text-layer PDFs only, per Q7) or `false`.
+  - `passes_to` comes from the model's prefix: `openai/` gives OpenAI, `google/` gives Google, `anthropic/` gives Anthropic, and any other prefix gives "another AI company". OpenRouter may route a model to another firm that runs it (Azure, Bedrock, Vertex), so the words say so (C9).
   - The upload page loads it and builds its disclosure from it. This replaces the fixed "we send them to OpenAI" sentence (DIG-96).
   - It is the owner's "status on page load", made from what is configured, at no cost.
 - **New `POST /api/documents/{id}/reread/`:**
@@ -249,6 +250,17 @@ The owner said yes to a quick measured test before building. It is throwaway wor
 - **If Tesseract misses the bar,** RapidOCR (ONNX, no torch) is measured the same way before the plan picks one.
 - **The results go to the owner before the plan.**
 
+**Results (2026-12-11, `.superpowers/step5-0a/spike/REPORT.md`, git-ignored): the bar is met; the reader ships in full.**
+
+- Text-layer PDFs: creditor and amount 20 of 20 bills, employer 10 of 10 stubs, 39 of 39 report accounts, 0 wrong amounts, 0 invented accounts, 4 of 4 malformed reports flagged incomplete.
+- Images pass only with preprocessing, which the build carries: grayscale, autocontrast, 2x upscale of small images, Tesseract `--psm 6`. Defaults fail (70% on clean bills, one wrong amount, one invented account).
+- Degraded report images still miss accounts (25 to 35 of 39) but are flagged incomplete. One last-4 was misread on the tilted scan.
+- Two rule bugs found and fixed: a logo-only bill invented a creditor; a dropped leading digit gave a wrong amount. The build uses a strict money pattern.
+- Cost: about 75 MB peak per Tesseract run; image +43 to +146 MB depending on the measure; 1.2 to 4.2 s per page warm on a loaded host.
+- **Two conditions for the build:**
+  - The rules were tuned on the corpus they were scored on. The build's rules tests use a second synthetic corpus written separately, held to the same bar.
+  - Heroku's 512 MB with two workers and the JVM is unproven. The plan measures it before Tesseract enters `Dockerfile.heroku`. If it doesn't fit, Heroku runs `local: "text_pdf"` and self-hosted setups keep the full reader.
+
 ## 7. Rollout
 
 - **Local:** set `OCR_PROVIDER_2=openrouter` (the key `OCR_API_KEY_2` already exists). Then retire the git-ignored compose override `.claude/skills/run-dignifi/compose.openrouter.yml` and the `/run-dignifi` note that points at it.
@@ -290,6 +302,10 @@ The owner said yes to a quick measured test before building. It is throwaway wor
 - **C6. `readers` reports configuration only,** never the per-process memory, which could mislead.
 - **C7. New field `drafts_added`.** The document reply gains `drafts_added`, the number of draft debts that upload created. The late-draft sentence keys on this visit's rows having any.
 - **C8. `?step=` from `from` needs nothing new.** The wizard already opens any `WIZARD_STEPS` key from a link.
+- **C9. A file no configured reader can handle is not an outage.** Found by the words check: with no reader at all, or a photo under `local: "text_pdf"` with no hosted company, "try again later" can never succeed.
+  - New `OCRFailureReason` `no_reader`: no reader in the list accepts this file, for a configuration reason. It takes no "Try again".
+  - With `hosted: []` and `local: false`, the page shows its no-reader sentence and disables the drop zones.
+  - `service_unavailable` keeps its meaning: at least one reader that could read the file was tried and failed in a way that falls through.
 
 ## 8. Left to the builder
 
@@ -304,3 +320,41 @@ The owner said yes to a quick measured test before building. It is throwaway wor
 ## 9. Still to settle with the owner
 
 - **The words:** the disclosure built from `readers`; the three row messages and the incomplete note; the late-draft sentence; the "Add documents" link and the step sentences; "Try again". These are drafted and brought for approval as one set, each marked C-48.
+
+### 9.1 Draft words (C-48), awaiting the owner's approval
+
+Drafted by three writers (calm, accurate, the page's voice), merged, then checked against the repo's reading-level formula, its advice patterns and every setup above. Grades are the worst sentence; D3 and the C9 sentences are rescored at build.
+
+| ID  | Where                                         | Draft                                                                                                                                          |
+| --- | --------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------- |
+| D1  | Disclosure, first company                     | To read your documents, we send them to {company}, an outside AI service.                                                                      |
+| D2  | Disclosure, second company                    | If {company} isn't working, we send them to {company2}.                                                                                        |
+| D2a | After D1/D2 when that company is OpenRouter   | {company} then sends them on to {passes_to}, or to a firm that runs {passes_to}'s AI.                                                          |
+| D2b | …when the model's maker is unknown            | {company} then sends them on to an AI company it picks.                                                                                        |
+| D3  | When the no-AI reader is present, after D1/D2 | If no AI service is working, a program on the computer that runs DigniFi tries to read them instead. That program does not send them anywhere. |
+| D4  | No AI company, no-AI reader present           | To read your documents, we use a program on the computer that runs DigniFi. Your documents do not leave that computer.                         |
+| D4t | Added under `local: "text_pdf"`               | This program can read PDFs that already contain text, but not photos or scans.                                                                 |
+| D5  | No reader at all (drop zones disabled)        | We can't read uploaded documents here. You can skip this step and type your information in by hand.                                            |
+| D6  | Closing line, every case but D5               | If you'd rather not have your documents read this way, you can skip this step and type your information in by hand.                            |
+| R1  | Row: service down, file kept                  | The reading service isn't working right now. Your file is saved. You can try again later, or type the details in yourself.                     |
+| R1B | Button on R1 rows                             | Try again                                                                                                                                      |
+| R2  | Row: service down, file not kept (Heroku)     | The reading service isn't working right now. You can upload this file again later, or type the details in yourself.                            |
+| R3  | Row: "Try again" on a file that is gone       | We can't read this file because we no longer have it. You can upload it again.                                                                 |
+| R4  | Note under "✓ Done", read without AI          | We read this file without AI. You can check what we found on the Amounts Owed step.                                                            |
+| R4P | Same, pay stub                                | We read this file without AI, and only for the employer's name. It can show beside your employer box on the Income step.                       |
+| R5  | Added for an incomplete credit report         | Some accounts may be missing. You can add any that are missing on the Amounts Owed step.                                                       |
+| R6  | Pay stub read without AI, no employer found   | We couldn't find the employer's name in this file. You can upload a different page, or type the name in yourself on the Income step.           |
+| R7  | Row: `no_reader` (C9)                         | We can't read this kind of file here. You can type the details in yourself.                                                                    |
+| E1  | Heading and list name                         | Earlier uploads                                                                                                                                |
+| E2  | Earlier upload never finished                 | We didn't finish reading this file.                                                                                                            |
+| L1  | Above the button, late drafts                 | New debts from these files are waiting on the Amounts Owed step for you to check.                                                              |
+| A1  | Wizard bottom-bar link                        | Add documents                                                                                                                                  |
+| A2  | Income step, beside the employer box          | A pay stub you add can show its employer's name here, beside your employer box. {link}                                                         |
+| A3  | Amounts Owed step                             | Bills and credit reports you add can show up here as debts, marked "From scan," for you to check. {link}                                       |
+
+Notes for the owner:
+
+- R4 drops "check each figure" (Q5's words): a bill read without AI often leaves the amount blank, so "each figure" would point at figures that aren't there.
+- D2a: OpenRouter can serve an `openai/` model through Microsoft's Azure, or an `anthropic/` one through Amazon or Google, so a flat "passes them to OpenAI" could be false.
+- D3 replaces "your documents do not leave this computer", which is untrue after D1/D2 have said they may go to an AI company first.
+- R1 and R2 drop "in a later step": a filer who came through "Add documents" from a later step has no later step to go to.
