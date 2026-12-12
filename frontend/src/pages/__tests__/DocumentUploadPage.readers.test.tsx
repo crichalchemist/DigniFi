@@ -6,6 +6,7 @@ import { server } from '../../test/mocks/server';
 import { IntakeProvider } from '../../context/IntakeContext';
 import { setAccessToken } from '../../api/client';
 import {
+  UPLOAD_COULD_NOT_READ,
   UPLOAD_DISCLOSURE_FIRST,
   UPLOAD_DISCLOSURE_LOCAL_FALLBACK,
   UPLOAD_DISCLOSURE_LOCAL_ONLY,
@@ -370,4 +371,133 @@ describe('the upload page way back', () => {
       expect(screen.queryByText(UPLOAD_NEW_DEBTS_WAITING)).not.toBeInTheDocument();
     }
   );
+});
+
+describe('the upload page when a Try again or a poll fails', () => {
+  const failed = { status: 'failed', failure_reason: 'service_unavailable' };
+
+  /** A document read that fails first, then answers as the server now holds the row. */
+  function polledAfter(type: string, first: Ocr, then: Ocr) {
+    let reads = 0;
+    server.use(
+      http.get(DOCUMENT, ({ params }) =>
+        HttpResponse.json(doc(Number(params.id), type, reads++ === 0 ? first : then))
+      )
+    );
+  }
+
+  async function pressTryAgain() {
+    await userEvent.click(await screen.findByRole('button', { name: UPLOAD_TRY_AGAIN }));
+  }
+
+  it('keeps Try again on an upload row after a 429', async () => {
+    let rereads = 0;
+    serveOneUpload('creditor_bill', failed);
+    server.use(
+      http.post(REREAD, () => {
+        rereads += 1;
+        return new HttpResponse(null, { status: 429 });
+      })
+    );
+    renderUploadPage();
+    await uploadOne('Bills and statements');
+    await pressTryAgain();
+    await waitFor(() => expect(rereads).toBe(1));
+    expect(await screen.findByRole('button', { name: UPLOAD_TRY_AGAIN })).toBeInTheDocument();
+    expect(screen.getByText(UPLOAD_ROW_SERVICE_SAVED)).toBeInTheDocument();
+    expect(screen.queryByText(UPLOAD_COULD_NOT_READ)).not.toBeInTheDocument();
+  });
+
+  it('shows Done on an upload row when another tab already read the file (400)', async () => {
+    polledAfter('creditor_bill', failed, {});
+    server.use(
+      http.post(UPLOAD, () => HttpResponse.json({ id: 1, status: 'processing' }, { status: 202 })),
+      http.post(REREAD, () => new HttpResponse(null, { status: 400 }))
+    );
+    renderUploadPage();
+    await uploadOne('Bills and statements');
+    await pressTryAgain();
+    expect(await screen.findByText('✓ Done')).toBeInTheDocument();
+    expect(screen.queryByText(UPLOAD_COULD_NOT_READ)).not.toBeInTheDocument();
+  });
+
+  it('says it could not read the file only when the row cannot be read either', async () => {
+    serveOneUpload('creditor_bill', failed);
+    server.use(http.post(REREAD, () => new HttpResponse(null, { status: 400 })));
+    renderUploadPage();
+    await uploadOne('Bills and statements');
+    await screen.findByRole('button', { name: UPLOAD_TRY_AGAIN });
+    server.use(http.get(DOCUMENT, () => new HttpResponse(null, { status: 404 })));
+    await pressTryAgain();
+    expect(await screen.findByText(UPLOAD_COULD_NOT_READ)).toBeInTheDocument();
+  });
+
+  it('keeps Try again on an earlier row after a 429', async () => {
+    let rereads = 0;
+    server.use(
+      http.get(LIST, () => HttpResponse.json([doc(11, 'creditor_bill', failed)])),
+      http.get(DOCUMENT, ({ params }) =>
+        HttpResponse.json(doc(Number(params.id), 'creditor_bill', failed))
+      ),
+      http.post(REREAD, () => {
+        rereads += 1;
+        return new HttpResponse(null, { status: 429 });
+      })
+    );
+    renderUploadPage();
+    await pressTryAgain();
+    await waitFor(() => expect(rereads).toBe(1));
+    expect(await screen.findByRole('button', { name: UPLOAD_TRY_AGAIN })).toBeInTheDocument();
+    expect(screen.queryByText(UPLOAD_COULD_NOT_READ)).not.toBeInTheDocument();
+  });
+
+  it('shows Done on an earlier row when another tab already read the file (400)', async () => {
+    server.use(
+      http.get(LIST, () => HttpResponse.json([doc(11, 'creditor_bill', failed)])),
+      http.get(DOCUMENT, ({ params }) =>
+        HttpResponse.json(doc(Number(params.id), 'creditor_bill'))
+      ),
+      http.post(REREAD, () => new HttpResponse(null, { status: 400 }))
+    );
+    renderUploadPage();
+    await pressTryAgain();
+    expect(await screen.findByText('✓ Done')).toBeInTheDocument();
+    expect(screen.queryByText(UPLOAD_COULD_NOT_READ)).not.toBeInTheDocument();
+  });
+
+  it('keeps polling an earlier row after a 429 and settles it', async () => {
+    server.use(
+      http.get(LIST, () => HttpResponse.json([doc(11, 'creditor_bill', { status: 'processing' })]))
+    );
+    let polls = 0;
+    server.use(
+      http.get(DOCUMENT, ({ params }) => {
+        polls += 1;
+        return polls === 1
+          ? new HttpResponse(null, { status: 429 })
+          : HttpResponse.json(doc(Number(params.id), 'creditor_bill'));
+      })
+    );
+    renderUploadPage();
+    expect(await screen.findByText('Reading your file…')).toBeInTheDocument();
+    await waitFor(() => expect(screen.getByText('✓ Done')).toBeInTheDocument(), {
+      timeout: 12000,
+    });
+    expect(polls).toBe(2);
+  }, 16000);
+
+  it('polls an earlier row again after a 409 on Try again', async () => {
+    server.use(
+      http.get(LIST, () =>
+        HttpResponse.json([doc(11, 'creditor_bill', { ...failed, unfinished: true })])
+      ),
+      http.get(DOCUMENT, ({ params }) =>
+        HttpResponse.json(doc(Number(params.id), 'creditor_bill'))
+      ),
+      http.post(REREAD, () => new HttpResponse(null, { status: 409 }))
+    );
+    renderUploadPage();
+    await pressTryAgain();
+    await waitFor(() => expect(screen.getByText('✓ Done')).toBeInTheDocument(), { timeout: 6000 });
+  }, 10000);
 });

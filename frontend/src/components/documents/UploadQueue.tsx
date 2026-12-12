@@ -138,7 +138,8 @@ function QueueRow({
   }, [key, docId, status, onSettled]);
 
   // One press is one send. A 410 means the file is gone, a 409 that another tab is reading it
-  // (this row goes on checking), and anything else leaves the row's own could-not-read sentence.
+  // (this row goes on checking), and anything else (a throttle, an outage, a stale tab) shows what
+  // the server now holds for the row; only if that read fails too does the row say it could not read.
   const tryAgain = async () => {
     if (docId === null) return;
     onSettled(key, { status: 'uploading' });
@@ -151,7 +152,11 @@ function QueueRow({
       } else if (err instanceof APIClientError && err.statusCode === 409) {
         onSettled(key, { status: 'checking' });
       } else {
-        onSettled(key, { status: 'failed', failureReason: 'processing_error' });
+        try {
+          onSettled(key, patchFromOcr((await pollDocument(docId)).ocr_result));
+        } catch {
+          onSettled(key, { status: 'failed', failureReason: 'processing_error' });
+        }
       }
     }
   };

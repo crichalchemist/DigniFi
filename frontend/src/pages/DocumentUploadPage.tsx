@@ -78,6 +78,7 @@ function readSummary(queue: QueueItem[]): string {
 // What the server says OpenRouter's model is made by, when it knows no maker.
 const UNKNOWN_MAKER = 'another AI company';
 const EARLIER_POLL_MS = 3000;
+const EARLIER_POLL_MAX_MS = 60000;
 
 /** The disclosure, sentence by sentence, from what the server says can read. */
 function disclosureSentences(readers: DocumentReaders): string[] {
@@ -161,23 +162,32 @@ export function DocumentUploadPage() {
       !doc.ocr_result.unfinished
   );
   const beingReadKey = beingRead.map((doc) => doc.id).join(',');
+  // A round that fails (429, 5xx, network) is tried again after twice as long as the one before,
+  // like a queue row's checks; a round that answers resets the wait.
+  const [pollFails, setPollFails] = useState(0);
   useEffect(() => {
     if (!beingReadKey) return;
     const ids = beingReadKey.split(',').map(Number);
-    const timer = setTimeout(() => {
-      ids.forEach((id) => {
-        pollDocument(id)
-          .then(replaceEarlier)
-          .catch(() => {});
-      });
-    }, EARLIER_POLL_MS);
+    const timer = setTimeout(
+      async () => {
+        const rounds = await Promise.allSettled(
+          ids.map((id) => pollDocument(id).then(replaceEarlier))
+        );
+        setPollFails((n) => (rounds.some((round) => round.status === 'rejected') ? n + 1 : 0));
+      },
+      Math.min(EARLIER_POLL_MS * 2 ** pollFails, EARLIER_POLL_MAX_MS)
+    );
     return () => clearTimeout(timer);
-  }, [beingReadKey, earlier, replaceEarlier]);
+  }, [beingReadKey, earlier, replaceEarlier, pollFails]);
 
   const rereadEarlier = async (id: number) => {
     const before = earlier.find((doc) => doc.id === id);
     if (!before?.ocr_result) return;
-    replaceEarlier({ ...before, ocr_result: { ...before.ocr_result, status: 'processing' } });
+    // unfinished: false, so the row is polled again whatever the server says next (a 409 included).
+    replaceEarlier({
+      ...before,
+      ocr_result: { ...before.ocr_result, status: 'processing', unfinished: false },
+    });
     try {
       const doc = await rereadDocument(id);
       replaceEarlier(doc);
@@ -189,15 +199,20 @@ export function DocumentUploadPage() {
       } else if (err instanceof APIClientError && err.statusCode === 409) {
         // Another tab is reading it: the row stays "being read" and is checked on.
       } else {
-        replaceEarlier({
-          ...before,
-          ocr_result: {
-            ...before.ocr_result,
-            status: 'failed',
-            failure_reason: 'processing_error',
-            unfinished: false,
-          },
-        });
+        // A throttle, an outage or a stale tab: show what the server holds for the row.
+        try {
+          replaceEarlier(await pollDocument(id));
+        } catch {
+          replaceEarlier({
+            ...before,
+            ocr_result: {
+              ...before.ocr_result,
+              status: 'failed',
+              failure_reason: 'processing_error',
+              unfinished: false,
+            },
+          });
+        }
       }
     }
   };
