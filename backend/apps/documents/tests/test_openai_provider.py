@@ -2,10 +2,17 @@
 
 from unittest.mock import MagicMock, patch
 
+import httpx
 import pytest
+from openai import OpenAI
 
-from apps.documents.services.providers.base import EmptyModelReply, ModelRefused
+from apps.documents.services.providers.base import (
+    EmptyModelReply,
+    ModelRefused,
+    ModelReplyMissing,
+)
 from apps.documents.services.providers.openai_provider import OpenAIProvider
+from apps.documents.services.readers import falls_through
 from apps.documents.tests.builders import chat_completion
 
 
@@ -126,3 +133,78 @@ class TestEmptyReplies:
         )
         with pytest.raises(ModelRefused):
             provider.extract([b"\xff\xd8\xff"], "Return ONLY a valid JSON object.")
+
+
+def _completion_body(content, *, finish_reason="stop", refusal=None):
+    return {
+        "id": "chatcmpl-test",
+        "object": "chat.completion",
+        "created": 0,
+        "model": "gpt-4o",
+        "choices": [
+            {
+                "index": 0,
+                "finish_reason": finish_reason,
+                "message": {"role": "assistant", "content": content, "refusal": refusal},
+            }
+        ],
+    }
+
+
+def _provider_answering(*bodies):
+    """A real OpenAIProvider whose SDK client gets these 200 bodies in turn, through
+    httpx's MockTransport, so the SDK parses each reply as it would in production."""
+    replies = iter(bodies)
+    sent = []
+
+    def answer(request: httpx.Request) -> httpx.Response:
+        sent.append(request)
+        return httpx.Response(200, json=next(replies))
+
+    provider = OpenAIProvider("gpt-4o", "sk-test", "https://example.invalid/v1", 8)
+    provider._client = OpenAI(
+        api_key="sk-test",
+        base_url="https://example.invalid/v1",
+        max_retries=0,
+        http_client=httpx.Client(transport=httpx.MockTransport(answer)),
+    )
+    return provider, sent
+
+
+class TestARetryThatIsRefused:
+    """An empty first reply is retried; a refusal or content filter on that retry is
+    still a refusal, so the document never goes on to another company (spec §2)."""
+
+    @pytest.mark.parametrize(
+        "retry",
+        [
+            _completion_body(None, refusal="I can't read the statement for Jordan Sample."),
+            _completion_body(None, finish_reason="content_filter"),
+        ],
+        ids=["refusal", "content_filter"],
+    )
+    def test_a_refused_retry_raises_model_refused(self, retry):
+        provider, sent = _provider_answering(_completion_body(""), retry)
+
+        with pytest.raises(ModelRefused) as raised:
+            provider.extract([], "Return ONLY a valid JSON object.")
+
+        assert len(sent) == 2
+        assert falls_through(raised.value) is False
+        assert "Jordan Sample" not in str(raised.value)
+
+
+class TestAReplyWithNoChoices:
+    """OpenRouter can answer HTTP 200 with an error in the body and no choices. That is
+    named, and it never moves on: the body may be a block DigniFi can't read."""
+
+    def test_a_200_with_an_error_and_no_choices_is_a_named_failure(self):
+        provider, _ = _provider_answering(
+            {"error": {"code": 502, "message": "provider text that must never be stored"}}
+        )
+
+        with pytest.raises(ModelReplyMissing) as raised:
+            provider.extract([], "Return ONLY a valid JSON object.")
+
+        assert falls_through(raised.value) is False
+        assert "provider text" not in str(raised.value)

@@ -21,6 +21,12 @@ class ModelRefused(EmptyModelReply):
     repeat the refusal, so no later reader is tried either."""
 
 
+class ModelReplyMissing(EmptyModelReply):
+    """The reply carried no choices at all, as OpenRouter's HTTP 200 with an error in
+    its body does. Its body may be a block DigniFi can't read, so no later reader is
+    tried. The message never quotes the body."""
+
+
 def call_timeout(configured: float, deadline: "Deadline | None") -> float:
     """One SDK call's cap: the configured timeout, or less when the deadline is near
     (the last 3 s stay free for the rest of the request)."""

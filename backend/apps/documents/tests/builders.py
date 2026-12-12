@@ -4,6 +4,9 @@ Every value here is invented. Nothing is a real person, account or creditor.
 """
 
 import fitz  # pymupdf
+import httpx
+import openai
+from openai import OpenAI
 from openai.types.chat import ChatCompletion, ChatCompletionMessage
 from openai.types.chat.chat_completion import Choice
 
@@ -42,6 +45,31 @@ def pdf_with_no_pages() -> bytes:
         b"trailer<</Root 1 0 R>>\n"
         b"%%EOF\n"
     )
+
+
+def openai_answering(status: int, body: dict) -> OpenAI:
+    """A real OpenAI client whose every call gets ``status`` and ``body`` back, through
+    httpx's MockTransport: nothing leaves the machine."""
+
+    def answer(request: httpx.Request) -> httpx.Response:
+        return httpx.Response(status, json=body)
+
+    return OpenAI(
+        api_key="sk-test",
+        base_url="https://example.invalid/v1",
+        max_retries=0,
+        http_client=httpx.Client(transport=httpx.MockTransport(answer)),
+    )
+
+
+def sdk_error(status: int, body: dict) -> Exception:
+    """The exception the openai SDK itself raises for an HTTP error, so a test sees the
+    shape production sees (the SDK unwraps ``{"error": {...}}`` into ``exc.body``)."""
+    try:
+        openai_answering(status, body).chat.completions.create(model="gpt-4o", messages=[])
+    except openai.APIStatusError as exc:
+        return exc
+    raise AssertionError(f"the SDK raised nothing for HTTP {status}")
 
 
 def chat_completion(

@@ -141,8 +141,10 @@ class DocumentProcessor:
             prompt = build_text_extraction_prompt(doc_type, text)
 
         trail: list[str] = []
-        for slot in self._slots:
-            if self._memory.is_open(slot.name):
+        for position, slot in enumerate(self._slots, start=1):
+            # Remembered by position too, so a second key of the same company is still tried.
+            key = f"{position}:{slot.name}"
+            if self._memory.is_open(key):
                 trail.append(f"{slot.name}:skipped(open)")
                 continue
             if deadline.remaining() < _MIN_HOSTED_SECONDS:
@@ -157,7 +159,7 @@ class DocumentProcessor:
                         failure=OCRFailureReason.PROCESSING_ERROR,
                         reader=slot.name,
                     )
-                self._memory.record(slot.name, exc)
+                self._memory.record(key, exc)
                 token = failure_token(slot.name, exc)
                 trail.append(token)
                 # The token only: no message text, no traceback (DIG-105).

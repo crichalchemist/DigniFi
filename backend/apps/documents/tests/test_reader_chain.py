@@ -15,7 +15,7 @@ from apps.documents.models import DocumentType
 from apps.documents.services.processor import DocumentProcessor, ExtractionResult
 from apps.documents.services.providers.base import ModelRefused
 from apps.documents.services.readers import Deadline, Slot, SlotMemory
-from apps.documents.tests.builders import text_pdf
+from apps.documents.tests.builders import sdk_error, text_pdf
 
 BILL = (
     '{"creditor_name": "SYNTHETIC TEST DOCUMENT Lakeshore Billing", "amount_owed": "125.00", '
@@ -39,9 +39,7 @@ def outage():
 
 
 def out_of_billing():
-    return _status_error(
-        openai.RateLimitError, 429, {"error": {"code": "billing_not_active", "message": "x"}}
-    )
+    return sdk_error(429, {"error": {"code": "billing_not_active", "message": "x"}})
 
 
 class FakeClock:
@@ -121,6 +119,58 @@ def test_a_refusal_never_reaches_the_next_company():
     assert result.error
 
 
+def test_a_second_key_of_the_same_company_is_tried_after_the_first_fails():
+    memory = SlotMemory()
+    one = FakeProvider(error=out_of_billing())
+    two = FakeProvider()
+
+    result = run([Slot("openai", one), Slot("openai", two)], memory=memory)
+
+    assert len(two.calls) == 1
+    assert result.reader == "openai"
+    assert memory.is_open("1:openai") and not memory.is_open("2:openai")
+
+
+def test_a_moderation_block_never_reaches_the_next_company_and_is_not_remembered():
+    memory = SlotMemory()
+    blocked = sdk_error(
+        403,
+        {
+            "error": {
+                "code": 403,
+                "message": "provider text that must never be stored",
+                "metadata": {"reasons": ["x"], "flagged_input": "SYNTHETIC TEST DOCUMENT"},
+            }
+        },
+    )
+    two = FakeProvider()
+
+    result = run(
+        [Slot("openrouter", FakeProvider(error=blocked)), Slot("openai", two)],
+        local=FakeLocal(),
+        memory=memory,
+    )
+
+    assert two.calls == []
+    assert result.failure == "processing_error"
+    assert result.error == "PermissionDeniedError"
+    assert not memory.is_open("1:openrouter")
+
+
+def test_a_gemini_slot_that_cannot_connect_hands_off_and_is_remembered():
+    from apps.documents.services.providers.gemini import GeminiProvider
+
+    memory = SlotMemory()
+    unreachable = GeminiProvider("gemini-2.0-flash", "g-test", "http://127.0.0.1:9/", 2)
+    two = FakeProvider()
+
+    result = run([Slot("gemini", unreachable), Slot("openrouter", two)], memory=memory)
+
+    assert result.reader == "openrouter"
+    assert len(two.calls) == 1
+    assert memory.is_open("1:gemini")
+
+
 def test_a_hosted_answer_with_nothing_in_it_ends_the_list():
     one = FakeProvider(reply=NOTHING)
     two = FakeProvider()
@@ -159,8 +209,8 @@ def test_local_finding_nothing_after_hosted_failures_is_service_unavailable():
 
 def test_every_slot_skipped_and_no_local_is_service_unavailable():
     memory = SlotMemory()
-    for name in ("openai", "openrouter"):
-        memory.record(name, outage())
+    for key in ("1:openai", "2:openrouter"):
+        memory.record(key, outage())
     one, two = FakeProvider(), FakeProvider()
 
     result = run([Slot("openai", one), Slot("openrouter", two)], memory=memory)
@@ -184,7 +234,7 @@ def test_a_failed_slot_is_remembered_for_the_next_upload():
 
 def test_an_open_slot_is_skipped_without_a_call():
     memory = SlotMemory()
-    memory.record("openai", outage())
+    memory.record("1:openai", outage())
     one, two = FakeProvider(), FakeProvider()
 
     result = run([Slot("openai", one), Slot("openrouter", two)], memory=memory)
