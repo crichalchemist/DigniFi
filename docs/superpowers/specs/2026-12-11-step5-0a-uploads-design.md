@@ -1,7 +1,7 @@
 # Step 5-0a: uploads that work
 
 Status: draft for the owner's approval, 2026-12-11. It builds on develop 93097cb (forms 4j merged).
-Tickets: DIG-488 (fall back across providers), DIG-620 (a reader with no hosted model), DIG-25 (a way back to the upload page). It also closes DIG-96 (the disclosure names only OpenAI), DIG-29 and DIG-32 (no timeout; dead settings), and DIG-115 (a missing key is a `KeyError`).
+Tickets: DIG-488 (fall back across providers), DIG-620 (a reader with no hosted model), DIG-25 (a way back to the upload page). It also closes DIG-96 (the disclosure names only OpenAI), DIG-29 and DIG-32 (no timeout; dead settings), and DIG-115 (a missing key is a `KeyError`). It also closes DIG-27 (rows stuck at processing) and, once verified, the open part of DIG-5 (`/documents` was reachable only from the detour).
 Step 5-0b (DIG-623: the fee, exemptions and 122A-2 pages become wizard steps) is a separate PR, by the owner's decision of 2026-12-11.
 
 ## 1. Why
@@ -44,7 +44,7 @@ Non-goals:
 - Pre-filling intake answers from uploads (DIG-619, DIG-176).
 - Gemini's block and finish reasons (DIG-35), beyond classifying its errors.
 - An upload size limit (DIG-266).
-- The 22-day deletion promise, which no code carries out. It gets a Plane ticket here and is not fixed.
+- The 22-day deletion promise, which no code carries out. It is already DIG-256 (no purge); this PR fixes nothing there.
 - The landing page's "never shared" claim (DIG-42) and providers' data retention (DIG-117). Both stay open; this PR adds OpenRouter to what DIG-117 must cover.
 - New document types.
 
@@ -198,9 +198,9 @@ Two hosted slots, each read from settings and never from `os.environ` inside a p
   - Filenames are rendered as text.
 - **Leaving:**
   - The page reads `?from=<stepKey>` (a `WIZARD_STEPS` key). Its button goes to `/intake?step=<key>`, or `/intake` without one.
-  - When this visit's uploads made draft debts and `from` is a step after Amounts Owed, a sentence above the button says new debts are waiting on Amounts Owed. It is an `aria-live` element, not a second `role="status"`, because the page test's single `getByRole('status')` must stay unique.
+  - When this visit's uploads made draft debts and `from` is a step after Amounts Owed (judged by position in `WIZARD_STEPS`, never by number), a sentence above the button says new debts are waiting on Amounts Owed. It is an `aria-live` element, not a second `role="status"`, because the page test's single `getByRole('status')` must stay unique.
 - **The wizard:**
-  - **Bottom bar:** an "Add documents" link (a link, not a button, whose name never matches `/continue/i` or `/complete/i`) on steps 2 to 12.
+  - **Bottom bar:** an "Add documents" link (a link, not a button, whose name never matches `/continue/i` or `/complete/i`) on every step but the first (`debtor_info`), chosen by key, so 5-0b's new steps get it without change.
   - **Before leaving,** it saves the step the way Continue does (`saveNow`). On a failed save it stays and shows the save error.
   - **Where it goes:** to `/documents?from=<current step key>`.
   - **On Income and Amounts Owed:** one sentence with the same link, beside what an upload fills in.
@@ -265,7 +265,7 @@ The owner said yes to a quick measured test before building. It is throwaway wor
 
 - **Local:** set `OCR_PROVIDER_2=openrouter` (the key `OCR_API_KEY_2` already exists). Then retire the git-ignored compose override `.claude/skills/run-dignifi/compose.openrouter.yml` and the `/run-dignifi` note that points at it.
 - **Heroku:** the owner sets `OCR_PROVIDER_2`, `OCR_API_KEY_2` and, optionally, the models before the deploy that carries this. With them unset the app runs as today: one slot, then the no-AI reader.
-- **Migrations:** this adds two (the `OCRFailureReason` choices and the `ocr_provider` default) to production's long first run (CLAUDE.md "Production … far behind 4j").
+- **Migrations:** this adds one, documents `0007_reader_outcomes` (the failure-reason choices, the `ocr_provider` default and four fields), to production's long first run (CLAUDE.md "Production … far behind 4j").
 
 ## 7a. Owner decisions after the builder check (2026-12-11)
 
@@ -306,6 +306,14 @@ The owner said yes to a quick measured test before building. It is throwaway wor
   - New `OCRFailureReason` `no_reader`: no reader in the list accepts this file, for a configuration reason. It takes no "Try again".
   - With `hosted: []` and `local: false`, the page shows its no-reader sentence and disables the drop zones.
   - `service_unavailable` keeps its meaning: at least one reader that could read the file was tried and failed in a way that falls through.
+- **C10. Plan-time corrections, from the plan's review (2026-12-11).**
+  - Under `OCR_LOCAL=auto` the no-AI reader is always built. It reads images only when Tesseract is found, so `text_pdf` mode is real (Q7, §6). This supersedes §5.1's "only when `shutil.which` finds the program".
+  - A stuck row is released after `OCR_DEADLINE_SECONDS + 30` s, measured from when its read started (`processing_started_at`), not from upload. It is flagged `unfinished`, and that flag is what shows E2. This supersedes §5.5's "3 minutes".
+  - "Try again" moves a row by one conditional update, so two presses can't both read.
+- **C11. From the step 5 scope review (2026-12-11).**
+  - `reread` gets its own throttle scope, `reread: 10/minute`, in base settings (as `polish` is), because each press can spend a paid hosted call.
+  - A late upload that adds a draft debt or an employer name reopens a completed intake, as every upload does today (CLAUDE.md "Forms need a completed intake"). The filer presses Complete again.
+  - The earlier-uploads list is per session. A filer with stray sessions (DIG-11) may not see uploads made under another one; that stays DIG-11's.
 
 ## 8. Left to the builder
 
@@ -321,7 +329,7 @@ The owner said yes to a quick measured test before building. It is throwaway wor
 
 - **The words:** the disclosure built from `readers`; the three row messages and the incomplete note; the late-draft sentence; the "Add documents" link and the step sentences; "Try again". These are drafted and brought for approval as one set, each marked C-48.
 
-### 9.1 Draft words (C-48), awaiting the owner's approval
+### 9.1 Words (C-48), approved by the owner 2026-12-11
 
 Drafted by three writers (calm, accurate, the page's voice), merged, then checked against the repo's reading-level formula, its advice patterns and every setup above. Grades are the worst sentence; D3 and the C9 sentences are rescored at build.
 
