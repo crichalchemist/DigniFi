@@ -7,6 +7,7 @@ from decimal import Decimal
 
 from django.conf import settings
 from django.db import transaction
+from django.db.models import Q
 from django.utils import timezone
 from pydantic import ValidationError
 from rest_framework import serializers, status
@@ -86,8 +87,9 @@ class _Superseded(Exception):
     """A newer attempt (a reread) owns the row, so this worker's result is dropped."""
 
 
-# The columns this worker's final write sets. Never `processing_started_at` or `unfinished`:
-# they belong to whichever attempt started last.
+# The columns this worker's final write sets, conditional on its own attempt. Never
+# `processing_started_at`, which belongs to whichever attempt started last. `unfinished` is
+# written False: a row released while this attempt read it has finished after all (M6-5).
 _RESULT_FIELDS = (
     "status",
     "failure_reason",
@@ -99,6 +101,7 @@ _RESULT_FIELDS = (
     "processing_duration",
     "incomplete",
     "drafts_added",
+    "unfinished",
 )
 
 
@@ -192,6 +195,7 @@ def _run_processing(doc_id: int, deadline: Deadline | None = None) -> None:
                 status=OCRStatus.FAILED,
                 failure_reason=OCRFailureReason.PROCESSING_ERROR,
                 error_message=type(exc).__name__,
+                unfinished=False,
                 ocr_provider=reader or "none",
                 processing_duration=time.perf_counter() - started,
             )
@@ -205,11 +209,15 @@ class RereadThrottle(UserRateThrottle):
 
 def _release_stale(rows) -> None:
     """A row still pending or processing past the deadline plus 30 s lost its worker.
-    One conditional update per call, so a row a reread just restarted is left alone (C4)."""
+    One conditional update per call, so a row a reread just restarted is left alone (C4).
+
+    A row stuck before 0007 has no start time, so its upload time stands in for it.
+    """
     cutoff = timezone.now() - timedelta(seconds=settings.OCR_DEADLINE_SECONDS + 30)
     rows.filter(
+        Q(processing_started_at__lt=cutoff)
+        | Q(processing_started_at__isnull=True, document__uploaded_at__lt=cutoff),
         status__in=[OCRStatus.PENDING, OCRStatus.PROCESSING],
-        processing_started_at__lt=cutoff,
     ).update(
         status=OCRStatus.FAILED,
         failure_reason=OCRFailureReason.SERVICE_UNAVAILABLE,
@@ -275,7 +283,9 @@ class DocumentViewSet(ViewSet):
 
         moved = rows.filter(
             status=OCRStatus.FAILED, failure_reason=OCRFailureReason.SERVICE_UNAVAILABLE
-        ).update(status=OCRStatus.PROCESSING, processing_started_at=timezone.now())
+        ).update(
+            status=OCRStatus.PROCESSING, processing_started_at=timezone.now(), unfinished=False
+        )
         if not moved:
             # Another request got there first.
             now_status = rows.values_list("status", flat=True).get()

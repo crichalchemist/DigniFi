@@ -358,3 +358,135 @@ def test_an_old_worker_does_not_overwrite_a_newer_attempt(filer):
     assert ocr.processing_started_at == newer
     assert ocr.status == OCRStatus.PROCESSING  # the old result was dropped
     assert not DebtInfo.objects.filter(session=session).exists()
+
+
+# --- rows left stuck before processing_started_at existed (api-1) ---
+
+
+def _stuck_before_the_column(session, *, uploaded_seconds_ago):
+    """A row a killed worker left at processing before 0007: no start time, and an
+    upload time from before the deploy."""
+    doc = make_doc(session, status=OCRStatus.PROCESSING)
+    OCRResult.objects.filter(document=doc).update(processing_started_at=None)
+    UploadedDocument.objects.filter(pk=doc.pk).update(
+        uploaded_at=timezone.now() - timedelta(seconds=uploaded_seconds_ago)
+    )
+    return doc
+
+
+def test_a_row_stuck_before_the_start_time_existed_is_released_by_the_list(filer):
+    client, session = filer
+    doc = _stuck_before_the_column(session, uploaded_seconds_ago=86400)
+
+    listed = client.get(f"/api/documents/?session_id={session.id}").json()
+
+    ocr = listed[0]["ocr_result"]
+    assert (ocr["status"], ocr["failure_reason"], ocr["unfinished"]) == (
+        "failed",
+        "service_unavailable",
+        True,
+    )
+    assert OCRResult.objects.get(document=doc).status == OCRStatus.FAILED
+
+
+def test_a_row_stuck_before_the_start_time_existed_is_released_by_retrieve(filer):
+    client, session = filer
+    doc = _stuck_before_the_column(session, uploaded_seconds_ago=86400)
+
+    ocr = client.get(f"/api/documents/{doc.id}/").json()["ocr_result"]
+
+    assert (ocr["status"], ocr["unfinished"]) == ("failed", True)
+
+
+def test_a_row_stuck_before_the_start_time_existed_can_be_reread(filer):
+    client, session = filer
+    doc = _stuck_before_the_column(session, uploaded_seconds_ago=86400)
+
+    with reads():
+        response = client.post(f"/api/documents/{doc.id}/reread/")
+
+    assert response.status_code == 200
+    assert OCRResult.objects.get(document=doc).status == OCRStatus.COMPLETED
+
+
+def test_a_young_row_with_no_start_time_is_left_reading(filer):
+    client, session = filer
+    _stuck_before_the_column(session, uploaded_seconds_ago=5)
+
+    listed = client.get(f"/api/documents/?session_id={session.id}").json()
+
+    assert listed[0]["ocr_result"]["status"] == "processing"
+
+
+# --- a worker that ends after its row was released (M6-5) ---
+
+
+def _released_while_reading(doc):
+    """What _release_stale writes, with the same start time the worker holds."""
+    OCRResult.objects.filter(document=doc).update(
+        status=OCRStatus.FAILED, failure_reason="service_unavailable", unfinished=True
+    )
+
+
+def test_a_worker_that_finishes_after_its_row_was_released_leaves_it_finished(filer):
+    _, session = filer
+    doc = make_doc(session)
+    gate, entered = threading.Event(), threading.Event()
+
+    worker = threading.Thread(target=views._run_processing, args=(doc.id,))
+    with reads(gate=gate, entered=entered):
+        worker.start()
+        assert entered.wait(10)
+        _released_while_reading(doc)
+        gate.set()
+        worker.join(15)
+
+    ocr = OCRResult.objects.get(document=doc)
+    assert (ocr.status, ocr.unfinished) == (OCRStatus.COMPLETED, False)
+
+
+def test_a_worker_that_fails_after_its_row_was_released_leaves_it_finished(filer):
+    _, session = filer
+    doc = make_doc(session)
+    gate, entered = threading.Event(), threading.Event()
+    processor = MagicMock()
+
+    def process(*args, **kwargs):
+        entered.set()
+        assert gate.wait(10)
+        raise RuntimeError("SYNTHETIC TEST DOCUMENT failure")
+
+    processor.process.side_effect = process
+    worker = threading.Thread(target=views._run_processing, args=(doc.id,))
+    with patch("apps.documents.views._get_processor", return_value=processor):
+        worker.start()
+        assert entered.wait(10)
+        _released_while_reading(doc)
+        gate.set()
+        worker.join(15)
+
+    ocr = OCRResult.objects.get(document=doc)
+    assert (ocr.status, ocr.failure_reason, ocr.unfinished) == (
+        OCRStatus.FAILED,
+        "processing_error",
+        False,
+    )
+
+
+def test_a_reread_of_a_released_row_starts_it_as_reading_not_unfinished(filer):
+    # The row as the reread hands it to the worker, before the worker's first write: a
+    # list read in another tab at that moment must not see processing and unfinished.
+    client, session = filer
+    doc = make_doc(session, age=600)
+    OCRResult.objects.filter(document=doc).update(unfinished=True)
+    seen = {}
+
+    def worker(doc_id, deadline=None):
+        row = OCRResult.objects.get(document_id=doc_id)
+        seen["row"] = (row.status, row.unfinished)
+
+    with patch("apps.documents.views._run_processing", worker):
+        response = client.post(f"/api/documents/{doc.id}/reread/")
+
+    assert response.status_code == 200
+    assert seen["row"] == (OCRStatus.PROCESSING, False)
