@@ -200,5 +200,120 @@
    "account_number": "",
    "creditor_type": "other"
   }
+ },
+ {
+  "name": "account_number_runs_into_words_single_space",
+  "text": "SYNTHETIC TEST DOCUMENT\nAcme Power Cooperative\nAccount Number: 4417 Due Date 01/15/2025\nAmount due  $45.00",
+  "expect": {
+   "creditor_name": "Acme Power Cooperative",
+   "account_number": "4417",
+   "creditor_type": "other",
+   "amount_owed": "45.00"
+  }
+ },
+ {
+  "name": "account_groups_then_words_single_space",
+  "text": "SYNTHETIC TEST DOCUMENT\nAcme Power Cooperative\nAcct # 1234 5678 9012 Service Period 11/01/2025\nAmount due  $45.00",
+  "expect": {
+   "creditor_name": "Acme Power Cooperative",
+   "account_number": "1234 5678 9012",
+   "creditor_type": "other",
+   "amount_owed": "45.00"
+  }
+ },
+ {
+  "name": "account_then_a_date_single_space",
+  "text": "SYNTHETIC TEST DOCUMENT\nAcme Power Cooperative\nAccount Number: 4417 2290 11/01/2025\nAmount due  $45.00",
+  "expect": {
+   "creditor_name": "Acme Power Cooperative",
+   "account_number": "4417 2290",
+   "creditor_type": "other",
+   "amount_owed": "45.00"
+  }
+ },
+ {
+  "name": "account_with_letters_mixed_into_digits_is_blank",
+  "text": "SYNTHETIC TEST DOCUMENT\nAcme Power Cooperative\nAccount Number: AB99 1234 5678\nAmount due  $45.00",
+  "expect": {
+   "creditor_name": "Acme Power Cooperative",
+   "account_number": "",
+   "creditor_type": "other",
+   "amount_owed": "45.00"
+  }
+ },
+ {
+  "name": "masked_account_number_keeps_its_x",
+  "text": "SYNTHETIC TEST DOCUMENT\nMaple Ridge Bank\nAccount Number: XXXX-XXXX-5555 Statement Date 11/20/2025\nNew balance  $955.12",
+  "expect": {
+   "creditor_name": "Maple Ridge Bank",
+   "account_number": "XXXX-XXXX-5555",
+   "creditor_type": "other",
+   "amount_owed": "955.12"
+  }
+ },
+ {
+  "name": "dollar_sign_then_a_space_is_a_garbled_reading",
+  "text": "SYNTHETIC TEST DOCUMENT\nAcme Power Cooperative\nAmount Due: $ 45.00\nNew Balance: $1,234.56",
+  "expect": {
+   "creditor_name": "Acme Power Cooperative",
+   "account_number": "",
+   "creditor_type": "other"
+  }
+ },
+ {
+  "name": "dollar_sign_read_as_s_is_a_garbled_reading",
+  "text": "SYNTHETIC TEST DOCUMENT\nAcme Power Cooperative\nAmount Due: S45.00\nNew Balance: $1,234.56",
+  "expect": {
+   "creditor_name": "Acme Power Cooperative",
+   "account_number": "",
+   "creditor_type": "other"
+  }
+ },
+ {
+  "name": "same_line_labels_that_disagree_leave_it_blank",
+  "text": "SYNTHETIC TEST DOCUMENT\nAcme Power Cooperative\nAmount Due $45.00 Current Balance $1,234.56",
+  "expect": {
+   "creditor_name": "Acme Power Cooperative",
+   "account_number": "",
+   "creditor_type": "other"
+  }
+ },
+ {
+  "name": "same_line_labels_that_agree_keep_it",
+  "text": "SYNTHETIC TEST DOCUMENT\nAcme Power Cooperative\nAmount Due $45.00 Total Due $45.00",
+  "expect": {
+   "creditor_name": "Acme Power Cooperative",
+   "account_number": "",
+   "creditor_type": "other",
+   "amount_owed": "45.00"
+  }
+ },
+ {
+  "name": "minimum_amount_due_later_on_the_line_is_not_a_second_label",
+  "text": "SYNTHETIC TEST DOCUMENT\nSummit Phone Co\nCurrent balance $77.45 Minimum amount due $10.00",
+  "expect": {
+   "creditor_name": "Summit Phone Co",
+   "account_number": "",
+   "creditor_type": "other",
+   "amount_owed": "77.45"
+  }
+ },
+ {
+  "name": "opendataloader_large_letterhead_and_folded_labels",
+  "text": "# Lakeshore Electric Cooperative\n\nSYNTHETIC TEST DOCUMENT Account Number: 4417-2290-15 Statement Date: 11/20/2025 Amount Due: $84.12 Due Date: 12/15/2025\n\n",
+  "expect": {
+   "creditor_name": "Lakeshore Electric Cooperative",
+   "account_number": "4417-2290-15",
+   "creditor_type": "utility"
+  }
+ },
+ {
+  "name": "opendataloader_two_column_label_table_folds_into_a_paragraph",
+  "text": "# Prairie State Water\n\nSYNTHETIC TEST DOCUMENT\n\nAccount Number 6112 0987 Previous Balance $60.00 Amount Due $142.37 Due Date 12/15/2025\n\n",
+  "expect": {
+   "creditor_name": "Prairie State Water",
+   "account_number": "6112 0987",
+   "creditor_type": "utility"
+  }
  }
 ]

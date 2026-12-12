@@ -2,7 +2,7 @@
 
 import re
 
-from .labels import INVALID, labelled_values
+from .labels import INVALID, inline_values, labelled_values
 from .money import VALUE_TOKEN
 
 # The only labels an amount may come from. Previous balance, minimum payment, past due,
@@ -17,6 +17,33 @@ ACCOUNT_LABEL = re.compile(
     r"([A-Za-z*Xx\d][A-Za-z*Xx\d -]{2,}[\dA-Za-z])",
     re.IGNORECASE,
 )
+# One group of an account number: digits, X or * (a masked digit) and dashes.
+_NUMBER_GROUP = re.compile(r"[\dXx*-]*[\dXx*][\dXx*-]*")
+
+
+def account_number_in(line: str) -> str:
+    """The account number beside a label on this line, or "" when there is none.
+
+    Only number-shaped groups are taken, joined by single spaces, up to the first word:
+    OCR and opendataloader run the next label on with one space ("4417 Due Date 01/15"),
+    so a word ends the number. A group mixing digits with other letters ("AB99") blanks
+    the number rather than cut it short: a wrong last 4 looks right on the forms.
+    """
+    match = ACCOUNT_LABEL.search(line)
+    if match is None:
+        return ""
+    groups: list[str] = []
+    for word in line[match.start(1) :].split():
+        word = word.rstrip(".,;:")
+        if _NUMBER_GROUP.fullmatch(word):
+            groups.append(word)
+            continue
+        if any(ch.isdigit() for ch in word) and any(ch.isalpha() for ch in word):
+            return ""
+        break
+    number = " ".join(groups)
+    return number if sum(ch.isdigit() for ch in number) >= 4 else ""
+
 
 # A letterhead line that isn't the creditor's name.
 _BOILERPLATE = re.compile(
@@ -88,18 +115,19 @@ def _creditor_name(text: str) -> str:
 
 def _amount(text: str) -> str | None:
     values = labelled_values(text, AMOUNT_LABEL)
-    if not values or INVALID in values or len(set(values)) > 1:
+    if not values:
+        return None
+    # A label later on a line is never the amount, but one that disagrees blanks it.
+    checked = values + inline_values(text, AMOUNT_LABEL)
+    if INVALID in checked or len(set(checked)) > 1:
         return None
     return f"{values[0]:.2f}"
 
 
 def _account_number(text: str) -> str:
     for line in text.splitlines():
-        match = ACCOUNT_LABEL.search(line)
-        if match is None:
-            continue
-        number = re.split(r"\s{2,}", match.group(1))[0].strip()
-        if sum(ch.isdigit() for ch in number) >= 4:
+        number = account_number_in(line)
+        if number:
             return number
     return ""
 

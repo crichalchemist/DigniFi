@@ -133,5 +133,35 @@
    "tradelines": [],
    "incomplete": true
   }
+ },
+ {
+  "name": "a_balance_before_the_next_creditor_line_is_never_given_to_it",
+  "text": "SYNTHETIC TEST DOCUMENT\nCredit report\n\nCreditor: Alpha Bank\n\nBalance: $500.00\nCreditor: Beta Card\nAccount Number: 99887766\n\nBalance: $900.00",
+  "expect": {
+   "tradelines": [],
+   "incomplete": true
+  }
+ },
+ {
+  "name": "account_number_runs_into_words_single_space",
+  "text": "SYNTHETIC TEST DOCUMENT\nCredit report\n\nCreditor: Alpha Bank\nAccount Number: 4417 Opened 01/2020\nBalance: $500.00",
+  "expect": {
+   "tradelines": [
+    {
+     "creditor_name": "Alpha Bank",
+     "amount_owed": "500.00",
+     "account_number": "4417"
+    }
+   ],
+   "incomplete": false
+  }
+ },
+ {
+  "name": "opendataloader_folds_each_account_into_one_line",
+  "text": "SYNTHETIC TEST DOCUMENT Credit report\n\nCreditor: Maple Ridge Bank Account number: 4111-0000-5555 Account type: Credit card Status: Open Balance: $955.12\n\nCreditor: Prairie State Water Account number: 61120987 Balance: $48.60 Status: Collection\n\n",
+  "expect": {
+   "tradelines": [],
+   "incomplete": true
+  }
  }
 ]

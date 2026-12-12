@@ -2,7 +2,7 @@
 
 import re
 
-from .bill import ACCOUNT_LABEL
+from .bill import ACCOUNT_LABEL, account_number_in
 from .labels import INVALID, labelled_values
 
 _CREDITOR = re.compile(r"^\s*(?:creditor|account\s+name|company|lender)\s*:\s*(.*)$", re.IGNORECASE)
@@ -34,7 +34,9 @@ _TYPES = (
 
 
 def _blocks(text: str) -> list[str]:
-    """Blank-line chunks, split again wherever a creditor line starts."""
+    """Blank-line chunks, split again at every creditor line. Lines above a creditor line
+    are never its own: a balance cut off from its creditor by a blank line must not be
+    given to the next one, so it stays a block with no creditor, which is dropped."""
     units: list[list[str]] = []
     current: list[str] = []
     for line in text.splitlines():
@@ -43,7 +45,7 @@ def _blocks(text: str) -> list[str]:
                 units.append(current)
             current = []
             continue
-        if _CREDITOR.match(line) and any(_CREDITOR.match(item) for item in current):
+        if _CREDITOR.match(line) and current:
             units.append(current)
             current = []
         current.append(line)
@@ -105,9 +107,9 @@ def _tradeline(block: str) -> dict | None:
         return None
     line = {"creditor_name": name, "amount_owed": f"{balances[0]:.2f}"}
     for raw in block.splitlines():
-        match = ACCOUNT_LABEL.search(raw)
-        if match is not None and sum(ch.isdigit() for ch in match.group(1)) >= 4:
-            line["account_number"] = re.split(r"\s{2,}", match.group(1))[0].strip()
+        number = account_number_in(raw)
+        if number:
+            line["account_number"] = number
             break
     # Never auto_loan or mortgage: a secured kind stays unnamed.
     kind = _mapped(_first(block, _TYPE), _TYPES)

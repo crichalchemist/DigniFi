@@ -5,6 +5,7 @@ from apps.documents.services.processor import ExtractionResult
 
 from .bill import read_bill
 from .credit_report import read_credit_report
+from .labels import plain_text
 from .ocr import ocr_images
 from .paystub import read_paystub
 
@@ -21,8 +22,10 @@ class LocalReader:
     def read(
         self, text: str, images: list[bytes], doc_type: str, budget: float
     ) -> ExtractionResult:
+        all_read = True
         if not text.strip() and images and self.handles_images:
-            text = ocr_images(images, budget)
+            text, all_read = ocr_images(images, budget)
+        text = plain_text(text)
         fields: dict = {}
         incomplete = False
         if doc_type == DocumentType.CREDITOR_BILL:
@@ -31,6 +34,8 @@ class LocalReader:
                 fields = {}  # no creditor, no bill: the amount alone is unread
         elif doc_type == DocumentType.CREDIT_REPORT:
             fields, incomplete = read_credit_report(text)
+            # A page left unread (a timeout, a failed page) may hold accounts.
+            incomplete = incomplete or not all_read
         elif doc_type == DocumentType.PAY_STUB:
             fields = read_paystub(text)
         return ExtractionResult(

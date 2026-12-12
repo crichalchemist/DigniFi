@@ -7,6 +7,7 @@ import pytest
 
 from apps.documents.services.local_reader.bill import read_bill
 from apps.documents.services.local_reader.credit_report import read_credit_report
+from apps.documents.services.local_reader.labels import plain_text
 from apps.documents.services.local_reader.money import parse_money
 from apps.documents.services.local_reader.paystub import read_paystub
 
@@ -29,7 +30,8 @@ def test_every_case_is_marked_synthetic():
 
 @pytest.mark.parametrize("case", BILLS, ids=lambda c: c["name"])
 def test_bill_cases(case):
-    assert read_bill(case["text"]) == case["expect"]
+    # As LocalReader.read gives it: opendataloader's markdown made plain first.
+    assert read_bill(plain_text(case["text"])) == case["expect"]
 
 
 @pytest.mark.parametrize("case", STUBS, ids=lambda c: c["name"])
@@ -39,7 +41,7 @@ def test_paystub_cases(case):
 
 @pytest.mark.parametrize("case", REPORTS, ids=lambda c: c["name"])
 def test_credit_report_cases(case):
-    fields, incomplete = read_credit_report(case["text"])
+    fields, incomplete = read_credit_report(plain_text(case["text"]))
     assert fields == {"tradelines": case["expect"]["tradelines"]}
     assert incomplete is case["expect"]["incomplete"]
 
@@ -99,3 +101,21 @@ def test_a_half_parsed_report_block_is_dropped_and_marks_incomplete():
 def test_a_paystub_reads_only_the_employer():
     for case in STUBS:
         assert set(read_paystub(case["text"])) == {"employer_name"}
+
+
+def test_opendataloader_markdown_is_made_plain_before_the_rules_run():
+    text = (
+        "# Lakeshore Electric Cooperative\n## SYNTHETIC TEST DOCUMENT\n"
+        "| Label | Value |\n|---|:---:|\n| **Amount due** | __$84.12__ |"
+    )
+
+    assert plain_text(text) == (
+        "Lakeshore Electric Cooperative\nSYNTHETIC TEST DOCUMENT\n"
+        "| Label | Value |\n| Amount due | $84.12 |"
+    )
+
+
+def test_a_heading_letterhead_is_the_creditor_without_its_hash():
+    text = "# Lakeshore Electric Cooperative\n\nSYNTHETIC TEST DOCUMENT\nAmount due  $84.12"
+
+    assert read_bill(plain_text(text))["creditor_name"] == "Lakeshore Electric Cooperative"

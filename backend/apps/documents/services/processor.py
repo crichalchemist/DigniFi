@@ -10,7 +10,7 @@ try:
 except ImportError:
     opendataloader_pdf = None
 
-from apps.documents.models import OCRFailureReason
+from apps.documents.models import DocumentType, OCRFailureReason
 from apps.documents.services import readers
 from apps.documents.services.providers.base import EmptyModelReply
 from apps.documents.services.providers.prompts.image_extraction import build_image_extraction_prompt
@@ -85,6 +85,13 @@ def _pdf_to_page_images(pdf_bytes: bytes, max_pages: int = _MAX_SCANNED_PAGES) -
         return [doc[i].get_pixmap(dpi=150).tobytes("jpeg") for i in range(min(len(doc), max_pages))]
 
 
+def _page_count(pdf_bytes: bytes) -> int:
+    import fitz  # pymupdf
+
+    with fitz.open(stream=pdf_bytes, filetype="pdf") as doc:
+        return len(doc)
+
+
 class DocumentProcessor:
     """Reads a document through the hosted slots in order, then the no-AI reader.
 
@@ -108,6 +115,7 @@ class DocumentProcessor:
     def process(
         self, file_bytes: bytes, mime_type: str, doc_type: str, deadline: Deadline
     ) -> ExtractionResult:
+        capped = False  # pages past _MAX_SCANNED_PAGES were never read
         try:
             if mime_type in ("image/jpeg", "image/png", "image/webp"):
                 text, images = "", [file_bytes]
@@ -120,9 +128,11 @@ class DocumentProcessor:
                     if not images:
                         # An empty list means text mode to a provider, so it must not reach one.
                         return ExtractionResult(error="PDF has no pages", reader="none")
+                    if len(images) >= _MAX_SCANNED_PAGES:
+                        capped = _page_count(file_bytes) > _MAX_SCANNED_PAGES
             else:
                 return ExtractionResult(error=f"Unsupported MIME type: {mime_type}", reader="none")
-            return self._read(text, images, doc_type, deadline)
+            return self._read(text, images, doc_type, deadline, capped)
         except Exception as exc:
             # error_message is operations-only (spec §4.7). EmptyModelReply's own text names
             # finish_reason and never quotes the model; any other exception keeps only its
@@ -133,7 +143,12 @@ class DocumentProcessor:
             )
 
     def _read(
-        self, text: str, images: list[bytes], doc_type: str, deadline: Deadline
+        self,
+        text: str,
+        images: list[bytes],
+        doc_type: str,
+        deadline: Deadline,
+        capped: bool = False,
     ) -> ExtractionResult:
         if images:
             prompt = build_image_extraction_prompt(doc_type)
@@ -169,7 +184,7 @@ class DocumentProcessor:
             result.reader = slot.name
             return result
 
-        return self._read_locally(text, images, doc_type, deadline, trail)
+        return self._read_locally(text, images, doc_type, deadline, trail, capped)
 
     def _read_locally(
         self,
@@ -178,6 +193,7 @@ class DocumentProcessor:
         doc_type: str,
         deadline: Deadline,
         trail: list[str],
+        capped: bool = False,
     ) -> ExtractionResult:
         local = self._local
         if local is None or (images and not local.handles_images):
@@ -200,6 +216,8 @@ class DocumentProcessor:
             return _outage([*trail, "local:empty"])
         result.reader = "local"
         result.read_locally = True
+        if capped and doc_type == DocumentType.CREDIT_REPORT:
+            result.incomplete = True  # its later pages may hold accounts
         return result
 
     @staticmethod

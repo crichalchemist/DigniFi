@@ -11,14 +11,17 @@ from openai.types.chat import ChatCompletion, ChatCompletionMessage
 from openai.types.chat.chat_completion import Choice
 
 
-def text_pdf(pages: list[str], letterhead: str = "") -> bytes:
+def text_pdf(pages: list[str], letterhead: str = "", letterhead_size: float = 9) -> bytes:
     """A PDF with a real text layer, one page per string. A letterhead, when given, is
-    printed small at the top of every page, where a bill puts the creditor's name."""
+    printed at the top of every page (small by default), where a bill puts the creditor's
+    name. A large one comes out of opendataloader as a markdown heading."""
     doc = fitz.open()
     for text in pages:
         page = doc.new_page()
         if letterhead:
-            page.insert_text((72, 30), letterhead, fontsize=9)
+            page.insert_text(
+                (72, max(30, letterhead_size + 12)), letterhead, fontsize=letterhead_size
+            )
         page.insert_text((72, 200), text, fontsize=11)
     return doc.tobytes()
 
