@@ -19,6 +19,12 @@ const UNCHECKED =
   "We couldn't check on this file. If we read it, what we found will still be used.";
 
 function renderUploadPage() {
+  // A test's own `/documents/:id/` handler would also answer `readers/`, so this one goes last.
+  server.use(
+    http.get(`${API}/documents/readers/`, () =>
+      HttpResponse.json({ hosted: [{ company: 'OpenAI' }], local: false, persist: true })
+    )
+  );
   return render(
     <MemoryRouter initialEntries={['/documents']}>
       <IntakeProvider>

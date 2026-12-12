@@ -1,14 +1,34 @@
 import { useState, useCallback, useEffect, useRef } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { useNavigate, useSearchParams } from 'react-router-dom';
 import { FileDropZone } from '../components/documents/FileDropZone';
 import { UploadQueue, type QueueItem } from '../components/documents/UploadQueue';
-import { uploadDocument, APIClientError } from '../api/client';
+import { EarlierUploads } from '../components/documents/EarlierUploads';
+import {
+  uploadDocument,
+  listDocuments,
+  getDocumentReaders,
+  pollDocument,
+  rereadDocument,
+  APIClientError,
+} from '../api/client';
 import { useIntake } from '../context/IntakeContext';
+import type { DocumentReaders, UploadedDocument } from '../types/api';
+import { WIZARD_STEPS } from '../constants/wizardSteps';
 import {
   PAYSTUB_UPLOAD_HELP,
+  UPLOAD_DISCLOSURE_FIRST,
+  UPLOAD_DISCLOSURE_LOCAL_FALLBACK,
+  UPLOAD_DISCLOSURE_LOCAL_ONLY,
+  UPLOAD_DISCLOSURE_OPT_OUT,
+  UPLOAD_DISCLOSURE_PASSES_TO,
+  UPLOAD_DISCLOSURE_PASSES_TO_UNKNOWN,
+  UPLOAD_DISCLOSURE_SECOND,
+  UPLOAD_DISCLOSURE_TEXT_PDF_ONLY,
   UPLOAD_HELP_BILL,
   UPLOAD_HELP_CREDIT_REPORT,
   UPLOAD_INTRO,
+  UPLOAD_NEW_DEBTS_WAITING,
+  UPLOAD_NO_READER,
 } from '../constants/copy';
 
 const ILND_DISTRICT_ID = 1;
@@ -55,8 +75,48 @@ function readSummary(queue: QueueItem[]): string {
   return `We read ${parts.length ? `${parts.join(', ')} and ${last}` : last}.`;
 }
 
+// What the server says OpenRouter's model is made by, when it knows no maker.
+const UNKNOWN_MAKER = 'another AI company';
+const EARLIER_POLL_MS = 3000;
+
+/** The disclosure, sentence by sentence, from what the server says can read. */
+function disclosureSentences(readers: DocumentReaders): string[] {
+  const sentences: string[] = [];
+  readers.hosted.slice(0, 2).forEach((reader, index) => {
+    sentences.push(
+      index === 0
+        ? UPLOAD_DISCLOSURE_FIRST.replace('{company}', reader.company)
+        : UPLOAD_DISCLOSURE_SECOND.replace('{company}', readers.hosted[0].company).replace(
+            '{company2}',
+            reader.company
+          )
+    );
+    if (reader.passes_to) {
+      sentences.push(
+        reader.passes_to === UNKNOWN_MAKER
+          ? UPLOAD_DISCLOSURE_PASSES_TO_UNKNOWN.replace('{company}', reader.company)
+          : UPLOAD_DISCLOSURE_PASSES_TO.replace('{company}', reader.company).replaceAll(
+              '{passes_to}',
+              reader.passes_to
+            )
+      );
+    }
+  });
+  if (readers.local) {
+    sentences.push(
+      readers.hosted.length ? UPLOAD_DISCLOSURE_LOCAL_FALLBACK : UPLOAD_DISCLOSURE_LOCAL_ONLY
+    );
+    if (readers.local === 'text_pdf') sentences.push(UPLOAD_DISCLOSURE_TEXT_PDF_ONLY);
+  }
+  return sentences;
+}
+
 export function DocumentUploadPage() {
   const navigate = useNavigate();
+  const [searchParams] = useSearchParams();
+  const fromParam = searchParams.get('from');
+  const fromIndex = WIZARD_STEPS.findIndex((step) => step.key === fromParam);
+  const debtsIndex = WIZARD_STEPS.findIndex((step) => step.key === 'debts');
   const { session, isLoading, createSession } = useIntake();
 
   // Auto-create a session for new users who arrive here before the intake wizard.
@@ -69,6 +129,78 @@ export function DocumentUploadPage() {
   const [queue, setQueue] = useState<QueueItem[]>([]);
   const [error, setError] = useState<string>('');
   const nextKey = useRef(1);
+  // null until the read lands, and after a failed one: the page then shows the closing line only.
+  const [readers, setReaders] = useState<DocumentReaders | null>(null);
+  const [earlier, setEarlier] = useState<UploadedDocument[]>([]);
+  const [goneIds, setGoneIds] = useState<number[]>([]);
+  const [rereadDrafts, setRereadDrafts] = useState(0);
+
+  useEffect(() => {
+    getDocumentReaders()
+      .then((reply) => setReaders(Array.isArray(reply?.hosted) ? reply : null))
+      .catch(() => setReaders(null));
+  }, []);
+
+  const sessionId = session?.id;
+  useEffect(() => {
+    if (!sessionId) return;
+    listDocuments(sessionId)
+      .then((docs) => setEarlier(Array.isArray(docs) ? docs : []))
+      .catch(() => setEarlier([]));
+  }, [sessionId]);
+
+  const replaceEarlier = useCallback((doc: UploadedDocument) => {
+    setEarlier((prev) => prev.map((row) => (row.id === doc.id ? doc : row)));
+  }, []);
+
+  // An earlier upload still being read is checked on until the server settles it (or marks it
+  // unfinished): the server, not this page, decides when a read has been lost.
+  const beingRead = earlier.filter(
+    (doc) =>
+      (doc.ocr_result?.status === 'pending' || doc.ocr_result?.status === 'processing') &&
+      !doc.ocr_result.unfinished
+  );
+  const beingReadKey = beingRead.map((doc) => doc.id).join(',');
+  useEffect(() => {
+    if (!beingReadKey) return;
+    const ids = beingReadKey.split(',').map(Number);
+    const timer = setTimeout(() => {
+      ids.forEach((id) => {
+        pollDocument(id)
+          .then(replaceEarlier)
+          .catch(() => {});
+      });
+    }, EARLIER_POLL_MS);
+    return () => clearTimeout(timer);
+  }, [beingReadKey, earlier, replaceEarlier]);
+
+  const rereadEarlier = async (id: number) => {
+    const before = earlier.find((doc) => doc.id === id);
+    if (!before?.ocr_result) return;
+    replaceEarlier({ ...before, ocr_result: { ...before.ocr_result, status: 'processing' } });
+    try {
+      const doc = await rereadDocument(id);
+      replaceEarlier(doc);
+      setRereadDrafts((n) => n + (doc.ocr_result?.drafts_added ?? 0));
+    } catch (err) {
+      if (err instanceof APIClientError && err.statusCode === 410) {
+        setGoneIds((prev) => [...prev, id]);
+        replaceEarlier(before);
+      } else if (err instanceof APIClientError && err.statusCode === 409) {
+        // Another tab is reading it: the row stays "being read" and is checked on.
+      } else {
+        replaceEarlier({
+          ...before,
+          ocr_result: {
+            ...before.ocr_result,
+            status: 'failed',
+            failure_reason: 'processing_error',
+            unfinished: false,
+          },
+        });
+      }
+    }
+  };
 
   const updateItem = useCallback((key: number, patch: Partial<QueueItem>) => {
     setQueue((prev) => prev.map((item) => (item.key === key ? { ...item, ...patch } : item)));
@@ -116,13 +248,23 @@ export function DocumentUploadPage() {
   const anyRead = queue.some((item) => item.status === 'done');
   const summary = settled ? readSummary(queue) : '';
 
+  const noReader = readers !== null && readers.hosted.length === 0 && !readers.local;
+  const persist = readers?.persist ?? false;
+  const disclosure = readers ? disclosureSentences(readers) : [];
+  const queueIds = new Set(queue.map((item) => item.docId));
+  const earlierRows = earlier.filter((doc) => !queueIds.has(doc.id));
+  // Drafts a file added after the filer had passed Amounts Owed: judged by position, not number.
+  const lateDrafts =
+    fromIndex > debtsIndex &&
+    (rereadDrafts > 0 || queue.some((item) => (item.draftsAdded ?? 0) > 0));
+  const backSearch = fromIndex >= 0 ? `?step=${WIZARD_STEPS[fromIndex].key}` : '';
+
   return (
     <main className="document-page">
       <h1>Upload your documents</h1>
       <p>{UPLOAD_INTRO}</p>
       <p className="text-muted">
-        To read your documents, we send them to OpenAI, an outside AI service. If you&apos;d rather
-        not, you can skip this step and type your information in by hand.
+        {noReader ? UPLOAD_NO_READER : [...disclosure, UPLOAD_DISCLOSURE_OPT_OUT].join(' ')}
       </p>
 
       {error && (
@@ -138,21 +280,31 @@ export function DocumentUploadPage() {
           <FileDropZone
             label={area.label}
             onFiles={(files) => handleFiles(files, area.type)}
-            disabled={sending || !session}
+            disabled={sending || !session || noReader}
           />
         </section>
       ))}
 
-      {queue.length > 0 && <UploadQueue items={queue} onSettled={updateItem} />}
+      {queue.length > 0 && <UploadQueue items={queue} persist={persist} onSettled={updateItem} />}
+
+      <EarlierUploads
+        documents={earlierRows}
+        persist={persist}
+        onReread={rereadEarlier}
+        goneIds={goneIds}
+      />
 
       {/* Present from the start: screen readers can skip a live region added with its text. */}
       <p role="status" className="text-success">
         {summary}
       </p>
 
+      {/* Not a second role="status": the page keeps exactly one. */}
+      <p aria-live="polite">{lateDrafts ? UPLOAD_NEW_DEBTS_WAITING : ''}</p>
+
       <div className="page-actions">
         <button
-          onClick={() => navigate('/intake')}
+          onClick={() => navigate('/intake' + backSearch)}
           disabled={sending}
           className="button button--primary button--md"
         >

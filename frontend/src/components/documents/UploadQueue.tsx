@@ -1,7 +1,8 @@
 import { useEffect } from 'react';
-import { pollDocument, APIClientError } from '../../api/client';
-import type { OCRFailureReason } from '../../types/api';
-import { UPLOAD_COULD_NOT_READ, UPLOAD_NOTHING_FOUND } from '../../constants/copy';
+import { pollDocument, rereadDocument, APIClientError } from '../../api/client';
+import type { OCRFailureReason, OCRResult } from '../../types/api';
+import { UPLOAD_ROW_GONE, UPLOAD_TRY_AGAIN } from '../../constants/copy';
+import { doneMessage, failedMessage, patchFromOcr, type RowMessage } from './rowMessage';
 
 export type UploadStatus =
   | 'waiting'
@@ -10,7 +11,8 @@ export type UploadStatus =
   | 'done'
   | 'failed'
   | 'not_uploaded'
-  | 'unchecked';
+  | 'unchecked'
+  | 'gone';
 
 export interface QueueItem {
   /** Client-side key: a row exists before the server gives the file an id. */
@@ -22,10 +24,17 @@ export interface QueueItem {
   failureReason: OCRFailureReason | '';
   /** The upload was refused with a 400, which is how the server rejects a file type. */
   wrongFileType: boolean;
+  readBy?: OCRResult['read_by'];
+  incomplete?: boolean;
+  unfinished?: boolean;
+  /** Draft debts this file added, which the page says are waiting when it was read late. */
+  draftsAdded?: number;
 }
 
 interface UploadQueueProps {
   items: QueueItem[];
+  /** Whether the server keeps an uploaded file, so a failed read can be tried again. */
+  persist: boolean;
   onSettled: (key: number, patch: Partial<QueueItem>) => void;
 }
 
@@ -34,34 +43,46 @@ const CHECK_INTERVAL_MS = 3000;
 // is normally the final answer. This ceiling only stops a row from waiting forever.
 const GIVE_UP_AFTER_MS = 120000;
 
-function statusText(item: QueueItem): string {
+function messageOf(item: QueueItem, persist: boolean): RowMessage {
+  const outcome = {
+    failure_reason: item.failureReason,
+    read_by: item.readBy ?? null,
+    incomplete: item.incomplete ?? false,
+    unfinished: item.unfinished ?? false,
+  };
+  const none = (text: string): RowMessage => ({ text, tryAgain: false, notes: [] });
   switch (item.status) {
     case 'waiting':
-      return 'Waiting…';
+      return none('Waiting…');
     case 'uploading':
     case 'checking':
-      return 'Reading your file…';
+      return none('Reading your file…');
     case 'done':
-      return '✓ Done';
+      return doneMessage(item.documentType, outcome);
     case 'failed':
-      return (
-        (item.failureReason === 'nothing_found' && UPLOAD_NOTHING_FOUND[item.documentType]) ||
-        UPLOAD_COULD_NOT_READ
-      );
+      return failedMessage(item.documentType, outcome, persist);
+    case 'gone':
+      return none(UPLOAD_ROW_GONE);
     case 'not_uploaded':
-      return item.wrongFileType
-        ? "This file didn't upload. You can try again. Please use a PDF, JPEG, or PNG file."
-        : "This file didn't upload. You can try again.";
+      return none(
+        item.wrongFileType
+          ? "This file didn't upload. You can try again. Please use a PDF, JPEG, or PNG file."
+          : "This file didn't upload. You can try again."
+      );
     case 'unchecked':
-      return "We couldn't check on this file. If we read it, what we found will still be used.";
+      return none(
+        "We couldn't check on this file. If we read it, what we found will still be used."
+      );
   }
 }
 
 function QueueRow({
   item,
+  persist,
   onSettled,
 }: {
   item: QueueItem;
+  persist: boolean;
   onSettled: UploadQueueProps['onSettled'];
 }) {
   const { key, docId, status } = item;
@@ -80,12 +101,12 @@ function QueueRow({
       try {
         const ocr = (await pollDocument(docId)).ocr_result;
         if (cancelled) return;
-        if (ocr?.status === 'completed' || ocr?.status === 'validated') {
-          onSettled(key, { status: 'done' });
-          return;
-        }
-        if (ocr?.status === 'failed') {
-          onSettled(key, { status: 'failed', failureReason: ocr.failure_reason ?? '' });
+        if (
+          ocr?.status === 'completed' ||
+          ocr?.status === 'validated' ||
+          ocr?.status === 'failed'
+        ) {
+          onSettled(key, patchFromOcr(ocr));
           return;
         }
         busyReplies = 0;
@@ -116,19 +137,49 @@ function QueueRow({
     };
   }, [key, docId, status, onSettled]);
 
+  // One press is one send. A 410 means the file is gone, a 409 that another tab is reading it
+  // (this row goes on checking), and anything else leaves the row's own could-not-read sentence.
+  const tryAgain = async () => {
+    if (docId === null) return;
+    onSettled(key, { status: 'uploading' });
+    try {
+      const doc = await rereadDocument(docId);
+      onSettled(key, patchFromOcr(doc.ocr_result));
+    } catch (err) {
+      if (err instanceof APIClientError && err.statusCode === 410) {
+        onSettled(key, { status: 'gone' });
+      } else if (err instanceof APIClientError && err.statusCode === 409) {
+        onSettled(key, { status: 'checking' });
+      } else {
+        onSettled(key, { status: 'failed', failureReason: 'processing_error' });
+      }
+    }
+  };
+
+  const message = messageOf(item, persist);
   return (
     <li className="upload-queue-item">
       <span>{item.filename}</span>
-      <span aria-live="polite">{statusText(item)}</span>
+      <span aria-live="polite">{message.text}</span>
+      {message.notes.map((note) => (
+        <span key={note} className="upload-queue-note text-muted">
+          {note}
+        </span>
+      ))}
+      {message.tryAgain && docId !== null && (
+        <button type="button" className="button button--secondary button--sm" onClick={tryAgain}>
+          {UPLOAD_TRY_AGAIN}
+        </button>
+      )}
     </li>
   );
 }
 
-export function UploadQueue({ items, onSettled }: UploadQueueProps) {
+export function UploadQueue({ items, persist, onSettled }: UploadQueueProps) {
   return (
     <ul aria-label="Upload queue" className="upload-queue">
       {items.map((item) => (
-        <QueueRow key={item.key} item={item} onSettled={onSettled} />
+        <QueueRow key={item.key} item={item} persist={persist} onSettled={onSettled} />
       ))}
     </ul>
   );
