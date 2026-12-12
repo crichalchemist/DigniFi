@@ -244,6 +244,31 @@ def test_a_successful_reread_clears_the_old_failure(filer):
     assert (ocr.failure_reason, ocr.error_message, ocr.unfinished) == ("", "", False)
 
 
+def test_a_press_that_loses_the_race_after_the_status_check_is_refused(filer):
+    # The real race: two presses both pass the read-check before either writes. Here the
+    # other press lands between the check and the transition (the storage call runs there).
+    client, session = filer
+    doc = make_doc(session)
+
+    def other_press_lands(self, name):
+        OCRResult.objects.filter(document=doc).update(status=OCRStatus.PROCESSING)
+        return True
+
+    with (
+        reads() as processor,
+        patch(
+            "django.core.files.storage.FileSystemStorage.exists",
+            autospec=True,
+            side_effect=other_press_lands,
+        ),
+    ):
+        response = client.post(f"/api/documents/{doc.id}/reread/")
+
+    assert response.status_code == 409
+    assert not processor.called
+    assert not DebtInfo.objects.filter(session=session).exists()
+
+
 def test_reread_of_a_gone_file_is_410(filer):
     client, session = filer
     doc = make_doc(session, file=False)
