@@ -1,10 +1,12 @@
 import json
 import logging
+import time
 from concurrent.futures import ThreadPoolExecutor
 from decimal import Decimal
 
 from django.conf import settings
 from django.db import transaction
+from django.utils import timezone
 from pydantic import ValidationError
 from rest_framework import serializers, status
 from rest_framework.decorators import action
@@ -24,7 +26,7 @@ from apps.documents.schemas.paystub import PayStubExtraction
 from apps.documents.services.aggregator import AggregateIngestionService
 from apps.documents.services.draft_debt import DraftDebtCreator
 from apps.documents.services.processor import DocumentProcessor, ExtractionResult
-from apps.documents.services.readers import build_readers
+from apps.documents.services.readers import Deadline, build_readers
 from apps.intake.locking import lock_session
 from apps.intake.models import IntakeSession
 
@@ -71,16 +73,36 @@ def _record_findings(doc: UploadedDocument, result: ExtractionResult) -> bool:
     return True
 
 
-def _run_processing(doc_id: int) -> None:
+def _run_processing(doc_id: int, deadline: Deadline | None = None) -> None:
+    deadline = deadline or Deadline(settings.OCR_DEADLINE_SECONDS)
+    started = time.perf_counter()
     try:
         doc = UploadedDocument.objects.select_related("session").get(pk=doc_id)
         ocr = OCRResult.objects.get(document=doc)
+        # A reread never keeps the last attempt's outcome.
         ocr.status = OCRStatus.PROCESSING
-        ocr.save(update_fields=["status"])
+        ocr.failure_reason = ""
+        ocr.error_message = ""
+        ocr.incomplete = False
+        ocr.drafts_added = 0
+        ocr.unfinished = False
+        ocr.save(
+            update_fields=[
+                "status",
+                "failure_reason",
+                "error_message",
+                "incomplete",
+                "drafts_added",
+                "unfinished",
+            ]
+        )
 
         file_bytes = doc.file.read()
         processor = _get_processor()
-        result = processor.process(file_bytes, doc.mime_type, doc.document_type)
+        result = processor.process(file_bytes, doc.mime_type, doc.document_type, deadline)
+        ocr.ocr_provider = result.reader or "none"
+        ocr.processing_duration = time.perf_counter() - started
+        ocr.incomplete = result.incomplete
 
         # The findings are intake data, so their writes lock the session (DIG-188): only
         # here, after the call to the hosted model, and only on this worker thread. The
@@ -89,7 +111,7 @@ def _run_processing(doc_id: int) -> None:
             lock_session(doc.session_id)
             if result.error:
                 ocr.status = OCRStatus.FAILED
-                ocr.failure_reason = OCRFailureReason.PROCESSING_ERROR
+                ocr.failure_reason = result.failure or OCRFailureReason.PROCESSING_ERROR
                 ocr.error_message = result.error
                 ocr.extracted_data = "{}"
                 ocr.overall_confidence = 0
@@ -133,6 +155,7 @@ class DocumentViewSet(ViewSet):
 
     @action(detail=False, methods=["post"], url_path="upload")
     def upload(self, request):
+        deadline = Deadline(settings.OCR_DEADLINE_SECONDS)  # counted from request arrival
         file = request.FILES.get("file")
         document_type = request.data.get("document_type")
         session_id = request.data.get("session_id")
@@ -167,14 +190,15 @@ class DocumentViewSet(ViewSet):
         OCRResult.objects.create(
             document=doc,
             status=OCRStatus.PENDING,
-            ocr_provider=settings.OCR_PROVIDER.lower(),
+            ocr_provider="pending",
+            processing_started_at=timezone.now(),
             extracted_data="{}",
             confidence_scores={},
             overall_confidence=0,
         )
 
         with ThreadPoolExecutor(max_workers=1) as executor:
-            executor.submit(_run_processing, doc.id)
+            executor.submit(_run_processing, doc.id, deadline)
 
         return Response({"id": doc.id, "status": "processing"}, status=status.HTTP_202_ACCEPTED)
 

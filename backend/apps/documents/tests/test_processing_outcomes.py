@@ -21,6 +21,8 @@ from decimal import Decimal
 from unittest.mock import patch
 
 import fitz  # pymupdf
+import httpx
+import openai
 import pytest
 from django.core.files.uploadedfile import SimpleUploadedFile
 from rest_framework.test import APIClient
@@ -171,7 +173,7 @@ def test_a_pdf_with_no_pages_fails_instead_of_completing_empty(filer, openai_cli
     openai_client.chat.completions.create.assert_not_called()
 
 
-def test_an_empty_reply_is_retried_once_and_its_cause_is_recorded(filer, openai_client):
+def test_an_empty_reply_is_retried_once_then_falls_through(filer, openai_client):
     openai_client.chat.completions.create.return_value = chat_completion(
         " \n", finish_reason="length"
     )
@@ -180,8 +182,80 @@ def test_an_empty_reply_is_retried_once_and_its_cause_is_recorded(filer, openai_
 
     assert openai_client.chat.completions.create.call_count == 2
     assert ocr.status == OCRStatus.FAILED
-    assert "finish_reason=length" in ocr.error_message
-    assert "refusal=absent" in ocr.error_message
+    assert ocr.failure_reason == "service_unavailable"
+    assert ocr.error_message == "openai:EmptyModelReply"
+
+
+def _server_error(status, body=None):
+    request = httpx.Request("POST", "https://example.invalid/v1")
+    cls = openai.InternalServerError if status >= 500 else openai.RateLimitError
+    return cls(
+        "provider text that must never be stored",
+        response=httpx.Response(status, request=request),
+        body=body,
+    )
+
+
+def test_the_reader_that_answered_is_recorded(filer, openai_client, settings):
+    settings.OCR_PROVIDER_2 = "openrouter"
+    settings.OCR_API_KEY_2 = "test-key-2"
+    openai_client.chat.completions.create.side_effect = [
+        _server_error(429, {"error": {"code": "billing_not_active"}}),
+        chat_completion(BILL_REPLY),
+    ]
+
+    ocr = upload(filer, b"\xff\xd8\xff", "bill.jpg", "image/jpeg", DocumentType.CREDITOR_BILL)
+
+    assert ocr.status == OCRStatus.COMPLETED
+    assert ocr.ocr_provider == "openrouter"
+    assert ocr.processing_duration > 0
+
+
+def test_a_service_outage_is_stored_as_service_unavailable(filer, openai_client):
+    openai_client.chat.completions.create.side_effect = _server_error(503)
+
+    ocr = upload(filer, b"\xff\xd8\xff", "bill.jpg", "image/jpeg", DocumentType.CREDITOR_BILL)
+
+    assert ocr.status == OCRStatus.FAILED
+    assert ocr.failure_reason == "service_unavailable"
+    assert ocr.error_message == "openai:InternalServerError(503)"
+    assert ocr.ocr_provider == "none"
+
+
+def test_fall_through_logs_carry_class_and_code_only(filer, openai_client, caplog):
+    openai_client.chat.completions.create.side_effect = _server_error(503)
+
+    with caplog.at_level(logging.INFO):
+        upload(filer, b"\xff\xd8\xff", "bill.jpg", "image/jpeg", DocumentType.CREDITOR_BILL)
+
+    lines = [r for r in caplog.records if "openai:InternalServerError(503)" in r.getMessage()]
+    assert lines
+    assert all(r.exc_info is None for r in caplog.records)
+    assert "provider text that must never be stored" not in caplog.text
+
+
+def test_a_reread_clears_the_last_attempts_outcome(filer, openai_client):
+    from apps.documents import views
+
+    ocr = upload(filer, b"\xff\xd8\xff", "bill.jpg", "image/jpeg", DocumentType.CREDITOR_BILL)
+    OCRResult.objects.filter(pk=ocr.pk).update(
+        failure_reason="service_unavailable",
+        error_message="stale",
+        incomplete=True,
+        drafts_added=3,
+        unfinished=True,
+    )
+
+    views._run_processing(ocr.document_id)
+
+    ocr.refresh_from_db()
+    assert (ocr.failure_reason, ocr.incomplete, ocr.drafts_added, ocr.unfinished) == (
+        "",
+        False,
+        0,
+        False,
+    )
+    assert not ocr.error_message
 
 
 # What a scan found, as the filer sees it on the upload page (spec 2026-10-09 §4.7).

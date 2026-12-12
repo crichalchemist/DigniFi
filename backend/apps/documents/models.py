@@ -56,6 +56,8 @@ class OCRFailureReason(models.TextChoices):
 
     NOTHING_FOUND = "nothing_found", "Nothing found"
     PROCESSING_ERROR = "processing_error", "Processing error"
+    SERVICE_UNAVAILABLE = "service_unavailable", "Service unavailable"
+    NO_READER = "no_reader", "No reader"
 
 
 class UploadedDocument(models.Model):
@@ -141,7 +143,11 @@ class OCRResult(models.Model):
         default="",
         help_text="Why a failed scan failed; the only failure detail the API returns",
     )
-    ocr_provider = models.CharField(max_length=50, default="gemini", help_text="OCR provider used")
+    ocr_provider = models.CharField(
+        max_length=50,
+        default="pending",
+        help_text="The reader that answered: openai, gemini, openrouter, local or none",
+    )
 
     # Extracted data — encrypted at rest (contains parsed PII: SSNs, account numbers).
     extracted_data = EncryptedTextField(help_text="Encrypted JSON of extracted fields")
@@ -164,6 +170,14 @@ class OCRResult(models.Model):
     # Operations only: exception class names and finish_reason, never model output.
     # The documents API does not return it.
     error_message = models.TextField(blank=True, null=True)
+    # A local credit-report read that dropped blocks it could not parse.
+    incomplete = models.BooleanField(default=False)
+    # How many draft debts this read created.
+    drafts_added = models.PositiveIntegerField(default=0)
+    # Set when a read starts (at upload and at each reread).
+    processing_started_at = models.DateTimeField(null=True, blank=True)
+    # True only on a row the stale rule released after its worker was lost.
+    unfinished = models.BooleanField(default=False)
 
     class Meta:
         db_table = "ocr_results"
