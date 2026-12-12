@@ -1,0 +1,116 @@
+"""A bill's creditor, amount, account number and kind, from its text. Pure."""
+
+import re
+
+from .labels import INVALID, labelled_values
+from .money import VALUE_TOKEN
+
+# The only labels an amount may come from. Previous balance, minimum payment, past due,
+# credit limit and available credit are never the amount.
+AMOUNT_LABEL = re.compile(
+    r"(?:total\s+amount\s+due|amount\s+due|balance\s+due|new\s+balance|"
+    r"current\s+balance|pay\s+this\s+amount|total\s+due)(?![a-z])",
+    re.IGNORECASE,
+)
+ACCOUNT_LABEL = re.compile(
+    r"(?:account\s*(?:number|no\.?|#)|acct\.?\s*(?:number|no\.?|#)?)\s*[:#]?\s*"
+    r"([A-Za-z*Xx\d][A-Za-z*Xx\d -]{2,}[\dA-Za-z])",
+    re.IGNORECASE,
+)
+
+# A letterhead line that isn't the creditor's name.
+_BOILERPLATE = re.compile(
+    r"synthetic test document|statement|invoice|\bpage\b|remit|bill\s*to|\bbill\b|"
+    r"customer|account|acct|mail\s+to|pay\s+to|due\s+date|\bdue\b|balance|amount|total|"
+    r"minimum|payment\s+(?:due|amount)|due\s+date|period|:|www\.|\.com|@|p\.?\s?o\.?\s+box|"
+    r"\blogo\b|\bimage\b|^\W*$|dear\b|please|questions|service\s+address|"
+    r"\b(?:street|st|avenue|ave|road|rd|blvd|drive|dr|lane|ln|suite|ste|apt)\b\.?(?:\s|,|$)",
+    re.IGNORECASE,
+)
+# Past this line the text is about the filer, not the creditor.
+_RECIPIENT = re.compile(
+    r"^\W*(?:bill(?:ed)?\s+to|ship\s+to|mail\s+to|prepared\s+for|customer|account\s+holder|"
+    r"patient\s+name|name)\b",
+    re.IGNORECASE,
+)
+_HEADER_LINES = 8
+
+_NEVER_SECURED = re.compile(
+    r"\b(?:auto|car|vehicle|truck|motorcycle|mortgage|home\s+loan|escrow|lien)\b", re.IGNORECASE
+)
+_KINDS = (
+    (
+        "medical",
+        r"\b(?:hospital|medical|clinic|physicians?|radiology|laborator(?:y|ies)|patient|"
+        r"surgical|pharmacy|health\s*care)\b",
+    ),
+    (
+        "credit_card",
+        r"\b(?:credit\s+card|visa|mastercard|credit\s+limit|available\s+credit|cardmember)\b",
+    ),
+    ("student_loan", r"\b(?:student\s+loan|student\s+aid|education\s+loan|tuition)\b"),
+    (
+        "utility",
+        r"\b(?:electric|electricity|gas|water|sewer|utility|utilities|kwh|therms?|energy)\b",
+    ),
+)
+
+
+def _creditor_name(text: str) -> str:
+    seen = 0
+    for raw in text.splitlines():
+        line = raw.strip()
+        if not line:
+            continue
+        seen += 1
+        if seen > _HEADER_LINES:
+            break
+        if _RECIPIENT.match(line):
+            break
+        if _BOILERPLATE.search(line) or VALUE_TOKEN.search(line):
+            continue
+        if sum(ch.isalpha() for ch in line) < 3:
+            continue
+        return re.split(r"\s{2,}|\|", line)[0].strip()
+    return ""
+
+
+def _amount(text: str) -> str | None:
+    values = labelled_values(text, AMOUNT_LABEL)
+    if not values or INVALID in values or len(set(values)) > 1:
+        return None
+    return f"{values[0]:.2f}"
+
+
+def _account_number(text: str) -> str:
+    for line in text.splitlines():
+        match = ACCOUNT_LABEL.search(line)
+        if match is None:
+            continue
+        number = re.split(r"\s{2,}", match.group(1))[0].strip()
+        if sum(ch.isdigit() for ch in number) >= 4:
+            return number
+    return ""
+
+
+def creditor_type(text: str) -> str:
+    """medical, credit_card, utility or student_loan, else other. Never auto_loan or
+    mortgage; wording about a car or a home keeps the bill at other."""
+    if _NEVER_SECURED.search(text):
+        return "other"
+    for kind, pattern in _KINDS:
+        if re.search(pattern, text, re.IGNORECASE):
+            return kind
+    return "other"
+
+
+def read_bill(text: str) -> dict:
+    fields = {
+        "creditor_name": _creditor_name(text),
+        "account_number": _account_number(text),
+        "creditor_type": creditor_type(text),
+    }
+    amount = _amount(text)
+    if amount is not None:
+        fields["amount_owed"] = amount
+    return fields

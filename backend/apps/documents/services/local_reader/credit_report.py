@@ -1,0 +1,101 @@
+"""A credit report's accounts. An account is emitted only when its block parses fully."""
+
+import re
+
+from .bill import ACCOUNT_LABEL
+from .labels import INVALID, labelled_values
+
+_CREDITOR = re.compile(r"^\s*(?:creditor|account\s+name|company|lender)\s*:\s*(.*)$", re.IGNORECASE)
+# "Balance" alone, never high, original or past-due balances.
+_BALANCE = re.compile(
+    r"(?:current\s+balance|balance\s+owed|account\s+balance|balance)(?![a-z])", re.IGNORECASE
+)
+_STATUS = re.compile(r"^\s*(?:account\s+)?status\s*:\s*(.*)$", re.IGNORECASE)
+_TYPE = re.compile(r"^\s*(?:account\s+type|type)\s*:\s*(.*)$", re.IGNORECASE)
+_BLOCK_SIGNS = re.compile(
+    r"^\s*(?:creditor|account\s+name|company|lender|account\s+type|account\s+status|"
+    r"balance|current\s+balance|account\s*(?:number|no|#))\b",
+    re.IGNORECASE | re.MULTILINE,
+)
+_STATUSES = (
+    ("in_collections", r"collection"),
+    ("charged_off", r"charge[d-]?\s*off"),
+    ("delinquent", r"delinquent|past\s+due"),
+    ("closed", r"closed"),
+    ("open", r"open|current"),
+)
+_TYPES = (
+    ("credit_card", r"credit\s+card|revolving"),
+    ("student_loan", r"student"),
+    ("medical", r"medical"),
+    ("personal_loan", r"personal"),
+)
+
+
+def _blocks(text: str) -> list[str]:
+    """Blank-line chunks, split again wherever a creditor line starts."""
+    units: list[list[str]] = []
+    current: list[str] = []
+    for line in text.splitlines():
+        if not line.strip():
+            if current:
+                units.append(current)
+            current = []
+            continue
+        if _CREDITOR.match(line) and any(_CREDITOR.match(item) for item in current):
+            units.append(current)
+            current = []
+        current.append(line)
+    if current:
+        units.append(current)
+    return ["\n".join(unit) for unit in units if _BLOCK_SIGNS.search("\n".join(unit))]
+
+
+def _first(block: str, pattern: re.Pattern) -> str:
+    for line in block.splitlines():
+        match = pattern.match(line)
+        if match is not None:
+            return re.split(r"\s{2,}|\|", match.group(1))[0].strip()
+    return ""
+
+
+def _mapped(value: str, table) -> str | None:
+    for name, pattern in table:
+        if re.search(pattern, value, re.IGNORECASE):
+            return name
+    return None
+
+
+def _tradeline(block: str) -> dict | None:
+    name = _first(block, _CREDITOR)
+    if sum(ch.isalpha() for ch in name) < 2:
+        return None
+    balances = labelled_values(block, _BALANCE)
+    if len(balances) != 1 or balances[0] is INVALID:
+        return None
+    line = {"creditor_name": name, "amount_owed": f"{balances[0]:.2f}"}
+    for raw in block.splitlines():
+        match = ACCOUNT_LABEL.search(raw)
+        if match is not None and sum(ch.isdigit() for ch in match.group(1)) >= 4:
+            line["account_number"] = re.split(r"\s{2,}", match.group(1))[0].strip()
+            break
+    # Never auto_loan or mortgage: a secured kind stays unnamed.
+    kind = _mapped(_first(block, _TYPE), _TYPES)
+    if kind:
+        line["account_type"] = kind
+    status = _mapped(_first(block, _STATUS), _STATUSES)
+    if status:
+        line["account_status"] = status
+    return line
+
+
+def read_credit_report(text: str) -> tuple[dict, bool]:
+    lines = []
+    incomplete = False
+    for block in _blocks(text):
+        line = _tradeline(block)
+        if line is None:
+            incomplete = True
+        else:
+            lines.append(line)
+    return {"tradelines": lines}, incomplete

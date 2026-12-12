@@ -1,5 +1,6 @@
 """The hosted readers a deploy's settings build, and the clock a request runs on."""
 
+import shutil
 import time
 from collections.abc import Callable
 from dataclasses import dataclass
@@ -81,8 +82,12 @@ def _slot(name: str, model: str, api_key: str, base_url: str, *, keep_sdk_env: b
     return Slot(name, provider)
 
 
-def build_readers() -> tuple[list[Slot], None]:
-    """The hosted slots from settings, in order, then the local reader (Task 4: None)."""
+def build_readers():
+    """The hosted slots from settings, in order, then the no-AI reader.
+
+    Under OCR_LOCAL=auto the no-AI reader is always built; it reads images only when
+    Tesseract is on PATH, else a text layer only (spec C10). Under "off" there is none.
+    """
     name_1 = (settings.OCR_PROVIDER or "openai").lower()
     name_2 = (settings.OCR_PROVIDER_2 or "").lower()
     for name in (name_1, name_2):
@@ -105,7 +110,12 @@ def build_readers() -> tuple[list[Slot], None]:
         slots.append(
             _slot(name_2, settings.OCR_MODEL_2, settings.OCR_API_KEY_2, settings.OCR_BASE_URL_2)
         )
-    return [slot for slot in slots if slot is not None], None
+    local = None
+    if settings.OCR_LOCAL != "off":
+        from apps.documents.services.local_reader import LocalReader
+
+        local = LocalReader(handles_images=shutil.which("tesseract") is not None)
+    return [slot for slot in slots if slot is not None], local
 
 
 LASTING_STATUSES = (401, 403, 404)

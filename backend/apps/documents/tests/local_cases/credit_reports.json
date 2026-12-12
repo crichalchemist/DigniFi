@@ -1,0 +1,89 @@
+[
+ {
+  "name": "two_full_accounts",
+  "text": "SYNTHETIC TEST DOCUMENT\nCredit report\nReport date 12/01/2026\n\nCreditor: Maple Ridge Bank\nAccount number: 4111-0000-5555\nAccount type: Credit card\nStatus: Open\nBalance: $955.12\n\nCreditor: Cardinal Education Servicing\nAccount number: 55881207\nAccount type: Student loan\nStatus: Current\nBalance: $12,310.00",
+  "expect": {
+   "tradelines": [
+    {
+     "creditor_name": "Maple Ridge Bank",
+     "amount_owed": "955.12",
+     "account_number": "4111-0000-5555",
+     "account_type": "credit_card",
+     "account_status": "open"
+    },
+    {
+     "creditor_name": "Cardinal Education Servicing",
+     "amount_owed": "12310.00",
+     "account_number": "55881207",
+     "account_type": "student_loan",
+     "account_status": "open"
+    }
+   ],
+   "incomplete": false
+  }
+ },
+ {
+  "name": "car_loan_has_no_secured_type",
+  "text": "SYNTHETIC TEST DOCUMENT\nCredit report\n\nCreditor: Crestline Auto Finance\nAccount number: 44120098\nAccount type: Auto loan\nBalance: $8,100.00\n\nCreditor: Oakhaven Home Lending\nAccount type: Mortgage\nAccount number: 31007754\nBalance: $90,000.00",
+  "expect": {
+   "tradelines": [
+    {
+     "creditor_name": "Crestline Auto Finance",
+     "amount_owed": "8100.00",
+     "account_number": "44120098"
+    },
+    {
+     "creditor_name": "Oakhaven Home Lending",
+     "amount_owed": "90000.00",
+     "account_number": "31007754"
+    }
+   ],
+   "incomplete": false
+  }
+ },
+ {
+  "name": "block_without_balance_is_dropped",
+  "text": "SYNTHETIC TEST DOCUMENT\nCredit report\n\nCreditor: Harborview Recovery Group\nAccount number: 90017733\nStatus: Collection\n\nCreditor: Northgate Dental Clinic\nAccount number: 33102245\nAccount type: Medical\nBalance: $420.00",
+  "expect": {
+   "tradelines": [
+    {
+     "creditor_name": "Northgate Dental Clinic",
+     "amount_owed": "420.00",
+     "account_number": "33102245",
+     "account_type": "medical"
+    }
+   ],
+   "incomplete": true
+  }
+ },
+ {
+  "name": "high_balance_is_not_balance",
+  "text": "SYNTHETIC TEST DOCUMENT\nCredit report\n\nCreditor: Eastfield Card Services\nAccount type: Credit card\nHigh balance: $3,000.00\nCredit limit: $5,000.00",
+  "expect": {
+   "tradelines": [],
+   "incomplete": true
+  }
+ },
+ {
+  "name": "garbled_balance_dropped",
+  "text": "SYNTHETIC TEST DOCUMENT\nCredit report\n\nCreditor: Granite Peak Bank\nAccount type: Credit card\nBalance: $,034.81\n\nCreditor: Prairie State Water\nBalance: $48.60\nStatus: Collection",
+  "expect": {
+   "tradelines": [
+    {
+     "creditor_name": "Prairie State Water",
+     "amount_owed": "48.60",
+     "account_status": "in_collections"
+    }
+   ],
+   "incomplete": true
+  }
+ },
+ {
+  "name": "no_accounts_at_all",
+  "text": "SYNTHETIC TEST DOCUMENT\nCredit report\nThis report shows no accounts.\nReport date 12/01/2026",
+  "expect": {
+   "tradelines": [],
+   "incomplete": false
+  }
+ }
+]

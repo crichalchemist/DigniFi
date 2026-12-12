@@ -1,0 +1,58 @@
+[
+ {
+  "name": "labelled_employer",
+  "text": "SYNTHETIC TEST DOCUMENT\nPay stub\nEmployer: Fairmont Logistics Inc\nPay period 11/01/2026 - 11/15/2026\nGross pay $2,100.00\nNet pay $1,640.00",
+  "expect": {
+   "employer_name": "Fairmont Logistics Inc"
+  }
+ },
+ {
+  "name": "employer_name_label",
+  "text": "SYNTHETIC TEST DOCUMENT\nEarnings statement\nEmployer name - Bluebird Cafe LLC   Pay date 11/20/2026\nGross pay $900.00",
+  "expect": {
+   "employer_name": "Bluebird Cafe LLC"
+  }
+ },
+ {
+  "name": "company_label",
+  "text": "SYNTHETIC TEST DOCUMENT\nCompany: Delta Ridge Construction\nEmployee: Sam Sample\nNet pay $1,200.00\nPay period weekly",
+  "expect": {
+   "employer_name": "Delta Ridge Construction"
+  }
+ },
+ {
+  "name": "letterhead_only",
+  "text": "SYNTHETIC TEST DOCUMENT\nCorner Hardware Co\n55 Demo Street\nPeoria, IL 61602\n\nEarnings statement\nPay period 10/01/2026 - 10/15/2026\nGross pay $1,000.00",
+  "expect": {
+   "employer_name": "Corner Hardware Co"
+  }
+ },
+ {
+  "name": "no_employer_anywhere",
+  "text": "SYNTHETIC TEST DOCUMENT\nEmployee: Sam Sample\nGross pay $1,000.00\nNet pay $800.00",
+  "expect": {
+   "employer_name": ""
+  }
+ },
+ {
+  "name": "not_a_stub_no_guess",
+  "text": "SYNTHETIC TEST DOCUMENT\nHello and thank you\nfor visiting",
+  "expect": {
+   "employer_name": ""
+  }
+ },
+ {
+  "name": "pipe_separated",
+  "text": "SYNTHETIC TEST DOCUMENT\nEmployer: Sunrise Bakery | Pay date 12/01/2026\nNet pay $500.00",
+  "expect": {
+   "employer_name": "Sunrise Bakery"
+  }
+ },
+ {
+  "name": "amounts_never_read",
+  "text": "SYNTHETIC TEST DOCUMENT\nEmployer: Westgate Staffing\nGross pay $9,999.99\nYTD gross $48,000.00\nNet pay $1.00",
+  "expect": {
+   "employer_name": "Westgate Staffing"
+  }
+ }
+]
