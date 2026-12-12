@@ -21,10 +21,10 @@
   }
  },
  {
-  "name": "letterhead_only",
+  "name": "letterhead_without_label_is_blank",
   "text": "SYNTHETIC TEST DOCUMENT\nCorner Hardware Co\n55 Demo Street\nPeoria, IL 61602\n\nEarnings statement\nPay period 10/01/2026 - 10/15/2026\nGross pay $1,000.00",
   "expect": {
-   "employer_name": "Corner Hardware Co"
+   "employer_name": ""
   }
  },
  {
@@ -53,6 +53,13 @@
   "text": "SYNTHETIC TEST DOCUMENT\nEmployer: Westgate Staffing\nGross pay $9,999.99\nYTD gross $48,000.00\nNet pay $1.00",
   "expect": {
    "employer_name": "Westgate Staffing"
+  }
+ },
+ {
+  "name": "person_name_first_line_is_not_an_employer",
+  "text": "SYNTHETIC TEST DOCUMENT\nJANE Q FILER\n12 Demo Lane\nPeoria, IL 61602\nEarnings statement\nPay period 10/01/2026 - 10/15/2026\nGross pay $1,000.00",
+  "expect": {
+   "employer_name": ""
   }
  }
 ]

@@ -719,3 +719,17 @@ def test_the_text_layer_log_never_carries_the_exception_text(caplog):
 
     assert "SECRET-FILER-TEXT" not in caplog.text
     assert "RuntimeError" in caplog.text
+
+
+def test_an_unlabelled_stub_with_a_person_name_first_is_nothing_found(filer, local_only):
+    client, session = filer
+    ocr = _local_upload(
+        filer,
+        "JANE Q FILER\nEarnings statement\nPay period 10/01/2026 - 10/15/2026\nGross pay $1,000.00",
+        DocumentType.PAY_STUB,
+    )
+
+    assert ocr.status == OCRStatus.FAILED
+    assert ocr.failure_reason == "nothing_found"
+    body = client.get(f"/api/intake/sessions/{session.id}/").json()
+    assert body["paystub_employer_name"] == ""
