@@ -87,5 +87,7 @@ if SENTRY_DSN:
             "Sentry initialization failed; continuing without error monitoring.", exc_info=True
         )
 
-# An upload's file is not kept after it is read.
+# Stored uploads don't outlive a restart here (Heroku's disk is ephemeral), so "Try again" is off
+# and reread answers 410. Nothing deletes them: a file stays on the dyno's disk until the next
+# restart or deploy.
 UPLOADS_PERSIST = False

@@ -259,12 +259,14 @@ OCR_PROVIDER_2 = env("OCR_PROVIDER_2", default="")
 OCR_API_KEY_2 = env("OCR_API_KEY_2", default="")
 OCR_MODEL_2 = env("OCR_MODEL_2", default="")
 OCR_BASE_URL_2 = env("OCR_BASE_URL_2", default="")
-# "auto" uses the local reader when it is installed; "off" never does.
+# "auto" uses the local reader when it is installed; "off" never does. Case is ignored, and any
+# other value is ImproperlyConfigured when the readers are built.
 OCR_LOCAL = env("OCR_LOCAL", default="auto")
 # Seconds from a request's arrival to its last hosted call, and the cap on one call.
 OCR_DEADLINE_SECONDS = 25
 OCR_CALL_TIMEOUT_SECONDS = 8
-# Whether an upload's file is kept after it is read.
+# Whether a stored upload outlives a restart, so "Try again" has a file to read. Nothing deletes
+# an upload either way; this only says whether the disk keeps it.
 UPLOADS_PERSIST = True
 
 # The line 43 polish (3h4 spec §5). Empty by default: the button needs AI_POLISH_PROVIDER=anthropic
