@@ -1,12 +1,19 @@
 """The hosted readers a deploy's settings build, and the clock a request runs on."""
 
 import time
+from collections.abc import Callable
 from dataclasses import dataclass
 
+import openai
 from django.conf import settings
 from django.core.exceptions import ImproperlyConfigured
+from google.genai import errors as genai_errors
 
-from apps.documents.services.providers.base import BaseOCRProvider
+from apps.documents.services.providers.base import (
+    BaseOCRProvider,
+    EmptyModelReply,
+    ModelRefused,
+)
 
 OPENROUTER_BASE_URL = "https://openrouter.ai/api/v1"
 OPENAI_BASE_URL = "https://api.openai.com/v1"
@@ -99,3 +106,74 @@ def build_readers() -> tuple[list[Slot], None]:
             _slot(name_2, settings.OCR_MODEL_2, settings.OCR_API_KEY_2, settings.OCR_BASE_URL_2)
         )
     return [slot for slot in slots if slot is not None], None
+
+
+LASTING_STATUSES = (401, 403, 404)
+LASTING_429_CODES = ("billing_not_active", "insufficient_quota", "quota_exceeded")
+LASTING_SECONDS = 600
+PASSING_SECONDS = 60
+
+
+def _status_and_code(exc: BaseException) -> tuple[int | None, str | None]:
+    """The HTTP status and the provider's error code. Never ``str(exc)``: a provider's
+    message can quote the key, the org or the document."""
+    if isinstance(exc, openai.APIStatusError):
+        body = exc.body if isinstance(exc.body, dict) else {}
+        error = body.get("error")
+        code = error.get("code") if isinstance(error, dict) else None
+        return exc.status_code, code if isinstance(code, str) else None
+    if isinstance(exc, genai_errors.APIError):
+        return exc.code, None
+    return None, None
+
+
+def falls_through(exc: BaseException) -> bool:
+    """Whether the next reader should try, because this one is down, out of quota or
+    holds a bad key. What would fail the same way anywhere (a refusal, a 400 or 422, a
+    reply that isn't JSON) never moves on.
+
+    Known limit: Gemini reports a bad key as ClientError 400, so it doesn't move on.
+    """
+    if isinstance(exc, ModelRefused):  # before EmptyModelReply, its parent
+        return False
+    if isinstance(exc, EmptyModelReply):
+        return True
+    if isinstance(exc, openai.APIConnectionError):  # timeouts too
+        return True
+    if isinstance(exc, genai_errors.ServerError):
+        return True
+    status, _ = _status_and_code(exc)
+    if status is None:
+        return False
+    return status in (*LASTING_STATUSES, 429) or status >= 500
+
+
+def failure_token(slot: str, exc: BaseException) -> str:
+    """A short token for logs and the trail: slot, class, status and code, no text."""
+    status, code = _status_and_code(exc)
+    detail = ",".join(str(part) for part in (status, code) if part is not None)
+    return f"{slot}:{type(exc).__name__}" + (f"({detail})" if detail else "")
+
+
+def is_lasting(exc: BaseException) -> bool:
+    """A failure that won't pass in a minute: no billing or quota, or a bad key."""
+    status, code = _status_and_code(exc)
+    return status in LASTING_STATUSES or (status == 429 and code in LASTING_429_CODES)
+
+
+class SlotMemory:
+    """Which slots failed lately, per process, so a dead slot isn't tried on every upload."""
+
+    def __init__(self, clock: Callable[[], float] = time.monotonic):
+        self._clock = clock
+        self._until: dict[str, float] = {}
+
+    def is_open(self, slot: str) -> bool:
+        return self._clock() < self._until.get(slot, 0.0)
+
+    def record(self, slot: str, exc: BaseException) -> None:
+        seconds = LASTING_SECONDS if is_lasting(exc) else PASSING_SECONDS
+        self._until[slot] = self._clock() + seconds
+
+
+MEMORY = SlotMemory()

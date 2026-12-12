@@ -103,6 +103,5 @@ class OpenAIProvider(BaseOCRProvider):
                 f"model reply was empty (finish_reason={choice.finish_reason}, "
                 f"refusal={'present' if choice.message.refusal else 'absent'})"
             )
-            refused = bool(choice.message.refusal) or choice.finish_reason == "content_filter"
             raise (ModelRefused if refused else EmptyModelReply)(message)
         return reply

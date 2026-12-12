@@ -1,14 +1,27 @@
 """Slots: which hosted readers a deploy's settings build, each with its own key."""
 
+import json
 from types import SimpleNamespace
 from unittest.mock import MagicMock, patch
 
+import httpx
+import openai
 import pytest
 from django.core.exceptions import ImproperlyConfigured
+from google.genai import errors as genai_errors
 
-from apps.documents.services.providers.base import EmptyModelReply
+from apps.documents.services.providers.base import EmptyModelReply, ModelRefused
+from apps.documents.services.providers.gemini import GeminiProvider
 from apps.documents.services.providers.openai_provider import OpenAIProvider
-from apps.documents.services.readers import AllReadersFailed, Deadline, build_readers
+from apps.documents.services.readers import (
+    AllReadersFailed,
+    Deadline,
+    SlotMemory,
+    build_readers,
+    failure_token,
+    falls_through,
+    is_lasting,
+)
 
 
 def test_today_settings_build_one_openai_slot(settings):
@@ -50,13 +63,15 @@ def test_slot_one_openai_without_base_url_keeps_the_sdk_env(settings, monkeypatc
 
 
 def test_openrouter_ignores_openai_base_url(settings, monkeypatch):
+    settings.OPENAI_API_KEY = "sk-test"
     settings.OCR_PROVIDER_2 = "openrouter"
     settings.OCR_API_KEY_2 = "sk-test"
     monkeypatch.setenv("OPENAI_BASE_URL", "http://127.0.0.1:4010/v1")
 
     slots, _ = build_readers()
 
-    assert str(slots[0].provider._client.base_url) == "https://openrouter.ai/api/v1/"
+    assert slots[1].name == "openrouter"
+    assert str(slots[1].provider._client.base_url) == "https://openrouter.ai/api/v1/"
 
 
 def test_hosted_clients_never_retry_on_their_own(settings):
@@ -73,14 +88,6 @@ def test_hosted_clients_never_retry_on_their_own(settings):
     assert options.timeout == 8000
 
 
-class _Deadline:
-    def __init__(self, *remaining):
-        self._remaining = list(remaining)
-
-    def remaining(self):
-        return self._remaining.pop(0) if len(self._remaining) > 1 else self._remaining[0]
-
-
 def _empty_reply():
     reply = MagicMock()
     reply.choices[0].message.content = ""
@@ -90,20 +97,31 @@ def _empty_reply():
 
 
 @pytest.mark.parametrize(
-    "remaining, calls",
-    [((20.0, 10.0), 2), ((20.0, 3.5), 1)],
+    "seconds_used_by_first_call, calls",
+    [(10.0, 2), (16.5, 1)],
     ids=["time_left", "no_time_left"],
 )
-def test_an_empty_reply_is_retried_only_with_time_left(remaining, calls):
+def test_an_empty_reply_is_retried_only_with_time_left(seconds_used_by_first_call, calls):
+    now = SimpleNamespace(t=0.0)
+    deadline = Deadline(20, clock=lambda: now.t)
+
+    def slow_empty_reply(**kwargs):
+        now.t += seconds_used_by_first_call if now.t == 0.0 else 0.1
+        return _empty_reply()
+
     with patch("apps.documents.services.providers.openai_provider.OpenAI") as client_cls:
         create = client_cls.return_value.chat.completions.create
-        create.return_value = _empty_reply()
+        create.side_effect = slow_empty_reply
         provider = OpenAIProvider("gpt-4o", "sk-test", None, 8)
 
         with pytest.raises(EmptyModelReply, match="empty"):
-            provider.extract([], "prompt", deadline=_Deadline(*remaining))
+            provider.extract([], "prompt", deadline=deadline)
 
     assert create.call_count == calls
+
+
+def _deadline_with(seconds):
+    return Deadline(seconds, clock=lambda: 0.0)
 
 
 def test_a_call_is_capped_by_the_deadline():
@@ -113,7 +131,7 @@ def test_a_call_is_capped_by_the_deadline():
         provider = OpenAIProvider("gpt-4o", "sk-test", None, 8)
 
         with pytest.raises(EmptyModelReply):
-            provider.extract([], "prompt", deadline=_Deadline(9.0, 3.0))
+            provider.extract([], "prompt", deadline=_deadline_with(9.0))
 
     assert create.call_args_list[0].kwargs["timeout"] == 6.0
 
@@ -137,3 +155,133 @@ def test_all_readers_failed_prints_only_tokens():
     assert str(AllReadersFailed(["openai:429", "openrouter:timeout"])) == (
         "openai:429; openrouter:timeout"
     )
+
+
+def test_ocr_api_key_overrides_the_provider_key_for_slot_one(settings):
+    settings.OPENAI_API_KEY = "sk-provider"
+    settings.OCR_API_KEY = "sk-override"
+
+    slots, _ = build_readers()
+
+    assert slots[0].provider._client.api_key == "sk-override"
+
+
+def test_an_unknown_second_provider_is_improperly_configured(settings):
+    settings.OCR_PROVIDER_2 = "tesseract"
+
+    with pytest.raises(ImproperlyConfigured, match="tesseract"):
+        build_readers()
+
+
+def test_gemini_call_is_capped_by_the_deadline():
+    with patch("apps.documents.services.providers.gemini.genai") as genai:
+        provider = GeminiProvider("gemini-2.0-flash", "g-test", None, 8)
+        generate = genai.Client.return_value.models.generate_content
+        generate.return_value = MagicMock(text="{}")
+
+        provider.extract([], "prompt", deadline=_deadline_with(9.0))
+
+    options = generate.call_args.kwargs["config"].http_options
+    assert options.timeout == int(min(8, 9.0 - 3) * 1000)
+
+
+# --- which failures move on to the next reader ---
+
+
+def _response(status):
+    return httpx.Response(status, request=httpx.Request("POST", "https://x"))
+
+
+def _openai_error(cls, status, code=None, message="x"):
+    body = {"error": {"code": code}} if code else None
+    return cls(message, response=_response(status), body=body)
+
+
+def _request():
+    return httpx.Request("POST", "https://x")
+
+
+OUTAGES = [
+    pytest.param(_openai_error(openai.RateLimitError, 429, "billing_not_active"), id="429_billing"),
+    pytest.param(_openai_error(openai.RateLimitError, 429, "rate_limit_exceeded"), id="429_rate"),
+    pytest.param(_openai_error(openai.AuthenticationError, 401), id="401"),
+    pytest.param(_openai_error(openai.PermissionDeniedError, 403), id="403"),
+    pytest.param(_openai_error(openai.NotFoundError, 404), id="404"),
+    pytest.param(_openai_error(openai.InternalServerError, 500), id="500"),
+    pytest.param(openai.APITimeoutError(request=_request()), id="timeout"),
+    pytest.param(openai.APIConnectionError(request=_request()), id="connection"),
+    pytest.param(genai_errors.ServerError(503, {"error": {}}), id="genai_503"),
+    pytest.param(genai_errors.ClientError(429, {"error": {}}), id="genai_429"),
+    pytest.param(
+        EmptyModelReply("model reply was empty (finish_reason=stop, refusal=absent)"),
+        id="empty_reply",
+    ),
+]
+
+WOULD_FAIL_ANYWHERE = [
+    pytest.param(_openai_error(openai.BadRequestError, 400), id="400"),
+    pytest.param(_openai_error(openai.UnprocessableEntityError, 422), id="422"),
+    pytest.param(
+        ModelRefused("model reply was empty (finish_reason=content_filter, refusal=absent)"),
+        id="refused",
+    ),
+    # Known limit: Gemini reports a bad key as ClientError 400, so it doesn't move on.
+    pytest.param(genai_errors.ClientError(400, {"error": {}}), id="genai_400"),
+    pytest.param(json.JSONDecodeError("x", "doc", 0), id="not_json"),
+]
+
+
+@pytest.mark.parametrize("exc", OUTAGES)
+def test_falls_through_on_outages_and_bad_keys(exc):
+    assert falls_through(exc) is True
+
+
+@pytest.mark.parametrize("exc", WOULD_FAIL_ANYWHERE)
+def test_never_falls_through_on_what_would_fail_anywhere(exc):
+    assert falls_through(exc) is False
+
+
+def test_failure_token_carries_no_message_text():
+    exc = _openai_error(
+        openai.RateLimitError, 429, "billing_not_active", "sk-SECRET quota for org-PRIVATE"
+    )
+
+    token = failure_token("openai", exc)
+
+    assert token == "openai:RateLimitError(429,billing_not_active)"
+    assert "SECRET" not in token and "PRIVATE" not in token
+
+
+def test_failure_token_of_a_plain_exception_is_its_class():
+    assert failure_token("gemini", EmptyModelReply("words from a filer")) == (
+        "gemini:EmptyModelReply"
+    )
+
+
+def test_is_lasting_names_billing_and_bad_key_failures():
+    assert is_lasting(_openai_error(openai.RateLimitError, 429, "insufficient_quota"))
+    assert is_lasting(_openai_error(openai.AuthenticationError, 401))
+    assert not is_lasting(_openai_error(openai.RateLimitError, 429, "rate_limit_exceeded"))
+    assert not is_lasting(_openai_error(openai.InternalServerError, 500))
+
+
+def test_a_lasting_failure_keeps_a_slot_open_ten_minutes():
+    now = SimpleNamespace(t=0.0)
+    memory = SlotMemory(clock=lambda: now.t)
+    memory.record("openai", _openai_error(openai.RateLimitError, 429, "billing_not_active"))
+
+    now.t = 599
+    assert memory.is_open("openai") is True
+    now.t = 601
+    assert memory.is_open("openai") is False
+
+
+def test_a_passing_failure_keeps_a_slot_open_one_minute():
+    now = SimpleNamespace(t=0.0)
+    memory = SlotMemory(clock=lambda: now.t)
+    memory.record("openai", _openai_error(openai.InternalServerError, 500))
+
+    now.t = 59
+    assert memory.is_open("openai") is True
+    now.t = 61
+    assert memory.is_open("openai") is False
