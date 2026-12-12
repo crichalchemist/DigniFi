@@ -85,3 +85,6 @@ if SENTRY_DSN:
         logging.getLogger(__name__).warning(
             "Sentry initialization failed; continuing without error monitoring.", exc_info=True
         )
+
+# An upload's file is not kept after it is read.
+UPLOADS_PERSIST = False

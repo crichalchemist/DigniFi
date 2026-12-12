@@ -81,11 +81,11 @@ def openai_client(settings, tmp_path):
     settings.MEDIA_ROOT = tmp_path
     settings.OCR_PROVIDER = "openai"
     settings.OCR_MODEL = ""
-    with patch.dict(os.environ, {"OPENAI_API_KEY": "test-key"}):
-        with patch("apps.documents.services.providers.openai_provider.OpenAI") as openai_cls:
-            client = openai_cls.return_value
-            client.chat.completions.create.return_value = chat_completion(BILL_REPLY)
-            yield client
+    settings.OPENAI_API_KEY = "test-key"
+    with patch("apps.documents.services.providers.openai_provider.OpenAI") as openai_cls:
+        client = openai_cls.return_value
+        client.chat.completions.create.return_value = chat_completion(BILL_REPLY)
+        yield client
 
 
 @pytest.fixture

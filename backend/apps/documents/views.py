@@ -4,7 +4,6 @@ from concurrent.futures import ThreadPoolExecutor
 from decimal import Decimal
 
 from django.conf import settings
-from django.core.exceptions import ImproperlyConfigured
 from django.db import transaction
 from pydantic import ValidationError
 from rest_framework import serializers, status
@@ -25,7 +24,7 @@ from apps.documents.schemas.paystub import PayStubExtraction
 from apps.documents.services.aggregator import AggregateIngestionService
 from apps.documents.services.draft_debt import DraftDebtCreator
 from apps.documents.services.processor import DocumentProcessor, ExtractionResult
-from apps.documents.services.providers.base import BaseOCRProvider
+from apps.documents.services.readers import build_readers
 from apps.intake.locking import lock_session
 from apps.intake.models import IntakeSession
 
@@ -35,24 +34,8 @@ ALLOWED_MIME_TYPES = {"application/pdf", "image/jpeg", "image/png", "image/webp"
 
 
 def _get_processor() -> DocumentProcessor:
-    # Providers are imported lazily so the documents URLconf doesn't pull an OCR SDK
-    # at module load (and so a missing SDK/key surfaces at OCR time, not app boot).
-    provider_name = settings.OCR_PROVIDER.lower()
-
-    if provider_name == "openai":
-        from apps.documents.services.providers.openai_provider import OpenAIProvider
-
-        provider: BaseOCRProvider = OpenAIProvider(model=settings.OCR_MODEL or "gpt-4o")
-    elif provider_name == "gemini":
-        from apps.documents.services.providers.gemini import GeminiProvider
-
-        provider = GeminiProvider(model=settings.OCR_MODEL or "gemini-2.0-flash")
-    else:
-        raise ImproperlyConfigured(
-            f"Unknown OCR_PROVIDER {provider_name!r}; expected 'openai' or 'gemini'."
-        )
-
-    return DocumentProcessor(provider=provider)
+    slots, local = build_readers()
+    return DocumentProcessor(slots, local)
 
 
 def _record_findings(doc: UploadedDocument, result: ExtractionResult) -> bool:

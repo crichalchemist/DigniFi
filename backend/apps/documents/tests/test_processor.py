@@ -9,6 +9,7 @@ from apps.documents.services.processor import (
     ExtractionResult,
     opendataloader_pdf,
 )
+from apps.documents.services.readers import Slot
 from apps.documents.tests.builders import scanned_pdf, text_pdf
 
 
@@ -24,7 +25,7 @@ def mock_provider():
 
 @pytest.fixture
 def processor(mock_provider):
-    return DocumentProcessor(provider=mock_provider)
+    return DocumentProcessor([Slot("openai", mock_provider)])
 
 
 @pytest.mark.parametrize(

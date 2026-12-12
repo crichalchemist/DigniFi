@@ -1,28 +1,26 @@
 """Unit tests for OpenAIProvider."""
 
-import os
 from unittest.mock import MagicMock, patch
 
 import pytest
 
-from apps.documents.services.providers.base import EmptyModelReply
+from apps.documents.services.providers.base import EmptyModelReply, ModelRefused
 from apps.documents.services.providers.openai_provider import OpenAIProvider
 from apps.documents.tests.builders import chat_completion
 
 
 @pytest.fixture
 def mock_openai_client():
-    with patch.dict(os.environ, {"OPENAI_API_KEY": "test-key"}):
-        with patch("apps.documents.services.providers.openai_provider.OpenAI") as mock_openai:
-            mock_response = MagicMock()
-            mock_response.choices[0].message.content = '{"document_type": "pay_stub"}'
-            mock_openai.return_value.chat.completions.create.return_value = mock_response
-            yield mock_openai.return_value
+    with patch("apps.documents.services.providers.openai_provider.OpenAI") as mock_openai:
+        mock_response = MagicMock()
+        mock_response.choices[0].message.content = '{"document_type": "pay_stub"}'
+        mock_openai.return_value.chat.completions.create.return_value = mock_response
+        yield mock_openai.return_value
 
 
 @pytest.fixture
 def provider(mock_openai_client):
-    return OpenAIProvider()
+    return OpenAIProvider("gpt-4o", "test-key", None, 8)
 
 
 def _sent_content(client) -> list:
@@ -112,3 +110,19 @@ class TestEmptyReplies:
         with pytest.raises(EmptyModelReply, match="finish_reason=content_filter"):
             provider.extract([b"\xff\xd8\xff"], "Return ONLY a valid JSON object.")
         assert mock_openai_client.chat.completions.create.call_count == 1
+
+    def test_a_refusal_raises_model_refused(self, provider, mock_openai_client):
+        mock_openai_client.chat.completions.create.return_value = chat_completion(
+            None, refusal="I can't read the statement for Jordan Sample."
+        )
+        with pytest.raises(ModelRefused) as raised:
+            provider.extract([b"\xff\xd8\xff"], "Return ONLY a valid JSON object.")
+        assert isinstance(raised.value, EmptyModelReply)
+        assert "Jordan Sample" not in str(raised.value)
+
+    def test_a_content_filter_raises_model_refused(self, provider, mock_openai_client):
+        mock_openai_client.chat.completions.create.return_value = chat_completion(
+            None, finish_reason="content_filter"
+        )
+        with pytest.raises(ModelRefused):
+            provider.extract([b"\xff\xd8\xff"], "Return ONLY a valid JSON object.")

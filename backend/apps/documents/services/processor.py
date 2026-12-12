@@ -5,6 +5,8 @@ import tempfile
 from dataclasses import dataclass, field
 from typing import Any
 
+from django.core.exceptions import ImproperlyConfigured
+
 try:
     import opendataloader_pdf
 except ImportError:
@@ -13,6 +15,7 @@ except ImportError:
 from apps.documents.services.providers.base import BaseOCRProvider, EmptyModelReply
 from apps.documents.services.providers.prompts.image_extraction import build_image_extraction_prompt
 from apps.documents.services.providers.prompts.text_extraction import build_text_extraction_prompt
+from apps.documents.services.readers import Slot
 
 logger = logging.getLogger(__name__)
 
@@ -46,8 +49,11 @@ def _pdf_to_page_images(pdf_bytes: bytes, max_pages: int = _MAX_SCANNED_PAGES) -
 
 
 class DocumentProcessor:
-    def __init__(self, provider: BaseOCRProvider):
-        self._provider = provider
+    def __init__(self, slots: list[Slot], local: object | None = None):
+        # Until the reader chain lands, only the first hosted slot reads.
+        if not slots:
+            raise ImproperlyConfigured("No OCR provider has an API key.")
+        self._provider: BaseOCRProvider = slots[0].provider
 
     def process(self, file_bytes: bytes, mime_type: str, doc_type: str) -> ExtractionResult:
         try:
