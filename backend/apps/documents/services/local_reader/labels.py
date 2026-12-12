@@ -6,6 +6,8 @@ from decimal import Decimal
 from .money import VALUE_TOKEN, parse_money
 
 INVALID = object()
+_CREDIT_OPEN = re.compile(r"\$?\s*[-(\u2212\u2013]")
+_CREDIT_CLOSE = re.compile(r"\s*(?:[-)\u2212\u2013]|cr\b|credit\b)", re.IGNORECASE)
 _GAP = re.compile(r"\s{2,}|\|")
 
 
@@ -29,15 +31,23 @@ def labelled_values(text: str, label: re.Pattern) -> list[Decimal | object]:
             match = label.match(cell)
             if match is None:
                 continue
-            rest = cell[match.end() :].lstrip(" :.-")
+            rest = cell[match.end() :].lstrip(" :.")
             if not rest and position + 1 < len(cells):
                 rest = cells[position + 1]
-            if not rest and position + 1 == len(cells) and index + 1 < len(lines):
+            # The next line only answers a label that is alone on its line. Beside other
+            # cells it is a column header, and the next line's first cell is another column.
+            if not rest and len(cells) == 1 and index + 1 < len(lines):
                 following = segments(lines[index + 1])
                 rest = following[0] if following else ""
+            if _CREDIT_OPEN.match(rest):
+                found.append(INVALID)  # a minus sign or parentheses: a credit, not a debt
+                continue
             token = VALUE_TOKEN.match(rest)
             if token is None:
                 continue
             value = parse_money(token.group(0))
-            found.append(INVALID if value is None else value)
+            if value is None or _CREDIT_CLOSE.match(rest[token.end() :]):
+                found.append(INVALID)
+            else:
+                found.append(value)
     return found

@@ -145,5 +145,60 @@
    "account_number": "66120045",
    "creditor_type": "credit_card"
   }
+ },
+ {
+  "name": "column_header_layout_takes_no_neighbour_column",
+  "text": "SYNTHETIC TEST DOCUMENT\nMaple Ridge Bank\nCredit card statement\nPrevious Balance    Payments    New Balance\n$812.40    $200.00    $955.12",
+  "expect": {
+   "creditor_name": "Maple Ridge Bank",
+   "account_number": "",
+   "creditor_type": "credit_card"
+  }
+ },
+ {
+  "name": "unlabelled_envelope_address_is_not_the_creditor",
+  "text": "SYNTHETIC TEST DOCUMENT\n[LOGO]\nStatement date 12/01/2026\nJordan Q Sample\n14 Example Street\nSpringfield, IL 62701\nAmount due $64.00",
+  "expect": {
+   "creditor_name": "",
+   "account_number": "",
+   "creditor_type": "other",
+   "amount_owed": "64.00"
+  }
+ },
+ {
+  "name": "negative_amount_is_a_credit",
+  "text": "SYNTHETIC TEST DOCUMENT\nMaple Ridge Bank\nAmount due -$25.00",
+  "expect": {
+   "creditor_name": "Maple Ridge Bank",
+   "account_number": "",
+   "creditor_type": "other"
+  }
+ },
+ {
+  "name": "parenthesised_amount_is_a_credit",
+  "text": "SYNTHETIC TEST DOCUMENT\nMaple Ridge Bank\nAmount due ($25.00)",
+  "expect": {
+   "creditor_name": "Maple Ridge Bank",
+   "account_number": "",
+   "creditor_type": "other"
+  }
+ },
+ {
+  "name": "cr_suffix_is_a_credit",
+  "text": "SYNTHETIC TEST DOCUMENT\nMaple Ridge Bank\nNew balance $25.00 CR",
+  "expect": {
+   "creditor_name": "Maple Ridge Bank",
+   "account_number": "",
+   "creditor_type": "other"
+  }
+ },
+ {
+  "name": "garbled_value_beside_a_valid_disagreeing_one",
+  "text": "SYNTHETIC TEST DOCUMENT\nGranite Peak Bank\nNew balance $,034.81\nAmount due $34.81",
+  "expect": {
+   "creditor_name": "Granite Peak Bank",
+   "account_number": "",
+   "creditor_type": "other"
+  }
  }
 ]

@@ -56,21 +56,32 @@ _KINDS = (
 )
 
 
+_STREET = re.compile(r"^\s*(?:\d+\s+\S|p\.?\s?o\.?\s+box\b)", re.IGNORECASE)
+_CITY_LINE = re.compile(r",\s*[A-Za-z]{2}\s+\d{5}(?:-\d{4})?\s*$")
+_MARKER = re.compile(r"synthetic test document|\blogo\b|\bimage\b", re.IGNORECASE)
+
+
+def _address_follows(lines: list[str]) -> bool:
+    return bool(lines) and (
+        bool(_STREET.match(lines[0])) or any(_CITY_LINE.search(line) for line in lines[:2])
+    )
+
+
 def _creditor_name(text: str) -> str:
-    seen = 0
-    for raw in text.splitlines():
-        line = raw.strip()
-        if not line:
-            continue
-        seen += 1
+    rows = [row.strip() for row in text.splitlines() if row.strip()]
+    skipped = False  # a statement line came first, so a name beside an address is the filer's
+    for seen, line in enumerate(rows, start=1):
         if seen > _HEADER_LINES:
             break
         if _RECIPIENT.match(line):
             break
         if _BOILERPLATE.search(line) or VALUE_TOKEN.search(line):
+            skipped = skipped or not _MARKER.search(line)
             continue
         if sum(ch.isalpha() for ch in line) < 3:
             continue
+        if skipped and _address_follows(rows[seen : seen + 3]):
+            break  # an unlabelled recipient block
         return re.split(r"\s{2,}|\|", line)[0].strip()
     return ""
 

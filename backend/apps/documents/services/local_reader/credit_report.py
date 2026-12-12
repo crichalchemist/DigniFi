@@ -66,7 +66,31 @@ def _mapped(value: str, table) -> str | None:
     return None
 
 
+_KNOWN_LABEL = re.compile(
+    r"^\s*(?:creditor|account\s+name|company|lender|account\s*(?:number|no\.?|#)|acct\.?|"
+    r"account\s+type|type|account\s+status|status|current\s+balance|balance\s+owed|"
+    r"account\s+balance|balance|high\s+balance|credit\s+limit|limit|date\s+opened|opened|"
+    r"date\s+closed|closed|last\s+reported|reported|monthly\s+payment|payment|past\s+due|"
+    r"amount\s+past\s+due|terms|responsibility|original\s+(?:amount|balance)|"
+    r"payment\s+status)\s*(?:[:#]|$)",
+    re.IGNORECASE,
+)
+_ANY_LABEL = re.compile(r"^\s*[A-Za-z0-9#.]+(?:\s+[A-Za-z0-9#.]+){0,2}\s*:\s*\S")
+
+
+def _merged(block: str) -> bool:
+    """A block that is probably two accounts run together: a label no list knows (a
+    garbled "Creditor:"), or two account numbers or statuses."""
+    lines = block.splitlines()
+    if any(_ANY_LABEL.match(line) and not _KNOWN_LABEL.match(line) for line in lines):
+        return True
+    numbers = sum(1 for line in lines if ACCOUNT_LABEL.search(line))
+    return numbers > 1 or sum(1 for line in lines if _STATUS.match(line)) > 1
+
+
 def _tradeline(block: str) -> dict | None:
+    if _merged(block):
+        return None
     name = _first(block, _CREDITOR)
     if sum(ch.isalpha() for ch in name) < 2:
         return None

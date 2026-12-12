@@ -85,5 +85,29 @@
    "tradelines": [],
    "incomplete": false
   }
+ },
+ {
+  "name": "garbled_creditor_label_does_not_merge_accounts",
+  "text": "SYNTHETIC TEST DOCUMENT\nCredit report\n\nCreditor: Harborview Recovery Group\nAccount number: 90017733\nCred1tor: Prairie State Water\nBalance: $48.60",
+  "expect": {
+   "tradelines": [],
+   "incomplete": true
+  }
+ },
+ {
+  "name": "two_balances_in_one_block_drops_it",
+  "text": "SYNTHETIC TEST DOCUMENT\nCredit report\n\nCreditor: Harborview Recovery Group\nBalance: $48.60\nBalance: $480.60",
+  "expect": {
+   "tradelines": [],
+   "incomplete": true
+  }
+ },
+ {
+  "name": "two_account_numbers_in_one_block_drops_it",
+  "text": "SYNTHETIC TEST DOCUMENT\nCredit report\n\nCreditor: Harborview Recovery Group\nAccount number: 90017733\nAccount number: 55881207\nBalance: $48.60",
+  "expect": {
+   "tradelines": [],
+   "incomplete": true
+  }
  }
 ]
