@@ -61,4 +61,13 @@ describe('EarlierUploads', () => {
     expect(screen.queryByText(UPLOAD_EARLIER_UNFINISHED)).not.toBeInTheDocument();
     expect(screen.queryByRole('button', { name: UPLOAD_TRY_AGAIN })).not.toBeInTheDocument();
   });
+
+  it("announces a row's result and keeps focus in the row when Try again is pressed", async () => {
+    // The button goes away as the row turns to "being read"; focus must not fall to the page.
+    render(<EarlierUploads documents={[failedDoc(5, true)]} persist={true} onReread={() => {}} />);
+    const message = screen.getByText(UPLOAD_EARLIER_UNFINISHED);
+    expect(message).toHaveAttribute('aria-live', 'polite');
+    await userEvent.click(screen.getByRole('button', { name: UPLOAD_TRY_AGAIN }));
+    expect(message).toHaveFocus();
+  });
 });

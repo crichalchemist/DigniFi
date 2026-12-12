@@ -1,6 +1,6 @@
 import type { UploadedDocument } from '../../types/api';
 import { UPLOAD_EARLIER_TITLE, UPLOAD_ROW_GONE, UPLOAD_TRY_AGAIN } from '../../constants/copy';
-import { documentMessage } from './rowMessage';
+import { documentMessage, focusRowMessage } from './rowMessage';
 
 interface EarlierUploadsProps {
   documents: UploadedDocument[];
@@ -31,7 +31,10 @@ export function EarlierUploads({
           return (
             <li key={doc.id} className="upload-queue-item">
               <span>{doc.original_filename}</span>
-              <span>{message.text}</span>
+              {/* Announced when a Try again settles; focus waits here while the row is read. */}
+              <span aria-live="polite" tabIndex={-1}>
+                {message.text}
+              </span>
               {message.notes.map((note) => (
                 <span key={note} className="upload-queue-note text-muted">
                   {note}
@@ -41,7 +44,11 @@ export function EarlierUploads({
                 <button
                   type="button"
                   className="button button--secondary button--sm"
-                  onClick={() => onReread(doc.id)}
+                  onClick={(event) => {
+                    // The button goes away as the row turns to being read: keep focus in the row.
+                    focusRowMessage(event.currentTarget);
+                    onReread(doc.id);
+                  }}
                 >
                   {UPLOAD_TRY_AGAIN}
                 </button>

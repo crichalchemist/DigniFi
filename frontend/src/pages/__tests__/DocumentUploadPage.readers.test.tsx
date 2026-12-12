@@ -43,9 +43,17 @@ function Where() {
 function renderUploadPage(entry = '/documents') {
   // A test's own `/documents/:id/` handler would also answer `readers/`; this one goes last.
   server.use(
-    http.get(READERS, () =>
-      currentReaders ? HttpResponse.json(currentReaders) : new HttpResponse(null, { status: 500 })
-    )
+    http.get(READERS, async () => {
+      readersCalls += 1;
+      if (readersGate) await readersGate;
+      if (readersFailFirst > 0) {
+        readersFailFirst -= 1;
+        return new HttpResponse(null, { status: 429 });
+      }
+      return currentReaders
+        ? HttpResponse.json(currentReaders)
+        : new HttpResponse(null, { status: 500 });
+    })
   );
   return render(
     <MemoryRouter initialEntries={[entry]}>
@@ -71,6 +79,12 @@ async function readyZone(label: string) {
 function pdf(name: string) {
   return new File(['%PDF-1.4'], name, { type: 'application/pdf' });
 }
+
+// Held while set, so a test can look at the page before the readers read answers.
+let readersGate: Promise<void> | null = null;
+// How many readers reads answer 429 (never retried by withRetry) before the real reply.
+let readersFailFirst = 0;
+let readersCalls = 0;
 
 let currentReaders: Record<string, unknown> | null = {
   hosted: [{ company: 'OpenAI' }],
@@ -123,6 +137,9 @@ async function uploadOne(area: string, name = 'file.pdf') {
 
 afterEach(() => {
   currentReaders = { hosted: [{ company: 'OpenAI' }], local: false, persist: true };
+  readersGate = null;
+  readersFailFirst = 0;
+  readersCalls = 0;
   setAccessToken(null);
 });
 
@@ -193,7 +210,57 @@ describe('the upload page disclosure', () => {
     renderUploadPage();
     expect(await screen.findByText(UPLOAD_DISCLOSURE_OPT_OUT)).toBeInTheDocument();
     expect(screen.queryByText(/we send them to/)).not.toBeInTheDocument();
+    // No company named, so no file may go (R-F2): the zones stay off and Skip stays on.
+    for (const label of ['Bills and statements', 'Pay stubs', 'Credit report']) {
+      expect(dropZone(label)).toHaveAttribute('aria-disabled', 'true');
+    }
+    expect(screen.getByRole('button', { name: 'Skip for now' })).toBeEnabled();
   });
+
+  it('sends no file until the readers read has named who reads it', async () => {
+    let release = () => {};
+    readersGate = new Promise((resolve) => {
+      release = resolve;
+    });
+    let uploads = 0;
+    server.use(
+      http.post(UPLOAD, () => {
+        uploads += 1;
+        return HttpResponse.json({ id: 1, status: 'processing' }, { status: 202 });
+      })
+    );
+    renderUploadPage();
+    await screen.findByRole('heading', { level: 1, name: 'Upload your documents' });
+    await waitFor(() => expect(readersCalls).toBeGreaterThan(0));
+    const zone = dropZone('Bills and statements');
+    expect(zone).toHaveAttribute('aria-disabled', 'true');
+    fireEvent.drop(zone, { dataTransfer: { files: [pdf('bill.pdf')] } });
+    fireEvent.click(zone);
+    fireEvent.keyDown(zone, { key: 'Enter' });
+    expect(screen.getByRole('button', { name: 'Skip for now' })).toBeEnabled();
+
+    release();
+    const first = UPLOAD_DISCLOSURE_FIRST.replace('{company}', 'OpenAI');
+    expect(await screen.findByText(new RegExp(first))).toBeInTheDocument();
+    await readyZone('Bills and statements');
+    expect(uploads).toBe(0);
+  });
+
+  it('reads the readers again after a failure and opens the zones once it answers', async () => {
+    readersFailFirst = 1;
+    renderUploadPage();
+    await waitFor(() => expect(readersCalls).toBeGreaterThan(0));
+    expect(dropZone('Bills and statements')).toHaveAttribute('aria-disabled', 'true');
+    await waitFor(
+      () => expect(dropZone('Bills and statements')).toHaveAttribute('aria-disabled', 'false'),
+      { timeout: 6000 }
+    );
+    // At least the first read and its retry (an earlier test's retries may land here too).
+    expect(readersCalls).toBeGreaterThanOrEqual(2);
+    expect(
+      screen.getByText(new RegExp(UPLOAD_DISCLOSURE_FIRST.replace('{company}', 'OpenAI')))
+    ).toBeInTheDocument();
+  }, 10000);
 });
 
 describe('the upload page row messages', () => {
@@ -233,6 +300,18 @@ describe('the upload page row messages', () => {
     renderUploadPage();
     await uploadOne('Bills and statements');
     await userEvent.click(await screen.findByRole('button', { name: UPLOAD_TRY_AGAIN }));
+    expect(await screen.findByText('✓ Done')).toBeInTheDocument();
+  });
+
+  it('keeps focus in an upload row when Try again is pressed', async () => {
+    readers({ hosted: [{ company: 'OpenAI' }], local: false });
+    serveOneUpload('creditor_bill', { status: 'failed', failure_reason: 'service_unavailable' });
+    server.use(http.post(REREAD, () => HttpResponse.json(doc(1, 'creditor_bill'))));
+    renderUploadPage();
+    await uploadOne('Bills and statements');
+    await userEvent.click(await screen.findByRole('button', { name: UPLOAD_TRY_AGAIN }));
+    const row = within(screen.getByRole('list', { name: 'Upload queue' })).getByRole('listitem');
+    expect(row).toContainElement(document.activeElement as HTMLElement);
     expect(await screen.findByText('✓ Done')).toBeInTheDocument();
   });
 
@@ -322,6 +401,54 @@ describe('the upload page earlier uploads', () => {
     expect(screen.getByRole('button', { name: UPLOAD_TRY_AGAIN })).toBeInTheDocument();
     expect(screen.queryByText('Reading your file…')).not.toBeInTheDocument();
   });
+
+  it('polls an earlier upload being read even while the server still marks it unfinished', async () => {
+    // A list read in another tab between a reread's start and its worker's first write.
+    server.use(
+      http.get(LIST, () =>
+        HttpResponse.json([doc(11, 'creditor_bill', { status: 'processing', unfinished: true })])
+      ),
+      http.get(DOCUMENT, ({ params }) => HttpResponse.json(doc(Number(params.id), 'creditor_bill')))
+    );
+    renderUploadPage();
+    expect(await screen.findByText('Reading your file…')).toBeInTheDocument();
+    await waitFor(() => expect(screen.getByText('✓ Done')).toBeInTheDocument(), { timeout: 6000 });
+  }, 10000);
+
+  it('never checks an earlier upload twice at once', async () => {
+    // Row 11 answers at once, still being read; row 12's check is held. A new round must
+    // wait for the round in flight, so row 12 is never asked about twice at once.
+    let release12 = () => {};
+    const held = new Promise<void>((resolve) => {
+      release12 = resolve;
+    });
+    const checks: Record<number, number> = { 11: 0, 12: 0 };
+    server.use(
+      http.get(LIST, () =>
+        HttpResponse.json([
+          doc(11, 'creditor_bill', { status: 'processing' }),
+          doc(12, 'creditor_bill', { status: 'processing' }),
+        ])
+      ),
+      http.get(DOCUMENT, async ({ params }) => {
+        const id = Number(params.id);
+        checks[id] += 1;
+        if (id === 12) {
+          await held;
+          return HttpResponse.json(doc(12, 'creditor_bill'));
+        }
+        return HttpResponse.json(doc(11, 'creditor_bill', { status: 'processing' }));
+      })
+    );
+    renderUploadPage();
+    expect(await screen.findAllByText('Reading your file…')).toHaveLength(2);
+    // Real time: the first round starts at 3 s, and a second would by 6 s.
+    // Not inside act(): React must render each answer as it lands, as in a browser.
+    await new Promise((resolve) => setTimeout(resolve, 7500));
+    expect(checks[12]).toBe(1);
+    release12();
+    await waitFor(() => expect(screen.getByText('✓ Done')).toBeInTheDocument());
+  }, 15000);
 
   it('polls an earlier upload that is still being read', async () => {
     server.use(

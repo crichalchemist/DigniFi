@@ -9498,21 +9498,25 @@ describe('IntakeWizard Add documents', { timeout: 30_000 }, () => {
     expect(screen.getByLabelText(/monthly wages/i)).toHaveValue(3100.5);
   });
 
-  it('leaves without saving a step whose checks fail', async () => {
+  it('stays on a step whose checks fail, sends nothing and keeps what was typed', async () => {
+    // Spec §5.5 (R-F1): a step that can't be saved is a failed save. Leaving would unmount
+    // the wizard and lose every edit since the last save, so the press stays and points the
+    // filer at the box whose own message says what is wrong.
     const bodies = serveIncome();
     renderAt('/intake');
     await screen.findByRole('heading', { name: /income/i, level: 2 });
-    // A negative amount fails the step's own check, so canProceed drops and nothing may be sent
     const wages = screen.getByLabelText(/monthly wages/i);
     await userEvent.clear(wages);
     await userEvent.type(wages, '-5');
     await idle(2500);
     expect(screen.getByRole('button', { name: 'Continue' })).toBeDisabled();
     await userEvent.click(addDocumentsLinks()[0]);
-    expect(await screen.findByTestId('documents-address')).toHaveTextContent(
-      '/documents?from=income_info'
-    );
+    await idle(500);
+    expect(screen.queryByTestId('documents-address')).not.toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: /income/i, level: 2 })).toBeInTheDocument();
     expect(bodies).toEqual([]);
+    expect(screen.getByLabelText(/monthly wages/i)).toHaveValue(-5);
+    expect(screen.getByLabelText(/monthly wages/i)).toHaveFocus();
   });
 
   it('Income shows the pay stub sentence with its link', async () => {

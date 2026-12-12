@@ -2,7 +2,13 @@ import { useEffect } from 'react';
 import { pollDocument, rereadDocument, APIClientError } from '../../api/client';
 import type { OCRFailureReason, OCRResult } from '../../types/api';
 import { UPLOAD_ROW_GONE, UPLOAD_TRY_AGAIN } from '../../constants/copy';
-import { doneMessage, failedMessage, patchFromOcr, type RowMessage } from './rowMessage';
+import {
+  doneMessage,
+  failedMessage,
+  focusRowMessage,
+  patchFromOcr,
+  type RowMessage,
+} from './rowMessage';
 
 export type UploadStatus =
   | 'waiting'
@@ -165,14 +171,24 @@ function QueueRow({
   return (
     <li className="upload-queue-item">
       <span>{item.filename}</span>
-      <span aria-live="polite">{message.text}</span>
+      <span aria-live="polite" tabIndex={-1}>
+        {message.text}
+      </span>
       {message.notes.map((note) => (
         <span key={note} className="upload-queue-note text-muted">
           {note}
         </span>
       ))}
       {message.tryAgain && docId !== null && (
-        <button type="button" className="button button--secondary button--sm" onClick={tryAgain}>
+        <button
+          type="button"
+          className="button button--secondary button--sm"
+          onClick={(event) => {
+            // The button goes away as the row turns to uploading: keep focus in the row.
+            focusRowMessage(event.currentTarget);
+            tryAgain();
+          }}
+        >
           {UPLOAD_TRY_AGAIN}
         </button>
       )}

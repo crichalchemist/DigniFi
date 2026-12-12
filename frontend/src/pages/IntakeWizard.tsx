@@ -1036,16 +1036,20 @@ export function IntakeWizard() {
   };
 
   // "Add documents" (5-0a, A1): saves the step as autosave would, then goes to the upload page.
-  // A step whose checks fail leaves without a save, as a Go Back does, and a failed save keeps
-  // the filer here with the save error showing. It shares Continue's press guard.
+  // A failed save keeps the filer here with the save error showing. A step whose checks fail
+  // can't be saved, so it is a failed save too (R-F1): leaving would unmount the wizard and lose
+  // every edit since the last save. Focus goes to the first box the step marks invalid, whose own
+  // message says what is wrong. It shares Continue's press guard.
   const handleAddDocuments = async () => {
     if (!session || pressInFlightRef.current) return;
     pressInFlightRef.current = true;
     try {
-      if (canProceed || ALWAYS_AUTOSAVE_STEPS.includes(currentStepKey ?? '')) {
-        const saved = await saveNow();
-        if (!saved) return;
+      if (!canProceed && !ALWAYS_AUTOSAVE_STEPS.includes(currentStepKey ?? '')) {
+        document.querySelector<HTMLElement>('#main-content [aria-invalid="true"]')?.focus();
+        return;
       }
+      const saved = await saveNow();
+      if (!saved) return;
       navigate(`/documents?from=${currentStepKey}`);
     } finally {
       pressInFlightRef.current = false;

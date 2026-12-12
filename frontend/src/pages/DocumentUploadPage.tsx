@@ -130,17 +130,42 @@ export function DocumentUploadPage() {
   const [queue, setQueue] = useState<QueueItem[]>([]);
   const [error, setError] = useState<string>('');
   const nextKey = useRef(1);
-  // null until the read lands, and after a failed one: the page then shows the closing line only.
+  // null until a usable read lands: the page then shows the closing line only, and the zones stay
+  // off, since no file may go before the page has named who reads it (R-F2).
   const [readers, setReaders] = useState<DocumentReaders | null>(null);
+  const [readersFails, setReadersFails] = useState(0);
   const [earlier, setEarlier] = useState<UploadedDocument[]>([]);
   const [goneIds, setGoneIds] = useState<number[]>([]);
   const [rereadDrafts, setRereadDrafts] = useState(0);
 
+  // A failed read is tried again after 3 s, then twice as long each time, up to a minute.
   useEffect(() => {
-    getDocumentReaders()
-      .then((reply) => setReaders(Array.isArray(reply?.hosted) ? reply : null))
-      .catch(() => setReaders(null));
-  }, []);
+    let live = true;
+    const read = () =>
+      getDocumentReaders()
+        .then((reply) => {
+          if (!live) return;
+          if (Array.isArray(reply?.hosted)) setReaders(reply);
+          else setReadersFails((n) => n + 1);
+        })
+        .catch(() => {
+          if (live) setReadersFails((n) => n + 1);
+        });
+    if (readersFails === 0) {
+      read();
+      return () => {
+        live = false;
+      };
+    }
+    const timer = setTimeout(
+      read,
+      Math.min(EARLIER_POLL_MS * 2 ** (readersFails - 1), EARLIER_POLL_MAX_MS)
+    );
+    return () => {
+      live = false;
+      clearTimeout(timer);
+    };
+  }, [readersFails]);
 
   const sessionId = session?.id;
   useEffect(() => {
@@ -154,35 +179,41 @@ export function DocumentUploadPage() {
     setEarlier((prev) => prev.map((row) => (row.id === doc.id ? doc : row)));
   }, []);
 
-  // An earlier upload still being read is checked on until the server settles it (or marks it
-  // unfinished): the server, not this page, decides when a read has been lost.
+  // An earlier upload still pending or processing is checked on until the server settles it: the
+  // server, not this page, decides when a read has been lost (a released row is failed).
   const beingRead = earlier.filter(
-    (doc) =>
-      (doc.ocr_result?.status === 'pending' || doc.ocr_result?.status === 'processing') &&
-      !doc.ocr_result.unfinished
+    (doc) => doc.ocr_result?.status === 'pending' || doc.ocr_result?.status === 'processing'
   );
   const beingReadKey = beingRead.map((doc) => doc.id).join(',');
   // A round that fails (429, 5xx, network) is tried again after twice as long as the one before,
-  // like a queue row's checks; a round that answers resets the wait.
+  // like a queue row's checks; a round that answers resets the wait. The next round is timed from
+  // the end of the last (`rounds` counts them), and never starts while one is in flight.
   const [pollFails, setPollFails] = useState(0);
+  const [rounds, setRounds] = useState(0);
+  const roundInFlight = useRef(false);
   useEffect(() => {
     if (!beingReadKey) return;
     const ids = beingReadKey.split(',').map(Number);
     const timer = setTimeout(
       async () => {
-        const rounds = await Promise.allSettled(
+        if (roundInFlight.current) return; // its end schedules the next round
+        roundInFlight.current = true;
+        const answers = await Promise.allSettled(
           ids.map((id) => pollDocument(id).then(replaceEarlier))
         );
-        setPollFails((n) => (rounds.some((round) => round.status === 'rejected') ? n + 1 : 0));
+        roundInFlight.current = false;
+        setPollFails((n) => (answers.some((answer) => answer.status === 'rejected') ? n + 1 : 0));
+        setRounds((n) => n + 1);
       },
       Math.min(EARLIER_POLL_MS * 2 ** pollFails, EARLIER_POLL_MAX_MS)
     );
     return () => clearTimeout(timer);
-  }, [beingReadKey, earlier, replaceEarlier, pollFails]);
+  }, [beingReadKey, replaceEarlier, pollFails, rounds]);
 
   const rereadEarlier = async (id: number) => {
     const before = earlier.find((doc) => doc.id === id);
     if (!before?.ocr_result) return;
+    setPollFails(0); // a press starts checking afresh, not at an earlier outage's wait
     // unfinished: false, so the row is polled again whatever the server says next (a 409 included).
     replaceEarlier({
       ...before,
@@ -295,7 +326,7 @@ export function DocumentUploadPage() {
           <FileDropZone
             label={area.label}
             onFiles={(files) => handleFiles(files, area.type)}
-            disabled={sending || !session || noReader}
+            disabled={sending || !session || noReader || readers === null}
           />
         </section>
       ))}

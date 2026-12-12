@@ -99,3 +99,9 @@ export function patchFromOcr(ocr: OCRResult | null): Partial<QueueItem> {
   }
   return { status: 'checking' };
 }
+
+/** Moves focus to the message of the row holding `button` (its span with tabIndex -1), so a
+ * Try again that unmounts its own button leaves focus in the row, not on the page. */
+export function focusRowMessage(button: HTMLElement) {
+  button.closest('li')?.querySelector<HTMLElement>('[tabindex="-1"]')?.focus();
+}
