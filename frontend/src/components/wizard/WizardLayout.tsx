@@ -14,6 +14,7 @@ import { useFocusManagement } from '../../hooks/useFocusManagement';
 import { trackEvent } from '../../utils/analytics';
 import type { SaveStatus } from '../../hooks/useAutoSave';
 import { AddDocumentsLink } from './AddDocumentsLink';
+import { WIZARD_STEPS } from '../../constants/wizardSteps';
 
 interface WizardStep {
   number: number;
@@ -202,7 +203,11 @@ export function WizardLayout({
             )}
 
             {onAddDocuments && (
-              <AddDocumentsLink onAddDocuments={onAddDocuments} className="wizard-add-documents" />
+              <AddDocumentsLink
+                onAddDocuments={onAddDocuments}
+                from={WIZARD_STEPS[currentStepNumber - 1]?.key ?? ''}
+                className="wizard-add-documents"
+              />
             )}
 
             {/* Spacer to push next button to right */}

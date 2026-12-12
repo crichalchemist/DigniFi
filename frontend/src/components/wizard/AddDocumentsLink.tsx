@@ -8,18 +8,27 @@ import { UPLOAD_ADD_DOCUMENTS } from '../../constants/copy';
 
 interface AddDocumentsLinkProps {
   onAddDocuments: () => void | Promise<void>;
+  /** The step's key: the href keeps the way back even for "Open in new tab" */
+  from: string;
   className?: string;
 }
 
-export function AddDocumentsLink({ onAddDocuments, className }: AddDocumentsLinkProps) {
+export function AddDocumentsLink({ onAddDocuments, from, className }: AddDocumentsLinkProps) {
+  // Every click, a modified one included, saves first and goes in-app: a bare new tab would
+  // leave this wizard holding a debts list that a later save would write over the upload
   const handleClick = (event: MouseEvent<HTMLAnchorElement>) => {
-    // A modified click (new tab) keeps the link's own behaviour
-    if (event.metaKey || event.ctrlKey || event.shiftKey || event.button !== 0) return;
     event.preventDefault();
     void onAddDocuments();
   };
+  // A middle click does nothing
+  const handleAuxClick = (event: MouseEvent<HTMLAnchorElement>) => event.preventDefault();
   return (
-    <a href="/documents" className={className} onClick={handleClick}>
+    <a
+      href={`/documents?from=${from}`}
+      className={className}
+      onClick={handleClick}
+      onAuxClick={handleAuxClick}
+    >
       {UPLOAD_ADD_DOCUMENTS}
     </a>
   );
@@ -29,15 +38,17 @@ export function AddDocumentsLink({ onAddDocuments, className }: AddDocumentsLink
 export function SentenceWithLink({
   sentence,
   onAddDocuments,
+  from,
 }: {
   sentence: string;
   onAddDocuments: () => void | Promise<void>;
+  from: string;
 }) {
   const [before, after] = sentence.split('{link}');
   return (
     <>
       {before}
-      <AddDocumentsLink onAddDocuments={onAddDocuments} />
+      <AddDocumentsLink onAddDocuments={onAddDocuments} from={from} />
       {after}
     </>
   );

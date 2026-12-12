@@ -9402,24 +9402,90 @@ describe('IntakeWizard Add documents', { timeout: 30_000 }, () => {
     return bodies;
   };
 
-  it.each(WIZARD_STEPS.map((step) => step.key))('shows Add documents on %s', async (key) => {
-    renderAt(`/intake?step=${key}`);
-    await screen.findByRole('button', { name: /^(continue|complete intake)$/i });
-    await waitFor(() => {
-      if (key === 'debtor_info') expect(addDocumentsLinks()).toHaveLength(0);
-      else expect(addDocumentsLinks().length).toBeGreaterThan(0);
-    });
-  });
+  const footerLink = () =>
+    document.querySelector<HTMLAnchorElement>('.wizard-navigation a.wizard-add-documents');
+
+  it.each(WIZARD_STEPS.map((step) => step.key))(
+    'puts Add documents in the footer of %s, with one Continue and no link reading as Continue or Complete',
+    async (key) => {
+      renderAt(`/intake?step=${key}`);
+      await screen.findByRole('button', { name: /^(continue|complete intake)$/i });
+      await waitFor(() => {
+        if (key === 'debtor_info') expect(footerLink()).toBeNull();
+        else {
+          expect(footerLink()).not.toBeNull();
+          expect(footerLink()).toHaveAttribute('href', `/documents?from=${key}`);
+        }
+      });
+      expect(screen.getAllByRole('button', { name: /continue|complete/i })).toHaveLength(1);
+      expect(screen.queryAllByRole('link', { name: /continue|complete/i })).toHaveLength(0);
+    }
+  );
 
   it('saves the step before leaving for the upload page', async () => {
+    const bodies: unknown[] = [];
+    let release: () => void = () => {};
+    const held = new Promise<void>((resolve) => {
+      release = resolve;
+    });
+    server.use(
+      http.get('http://localhost:8000/api/intake/sessions/:id/', () =>
+        HttpResponse.json(incomeLoaded)
+      ),
+      http.patch('http://localhost:8000/api/intake/sessions/:id/', async ({ request }) => {
+        bodies.push(await request.json());
+        await held;
+        return HttpResponse.json(incomeLoaded);
+      }),
+      http.post(
+        'http://localhost:8000/api/audit/logs/',
+        () => new HttpResponse(null, { status: 201 })
+      )
+    );
+    renderAt('/intake');
+    await screen.findByRole('heading', { name: /income/i, level: 2 });
+    await userEvent.click(footerLink()!);
+    await waitFor(() => expect(bodies.length).toBeGreaterThan(0));
+    await idle(500);
+    expect(screen.queryByTestId('documents-address')).not.toBeInTheDocument();
+    release();
+    expect(await screen.findByTestId('documents-address')).toHaveTextContent(
+      '/documents?from=income_info'
+    );
+  });
+
+  it.each([
+    ['ctrl', { ctrlKey: true }],
+    ['meta', { metaKey: true }],
+    ['shift', { shiftKey: true }],
+  ])('a %s-click saves first and goes in-app, never to a bare tab', async (_name, modifier) => {
     const bodies = serveIncome();
     renderAt('/intake');
     await screen.findByRole('heading', { name: /income/i, level: 2 });
-    await userEvent.click(addDocumentsLinks()[0]);
+    await waitFor(() => expect(screen.getByRole('button', { name: 'Continue' })).toBeEnabled());
+    const opened = vi.spyOn(window, 'open');
+    fireEvent.click(footerLink()!, modifier);
     expect(await screen.findByTestId('documents-address')).toHaveTextContent(
       '/documents?from=income_info'
     );
     expect(bodies.length).toBeGreaterThan(0);
+    expect(opened).not.toHaveBeenCalled();
+    opened.mockRestore();
+  });
+
+  it('a middle click sends nothing and does not navigate', async () => {
+    const bodies = serveIncome();
+    renderAt('/intake');
+    await screen.findByRole('heading', { name: /income/i, level: 2 });
+    const link = footerLink()!;
+    const event = new MouseEvent('auxclick', { bubbles: true, cancelable: true, button: 1 });
+    act(() => {
+      link.dispatchEvent(event);
+    });
+    await idle(500);
+    expect(event.defaultPrevented).toBe(true);
+    expect(bodies).toEqual([]);
+    expect(screen.queryByTestId('documents-address')).not.toBeInTheDocument();
   });
 
   it('stays on the step when the save before leaving fails', async () => {
@@ -9468,12 +9534,5 @@ describe('IntakeWizard Add documents', { timeout: 30_000 }, () => {
       (_, el) => el?.tagName === 'P' && !!el.textContent?.startsWith(before)
     );
     expect(within(sentence).getByRole('link', { name: UPLOAD_ADD_DOCUMENTS })).toBeInTheDocument();
-  });
-
-  it('has one Continue button and no link that reads as Continue or Complete', async () => {
-    renderAt('/intake?step=expense_info');
-    await screen.findByRole('button', { name: /^(continue|complete intake)$/i });
-    expect(screen.getAllByRole('button', { name: /continue/i })).toHaveLength(1);
-    expect(screen.queryAllByRole('link', { name: /continue|complete/i })).toHaveLength(0);
   });
 });

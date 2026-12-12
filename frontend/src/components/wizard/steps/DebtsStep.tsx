@@ -527,7 +527,11 @@ export function DebtsStep({
           <p className="info-message">{DEBTS_STEP_WHY}</p>
           {onAddDocuments && (
             <p className="info-message">
-              <SentenceWithLink sentence={UPLOAD_DEBTS_HINT} onAddDocuments={onAddDocuments} />
+              <SentenceWithLink
+                sentence={UPLOAD_DEBTS_HINT}
+                onAddDocuments={onAddDocuments}
+                from="debts"
+              />
             </p>
           )}
         </div>

@@ -142,7 +142,11 @@ export function EmploymentBlock({
           {text(keyOf('employer_name'), FORM_106I_EMPLOYER_NAME, hint)}
           {!spouse && onAddDocuments && (
             <p className="form-help-text">
-              <SentenceWithLink sentence={UPLOAD_INCOME_HINT} onAddDocuments={onAddDocuments} />
+              <SentenceWithLink
+                sentence={UPLOAD_INCOME_HINT}
+                onAddDocuments={onAddDocuments}
+                from="income_info"
+              />
             </p>
           )}
           <fieldset className="form-field">
