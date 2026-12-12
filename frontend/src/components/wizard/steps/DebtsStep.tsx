@@ -16,6 +16,7 @@
 
 import { Fragment, useCallback, useEffect, useMemo, useState, type ReactNode } from 'react';
 import { FormField, FormSelect, FormTextarea, Button } from '../../common';
+import { SentenceWithLink } from '../AddDocumentsLink';
 import { UPLDisclaimer } from '../../compliance';
 import { UPL_EXEMPTION_DISCLAIMER } from '../../../constants/upl';
 import { ASSET_LINES } from '../../../constants/assetLines';
@@ -32,6 +33,7 @@ import {
   CO_OWNED_NOTE,
   DATE_INCURRED_HELP,
   DEBTS_STEP_WHY,
+  UPLOAD_DEBTS_HINT,
   HOME_LINE_ADDITIONAL,
   HOME_LINE_FIRST,
   HOME_LINE_QUESTION,
@@ -134,6 +136,8 @@ interface DebtsStepProps {
   /** Form 101's answers, of which this step asks line 16 and Form 122A-1Supp's questions (4d) */
   petition: PetitionAnswers;
   onPetitionChange: (next: PetitionAnswers) => void;
+  /** Saves the step and goes to the upload page, for the documents sentence's link (5-0a, A3) */
+  onAddDocuments?: () => void | Promise<void>;
 }
 
 // Debt categories matching backend DEBT_TYPE_CHOICES
@@ -350,6 +354,7 @@ function CheckGroup({ legend, help, children }: CheckGroupProps) {
 }
 
 export function DebtsStep({
+  onAddDocuments,
   rows,
   onRowsChange,
   noDebts,
@@ -520,6 +525,11 @@ export function DebtsStep({
             bills, loans, and any other amounts owed.
           </p>
           <p className="info-message">{DEBTS_STEP_WHY}</p>
+          {onAddDocuments && (
+            <p className="info-message">
+              <SentenceWithLink sentence={UPLOAD_DEBTS_HINT} onAddDocuments={onAddDocuments} />
+            </p>
+          )}
         </div>
       </div>
 

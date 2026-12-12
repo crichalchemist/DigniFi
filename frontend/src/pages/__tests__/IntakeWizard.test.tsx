@@ -64,6 +64,9 @@ import {
   DELETE_HIDDEN,
   EXPENSES_LEGACY_UTILITIES,
   GUIDE_TITLE,
+  UPLOAD_ADD_DOCUMENTS,
+  UPLOAD_DEBTS_HINT,
+  UPLOAD_INCOME_HINT,
   HIDDEN_ANSWERS,
   ITIN_SAVED,
   LEGACY_REMOVE,
@@ -9330,5 +9333,147 @@ describe('IntakeWizard the guide on Review', { timeout: 15_000 }, () => {
     } finally {
       server.events.removeListener('request:start', record);
     }
+  });
+});
+
+// "Add documents" (5-0a, Task 10): a link on every step but the first, which saves the step and
+// goes to /documents?from=<step key>; the Income and Amounts Owed steps carry a sentence with it.
+describe('IntakeWizard Add documents', { timeout: 30_000 }, () => {
+  const addDocumentsLinks = () => screen.queryAllByRole('link', { name: UPLOAD_ADD_DOCUMENTS });
+  const incomeLoaded = {
+    ...onIncome,
+    income_info: {
+      marital_status: null,
+      monthly_gross_wages: '3100.50',
+      monthly_overtime: null,
+      monthly_tips: '0.00',
+      monthly_interest_and_dividends: null,
+      monthly_pension: null,
+      monthly_social_security: '99.50',
+      monthly_unemployment: null,
+      monthly_child_support: null,
+      monthly_alimony: null,
+      monthly_other_income: null,
+      monthly_income: null,
+      total_monthly_income: 3200,
+      created_at: '2026-10-01T10:00:00Z',
+    },
+    schedule_i_answers: {
+      ...LINES_11_13_NO,
+      employment_status: 'employed',
+      answered_on: '2026-10-16',
+    },
+  };
+
+  function DocumentsProbe() {
+    const location = useLocation();
+    return <p data-testid="documents-address">{location.pathname + location.search}</p>;
+  }
+  function renderAt(entry: string) {
+    localStorage.setItem('current_session_id', '1');
+    return render(
+      <MemoryRouter initialEntries={[entry]}>
+        <IntakeProvider>
+          <Routes>
+            <Route path="/intake" element={<IntakeWizard />} />
+            <Route path="/documents" element={<DocumentsProbe />} />
+          </Routes>
+        </IntakeProvider>
+      </MemoryRouter>
+    );
+  }
+  const serveIncome = (patchStatus = 200) => {
+    const bodies: unknown[] = [];
+    server.use(
+      http.get('http://localhost:8000/api/intake/sessions/:id/', () =>
+        HttpResponse.json(incomeLoaded)
+      ),
+      http.patch('http://localhost:8000/api/intake/sessions/:id/', async ({ request }) => {
+        bodies.push(await request.json());
+        return patchStatus === 200
+          ? HttpResponse.json(incomeLoaded)
+          : HttpResponse.json({ detail: 'nope' }, { status: patchStatus });
+      }),
+      http.post(
+        'http://localhost:8000/api/audit/logs/',
+        () => new HttpResponse(null, { status: 201 })
+      )
+    );
+    return bodies;
+  };
+
+  it.each(WIZARD_STEPS.map((step) => step.key))('shows Add documents on %s', async (key) => {
+    renderAt(`/intake?step=${key}`);
+    await screen.findByRole('button', { name: /^(continue|complete intake)$/i });
+    await waitFor(() => {
+      if (key === 'debtor_info') expect(addDocumentsLinks()).toHaveLength(0);
+      else expect(addDocumentsLinks().length).toBeGreaterThan(0);
+    });
+  });
+
+  it('saves the step before leaving for the upload page', async () => {
+    const bodies = serveIncome();
+    renderAt('/intake');
+    await screen.findByRole('heading', { name: /income/i, level: 2 });
+    await userEvent.click(addDocumentsLinks()[0]);
+    expect(await screen.findByTestId('documents-address')).toHaveTextContent(
+      '/documents?from=income_info'
+    );
+    expect(bodies.length).toBeGreaterThan(0);
+  });
+
+  it('stays on the step when the save before leaving fails', async () => {
+    serveIncome(500);
+    renderAt('/intake');
+    await screen.findByRole('heading', { name: /income/i, level: 2 });
+    await userEvent.click(addDocumentsLinks()[0]);
+    expect(await screen.findByText(/couldn't save just now/i)).toBeInTheDocument();
+    expect(screen.queryByTestId('documents-address')).not.toBeInTheDocument();
+    expect(screen.getByLabelText(/monthly wages/i)).toHaveValue(3100.5);
+  });
+
+  it('leaves without saving a step whose checks fail', async () => {
+    const bodies = serveIncome();
+    renderAt('/intake');
+    await screen.findByRole('heading', { name: /income/i, level: 2 });
+    // A negative amount fails the step's own check, so canProceed drops and nothing may be sent
+    const wages = screen.getByLabelText(/monthly wages/i);
+    await userEvent.clear(wages);
+    await userEvent.type(wages, '-5');
+    await idle(2500);
+    expect(screen.getByRole('button', { name: 'Continue' })).toBeDisabled();
+    await userEvent.click(addDocumentsLinks()[0]);
+    expect(await screen.findByTestId('documents-address')).toHaveTextContent(
+      '/documents?from=income_info'
+    );
+    expect(bodies).toEqual([]);
+  });
+
+  it('Income shows the pay stub sentence with its link', async () => {
+    serveIncome();
+    renderAt('/intake');
+    await screen.findByRole('heading', { name: /income/i, level: 2 });
+    const [before] = UPLOAD_INCOME_HINT.split('{link}');
+    const sentence = await screen.findByText(
+      (_, el) => el?.tagName === 'P' && !!el.textContent?.startsWith(before)
+    );
+    expect(within(sentence).getByRole('link', { name: UPLOAD_ADD_DOCUMENTS })).toBeInTheDocument();
+  });
+
+  it('Amounts Owed shows the documents sentence with its link', async () => {
+    renderAt('/intake?step=debts');
+    await screen.findByRole('heading', { level: 2, name: 'Amounts Owed' });
+    const [before] = UPLOAD_DEBTS_HINT.split('{link}');
+    const sentence = await screen.findByText(
+      (_, el) => el?.tagName === 'P' && !!el.textContent?.startsWith(before)
+    );
+    expect(within(sentence).getByRole('link', { name: UPLOAD_ADD_DOCUMENTS })).toBeInTheDocument();
+  });
+
+  it('has one Continue button and no link that reads as Continue or Complete', async () => {
+    renderAt('/intake?step=expense_info');
+    await screen.findByRole('button', { name: /^(continue|complete intake)$/i });
+    expect(screen.getAllByRole('button', { name: /continue/i })).toHaveLength(1);
+    expect(screen.queryAllByRole('link', { name: /continue|complete/i })).toHaveLength(0);
   });
 });

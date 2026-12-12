@@ -110,6 +110,8 @@ interface IncomeInfoStepProps {
   onScheduleIAnswersChange: (answers: ScheduleIAnswers) => void;
   /** The employer's name a pay stub gave, or "": a hint beside your employer box (4c-R10) */
   paystubEmployerName?: string;
+  /** Saves the step and goes to the upload page, for the pay stub sentence's link (5-0a, A2) */
+  onAddDocuments?: () => void | Promise<void>;
 }
 
 type IncomeSource = (typeof INCOME_FIELDS)[number];
@@ -295,6 +297,7 @@ export function IncomeInfoStep({
   scheduleIAnswers,
   onScheduleIAnswersChange,
   paystubEmployerName,
+  onAddDocuments,
 }: IncomeInfoStepProps) {
   // Fields start undefined (empty) rather than 0 so an untouched field reads
   // blank, while a deliberately entered 0 is preserved by parseAmount + `?? ''`.
@@ -825,6 +828,7 @@ export function IncomeInfoStep({
         onChange={onScheduleIAnswersChange}
         spouse={false}
         payStubName={paystubEmployerName}
+        onAddDocuments={onAddDocuments}
       />
 
       <IncomeEntryList
