@@ -1,6 +1,7 @@
 import { useEffect } from 'react';
 import { pollDocument, APIClientError } from '../../api/client';
 import type { OCRFailureReason } from '../../types/api';
+import { UPLOAD_COULD_NOT_READ, UPLOAD_NOTHING_FOUND } from '../../constants/copy';
 
 export type UploadStatus =
   | 'waiting'
@@ -33,18 +34,6 @@ const CHECK_INTERVAL_MS = 3000;
 // is normally the final answer. This ceiling only stops a row from waiting forever.
 const GIVE_UP_AFTER_MS = 120000;
 
-const NOTHING_FOUND: Record<string, string> = {
-  creditor_bill:
-    "We couldn't find the name of the company you owe in this file. You can upload a different page, or add this bill yourself in a later step.",
-  pay_stub:
-    "We couldn't find the pay amount and pay dates in this file. You can upload a different page, or type your income in yourself in a later step.",
-  credit_report:
-    "We couldn't find any accounts in this file. You can upload a different file, or add your bills yourself in a later step.",
-};
-
-const COULD_NOT_READ =
-  "We couldn't read this file. You can try again, or type the details in yourself in a later step.";
-
 function statusText(item: QueueItem): string {
   switch (item.status) {
     case 'waiting':
@@ -56,8 +45,8 @@ function statusText(item: QueueItem): string {
       return '✓ Done';
     case 'failed':
       return (
-        (item.failureReason === 'nothing_found' && NOTHING_FOUND[item.documentType]) ||
-        COULD_NOT_READ
+        (item.failureReason === 'nothing_found' && UPLOAD_NOTHING_FOUND[item.documentType]) ||
+        UPLOAD_COULD_NOT_READ
       );
     case 'not_uploaded':
       return item.wrongFileType

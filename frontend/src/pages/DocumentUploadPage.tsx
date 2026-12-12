@@ -4,7 +4,12 @@ import { FileDropZone } from '../components/documents/FileDropZone';
 import { UploadQueue, type QueueItem } from '../components/documents/UploadQueue';
 import { uploadDocument, APIClientError } from '../api/client';
 import { useIntake } from '../context/IntakeContext';
-import { PAYSTUB_UPLOAD_HELP } from '../constants/copy';
+import {
+  PAYSTUB_UPLOAD_HELP,
+  UPLOAD_HELP_BILL,
+  UPLOAD_HELP_CREDIT_REPORT,
+  UPLOAD_INTRO,
+} from '../constants/copy';
 
 const ILND_DISTRICT_ID = 1;
 
@@ -12,7 +17,7 @@ const UPLOAD_AREAS = [
   {
     type: 'creditor_bill',
     label: 'Bills and statements',
-    help: 'Bills or statements for money you owe. What we find will show up in the Amounts Owed step, marked "From scan." You can check or change it there.',
+    help: UPLOAD_HELP_BILL,
   },
   {
     type: 'pay_stub',
@@ -22,7 +27,7 @@ const UPLOAD_AREAS = [
   {
     type: 'credit_report',
     label: 'Credit report',
-    help: 'Accounts with a balance will show up in the Amounts Owed step, marked "From scan." If you also uploaded a bill for the same account, it may show up twice. We may miss some, so please check that list.',
+    help: UPLOAD_HELP_CREDIT_REPORT,
   },
 ] as const;
 
@@ -114,10 +119,7 @@ export function DocumentUploadPage() {
   return (
     <main className="document-page">
       <h1>Upload your documents</h1>
-      <p>
-        You can upload bills, pay stubs, and a credit report. We&apos;ll try to read them. This step
-        is optional.
-      </p>
+      <p>{UPLOAD_INTRO}</p>
       <p className="text-muted">
         To read your documents, we send them to OpenAI, an outside AI service. If you&apos;d rather
         not, you can skip this step and type your information in by hand.

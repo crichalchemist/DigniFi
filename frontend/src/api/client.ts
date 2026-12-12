@@ -39,6 +39,7 @@ import type {
   FormType,
   UploadedDocument,
   DocumentUploadResponse,
+  DocumentReaders,
   OCRResult,
   FilingFee,
   Exemptions,
@@ -771,6 +772,19 @@ export async function pollDocument(id: number): Promise<UploadedDocument> {
 
 export async function listDocuments(sessionId: number): Promise<UploadedDocument[]> {
   return apiFetch<UploadedDocument[]>(`/documents/?session_id=${sessionId}`);
+}
+
+export async function getDocumentReaders(): Promise<DocumentReaders> {
+  return apiFetch<DocumentReaders>('/documents/readers/');
+}
+
+/**
+ * Read a kept file again: POST /api/documents/{id}/reread/
+ * Sent once (`apiFetchOnce`), and again only after a 401 and a successful token refresh:
+ * one press is one send, so a second press never starts a second read behind the filer's back.
+ */
+export async function rereadDocument(id: number): Promise<UploadedDocument> {
+  return apiFetchOnce<UploadedDocument>(`/documents/${id}/reread/`, { method: 'POST' });
 }
 
 export async function validateDocument(
