@@ -65,6 +65,9 @@ jobs:
           cache: pip
           cache-dependency-path: backend/requirements/test.txt
 
+      - name: Install Tesseract
+        run: sudo apt-get update && sudo apt-get install -y tesseract-ocr tesseract-ocr-eng
+
       - name: Install dependencies
         run: pip install -r backend/requirements/test.txt
 
