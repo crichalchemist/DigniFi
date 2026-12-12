@@ -2,6 +2,7 @@ import json
 import logging
 import time
 from concurrent.futures import ThreadPoolExecutor
+from datetime import timedelta
 from decimal import Decimal
 
 from django.conf import settings
@@ -12,6 +13,7 @@ from rest_framework import serializers, status
 from rest_framework.decorators import action
 from rest_framework.permissions import IsAuthenticated
 from rest_framework.response import Response
+from rest_framework.throttling import UserRateThrottle
 from rest_framework.viewsets import ViewSet
 
 from apps.documents.models import (
@@ -80,13 +82,36 @@ def _record_findings(doc: UploadedDocument, result: ExtractionResult) -> int | N
     return 0
 
 
+class _Superseded(Exception):
+    """A newer attempt (a reread) owns the row, so this worker's result is dropped."""
+
+
+# The columns this worker's final write sets. Never `processing_started_at` or `unfinished`:
+# they belong to whichever attempt started last.
+_RESULT_FIELDS = (
+    "status",
+    "failure_reason",
+    "error_message",
+    "extracted_data",
+    "confidence_scores",
+    "overall_confidence",
+    "ocr_provider",
+    "processing_duration",
+    "incomplete",
+    "drafts_added",
+)
+
+
 def _run_processing(doc_id: int, deadline: Deadline | None = None) -> None:
     deadline = deadline or Deadline(settings.OCR_DEADLINE_SECONDS)
     started = time.perf_counter()
+    attempt = None  # this worker's processing_started_at, once the row is read
+    has_attempt = False
     reader = ""  # the reader known so far, for a failure before the result is stored
     try:
         doc = UploadedDocument.objects.select_related("session").get(pk=doc_id)
         ocr = OCRResult.objects.get(document=doc)
+        attempt, has_attempt = ocr.processing_started_at, True
         # A reread never keeps the last attempt's outcome.
         ocr.status = OCRStatus.PROCESSING
         ocr.failure_reason = ""
@@ -136,7 +161,13 @@ def _run_processing(doc_id: int, deadline: Deadline | None = None) -> None:
                     ocr.status = OCRStatus.FAILED
                     ocr.failure_reason = OCRFailureReason.NOTHING_FOUND
 
-            ocr.save()
+            # Conditional on this attempt: a reread that began since owns the row, and this
+            # worker's findings (drafts included, rolled back with the block) are dropped.
+            written = OCRResult.objects.filter(pk=ocr.pk, processing_started_at=attempt).update(
+                **{name: getattr(ocr, name) for name in _RESULT_FIELDS}
+            )
+            if not written:
+                raise _Superseded
 
             if ocr.status == OCRStatus.COMPLETED:
                 try:
@@ -147,12 +178,17 @@ def _run_processing(doc_id: int, deadline: Deadline | None = None) -> None:
                 except Exception as exc:
                     logger.warning("Recalculate failed for doc %s: %s", doc_id, type(exc).__name__)
 
+    except _Superseded:
+        logger.warning("Result for document %s dropped: a newer read owns it", doc_id)
     except Exception as exc:
         # Type only, no traceback: logs reach Sentry, and exception text can quote filer data.
         logger.error("Processing failed for document %s: %s", doc_id, type(exc).__name__)
         try:
+            rows = OCRResult.objects.filter(document_id=doc_id)
+            if has_attempt:
+                rows = rows.filter(processing_started_at=attempt)
             # The class name only: a pydantic error's text quotes the document's values.
-            OCRResult.objects.filter(document_id=doc_id).update(
+            rows.update(
                 status=OCRStatus.FAILED,
                 failure_reason=OCRFailureReason.PROCESSING_ERROR,
                 error_message=type(exc).__name__,
@@ -163,8 +199,98 @@ def _run_processing(doc_id: int, deadline: Deadline | None = None) -> None:
             pass
 
 
+class RereadThrottle(UserRateThrottle):
+    scope = "reread"
+
+
+def _release_stale(rows) -> None:
+    """A row still pending or processing past the deadline plus 30 s lost its worker.
+    One conditional update per call, so a row a reread just restarted is left alone (C4)."""
+    cutoff = timezone.now() - timedelta(seconds=settings.OCR_DEADLINE_SECONDS + 30)
+    rows.filter(
+        status__in=[OCRStatus.PENDING, OCRStatus.PROCESSING],
+        processing_started_at__lt=cutoff,
+    ).update(
+        status=OCRStatus.FAILED,
+        failure_reason=OCRFailureReason.SERVICE_UNAVAILABLE,
+        unfinished=True,
+    )
+
+
+_PASSES_TO = {"openai/": "OpenAI", "google/": "Google", "anthropic/": "Anthropic"}
+_COMPANY = {"openai": "OpenAI", "gemini": "Google", "openrouter": "OpenRouter"}
+
+
 class DocumentViewSet(ViewSet):
     permission_classes = [IsAuthenticated]
+
+    def get_throttles(self):
+        if getattr(self, "action", None) == "reread":
+            return [RereadThrottle()]
+        return super().get_throttles()
+
+    def readers(self, request):
+        """What reads uploads, as configuration only: no key, URL or per-row provider."""
+        slots, local = build_readers()
+        hosted = []
+        for slot in slots:
+            entry = {"company": _COMPANY[slot.name]}
+            if slot.name == "openrouter":
+                model = getattr(slot.provider, "model", "")
+                entry["passes_to"] = next(
+                    (who for prefix, who in _PASSES_TO.items() if model.startswith(prefix)),
+                    "another AI company",
+                )
+            hosted.append(entry)
+        if local is None:
+            local_value = False
+        else:
+            local_value = "full" if local.handles_images else "text_pdf"
+        return Response(
+            {"hosted": hosted, "local": local_value, "persist": settings.UPLOADS_PERSIST}
+        )
+
+    def reread(self, request, pk=None):
+        deadline = Deadline(settings.OCR_DEADLINE_SECONDS)
+        try:
+            doc = UploadedDocument.objects.select_related("ocr_result").get(
+                pk=pk, session__user=request.user
+            )
+        except UploadedDocument.DoesNotExist:
+            return Response(status=status.HTTP_404_NOT_FOUND)
+        rows = OCRResult.objects.filter(pk=doc.ocr_result.pk)
+        _release_stale(rows)
+        ocr = rows.get()
+        if ocr.status in (OCRStatus.PENDING, OCRStatus.PROCESSING):
+            return Response({"error": "Still reading."}, status=status.HTTP_409_CONFLICT)
+        if not (
+            ocr.status == OCRStatus.FAILED
+            and ocr.failure_reason == OCRFailureReason.SERVICE_UNAVAILABLE
+        ):
+            return Response({"error": "Not a read to repeat."}, status=status.HTTP_400_BAD_REQUEST)
+        if not settings.UPLOADS_PERSIST or not (
+            doc.file and doc.file.storage.exists(doc.file.name)
+        ):
+            return Response({"error": "The file is gone."}, status=status.HTTP_410_GONE)
+
+        moved = rows.filter(
+            status=OCRStatus.FAILED, failure_reason=OCRFailureReason.SERVICE_UNAVAILABLE
+        ).update(status=OCRStatus.PROCESSING, processing_started_at=timezone.now())
+        if not moved:
+            # Another request got there first.
+            now_status = rows.values_list("status", flat=True).get()
+            code = (
+                status.HTTP_409_CONFLICT
+                if now_status in (OCRStatus.PENDING, OCRStatus.PROCESSING)
+                else status.HTTP_400_BAD_REQUEST
+            )
+            return Response({"error": "Not a read to repeat."}, status=code)
+
+        with ThreadPoolExecutor(max_workers=1) as executor:
+            executor.submit(_run_processing, doc.id, deadline)
+
+        doc = UploadedDocument.objects.select_related("ocr_result").get(pk=doc.pk)
+        return Response(_serialize_doc(doc))
 
     @action(detail=False, methods=["post"], url_path="upload")
     def upload(self, request):
@@ -219,6 +345,11 @@ class DocumentViewSet(ViewSet):
         session_id = request.query_params.get("session_id")
         if not session_id:
             return Response({"error": "session_id required"}, status=status.HTTP_400_BAD_REQUEST)
+        _release_stale(
+            OCRResult.objects.filter(
+                document__session_id=session_id, document__session__user=request.user
+            )
+        )
         docs = (
             UploadedDocument.objects.filter(session_id=session_id, session__user=request.user)
             .select_related("ocr_result")
@@ -233,6 +364,8 @@ class DocumentViewSet(ViewSet):
             )
         except UploadedDocument.DoesNotExist:
             return Response(status=status.HTTP_404_NOT_FOUND)
+        _release_stale(OCRResult.objects.filter(document_id=doc.pk))
+        doc = UploadedDocument.objects.select_related("ocr_result").get(pk=doc.pk)
         return Response(_serialize_doc(doc))
 
     @action(detail=True, methods=["post"], url_path="validate")
@@ -308,10 +441,17 @@ def _serialize_doc(doc: UploadedDocument) -> dict:
 def _serialize_ocr(ocr: OCRResult) -> dict:
     # Never error_message (operations text) or extracted_data (decrypted PII): the
     # upload page reads only status and failure_reason.
+    read = ocr.status == OCRStatus.COMPLETED or (
+        ocr.status == OCRStatus.FAILED and ocr.failure_reason == OCRFailureReason.NOTHING_FOUND
+    )
     return {
         "status": ocr.status,
         "failure_reason": ocr.failure_reason,
         "confidence_scores": ocr.confidence_scores,
         "overall_confidence": float(ocr.overall_confidence),
         "user_validated": ocr.user_validated,
+        "read_by": ("local" if ocr.ocr_provider == "local" else "ai") if read else None,
+        "incomplete": ocr.incomplete,
+        "drafts_added": ocr.drafts_added,
+        "unfinished": ocr.unfinished,
     }

@@ -165,6 +165,7 @@ REST_FRAMEWORK = {
     "EXCEPTION_HANDLER": "apps.audit.exception_handler.upl_aware_exception_handler",
     "DEFAULT_THROTTLE_RATES": {
         "auth": "30/minute",  # Login/register — relaxed for dev, stricter in production
+        "reread": "10/minute",  # Try again on a kept upload
         "polish": "10/minute",  # Line 43 AI polish: one press sends the filer's words once
     },
 }

@@ -497,6 +497,10 @@ def test_reading_failure_shows_the_filer_a_reason_code_never_provider_text(filer
         "confidence_scores": {},
         "overall_confidence": 0.0,
         "user_validated": False,
+        "read_by": None,
+        "incomplete": False,
+        "drafts_added": 0,
+        "unfinished": False,
     }
     assert "proj_8sK2" not in json.dumps(doc)
     # error_message is for operations and keeps only the exception's class (spec §4.7).
