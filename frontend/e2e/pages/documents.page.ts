@@ -26,7 +26,8 @@ export class DocumentsPage {
     const zone = this.page.getByRole('button', {
       name: 'Bills and statements: drop files here or click to upload',
     });
-    // The zone is aria-disabled until the session exists and while a file is sending.
+    // The zone is aria-disabled until the session exists and the readers read has answered,
+    // and while a file is sending; toBeEnabled waits on aria-disabled.
     await expect(zone).toBeEnabled();
     await zone.locator('input[type="file"]').setInputFiles(filePath);
   }
