@@ -229,7 +229,7 @@ class DocumentProcessor:
                     logger.warning(
                         "opendataloader-pdf text extraction failed (%s); "
                         "falling back to vision OCR",
-                        exc,
+                        type(exc).__name__,
                     )
             else:
                 logger.warning("opendataloader-pdf not installed; using vision OCR for PDF")

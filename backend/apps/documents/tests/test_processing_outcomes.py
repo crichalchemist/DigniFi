@@ -252,7 +252,7 @@ def test_a_reread_clears_the_last_attempts_outcome(filer, openai_client):
     assert (ocr.failure_reason, ocr.incomplete, ocr.drafts_added, ocr.unfinished) == (
         "",
         False,
-        0,
+        1,  # this attempt's own draft, not the stale 3
         False,
     )
     assert not ocr.error_message
@@ -618,3 +618,104 @@ def test_a_scan_that_adds_nothing_leaves_a_completed_intake_complete(
     assert (doc["ocr_result"]["status"], doc["ocr_result"]["failure_reason"]) == outcome
     session.refresh_from_db()
     assert session.status == "completed"
+
+
+# --- Local (no-AI) reads become findings (step 5-0a, Task 5) ---
+
+
+@pytest.fixture
+def local_only(settings, tmp_path):
+    """No hosted slot: only the no-AI reader runs, on a text layer."""
+    settings.MEDIA_ROOT = tmp_path
+    settings.OCR_LOCAL = "auto"
+
+
+def _local_upload(filer, text: str, document_type: str) -> OCRResult:
+    return upload(
+        filer,
+        text_pdf(["SYNTHETIC TEST DOCUMENT\n" + text]),
+        "doc.pdf",
+        "application/pdf",
+        document_type,
+    )
+
+
+def test_a_local_paystub_with_an_employer_counts_as_read(filer, local_only):
+    client, session = filer
+    ocr = _local_upload(filer, "Pay stub\nEmployer: Granite Peak Supply", DocumentType.PAY_STUB)
+
+    assert ocr.status == OCRStatus.COMPLETED
+    assert ocr.drafts_added == 0
+    body = client.get(f"/api/intake/sessions/{session.id}/").json()
+    assert body["paystub_employer_name"] == "Granite Peak Supply"
+
+
+def test_a_local_paystub_without_an_employer_is_nothing_found(filer, local_only):
+    ocr = _local_upload(filer, "Some words with no employer line at all", DocumentType.PAY_STUB)
+
+    assert ocr.status == OCRStatus.FAILED
+    assert ocr.failure_reason == "nothing_found"
+
+
+def test_drafts_added_counts_the_debts_an_upload_made(filer, local_only):
+    bill = _local_upload(
+        filer,
+        "Granite Peak Bank\nAmount due $142.37\nPay by 12/30/2026",
+        DocumentType.CREDITOR_BILL,
+    )
+    assert bill.status == OCRStatus.COMPLETED
+    assert bill.drafts_added == 1
+
+    report = _local_upload(
+        filer,
+        "Credit report\n"
+        "Creditor: Maple Ridge Bank\nAccount type: Credit card\nBalance: $955.12\n"
+        "Creditor: Cardinal Servicing\nAccount type: Student loan\nBalance: $12,310.00\n"
+        "Creditor: Prairie State Water\nBalance: $48.60",
+        DocumentType.CREDIT_REPORT,
+    )
+    assert report.status == OCRStatus.COMPLETED
+    assert report.drafts_added == 3
+    assert report.incomplete is False
+
+    stub = _local_upload(filer, "Pay stub\nEmployer: Granite Peak Supply", DocumentType.PAY_STUB)
+    assert stub.drafts_added == 0
+
+
+def test_an_incomplete_local_report_is_stored_as_incomplete(filer, local_only):
+    report = _local_upload(
+        filer,
+        "Credit report\n"
+        "Creditor: Maple Ridge Bank\nBalance: $955.12\n"
+        "Creditor: Harborview Recovery Group\nAccount number: 90017733",
+        DocumentType.CREDIT_REPORT,
+    )
+
+    assert report.status == OCRStatus.COMPLETED
+    assert report.incomplete is True
+    assert report.drafts_added == 1
+
+
+def test_a_failed_row_never_still_says_pending(filer, local_only):
+    with patch("apps.documents.views._record_findings", side_effect=RuntimeError("boom")):
+        ocr = _local_upload(filer, "Pay stub\nEmployer: Granite Peak Supply", DocumentType.PAY_STUB)
+
+    assert ocr.status == OCRStatus.FAILED
+    assert ocr.ocr_provider != "pending"
+    assert ocr.processing_duration is not None
+
+
+def test_the_text_layer_log_never_carries_the_exception_text(caplog):
+    from apps.documents.services.processor import DocumentProcessor
+
+    class Boom:
+        @staticmethod
+        def convert(**_):
+            raise RuntimeError("SECRET-FILER-TEXT")
+
+    with patch("apps.documents.services.processor.opendataloader_pdf", Boom):
+        with caplog.at_level(logging.WARNING):
+            DocumentProcessor._text_layer(text_pdf(["x"]))
+
+    assert "SECRET-FILER-TEXT" not in caplog.text
+    assert "RuntimeError" in caplog.text

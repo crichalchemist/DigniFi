@@ -40,42 +40,50 @@ def _get_processor() -> DocumentProcessor:
     return DocumentProcessor(slots, local)
 
 
-def _record_findings(doc: UploadedDocument, result: ExtractionResult) -> bool:
-    """Store what a scan found. False when it found nothing the filer can use.
+def _record_findings(doc: UploadedDocument, result: ExtractionResult) -> int | None:
+    """Store what a scan found. None when it found nothing the filer can use, else the
+    number of draft debts it added.
 
-    Empty means unread, judged per type: a bill needs a creditor name, a pay stub
-    must pass PayStubExtraction (gross pay and both pay-period dates required), the
-    check the income aggregate applies, and a credit report needs one readable
-    account. Other types are not judged and count as read.
+    Empty means unread, judged per type: a bill needs a creditor name, a pay stub read
+    locally needs an employer name (a hosted one must pass PayStubExtraction: gross pay
+    and both pay-period dates required, the check the income aggregate applies), and a
+    credit report needs one readable account. Other types are not judged and count as read.
 
     A draft debt or pay-stub figures change the intake, so they reopen a completed one.
     """
     if doc.document_type == DocumentType.CREDITOR_BILL:
         if DraftDebtCreator().create_from_result(result, doc.session, doc) is None:
-            return False
+            return None
         doc.session.reopen()
-        return True
+        return 1
     if doc.document_type == DocumentType.PAY_STUB:
-        try:
-            PayStubExtraction.model_validate(result.fields)
-        except ValidationError:
-            return False
+        if result.read_locally:
+            employer = result.fields.get("employer_name")
+            if not (isinstance(employer, str) and employer.strip()):
+                return None
+        else:
+            try:
+                PayStubExtraction.model_validate(result.fields)
+            except ValidationError:
+                return None
         doc.session.reopen()
-        return True
+        return 0
     if doc.document_type == DocumentType.CREDIT_REPORT:
         report = CreditReportExtraction.model_validate(result.fields)
         if not report.tradelines:
-            return False
+            return None
         # A report whose accounts are all paid off is read, and adds no debts.
-        if DraftDebtCreator().create_from_credit_report(report, doc.session, doc):
+        created = DraftDebtCreator().create_from_credit_report(report, doc.session, doc)
+        if created:
             doc.session.reopen()
-        return True
-    return True
+        return len(created)
+    return 0
 
 
 def _run_processing(doc_id: int, deadline: Deadline | None = None) -> None:
     deadline = deadline or Deadline(settings.OCR_DEADLINE_SECONDS)
     started = time.perf_counter()
+    reader = ""  # the reader known so far, for a failure before the result is stored
     try:
         doc = UploadedDocument.objects.select_related("session").get(pk=doc_id)
         ocr = OCRResult.objects.get(document=doc)
@@ -100,6 +108,7 @@ def _run_processing(doc_id: int, deadline: Deadline | None = None) -> None:
         file_bytes = doc.file.read()
         processor = _get_processor()
         result = processor.process(file_bytes, doc.mime_type, doc.document_type, deadline)
+        reader = result.reader
         ocr.ocr_provider = result.reader or "none"
         ocr.processing_duration = time.perf_counter() - started
         ocr.incomplete = result.incomplete
@@ -119,8 +128,10 @@ def _run_processing(doc_id: int, deadline: Deadline | None = None) -> None:
                 ocr.extracted_data = json.dumps(result.fields)
                 ocr.confidence_scores = result.confidence
                 ocr.overall_confidence = result.confidence.get("overall", 0)
-                if _record_findings(doc, result):
+                added = _record_findings(doc, result)
+                if added is not None:
                     ocr.status = OCRStatus.COMPLETED
+                    ocr.drafts_added = added
                 else:
                     ocr.status = OCRStatus.FAILED
                     ocr.failure_reason = OCRFailureReason.NOTHING_FOUND
@@ -145,6 +156,8 @@ def _run_processing(doc_id: int, deadline: Deadline | None = None) -> None:
                 status=OCRStatus.FAILED,
                 failure_reason=OCRFailureReason.PROCESSING_ERROR,
                 error_message=type(exc).__name__,
+                ocr_provider=reader or "none",
+                processing_duration=time.perf_counter() - started,
             )
         except Exception:
             pass

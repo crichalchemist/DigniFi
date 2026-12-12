@@ -8,7 +8,8 @@ from .labels import INVALID, labelled_values
 _CREDITOR = re.compile(r"^\s*(?:creditor|account\s+name|company|lender)\s*:\s*(.*)$", re.IGNORECASE)
 # "Balance" alone, never high, original or past-due balances.
 _BALANCE = re.compile(
-    r"(?:current\s+balance|balance\s+owed|account\s+balance|balance)(?![a-z])", re.IGNORECASE
+    r"(?:current\s+balance|balance\s+owed|account\s+balance|balance(?!\s+date))(?![a-z])",
+    re.IGNORECASE,
 )
 _STATUS = re.compile(r"^\s*(?:account\s+)?status\s*:\s*(.*)$", re.IGNORECASE)
 _TYPE = re.compile(r"^\s*(?:account\s+type|type)\s*:\s*(.*)$", re.IGNORECASE)
@@ -72,10 +73,15 @@ _KNOWN_LABEL = re.compile(
     r"account\s+balance|balance|high\s+balance|credit\s+limit|limit|date\s+opened|opened|"
     r"date\s+closed|closed|last\s+reported|reported|monthly\s+payment|payment|past\s+due|"
     r"amount\s+past\s+due|terms|responsibility|original\s+(?:amount|balance)|"
-    r"payment\s+status)\s*(?:[:#]|$)",
+    r"payment\s+status|date\s+reported|scheduled\s+payment|payment\s+amount|"
+    r"original\s+creditor|remarks|comments|account\s+owner|last\s+payment|loan\s+type|"
+    r"pay\s+status|worst\s+delinquency|months\s+reviewed|balance\s+date|"
+    r"account\s+condition|account\s+designator|open\s+date|date\s+updated|contact|"
+    r"phone|address|date\s+of\s+last\s+activity|date\s+of\s+last\s+payment|"
+    r"date\s+of\s+first\s+delinquency)\s*(?:[:#]|$)",
     re.IGNORECASE,
 )
-_ANY_LABEL = re.compile(r"^\s*[A-Za-z0-9#.]+(?:\s+[A-Za-z0-9#.]+){0,2}\s*:\s*\S")
+_ANY_LABEL = re.compile(r"^\s*[A-Za-z0-9#.]+(?:\s+[A-Za-z0-9#.]+)*\s*:\s*\S")
 
 
 def _merged(block: str) -> bool:

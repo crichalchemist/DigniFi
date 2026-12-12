@@ -109,5 +109,29 @@
    "tradelines": [],
    "incomplete": true
   }
+ },
+ {
+  "name": "ordinary_bureau_labels_keep_the_account",
+  "text": "SYNTHETIC TEST DOCUMENT\nCredit report\n\nCreditor: Maple Ridge Bank\nAccount number: 4111-0000-5555\nAccount type: Credit card\nStatus: Open\nDate Reported: 11/30/2026\nScheduled Payment: $35.00\nPayment Amount: $35.00\nOriginal Creditor: Maple Ridge Bank\nRemarks: Account in good standing\nComments: None\nAccount Owner: Individual\nLast Payment: 11/15/2026\nLoan Type: Revolving\nPay Status: Pays as agreed\nWorst Delinquency: None\nMonths Reviewed: 24\nBalance Date: 11/30/2026\nAccount Condition: Open\nAccount Designator: Individual\nOpen Date: 01/02/2020\nDate Updated: 11/30/2026\nContact: Customer Service\nPhone: 800-555-0100\nAddress: 1 Synthetic Way\nDate of Last Activity: 11/15/2026\nDate of Last Payment: 11/15/2026\nDate of First Delinquency: None\nBalance: $955.12",
+  "expect": {
+   "tradelines": [
+    {
+     "creditor_name": "Maple Ridge Bank",
+     "amount_owed": "955.12",
+     "account_number": "4111-0000-5555",
+     "account_type": "credit_card",
+     "account_status": "open"
+    }
+   ],
+   "incomplete": false
+  }
+ },
+ {
+  "name": "unknown_long_label_still_drops_the_block",
+  "text": "SYNTHETIC TEST DOCUMENT\nCredit report\n\nCreditor: Maple Ridge Bank\nTotally unknown four word label: x\nBalance: $955.12",
+  "expect": {
+   "tradelines": [],
+   "incomplete": true
+  }
  }
 ]

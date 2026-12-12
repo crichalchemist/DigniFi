@@ -129,3 +129,66 @@ class TestAggregateIngestionService(TestCase):
         self.assertIn(str(session.id), output)
         self.assertNotIn("4321.09", output)
         self.assertTrue(all(record.exc_info is None for record in logs.records))
+
+
+class TestEmployerHintFromAnyStub(TestCase):
+    def _stub(self, session, user, name, data, uploaded_at=None):
+        doc = UploadedDocument.objects.create(
+            session=session,
+            uploaded_by=user,
+            document_type=DocumentType.PAY_STUB,
+            file=f"{name}.pdf",
+            original_filename=f"{name}.pdf",
+            file_size=100,
+            mime_type="application/pdf",
+        )
+        if uploaded_at:
+            UploadedDocument.objects.filter(pk=doc.pk).update(uploaded_at=uploaded_at)
+        OCRResult.objects.create(
+            document=doc,
+            status=OCRStatus.COMPLETED,
+            extracted_data=json.dumps(data),
+            overall_confidence=Decimal("100"),
+        )
+
+    def _session(self):
+        user = get_user_model().objects.create_user("hint", "h@test.com", "pass")
+        district = District.objects.create(name="ILND3", code="ILND3", state="IL")
+        return user, IntakeSession.objects.create(user=user, district=district)
+
+    def test_the_employer_hint_comes_from_any_completed_stub_naming_one(self):
+        user, session = self._session()
+        self._stub(session, user, "local", {"employer_name": "Granite Peak Supply"})
+
+        AggregateIngestionService.recalculate(session.id)
+
+        keys = {a.ingest_key: a.value for a in IngestedAggregate.objects.filter(session=session)}
+        assert keys == {"paystub.employer_name": "Granite Peak Supply"}
+
+    def test_a_later_local_stub_names_the_employer_over_an_earlier_hosted_one(self):
+        from datetime import timedelta
+
+        from django.utils import timezone
+
+        user, session = self._session()
+        now = timezone.now()
+        self._stub(
+            session,
+            user,
+            "hosted",
+            {
+                "employer_name": "Old Job",
+                "gross_pay": "1000.00",
+                "pay_period_start": "2026-01-01",
+                "pay_period_end": "2026-01-15",
+                "confidence_score": 100,
+            },
+            now - timedelta(days=2),
+        )
+        self._stub(session, user, "local", {"employer_name": "New Job"}, now)
+
+        AggregateIngestionService.recalculate(session.id)
+
+        keys = {a.ingest_key: a.value for a in IngestedAggregate.objects.filter(session=session)}
+        assert keys["paystub.employer_name"] == "New Job"
+        assert "paystub.gross" in keys  # still computed over the one valid stub
