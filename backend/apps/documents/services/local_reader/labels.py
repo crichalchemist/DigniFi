@@ -11,6 +11,9 @@ _CREDIT_CLOSE = re.compile(r"\s*(?:[-)\u2212\u2013]|cr\b|credit\b)", re.IGNORECA
 _GAP = re.compile(r"\s{2,}|\|")
 # A value OCR damaged but meant as one: "$ 45.00", "S45.00" (the $ read as S), "§45.00".
 _ATTEMPT = re.compile(r"[$S\u00a7]?\s*\d")
+# Where any reading starts: a credit, a number-shaped token or a damaged figure, the three
+# things ``_reading`` takes as a value rather than as nothing.
+VALUE_START = re.compile(rf"{_CREDIT_OPEN.pattern}|{VALUE_TOKEN.pattern}|{_ATTEMPT.pattern}")
 
 
 def segments(line: str) -> list[str]:

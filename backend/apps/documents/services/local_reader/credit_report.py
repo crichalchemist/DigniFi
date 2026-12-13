@@ -3,7 +3,7 @@
 import re
 
 from .bill import ACCOUNT_LABEL, account_number_in
-from .labels import INVALID, labelled_values
+from .labels import INVALID, VALUE_START, labelled_values
 
 _CREDITOR = re.compile(r"^\s*(?:creditor|account\s+name|company|lender)\s*:\s*(.*)$", re.IGNORECASE)
 # "Balance" alone, never high, original or past-due balances.
@@ -146,8 +146,17 @@ _BALANCE_LABEL = re.compile(
 _NUMBER_LABEL = re.compile(r"account\s*(?:number|no\.?|#)|acct\.?", re.IGNORECASE)
 # A balance label with no colon right after a figure, its own figure beside it: a second
 # column's balance whose colon OCR lost ("Balance: $10.00 Balance $20.00"). After a word it
-# is another label ("High balance $3,000.00").
-_BARE_BALANCE = re.compile(rf"\d\)?\s+(?:{_BALANCE.pattern})\s*\$?\d", re.IGNORECASE)
+# is another label ("High balance $3,000.00"). Its figure starts as any reading does ("$ 20.00",
+# "S20.00", "($20.00)"). No colon between: a label with one is counted as a known label.
+_BARE_BALANCE = re.compile(
+    rf"\d\)?\s+(?:{_BALANCE.pattern})\s*(?:{VALUE_START.pattern})", re.IGNORECASE
+)
+# An account number label with no colon or # after it, at the start of a line or right after
+# a figure, a number beside it: a second column's account number whose colon OCR lost
+# ("Account number: 1111-2222-3333 Acct 4444-5555-6666", "Account no 1111 Account no 4444").
+_BARE_NUMBER = re.compile(
+    rf"(?:^\s*|\d\)?\s+)(?:{_NUMBER_LABEL.pattern})(?![a-z])\s*[\dXx*]", re.IGNORECASE
+)
 
 
 def _first(block: str, pattern: re.Pattern, stops: re.Pattern) -> str | None:
@@ -206,6 +215,7 @@ def _merged(block: str) -> bool:
     numbers = sum(1 for line in lines if ACCOUNT_LABEL.search(line))
     labels = [found.group("name") for line in lines for found in _NEXT_LABEL.finditer(line)]
     number_labels = sum(1 for name in labels if _NUMBER_LABEL.fullmatch(name))
+    number_labels += sum(len(_BARE_NUMBER.findall(line)) for line in lines)
     creditors = sum(1 for name in labels if _CREDITOR_LABEL.fullmatch(name))
     statuses = sum(1 for name in labels if _STATUS_LABEL.fullmatch(name))
     balances = sum(1 for name in labels if _BALANCE_LABEL.fullmatch(name))
