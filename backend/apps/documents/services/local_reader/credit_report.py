@@ -54,11 +54,93 @@ def _blocks(text: str) -> list[str]:
     return ["\n".join(unit) for unit in units if _BLOCK_SIGNS.search("\n".join(unit))]
 
 
-def _first(block: str, pattern: re.Pattern) -> str:
+_LABEL_NAMES = (
+    "creditor",
+    r"account\s+name",
+    "company",
+    "lender",
+    r"account\s*(?:number|no\.?|#)",
+    r"acct\.?",
+    r"account\s+type",
+    "type",
+    r"account\s+status",
+    "status",
+    r"current\s+balance",
+    r"balance\s+owed",
+    r"account\s+balance",
+    "balance",
+    r"high\s+balance",
+    r"credit\s+limit",
+    "limit",
+    r"date\s+opened",
+    "opened",
+    r"date\s+closed",
+    "closed",
+    r"last\s+reported",
+    "reported",
+    r"monthly\s+payment",
+    "payment",
+    r"past\s+due",
+    r"amount\s+past\s+due",
+    "terms",
+    "responsibility",
+    r"original\s+(?:amount|balance)",
+    r"payment\s+status",
+    r"date\s+reported",
+    r"scheduled\s+payment",
+    r"payment\s+amount",
+    r"original\s+creditor",
+    "remarks",
+    "comments",
+    r"account\s+owner",
+    r"last\s+payment",
+    r"loan\s+type",
+    r"pay\s+status",
+    r"worst\s+delinquency",
+    r"months\s+reviewed",
+    r"balance\s+date",
+    r"account\s+condition",
+    r"account\s+designator",
+    r"open\s+date",
+    r"date\s+updated",
+    "contact",
+    "phone",
+    "address",
+    r"date\s+of\s+last\s+activity",
+    r"date\s+of\s+last\s+payment",
+    r"date\s+of\s+first\s+delinquency",
+)
+_LABELS = "|".join(_LABEL_NAMES)
+_PHRASES = "|".join(name for name in _LABEL_NAMES if r"\s" in name)
+_KNOWN_LABEL = re.compile(rf"^\s*(?:{_LABELS})\s*(?:[:#]|$)", re.IGNORECASE)
+# A known label with its colon, anywhere a word starts: single-spaced OCR (Tesseract
+# joining two columns with one space) runs one labelled value into the next.
+_NEXT_LABEL = re.compile(rf"(?<!\S)(?P<name>{_LABELS})\s*[:#]", re.IGNORECASE)
+# Later in a value with no colon, a known label can't be told from a word of the value
+# when a figure follows it, or when it is two words or more ("Account type").
+_BARE_LABEL = re.compile(
+    rf"(?<=\s)(?:(?:{_LABELS})(?![a-z])\s*#?\s*\$?\d|(?:{_PHRASES})(?![a-z]))",
+    re.IGNORECASE,
+)
+_CREDITOR_LABEL = re.compile(r"creditor|account\s+name|company|lender", re.IGNORECASE)
+_STATUS_LABEL = re.compile(r"(?:account\s+)?status", re.IGNORECASE)
+
+
+def _first(block: str, pattern: re.Pattern) -> str | None:
+    """The value beside the first line the label starts, cut at the next known label with
+    a colon. None when what is left may still hold another label's value: the block is
+    then not read, rather than give a creditor an account number or a status a remark."""
     for line in block.splitlines():
         match = pattern.match(line)
         if match is not None:
-            return re.split(r"\s{2,}|\|", match.group(1))[0].strip()
+            value = re.split(r"\s{2,}|\|", match.group(1))[0]
+            following = _NEXT_LABEL.search(value)
+            if following is not None:
+                value = value[: following.start()]
+            value = value.strip()
+            if account_number_in(value) or _BARE_LABEL.search(value):
+                return None
+            return value
     return ""
 
 
@@ -69,38 +151,31 @@ def _mapped(value: str, table) -> str | None:
     return None
 
 
-_KNOWN_LABEL = re.compile(
-    r"^\s*(?:creditor|account\s+name|company|lender|account\s*(?:number|no\.?|#)|acct\.?|"
-    r"account\s+type|type|account\s+status|status|current\s+balance|balance\s+owed|"
-    r"account\s+balance|balance|high\s+balance|credit\s+limit|limit|date\s+opened|opened|"
-    r"date\s+closed|closed|last\s+reported|reported|monthly\s+payment|payment|past\s+due|"
-    r"amount\s+past\s+due|terms|responsibility|original\s+(?:amount|balance)|"
-    r"payment\s+status|date\s+reported|scheduled\s+payment|payment\s+amount|"
-    r"original\s+creditor|remarks|comments|account\s+owner|last\s+payment|loan\s+type|"
-    r"pay\s+status|worst\s+delinquency|months\s+reviewed|balance\s+date|"
-    r"account\s+condition|account\s+designator|open\s+date|date\s+updated|contact|"
-    r"phone|address|date\s+of\s+last\s+activity|date\s+of\s+last\s+payment|"
-    r"date\s+of\s+first\s+delinquency)\s*(?:[:#]|$)",
-    re.IGNORECASE,
-)
 _ANY_LABEL = re.compile(r"^\s*[A-Za-z0-9#.]+(?:\s+[A-Za-z0-9#.]+)*\s*:\s*\S")
 
 
 def _merged(block: str) -> bool:
     """A block that is probably two accounts run together: a label no list knows (a
-    garbled "Creditor:"), or two account numbers or statuses."""
+    garbled "Creditor:"), two account numbers or statuses, or a second creditor label
+    later on a line."""
     lines = block.splitlines()
     if any(_ANY_LABEL.match(line) and not _KNOWN_LABEL.match(line) for line in lines):
         return True
     numbers = sum(1 for line in lines if ACCOUNT_LABEL.search(line))
-    return numbers > 1 or sum(1 for line in lines if _STATUS.match(line)) > 1
+    labels = [found.group("name") for line in lines for found in _NEXT_LABEL.finditer(line)]
+    creditors = sum(1 for name in labels if _CREDITOR_LABEL.fullmatch(name))
+    statuses = sum(1 for name in labels if _STATUS_LABEL.fullmatch(name))
+    return numbers > 1 or creditors > 1 or statuses > 1
 
 
 def _tradeline(block: str) -> dict | None:
     if _merged(block):
         return None
-    name = _first(block, _CREDITOR)
-    if sum(ch.isalpha() for ch in name) < 2:
+    name, kind_text, status_text = (_first(block, label) for label in (_CREDITOR, _TYPE, _STATUS))
+    if name is None or kind_text is None or status_text is None:
+        return None
+    # Four digits in a row in a name is an account number OCR left unlabelled.
+    if sum(ch.isalpha() for ch in name) < 2 or re.search(r"\d{4}", name):
         return None
     balances = labelled_values(block, _BALANCE)
     if len(balances) != 1 or balances[0] is INVALID:
@@ -112,10 +187,10 @@ def _tradeline(block: str) -> dict | None:
             line["account_number"] = number
             break
     # Never auto_loan or mortgage: a secured kind stays unnamed.
-    kind = _mapped(_first(block, _TYPE), _TYPES)
+    kind = _mapped(kind_text, _TYPES)
     if kind:
         line["account_type"] = kind
-    status = _mapped(_first(block, _STATUS), _STATUSES)
+    status = _mapped(status_text, _STATUSES)
     if status:
         line["account_status"] = status
     return line
