@@ -124,10 +124,13 @@ _BARE_LABEL = re.compile(
 )
 # One-word labels that are the next field wherever they sit later in a value, with no colon
 # and no figure after them. A creditor's name holds no status word either; a status or a
-# type may ("Account closed"), so theirs leave those words out.
+# type may ("Account closed"), so theirs leave those words out. Later in a name, "Creditor"
+# or "Lender" is a second account's label that lost its colon; a name may start with either
+# word ("Lender Services Inc"), and "company" stays out, since it ends real names.
 _FIELD_WORDS = r"remarks|comments|terms|responsibility"
 _CREDITOR_STOPS = re.compile(
-    rf"(?<=\s)(?:{_FIELD_WORDS}|status|type|opened|closed|reported)(?![a-z])", re.IGNORECASE
+    rf"(?<=\s)(?:{_FIELD_WORDS}|status|type|opened|closed|reported|creditor|lender)(?![a-z])",
+    re.IGNORECASE,
 )
 _TYPE_STOPS = re.compile(rf"(?<=\s)(?:{_FIELD_WORDS}|status)(?![a-z])", re.IGNORECASE)
 _STATUS_STOPS = re.compile(rf"(?<=\s)(?:{_FIELD_WORDS}|type)(?![a-z])", re.IGNORECASE)
@@ -140,6 +143,11 @@ _STATUS_LABEL = re.compile(r"(?:account\s+)?status", re.IGNORECASE)
 _BALANCE_LABEL = re.compile(
     r"current\s+balance|balance\s+owed|account\s+balance|balance", re.IGNORECASE
 )
+_NUMBER_LABEL = re.compile(r"account\s*(?:number|no\.?|#)|acct\.?", re.IGNORECASE)
+# A balance label with no colon right after a figure, its own figure beside it: a second
+# column's balance whose colon OCR lost ("Balance: $10.00 Balance $20.00"). After a word it
+# is another label ("High balance $3,000.00").
+_BARE_BALANCE = re.compile(rf"\d\)?\s+(?:{_BALANCE.pattern})\s*\$?\d", re.IGNORECASE)
 
 
 def _first(block: str, pattern: re.Pattern, stops: re.Pattern) -> str | None:
@@ -190,17 +198,19 @@ _ANY_LABEL = re.compile(r"^\s*[A-Za-z0-9#.]+(?:\s+[A-Za-z0-9#.]+)*\s*:\s*\S")
 
 def _merged(block: str) -> bool:
     """A block that is probably two accounts run together: a label no list knows (a
-    garbled "Creditor:"), two account numbers or statuses, or a second creditor or balance
-    label later on a line."""
+    garbled "Creditor:"), two account numbers or statuses, or a second creditor, account
+    number or balance label later on a line (a balance with or without its colon)."""
     lines = block.splitlines()
     if any(_ANY_LABEL.match(line) and not _KNOWN_LABEL.match(line) for line in lines):
         return True
     numbers = sum(1 for line in lines if ACCOUNT_LABEL.search(line))
     labels = [found.group("name") for line in lines for found in _NEXT_LABEL.finditer(line)]
+    number_labels = sum(1 for name in labels if _NUMBER_LABEL.fullmatch(name))
     creditors = sum(1 for name in labels if _CREDITOR_LABEL.fullmatch(name))
     statuses = sum(1 for name in labels if _STATUS_LABEL.fullmatch(name))
     balances = sum(1 for name in labels if _BALANCE_LABEL.fullmatch(name))
-    return numbers > 1 or creditors > 1 or statuses > 1 or balances > 1
+    balances += sum(len(_BARE_BALANCE.findall(line)) for line in lines)
+    return numbers > 1 or number_labels > 1 or creditors > 1 or statuses > 1 or balances > 1
 
 
 def _tradeline(block: str) -> dict | None:

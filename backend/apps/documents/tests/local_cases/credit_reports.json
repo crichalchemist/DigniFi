@@ -616,5 +616,144 @@
    ],
    "incomplete": false
   }
+ },
+ {
+  "name": "tesseract_second_creditor_with_no_colon_drops_the_account",
+  "text": "SYNTHETIC TEST DOCUMENT\nCredit report\n\nCreditor: Alpha Bank Creditor Beta Card\nBalance: $10.00",
+  "expect": {
+   "tradelines": [],
+   "incomplete": true
+  }
+ },
+ {
+  "name": "tesseract_second_lender_with_no_colon_drops_the_account",
+  "text": "SYNTHETIC TEST DOCUMENT\nCredit report\n\nCreditor: Alpha Bank Lender Beta Card\nBalance: $10.00",
+  "expect": {
+   "tradelines": [],
+   "incomplete": true
+  }
+ },
+ {
+  "name": "tesseract_two_columns_with_every_right_colon_lost_drop_the_account",
+  "text": "SYNTHETIC TEST DOCUMENT\nCredit report\n\nCreditor: Alpha Bank Creditor Beta Card\nAccount number: 1111-2222-3333 Account number 4444-5555-6666\nBalance: $10.00 Balance $20.00",
+  "expect": {
+   "tradelines": [],
+   "incomplete": true
+  }
+ },
+ {
+  "name": "tesseract_two_columns_with_the_right_creditor_label_lost_drop_the_account",
+  "text": "SYNTHETIC TEST DOCUMENT\nCredit report\n\nCreditor: Alpha Bank Beta Card\nAccount number: 1111-2222-3333 Account number 4444-5555-6666\nBalance: $10.00 Balance $20.00",
+  "expect": {
+   "tradelines": [],
+   "incomplete": true
+  }
+ },
+ {
+  "name": "tesseract_second_balance_with_no_colon_after_a_figure_drops_the_account",
+  "text": "SYNTHETIC TEST DOCUMENT\nCredit report\n\nCreditor: Maple Ridge Bank\nBalance: $9.00 Balance $955.12",
+  "expect": {
+   "tradelines": [],
+   "incomplete": true
+  }
+ },
+ {
+  "name": "tesseract_two_account_numbers_on_one_line_drop_the_account",
+  "text": "SYNTHETIC TEST DOCUMENT\nCredit report\n\nCreditor: Maple Ridge Bank\nAccount number: 4111-0000-1111 Account number: 4111-0000-2222\nBalance: $955.12",
+  "expect": {
+   "tradelines": [],
+   "incomplete": true
+  }
+ },
+ {
+  "name": "a_creditor_name_that_starts_with_lender_keeps_the_account",
+  "text": "SYNTHETIC TEST DOCUMENT\nCredit report\n\nCreditor: Lender Services Inc\nBalance: $955.12",
+  "expect": {
+   "tradelines": [
+    {
+     "creditor_name": "Lender Services Inc",
+     "amount_owed": "955.12"
+    }
+   ],
+   "incomplete": false
+  }
+ },
+ {
+  "name": "a_lender_name_that_starts_with_creditor_keeps_the_account",
+  "text": "SYNTHETIC TEST DOCUMENT\nCredit report\n\nLender: Creditor Recovery Group\nBalance: $955.12",
+  "expect": {
+   "tradelines": [
+    {
+     "creditor_name": "Creditor Recovery Group",
+     "amount_owed": "955.12"
+    }
+   ],
+   "incomplete": false
+  }
+ },
+ {
+  "name": "lendingclub_keeps_the_account",
+  "text": "SYNTHETIC TEST DOCUMENT\nCredit report\n\nCreditor: LendingClub\nBalance: $955.12",
+  "expect": {
+   "tradelines": [
+    {
+     "creditor_name": "LendingClub",
+     "amount_owed": "955.12"
+    }
+   ],
+   "incomplete": false
+  }
+ },
+ {
+  "name": "lenders_later_in_a_name_keeps_the_account",
+  "text": "SYNTHETIC TEST DOCUMENT\nCredit report\n\nCreditor: Harbor Lenders Group\nBalance: $955.12",
+  "expect": {
+   "tradelines": [
+    {
+     "creditor_name": "Harbor Lenders Group",
+     "amount_owed": "955.12"
+    }
+   ],
+   "incomplete": false
+  }
+ },
+ {
+  "name": "a_name_ending_in_company_keeps_the_account",
+  "text": "SYNTHETIC TEST DOCUMENT\nCredit report\n\nCreditor: Acme Finance Company\nBalance: $955.12",
+  "expect": {
+   "tradelines": [
+    {
+     "creditor_name": "Acme Finance Company",
+     "amount_owed": "955.12"
+    }
+   ],
+   "incomplete": false
+  }
+ },
+ {
+  "name": "past_due_beside_the_balance_keeps_the_balance",
+  "text": "SYNTHETIC TEST DOCUMENT\nCredit report\n\nCreditor: Maple Ridge Bank\nBalance: $955.12 Past Due: $45.00",
+  "expect": {
+   "tradelines": [
+    {
+     "creditor_name": "Maple Ridge Bank",
+     "amount_owed": "955.12"
+    }
+   ],
+   "incomplete": false
+  }
+ },
+ {
+  "name": "high_balance_with_no_colon_after_a_word_keeps_the_account",
+  "text": "SYNTHETIC TEST DOCUMENT\nCredit report\n\nCreditor: Maple Ridge Bank\nCredit limit: $5,000.00 High balance $3,000.00\nBalance: $955.12",
+  "expect": {
+   "tradelines": [
+    {
+     "creditor_name": "Maple Ridge Bank",
+     "amount_owed": "955.12"
+    }
+   ],
+   "incomplete": false
+  }
  }
 ]
