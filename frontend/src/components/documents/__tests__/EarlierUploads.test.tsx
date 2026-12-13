@@ -3,6 +3,7 @@ import userEvent from '@testing-library/user-event';
 import { vi } from 'vitest';
 import type { UploadedDocument } from '../../../types/api';
 import {
+  UPLOAD_COULD_NOT_READ_OTHER,
   UPLOAD_EARLIER_UNFINISHED,
   UPLOAD_ROW_GONE,
   UPLOAD_ROW_SERVICE_NOT_KEPT,
@@ -69,5 +70,14 @@ describe('EarlierUploads', () => {
     expect(message).toHaveAttribute('aria-live', 'polite');
     await userEvent.click(screen.getByRole('button', { name: UPLOAD_TRY_AGAIN }));
     expect(message).toHaveFocus();
+  });
+
+  it('names no step for a file of a type the upload page never sends that could not be read', () => {
+    // Only an API client stores such a type, and no wizard step is the place to type it in.
+    const doc = failedDoc(7);
+    doc.document_type = 'bank_statement';
+    doc.ocr_result = { ...doc.ocr_result!, failure_reason: 'processing_error' };
+    render(<EarlierUploads documents={[doc]} persist={true} onReread={() => {}} />);
+    expect(screen.getByText(UPLOAD_COULD_NOT_READ_OTHER)).toBeInTheDocument();
   });
 });

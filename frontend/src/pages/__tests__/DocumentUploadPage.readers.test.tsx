@@ -532,7 +532,7 @@ describe('the upload page when a Try again or a poll fails', () => {
     await waitFor(() => expect(rereads).toBe(1));
     expect(await screen.findByRole('button', { name: UPLOAD_TRY_AGAIN })).toBeInTheDocument();
     expect(screen.getByText(UPLOAD_ROW_SERVICE_SAVED)).toBeInTheDocument();
-    expect(screen.queryByText(UPLOAD_COULD_NOT_READ)).not.toBeInTheDocument();
+    expect(screen.queryByText(UPLOAD_COULD_NOT_READ.creditor_bill)).not.toBeInTheDocument();
   });
 
   it('shows Done on an upload row when another tab already read the file (400)', async () => {
@@ -545,7 +545,7 @@ describe('the upload page when a Try again or a poll fails', () => {
     await uploadOne('Bills and statements');
     await pressTryAgain();
     expect(await screen.findByText('✓ Done')).toBeInTheDocument();
-    expect(screen.queryByText(UPLOAD_COULD_NOT_READ)).not.toBeInTheDocument();
+    expect(screen.queryByText(UPLOAD_COULD_NOT_READ.creditor_bill)).not.toBeInTheDocument();
   });
 
   it('says it could not read the file only when the row cannot be read either', async () => {
@@ -556,7 +556,7 @@ describe('the upload page when a Try again or a poll fails', () => {
     await screen.findByRole('button', { name: UPLOAD_TRY_AGAIN });
     server.use(http.get(DOCUMENT, () => new HttpResponse(null, { status: 404 })));
     await pressTryAgain();
-    expect(await screen.findByText(UPLOAD_COULD_NOT_READ)).toBeInTheDocument();
+    expect(await screen.findByText(UPLOAD_COULD_NOT_READ.creditor_bill)).toBeInTheDocument();
   });
 
   it('keeps Try again on an earlier row after a 429', async () => {
@@ -575,7 +575,7 @@ describe('the upload page when a Try again or a poll fails', () => {
     await pressTryAgain();
     await waitFor(() => expect(rereads).toBe(1));
     expect(await screen.findByRole('button', { name: UPLOAD_TRY_AGAIN })).toBeInTheDocument();
-    expect(screen.queryByText(UPLOAD_COULD_NOT_READ)).not.toBeInTheDocument();
+    expect(screen.queryByText(UPLOAD_COULD_NOT_READ.creditor_bill)).not.toBeInTheDocument();
   });
 
   it('shows Done on an earlier row when another tab already read the file (400)', async () => {
@@ -589,7 +589,7 @@ describe('the upload page when a Try again or a poll fails', () => {
     renderUploadPage();
     await pressTryAgain();
     expect(await screen.findByText('✓ Done')).toBeInTheDocument();
-    expect(screen.queryByText(UPLOAD_COULD_NOT_READ)).not.toBeInTheDocument();
+    expect(screen.queryByText(UPLOAD_COULD_NOT_READ.creditor_bill)).not.toBeInTheDocument();
   });
 
   it('keeps polling an earlier row after a 429 and settles it', async () => {

@@ -3130,13 +3130,24 @@ export const UPLOAD_HELP_BILL =
   'Bills or statements for money you owe. What we find will show up in the Amounts Owed step, marked "From scan." You can check or change it there.';
 export const UPLOAD_HELP_CREDIT_REPORT =
   'Accounts with a balance will show up in the Amounts Owed step, marked "From scan." If you also uploaded a bill for the same account, it may show up twice. We may miss some, so please check that list.';
+// DIG-631 (owner, 2026-12-13): these name the step instead of "in a later step", which was false
+// for a filer who came through "Add documents" from a later step.
 export const UPLOAD_NOTHING_FOUND: Record<string, string> = {
   creditor_bill:
-    "We couldn't find the name of the company you owe in this file. You can upload a different page, or add this bill yourself in a later step.",
+    "We couldn't find the name of the company you owe in this file. You can upload a different page, or add this bill yourself on the Amounts Owed step.",
   pay_stub:
-    "We couldn't find the pay amount and pay dates in this file. You can upload a different page, or type your income in yourself in a later step.",
+    "We couldn't find the pay amount and pay dates in this file. You can upload a different page, or type your income in yourself on the Income step.",
   credit_report:
-    "We couldn't find any accounts in this file. You can upload a different file, or add your bills yourself in a later step.",
+    "We couldn't find any accounts in this file. You can upload a different file, or add your bills yourself on the Amounts Owed step.",
 };
-export const UPLOAD_COULD_NOT_READ =
-  "We couldn't read this file. You can try again, or type the details in yourself in a later step.";
+export const UPLOAD_COULD_NOT_READ: Record<string, string> = {
+  creditor_bill:
+    "We couldn't read this file. You can try again, or type the details in yourself on the Amounts Owed step.",
+  pay_stub:
+    "We couldn't read this file. You can try again, or type the details in yourself on the Income step.",
+  credit_report:
+    "We couldn't read this file. You can try again, or type the details in yourself on the Amounts Owed step.",
+};
+// For a document type the page never sends (only an API client stores one): no step to name.
+export const UPLOAD_COULD_NOT_READ_OTHER =
+  "We couldn't read this file. You can try again, or type the details in yourself.";

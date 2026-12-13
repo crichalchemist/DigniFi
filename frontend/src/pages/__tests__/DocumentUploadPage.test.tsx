@@ -13,8 +13,10 @@ const API = 'http://localhost:8000/api';
 const UPLOAD = `${API}/documents/upload/`;
 const DOCUMENT = `${API}/documents/:id/`;
 
-const COULD_NOT_READ =
-  "We couldn't read this file. You can try again, or type the details in yourself in a later step.";
+const COULD_NOT_READ_BILL =
+  "We couldn't read this file. You can try again, or type the details in yourself on the Amounts Owed step.";
+const COULD_NOT_READ_PAY_STUB =
+  "We couldn't read this file. You can try again, or type the details in yourself on the Income step.";
 const UNCHECKED =
   "We couldn't check on this file. If we read it, what we found will still be used.";
 
@@ -153,31 +155,31 @@ describe('DocumentUploadPage', () => {
       area: 'Bills and statements',
       why: 'nothing was found',
       outcome: { status: 'failed', failure_reason: 'nothing_found' },
-      says: "We couldn't find the name of the company you owe in this file. You can upload a different page, or add this bill yourself in a later step.",
+      says: "We couldn't find the name of the company you owe in this file. You can upload a different page, or add this bill yourself on the Amounts Owed step.",
     },
     {
       area: 'Pay stubs',
       why: 'nothing was found',
       outcome: { status: 'failed', failure_reason: 'nothing_found' },
-      says: "We couldn't find the pay amount and pay dates in this file. You can upload a different page, or type your income in yourself in a later step.",
+      says: "We couldn't find the pay amount and pay dates in this file. You can upload a different page, or type your income in yourself on the Income step.",
     },
     {
       area: 'Credit report',
       why: 'nothing was found',
       outcome: { status: 'failed', failure_reason: 'nothing_found' },
-      says: "We couldn't find any accounts in this file. You can upload a different file, or add your bills yourself in a later step.",
+      says: "We couldn't find any accounts in this file. You can upload a different file, or add your bills yourself on the Amounts Owed step.",
     },
     {
       area: 'Bills and statements',
       why: 'reading broke',
       outcome: { status: 'failed', failure_reason: 'processing_error' },
-      says: COULD_NOT_READ,
+      says: COULD_NOT_READ_BILL,
     },
     {
       area: 'Pay stubs',
       why: 'an older failure has no reason',
       outcome: { status: 'failed', failure_reason: '' },
-      says: COULD_NOT_READ,
+      says: COULD_NOT_READ_PAY_STUB,
     },
   ] as { area: string; why: string; outcome: Outcome; says: string }[])(
     'tells the filer in plain words why a file in $area was not read when $why',
@@ -296,7 +298,7 @@ describe('DocumentUploadPage', () => {
     const zone = await readyZone('Bills and statements');
     const input = zone.querySelector<HTMLInputElement>('input[type="file"]')!;
     await user.upload(input, file);
-    await screen.findByText(COULD_NOT_READ);
+    await screen.findByText(COULD_NOT_READ_BILL);
 
     await readyZone('Bills and statements');
     await user.upload(input, file);
