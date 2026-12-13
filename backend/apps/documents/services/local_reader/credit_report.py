@@ -122,14 +122,31 @@ _BARE_LABEL = re.compile(
     rf"(?<=\s)(?:(?:{_LABELS})(?![a-z])\s*#?\s*\$?\d|(?:{_PHRASES})(?![a-z]))",
     re.IGNORECASE,
 )
+# One-word labels that are the next field wherever they sit later in a value, with no colon
+# and no figure after them. A creditor's name holds no status word either; a status or a
+# type may ("Account closed"), so theirs leave those words out.
+_FIELD_WORDS = r"remarks|comments|terms|responsibility"
+_CREDITOR_STOPS = re.compile(
+    rf"(?<=\s)(?:{_FIELD_WORDS}|status|type|opened|closed|reported)(?![a-z])", re.IGNORECASE
+)
+_TYPE_STOPS = re.compile(rf"(?<=\s)(?:{_FIELD_WORDS}|status)(?![a-z])", re.IGNORECASE)
+_STATUS_STOPS = re.compile(rf"(?<=\s)(?:{_FIELD_WORDS}|type)(?![a-z])", re.IGNORECASE)
+# A colon or semicolon left after a word is a label no list knows or a garbled one
+# ("Crediter:"); a known label with a period or a semicolon is a colon OCR misread
+# ("Status. Open"). Neither is ever part of a value.
+_LEFT_LABEL = re.compile(rf"\w\s*[:;]|(?<=\s)(?:{_LABELS})\s*[.;](?=\s*\S)", re.IGNORECASE)
 _CREDITOR_LABEL = re.compile(r"creditor|account\s+name|company|lender", re.IGNORECASE)
 _STATUS_LABEL = re.compile(r"(?:account\s+)?status", re.IGNORECASE)
+_BALANCE_LABEL = re.compile(
+    r"current\s+balance|balance\s+owed|account\s+balance|balance", re.IGNORECASE
+)
 
 
-def _first(block: str, pattern: re.Pattern) -> str | None:
+def _first(block: str, pattern: re.Pattern, stops: re.Pattern) -> str | None:
     """The value beside the first line the label starts, cut at the next known label with
-    a colon. None when what is left may still hold another label's value: the block is
-    then not read, rather than give a creditor an account number or a status a remark."""
+    a colon. None when what is left may still hold another label's value (``stops`` are
+    the one-word labels this value never holds): the block is then not read, rather than
+    give a creditor an account number or a status a remark."""
     for line in block.splitlines():
         match = pattern.match(line)
         if match is not None:
@@ -138,17 +155,34 @@ def _first(block: str, pattern: re.Pattern) -> str | None:
             if following is not None:
                 value = value[: following.start()]
             value = value.strip()
-            if account_number_in(value) or _BARE_LABEL.search(value):
+            if (
+                account_number_in(value)
+                or _BARE_LABEL.search(value)
+                or _LEFT_LABEL.search(value)
+                or stops.search(value)
+            ):
                 return None
             return value
     return ""
 
 
 def _mapped(value: str, table) -> str | None:
-    for name, pattern in table:
-        if re.search(pattern, value, re.IGNORECASE):
-            return name
-    return None
+    found = [name for name, pattern in table if re.search(pattern, value, re.IGNORECASE)]
+    # Open beside any other status contradicts it ("Open Collection agency notified"):
+    # the field stays blank rather than take either.
+    if "open" in found and len(found) > 1:
+        return None
+    return found[0] if found else None
+
+
+# Beside a creditor's name, a figure, a date or a masked group is part of an account
+# number or another field's value OCR ran into the name: four digits in a row, a dollar or
+# cents figure, a short date, any * (making markdown plain halves "****-****-555" to
+# "**-**-555"), or three X with no letter beside them ("XXXXXXXX555", "XXXX-XXXX-555"),
+# which leaves a name such as "Exxon" alone.
+_NOT_A_NAME = re.compile(
+    r"\d{4}|\$\s*\d|\d\.\d{2}\b|\d{1,2}/\d{2,4}|\*|(?<![A-Za-z])[Xx]{3,}(?![A-Za-z])"
+)
 
 
 _ANY_LABEL = re.compile(r"^\s*[A-Za-z0-9#.]+(?:\s+[A-Za-z0-9#.]+)*\s*:\s*\S")
@@ -156,8 +190,8 @@ _ANY_LABEL = re.compile(r"^\s*[A-Za-z0-9#.]+(?:\s+[A-Za-z0-9#.]+)*\s*:\s*\S")
 
 def _merged(block: str) -> bool:
     """A block that is probably two accounts run together: a label no list knows (a
-    garbled "Creditor:"), two account numbers or statuses, or a second creditor label
-    later on a line."""
+    garbled "Creditor:"), two account numbers or statuses, or a second creditor or balance
+    label later on a line."""
     lines = block.splitlines()
     if any(_ANY_LABEL.match(line) and not _KNOWN_LABEL.match(line) for line in lines):
         return True
@@ -165,17 +199,24 @@ def _merged(block: str) -> bool:
     labels = [found.group("name") for line in lines for found in _NEXT_LABEL.finditer(line)]
     creditors = sum(1 for name in labels if _CREDITOR_LABEL.fullmatch(name))
     statuses = sum(1 for name in labels if _STATUS_LABEL.fullmatch(name))
-    return numbers > 1 or creditors > 1 or statuses > 1
+    balances = sum(1 for name in labels if _BALANCE_LABEL.fullmatch(name))
+    return numbers > 1 or creditors > 1 or statuses > 1 or balances > 1
 
 
 def _tradeline(block: str) -> dict | None:
     if _merged(block):
         return None
-    name, kind_text, status_text = (_first(block, label) for label in (_CREDITOR, _TYPE, _STATUS))
+    name, kind_text, status_text = (
+        _first(block, label, stops)
+        for label, stops in (
+            (_CREDITOR, _CREDITOR_STOPS),
+            (_TYPE, _TYPE_STOPS),
+            (_STATUS, _STATUS_STOPS),
+        )
+    )
     if name is None or kind_text is None or status_text is None:
         return None
-    # Four digits in a row in a name is an account number OCR left unlabelled.
-    if sum(ch.isalpha() for ch in name) < 2 or re.search(r"\d{4}", name):
+    if sum(ch.isalpha() for ch in name) < 2 or _NOT_A_NAME.search(name):
         return None
     balances = labelled_values(block, _BALANCE)
     if len(balances) != 1 or balances[0] is INVALID:

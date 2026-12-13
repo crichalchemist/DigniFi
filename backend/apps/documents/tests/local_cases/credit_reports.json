@@ -365,5 +365,256 @@
    ],
    "incomplete": false
   }
+ },
+ {
+  "name": "tesseract_masked_number_beside_the_creditor_drops_the_account",
+  "text": "SYNTHETIC TEST DOCUMENT\nCredit report\n\nCreditor: Maple Ridge Bank XXXXXXXX555\nBalance: $955.12",
+  "expect": {
+   "tradelines": [],
+   "incomplete": true
+  }
+ },
+ {
+  "name": "tesseract_starred_number_beside_the_creditor_drops_the_account",
+  "text": "SYNTHETIC TEST DOCUMENT\nCredit report\n\nCreditor: Maple Ridge Bank ****555\nBalance: $955.12",
+  "expect": {
+   "tradelines": [],
+   "incomplete": true
+  }
+ },
+ {
+  "name": "tesseract_dashed_masked_number_beside_the_creditor_drops_the_account",
+  "text": "SYNTHETIC TEST DOCUMENT\nCredit report\n\nCreditor: Maple Ridge Bank XXXX-XXXX-555\nBalance: $955.12",
+  "expect": {
+   "tradelines": [],
+   "incomplete": true
+  }
+ },
+ {
+  "name": "tesseract_dashed_starred_number_beside_the_creditor_drops_the_account",
+  "text": "SYNTHETIC TEST DOCUMENT\nCredit report\n\nCreditor: Maple Ridge Bank ****-****-555\nBalance: $955.12",
+  "expect": {
+   "tradelines": [],
+   "incomplete": true
+  }
+ },
+ {
+  "name": "tesseract_mask_alone_beside_the_creditor_drops_the_account",
+  "text": "SYNTHETIC TEST DOCUMENT\nCredit report\n\nCreditor: Maple Ridge Bank XXXX\nAccount number: 4111-0000-5555\nBalance: $955.12",
+  "expect": {
+   "tradelines": [],
+   "incomplete": true
+  }
+ },
+ {
+  "name": "tesseract_dollar_figure_beside_the_creditor_drops_the_account",
+  "text": "SYNTHETIC TEST DOCUMENT\nCredit report\n\nCreditor: Maple Ridge Bank $955.12\nBalance: $955.12",
+  "expect": {
+   "tradelines": [],
+   "incomplete": true
+  }
+ },
+ {
+  "name": "tesseract_plain_figure_beside_the_creditor_drops_the_account",
+  "text": "SYNTHETIC TEST DOCUMENT\nCredit report\n\nCreditor: Maple Ridge Bank 955.12\nBalance: $955.12",
+  "expect": {
+   "tradelines": [],
+   "incomplete": true
+  }
+ },
+ {
+  "name": "tesseract_short_date_beside_the_creditor_drops_the_account",
+  "text": "SYNTHETIC TEST DOCUMENT\nCredit report\n\nCreditor: Maple Ridge Bank 01/20\nBalance: $955.12",
+  "expect": {
+   "tradelines": [],
+   "incomplete": true
+  }
+ },
+ {
+  "name": "a_creditor_label_holding_only_a_figure_drops_the_account",
+  "text": "SYNTHETIC TEST DOCUMENT\nCredit report\n\nCreditor: Balance $955.12\nBalance: $955.12",
+  "expect": {
+   "tradelines": [],
+   "incomplete": true
+  }
+ },
+ {
+  "name": "tesseract_status_with_a_semicolon_beside_the_creditor_drops_the_account",
+  "text": "SYNTHETIC TEST DOCUMENT\nCredit report\n\nCreditor: Maple Ridge Bank Status; Open\nBalance: $955.12",
+  "expect": {
+   "tradelines": [],
+   "incomplete": true
+  }
+ },
+ {
+  "name": "tesseract_status_with_a_period_beside_the_creditor_drops_the_account",
+  "text": "SYNTHETIC TEST DOCUMENT\nCredit report\n\nCreditor: Maple Ridge Bank Status. Open\nBalance: $955.12",
+  "expect": {
+   "tradelines": [],
+   "incomplete": true
+  }
+ },
+ {
+  "name": "tesseract_contact_with_a_period_beside_the_creditor_drops_the_account",
+  "text": "SYNTHETIC TEST DOCUMENT\nCredit report\n\nCreditor: Maple Ridge Bank Contact. Customer Service\nBalance: $955.12",
+  "expect": {
+   "tradelines": [],
+   "incomplete": true
+  }
+ },
+ {
+  "name": "tesseract_garbled_second_creditor_on_one_line_drops_the_account",
+  "text": "SYNTHETIC TEST DOCUMENT\nCredit report\n\nCreditor: Alpha Bank Crediter: Beta Card\nBalance: $100.00",
+  "expect": {
+   "tradelines": [],
+   "incomplete": true
+  }
+ },
+ {
+  "name": "tesseract_garbled_second_creditor_with_two_balances_drops_the_account",
+  "text": "SYNTHETIC TEST DOCUMENT\nCredit report\n\nCreditor: Alpha Bank Crediter: Beta Card\nBalance: $100.00 Balance: $200.00",
+  "expect": {
+   "tradelines": [],
+   "incomplete": true
+  }
+ },
+ {
+  "name": "tesseract_status_with_no_colon_beside_the_creditor_drops_the_account",
+  "text": "SYNTHETIC TEST DOCUMENT\nCredit report\n\nCreditor: Maple Ridge Bank Status Open\nBalance: $955.12",
+  "expect": {
+   "tradelines": [],
+   "incomplete": true
+  }
+ },
+ {
+  "name": "tesseract_type_with_no_colon_beside_the_creditor_drops_the_account",
+  "text": "SYNTHETIC TEST DOCUMENT\nCredit report\n\nCreditor: Maple Ridge Bank Type Credit card\nBalance: $955.12",
+  "expect": {
+   "tradelines": [],
+   "incomplete": true
+  }
+ },
+ {
+  "name": "tesseract_opened_and_a_month_beside_the_creditor_drops_the_account",
+  "text": "SYNTHETIC TEST DOCUMENT\nCredit report\n\nCreditor: Maple Ridge Bank Opened Jan 20\nBalance: $955.12",
+  "expect": {
+   "tradelines": [],
+   "incomplete": true
+  }
+ },
+ {
+  "name": "tesseract_remarks_with_no_colon_beside_the_creditor_drops_the_account",
+  "text": "SYNTHETIC TEST DOCUMENT\nCredit report\n\nCreditor: Maple Ridge Bank Remarks Closed by grantor\nBalance: $955.12",
+  "expect": {
+   "tradelines": [],
+   "incomplete": true
+  }
+ },
+ {
+  "name": "tesseract_terms_with_no_colon_beside_the_creditor_drops_the_account",
+  "text": "SYNTHETIC TEST DOCUMENT\nCredit report\n\nCreditor: Maple Ridge Bank Terms Revolving\nBalance: $955.12",
+  "expect": {
+   "tradelines": [],
+   "incomplete": true
+  }
+ },
+ {
+  "name": "tesseract_remarks_with_no_colon_beside_the_status_drops_the_account",
+  "text": "SYNTHETIC TEST DOCUMENT\nCredit report\n\nCreditor: Maple Ridge Bank\nStatus: Open Remarks Closed by grantor\nBalance: $955.12",
+  "expect": {
+   "tradelines": [],
+   "incomplete": true
+  }
+ },
+ {
+  "name": "tesseract_comments_with_no_colon_beside_the_type_drops_the_account",
+  "text": "SYNTHETIC TEST DOCUMENT\nCredit report\n\nCreditor: Lakeside Lending\nAccount type: Personal loan Comments Medical\nBalance: $2,400.00",
+  "expect": {
+   "tradelines": [],
+   "incomplete": true
+  }
+ },
+ {
+  "name": "a_status_both_open_and_in_collection_stays_blank",
+  "text": "SYNTHETIC TEST DOCUMENT\nCredit report\n\nCreditor: Prairie State Water\nStatus: Open Collection agency notified\nBalance: $48.60",
+  "expect": {
+   "tradelines": [
+    {
+     "creditor_name": "Prairie State Water",
+     "amount_owed": "48.60"
+    }
+   ],
+   "incomplete": false
+  }
+ },
+ {
+  "name": "a_status_of_account_closed_is_kept",
+  "text": "SYNTHETIC TEST DOCUMENT\nCredit report\n\nCreditor: Maple Ridge Bank\nStatus: Account closed\nBalance: $955.12",
+  "expect": {
+   "tradelines": [
+    {
+     "creditor_name": "Maple Ridge Bank",
+     "amount_owed": "955.12",
+     "account_status": "closed"
+    }
+   ],
+   "incomplete": false
+  }
+ },
+ {
+  "name": "a_status_in_collection_and_charged_off_is_kept",
+  "text": "SYNTHETIC TEST DOCUMENT\nCredit report\n\nCreditor: Harborview Recovery Group\nStatus: Collection, charged off\nBalance: $48.60",
+  "expect": {
+   "tradelines": [
+    {
+     "creditor_name": "Harborview Recovery Group",
+     "amount_owed": "48.60",
+     "account_status": "in_collections"
+    }
+   ],
+   "incomplete": false
+  }
+ },
+ {
+  "name": "a_creditor_named_payment_solutions_group_is_kept",
+  "text": "SYNTHETIC TEST DOCUMENT\nCredit report\n\nCreditor: Payment Solutions Group\nBalance: $75.00",
+  "expect": {
+   "tradelines": [
+    {
+     "creditor_name": "Payment Solutions Group",
+     "amount_owed": "75.00"
+    }
+   ],
+   "incomplete": false
+  }
+ },
+ {
+  "name": "tesseract_balance_beside_the_status_and_on_its_own_line_drops_the_account",
+  "text": "SYNTHETIC TEST DOCUMENT\nCredit report\n\nCreditor: Maple Ridge Bank\nStatus: Open Balance: $9.00\nBalance: $955.12",
+  "expect": {
+   "tradelines": [],
+   "incomplete": true
+  }
+ },
+ {
+  "name": "tesseract_two_balances_on_one_line_drop_the_account",
+  "text": "SYNTHETIC TEST DOCUMENT\nCredit report\n\nCreditor: Maple Ridge Bank\nBalance: $9.00 Balance: $955.12",
+  "expect": {
+   "tradelines": [],
+   "incomplete": true
+  }
+ },
+ {
+  "name": "high_balance_and_balance_date_beside_each_other_keep_the_account",
+  "text": "SYNTHETIC TEST DOCUMENT\nCredit report\n\nCreditor: Maple Ridge Bank\nHigh balance: $3,000.00 Balance date: 11/30/2026\nBalance: $955.12",
+  "expect": {
+   "tradelines": [
+    {
+     "creditor_name": "Maple Ridge Bank",
+     "amount_owed": "955.12"
+    }
+   ],
+   "incomplete": false
+  }
  }
 ]
