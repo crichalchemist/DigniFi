@@ -21,6 +21,8 @@ from decimal import Decimal
 from unittest.mock import patch
 
 import fitz  # pymupdf
+import httpx
+import openai
 import pytest
 from django.core.files.uploadedfile import SimpleUploadedFile
 from rest_framework.test import APIClient
@@ -81,11 +83,11 @@ def openai_client(settings, tmp_path):
     settings.MEDIA_ROOT = tmp_path
     settings.OCR_PROVIDER = "openai"
     settings.OCR_MODEL = ""
-    with patch.dict(os.environ, {"OPENAI_API_KEY": "test-key"}):
-        with patch("apps.documents.services.providers.openai_provider.OpenAI") as openai_cls:
-            client = openai_cls.return_value
-            client.chat.completions.create.return_value = chat_completion(BILL_REPLY)
-            yield client
+    settings.OPENAI_API_KEY = "test-key"
+    with patch("apps.documents.services.providers.openai_provider.OpenAI") as openai_cls:
+        client = openai_cls.return_value
+        client.chat.completions.create.return_value = chat_completion(BILL_REPLY)
+        yield client
 
 
 @pytest.fixture
@@ -171,7 +173,7 @@ def test_a_pdf_with_no_pages_fails_instead_of_completing_empty(filer, openai_cli
     openai_client.chat.completions.create.assert_not_called()
 
 
-def test_an_empty_reply_is_retried_once_and_its_cause_is_recorded(filer, openai_client):
+def test_an_empty_reply_is_retried_once_then_falls_through(filer, openai_client):
     openai_client.chat.completions.create.return_value = chat_completion(
         " \n", finish_reason="length"
     )
@@ -180,8 +182,80 @@ def test_an_empty_reply_is_retried_once_and_its_cause_is_recorded(filer, openai_
 
     assert openai_client.chat.completions.create.call_count == 2
     assert ocr.status == OCRStatus.FAILED
-    assert "finish_reason=length" in ocr.error_message
-    assert "refusal=absent" in ocr.error_message
+    assert ocr.failure_reason == "service_unavailable"
+    assert ocr.error_message == "openai:EmptyModelReply"
+
+
+def _server_error(status, body=None):
+    request = httpx.Request("POST", "https://example.invalid/v1")
+    cls = openai.InternalServerError if status >= 500 else openai.RateLimitError
+    return cls(
+        "provider text that must never be stored",
+        response=httpx.Response(status, request=request),
+        body=body,
+    )
+
+
+def test_the_reader_that_answered_is_recorded(filer, openai_client, settings):
+    settings.OCR_PROVIDER_2 = "openrouter"
+    settings.OCR_API_KEY_2 = "test-key-2"
+    openai_client.chat.completions.create.side_effect = [
+        _server_error(429, {"error": {"code": "billing_not_active"}}),
+        chat_completion(BILL_REPLY),
+    ]
+
+    ocr = upload(filer, b"\xff\xd8\xff", "bill.jpg", "image/jpeg", DocumentType.CREDITOR_BILL)
+
+    assert ocr.status == OCRStatus.COMPLETED
+    assert ocr.ocr_provider == "openrouter"
+    assert ocr.processing_duration > 0
+
+
+def test_a_service_outage_is_stored_as_service_unavailable(filer, openai_client):
+    openai_client.chat.completions.create.side_effect = _server_error(503)
+
+    ocr = upload(filer, b"\xff\xd8\xff", "bill.jpg", "image/jpeg", DocumentType.CREDITOR_BILL)
+
+    assert ocr.status == OCRStatus.FAILED
+    assert ocr.failure_reason == "service_unavailable"
+    assert ocr.error_message == "openai:InternalServerError(503)"
+    assert ocr.ocr_provider == "none"
+
+
+def test_fall_through_logs_carry_class_and_code_only(filer, openai_client, caplog):
+    openai_client.chat.completions.create.side_effect = _server_error(503)
+
+    with caplog.at_level(logging.INFO):
+        upload(filer, b"\xff\xd8\xff", "bill.jpg", "image/jpeg", DocumentType.CREDITOR_BILL)
+
+    lines = [r for r in caplog.records if "openai:InternalServerError(503)" in r.getMessage()]
+    assert lines
+    assert all(r.exc_info is None for r in caplog.records)
+    assert "provider text that must never be stored" not in caplog.text
+
+
+def test_a_reread_clears_the_last_attempts_outcome(filer, openai_client):
+    from apps.documents import views
+
+    ocr = upload(filer, b"\xff\xd8\xff", "bill.jpg", "image/jpeg", DocumentType.CREDITOR_BILL)
+    OCRResult.objects.filter(pk=ocr.pk).update(
+        failure_reason="service_unavailable",
+        error_message="stale",
+        incomplete=True,
+        drafts_added=3,
+        unfinished=True,
+    )
+
+    views._run_processing(ocr.document_id)
+
+    ocr.refresh_from_db()
+    assert (ocr.failure_reason, ocr.incomplete, ocr.drafts_added, ocr.unfinished) == (
+        "",
+        False,
+        1,  # this attempt's own draft, not the stale 3
+        False,
+    )
+    assert not ocr.error_message
 
 
 # What a scan found, as the filer sees it on the upload page (spec 2026-10-09 §4.7).
@@ -423,6 +497,10 @@ def test_reading_failure_shows_the_filer_a_reason_code_never_provider_text(filer
         "confidence_scores": {},
         "overall_confidence": 0.0,
         "user_validated": False,
+        "read_by": None,
+        "incomplete": False,
+        "drafts_added": 0,
+        "unfinished": False,
     }
     assert "proj_8sK2" not in json.dumps(doc)
     # error_message is for operations and keeps only the exception's class (spec §4.7).
@@ -544,3 +622,118 @@ def test_a_scan_that_adds_nothing_leaves_a_completed_intake_complete(
     assert (doc["ocr_result"]["status"], doc["ocr_result"]["failure_reason"]) == outcome
     session.refresh_from_db()
     assert session.status == "completed"
+
+
+# --- Local (no-AI) reads become findings (step 5-0a, Task 5) ---
+
+
+@pytest.fixture
+def local_only(settings, tmp_path):
+    """No hosted slot: only the no-AI reader runs, on a text layer."""
+    settings.MEDIA_ROOT = tmp_path
+    settings.OCR_LOCAL = "auto"
+
+
+def _local_upload(filer, text: str, document_type: str) -> OCRResult:
+    return upload(
+        filer,
+        text_pdf(["SYNTHETIC TEST DOCUMENT\n" + text]),
+        "doc.pdf",
+        "application/pdf",
+        document_type,
+    )
+
+
+def test_a_local_paystub_with_an_employer_counts_as_read(filer, local_only):
+    client, session = filer
+    ocr = _local_upload(filer, "Pay stub\nEmployer: Granite Peak Supply", DocumentType.PAY_STUB)
+
+    assert ocr.status == OCRStatus.COMPLETED
+    assert ocr.drafts_added == 0
+    body = client.get(f"/api/intake/sessions/{session.id}/").json()
+    assert body["paystub_employer_name"] == "Granite Peak Supply"
+
+
+def test_a_local_paystub_without_an_employer_is_nothing_found(filer, local_only):
+    ocr = _local_upload(filer, "Some words with no employer line at all", DocumentType.PAY_STUB)
+
+    assert ocr.status == OCRStatus.FAILED
+    assert ocr.failure_reason == "nothing_found"
+
+
+def test_drafts_added_counts_the_debts_an_upload_made(filer, local_only):
+    bill = _local_upload(
+        filer,
+        "Granite Peak Bank\nAmount due $142.37\nPay by 12/30/2026",
+        DocumentType.CREDITOR_BILL,
+    )
+    assert bill.status == OCRStatus.COMPLETED
+    assert bill.drafts_added == 1
+
+    report = _local_upload(
+        filer,
+        "Credit report\n"
+        "Creditor: Maple Ridge Bank\nAccount type: Credit card\nBalance: $955.12\n"
+        "Creditor: Cardinal Servicing\nAccount type: Student loan\nBalance: $12,310.00\n"
+        "Creditor: Prairie State Water\nBalance: $48.60",
+        DocumentType.CREDIT_REPORT,
+    )
+    assert report.status == OCRStatus.COMPLETED
+    assert report.drafts_added == 3
+    assert report.incomplete is False
+
+    stub = _local_upload(filer, "Pay stub\nEmployer: Granite Peak Supply", DocumentType.PAY_STUB)
+    assert stub.drafts_added == 0
+
+
+def test_an_incomplete_local_report_is_stored_as_incomplete(filer, local_only):
+    report = _local_upload(
+        filer,
+        "Credit report\n"
+        "Creditor: Maple Ridge Bank\nBalance: $955.12\n"
+        "Creditor: Harborview Recovery Group\nAccount number: 90017733",
+        DocumentType.CREDIT_REPORT,
+    )
+
+    assert report.status == OCRStatus.COMPLETED
+    assert report.incomplete is True
+    assert report.drafts_added == 1
+
+
+def test_a_failed_row_never_still_says_pending(filer, local_only):
+    with patch("apps.documents.views._record_findings", side_effect=RuntimeError("boom")):
+        ocr = _local_upload(filer, "Pay stub\nEmployer: Granite Peak Supply", DocumentType.PAY_STUB)
+
+    assert ocr.status == OCRStatus.FAILED
+    assert ocr.ocr_provider != "pending"
+    assert ocr.processing_duration is not None
+
+
+def test_the_text_layer_log_never_carries_the_exception_text(caplog):
+    from apps.documents.services.processor import DocumentProcessor
+
+    class Boom:
+        @staticmethod
+        def convert(**_):
+            raise RuntimeError("SECRET-FILER-TEXT")
+
+    with patch("apps.documents.services.processor.opendataloader_pdf", Boom):
+        with caplog.at_level(logging.WARNING):
+            DocumentProcessor._text_layer(text_pdf(["x"]))
+
+    assert "SECRET-FILER-TEXT" not in caplog.text
+    assert "RuntimeError" in caplog.text
+
+
+def test_an_unlabelled_stub_with_a_person_name_first_is_nothing_found(filer, local_only):
+    client, session = filer
+    ocr = _local_upload(
+        filer,
+        "JANE Q FILER\nEarnings statement\nPay period 10/01/2026 - 10/15/2026\nGross pay $1,000.00",
+        DocumentType.PAY_STUB,
+    )
+
+    assert ocr.status == OCRStatus.FAILED
+    assert ocr.failure_reason == "nothing_found"
+    body = client.get(f"/api/intake/sessions/{session.id}/").json()
+    assert body["paystub_employer_name"] == ""

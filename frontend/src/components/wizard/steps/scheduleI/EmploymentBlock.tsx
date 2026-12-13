@@ -8,11 +8,13 @@
  * name is its ScheduleIAnswers key (PF-4c-J).
  */
 import { useState } from 'react';
+import { SentenceWithLink } from '../../AddDocumentsLink';
 import { FormField, FormSelect } from '../../../common';
 import {
   AB_ADDRESS_LINE_2_LABEL,
   HIDDEN_ANSWERS,
   PAYSTUB_EMPLOYER_HINT,
+  UPLOAD_INCOME_HINT,
   SCHEDULE_I_ONE_EMPLOYER,
 } from '../../../../constants/copy';
 import {
@@ -61,9 +63,17 @@ interface EmploymentBlockProps {
   spouse: boolean;
   /** The employer's name a pay stub gave, or "" (4c-R10) */
   payStubName?: string;
+  /** Saves the step and goes to the upload page, for A2's link (the filer's own column only) */
+  onAddDocuments?: () => void | Promise<void>;
 }
 
-export function EmploymentBlock({ answers, onChange, spouse, payStubName }: EmploymentBlockProps) {
+export function EmploymentBlock({
+  answers,
+  onChange,
+  spouse,
+  payStubName,
+  onAddDocuments,
+}: EmploymentBlockProps) {
   const [shown, setShown] = useState(false);
   const prefix = spouse ? 'spouse_' : '';
   const keyOf = (key: 'occupation' | EmployerKey) => `${prefix}${key}` as ScheduleITextKey;
@@ -130,6 +140,15 @@ export function EmploymentBlock({ answers, onChange, spouse, payStubName }: Empl
       {employerShown && (
         <>
           {text(keyOf('employer_name'), FORM_106I_EMPLOYER_NAME, hint)}
+          {!spouse && onAddDocuments && (
+            <p className="form-help-text">
+              <SentenceWithLink
+                sentence={UPLOAD_INCOME_HINT}
+                onAddDocuments={onAddDocuments}
+                from="income_info"
+              />
+            </p>
+          )}
           <fieldset className="form-field">
             <legend className="form-label">{FORM_106I_EMPLOYER_ADDRESS}</legend>
             <div className="address-fields">

@@ -240,9 +240,9 @@ def _the_hosted_model_pauses(reading_of_the_upload):
 
     run_processing = document_views._run_processing
 
-    def run_processing_then_close(doc_id):
+    def run_processing_then_close(*args, **kwargs):
         try:
-            run_processing(doc_id)
+            run_processing(*args, **kwargs)
         finally:
             connection.close()  # the executor's thread opens its own connection
 

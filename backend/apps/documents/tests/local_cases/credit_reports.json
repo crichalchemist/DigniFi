@@ -1,0 +1,1055 @@
+[
+ {
+  "name": "two_full_accounts",
+  "text": "SYNTHETIC TEST DOCUMENT\nCredit report\nReport date 12/01/2026\n\nCreditor: Maple Ridge Bank\nAccount number: 4111-0000-5555\nAccount type: Credit card\nStatus: Open\nBalance: $955.12\n\nCreditor: Cardinal Education Servicing\nAccount number: 55881207\nAccount type: Student loan\nStatus: Current\nBalance: $12,310.00",
+  "expect": {
+   "tradelines": [
+    {
+     "creditor_name": "Maple Ridge Bank",
+     "amount_owed": "955.12",
+     "account_number": "4111-0000-5555",
+     "account_type": "credit_card",
+     "account_status": "open"
+    },
+    {
+     "creditor_name": "Cardinal Education Servicing",
+     "amount_owed": "12310.00",
+     "account_number": "55881207",
+     "account_type": "student_loan",
+     "account_status": "open"
+    }
+   ],
+   "incomplete": false
+  }
+ },
+ {
+  "name": "car_loan_has_no_secured_type",
+  "text": "SYNTHETIC TEST DOCUMENT\nCredit report\n\nCreditor: Crestline Auto Finance\nAccount number: 44120098\nAccount type: Auto loan\nBalance: $8,100.00\n\nCreditor: Oakhaven Home Lending\nAccount type: Mortgage\nAccount number: 31007754\nBalance: $90,000.00",
+  "expect": {
+   "tradelines": [
+    {
+     "creditor_name": "Crestline Auto Finance",
+     "amount_owed": "8100.00",
+     "account_number": "44120098"
+    },
+    {
+     "creditor_name": "Oakhaven Home Lending",
+     "amount_owed": "90000.00",
+     "account_number": "31007754"
+    }
+   ],
+   "incomplete": false
+  }
+ },
+ {
+  "name": "block_without_balance_is_dropped",
+  "text": "SYNTHETIC TEST DOCUMENT\nCredit report\n\nCreditor: Harborview Recovery Group\nAccount number: 90017733\nStatus: Collection\n\nCreditor: Northgate Dental Clinic\nAccount number: 33102245\nAccount type: Medical\nBalance: $420.00",
+  "expect": {
+   "tradelines": [
+    {
+     "creditor_name": "Northgate Dental Clinic",
+     "amount_owed": "420.00",
+     "account_number": "33102245",
+     "account_type": "medical"
+    }
+   ],
+   "incomplete": true
+  }
+ },
+ {
+  "name": "high_balance_is_not_balance",
+  "text": "SYNTHETIC TEST DOCUMENT\nCredit report\n\nCreditor: Eastfield Card Services\nAccount type: Credit card\nHigh balance: $3,000.00\nCredit limit: $5,000.00",
+  "expect": {
+   "tradelines": [],
+   "incomplete": true
+  }
+ },
+ {
+  "name": "garbled_balance_dropped",
+  "text": "SYNTHETIC TEST DOCUMENT\nCredit report\n\nCreditor: Granite Peak Bank\nAccount type: Credit card\nBalance: $,034.81\n\nCreditor: Prairie State Water\nBalance: $48.60\nStatus: Collection",
+  "expect": {
+   "tradelines": [
+    {
+     "creditor_name": "Prairie State Water",
+     "amount_owed": "48.60",
+     "account_status": "in_collections"
+    }
+   ],
+   "incomplete": true
+  }
+ },
+ {
+  "name": "no_accounts_at_all",
+  "text": "SYNTHETIC TEST DOCUMENT\nCredit report\nThis report shows no accounts.\nReport date 12/01/2026",
+  "expect": {
+   "tradelines": [],
+   "incomplete": false
+  }
+ },
+ {
+  "name": "garbled_creditor_label_does_not_merge_accounts",
+  "text": "SYNTHETIC TEST DOCUMENT\nCredit report\n\nCreditor: Harborview Recovery Group\nAccount number: 90017733\nCred1tor: Prairie State Water\nBalance: $48.60",
+  "expect": {
+   "tradelines": [],
+   "incomplete": true
+  }
+ },
+ {
+  "name": "two_balances_in_one_block_drops_it",
+  "text": "SYNTHETIC TEST DOCUMENT\nCredit report\n\nCreditor: Harborview Recovery Group\nBalance: $48.60\nBalance: $480.60",
+  "expect": {
+   "tradelines": [],
+   "incomplete": true
+  }
+ },
+ {
+  "name": "two_account_numbers_in_one_block_drops_it",
+  "text": "SYNTHETIC TEST DOCUMENT\nCredit report\n\nCreditor: Harborview Recovery Group\nAccount number: 90017733\nAccount number: 55881207\nBalance: $48.60",
+  "expect": {
+   "tradelines": [],
+   "incomplete": true
+  }
+ },
+ {
+  "name": "ordinary_bureau_labels_keep_the_account",
+  "text": "SYNTHETIC TEST DOCUMENT\nCredit report\n\nCreditor: Maple Ridge Bank\nAccount number: 4111-0000-5555\nAccount type: Credit card\nStatus: Open\nDate Reported: 11/30/2026\nScheduled Payment: $35.00\nPayment Amount: $35.00\nOriginal Creditor: Maple Ridge Bank\nRemarks: Account in good standing\nComments: None\nAccount Owner: Individual\nLast Payment: 11/15/2026\nLoan Type: Revolving\nPay Status: Pays as agreed\nWorst Delinquency: None\nMonths Reviewed: 24\nBalance Date: 11/30/2026\nAccount Condition: Open\nAccount Designator: Individual\nOpen Date: 01/02/2020\nDate Updated: 11/30/2026\nContact: Customer Service\nPhone: 800-555-0100\nAddress: 1 Synthetic Way\nDate of Last Activity: 11/15/2026\nDate of Last Payment: 11/15/2026\nDate of First Delinquency: None\nBalance: $955.12",
+  "expect": {
+   "tradelines": [
+    {
+     "creditor_name": "Maple Ridge Bank",
+     "amount_owed": "955.12",
+     "account_number": "4111-0000-5555",
+     "account_type": "credit_card",
+     "account_status": "open"
+    }
+   ],
+   "incomplete": false
+  }
+ },
+ {
+  "name": "unknown_long_label_still_drops_the_block",
+  "text": "SYNTHETIC TEST DOCUMENT\nCredit report\n\nCreditor: Maple Ridge Bank\nTotally unknown four word label: x\nBalance: $955.12",
+  "expect": {
+   "tradelines": [],
+   "incomplete": true
+  }
+ },
+ {
+  "name": "a_balance_before_the_next_creditor_line_is_never_given_to_it",
+  "text": "SYNTHETIC TEST DOCUMENT\nCredit report\n\nCreditor: Alpha Bank\n\nBalance: $500.00\nCreditor: Beta Card\nAccount Number: 99887766\n\nBalance: $900.00",
+  "expect": {
+   "tradelines": [],
+   "incomplete": true
+  }
+ },
+ {
+  "name": "account_number_runs_into_words_single_space",
+  "text": "SYNTHETIC TEST DOCUMENT\nCredit report\n\nCreditor: Alpha Bank\nAccount Number: 4417 Opened 01/2020\nBalance: $500.00",
+  "expect": {
+   "tradelines": [
+    {
+     "creditor_name": "Alpha Bank",
+     "amount_owed": "500.00",
+     "account_number": "4417"
+    }
+   ],
+   "incomplete": false
+  }
+ },
+ {
+  "name": "opendataloader_folds_each_account_into_one_line",
+  "text": "SYNTHETIC TEST DOCUMENT Credit report\n\nCreditor: Maple Ridge Bank Account number: 4111-0000-5555 Account type: Credit card Status: Open Balance: $955.12\n\nCreditor: Prairie State Water Account number: 61120987 Balance: $48.60 Status: Collection\n\n",
+  "expect": {
+   "tradelines": [],
+   "incomplete": true
+  }
+ },
+ {
+  "name": "tesseract_account_number_beside_the_creditor_is_its_own_field",
+  "text": "SYNTHETIC TEST DOCUMENT\nCredit report\n\nCreditor: Maple Ridge Bank Account number: 4111-0000-5555\nBalance: $955.12",
+  "expect": {
+   "tradelines": [
+    {
+     "creditor_name": "Maple Ridge Bank",
+     "amount_owed": "955.12",
+     "account_number": "4111-0000-5555"
+    }
+   ],
+   "incomplete": false
+  }
+ },
+ {
+  "name": "tesseract_opened_with_no_colon_beside_the_creditor_drops_the_account",
+  "text": "SYNTHETIC TEST DOCUMENT\nCredit report\n\nCreditor: Maple Ridge Bank Opened 01/2020\nAccount number: 4111-0000-5555\nBalance: $955.12",
+  "expect": {
+   "tradelines": [],
+   "incomplete": true
+  }
+ },
+ {
+  "name": "tesseract_acct_hash_beside_the_creditor_is_its_own_field",
+  "text": "SYNTHETIC TEST DOCUMENT\nCredit report\n\nCreditor: Maple Ridge Bank Acct # 4111-0000-5555\nBalance: $955.12",
+  "expect": {
+   "tradelines": [
+    {
+     "creditor_name": "Maple Ridge Bank",
+     "amount_owed": "955.12",
+     "account_number": "4111-0000-5555"
+    }
+   ],
+   "incomplete": false
+  }
+ },
+ {
+  "name": "tesseract_account_number_with_no_colon_beside_the_creditor_drops_the_account",
+  "text": "SYNTHETIC TEST DOCUMENT\nCredit report\n\nCreditor: Maple Ridge Bank Account number 4111-0000-5555\nBalance: $955.12",
+  "expect": {
+   "tradelines": [],
+   "incomplete": true
+  }
+ },
+ {
+  "name": "tesseract_unlabelled_number_beside_the_creditor_drops_the_account",
+  "text": "SYNTHETIC TEST DOCUMENT\nCredit report\n\nCreditor: Maple Ridge Bank 4111-0000-5555\nBalance: $955.12",
+  "expect": {
+   "tradelines": [],
+   "incomplete": true
+  }
+ },
+ {
+  "name": "tesseract_two_word_label_with_no_colon_beside_the_creditor_drops_the_account",
+  "text": "SYNTHETIC TEST DOCUMENT\nCredit report\n\nCreditor: Maple Ridge Bank Account type Credit card\nBalance: $955.12",
+  "expect": {
+   "tradelines": [],
+   "incomplete": true
+  }
+ },
+ {
+  "name": "tesseract_two_creditors_on_one_line_drop_the_account",
+  "text": "SYNTHETIC TEST DOCUMENT\nCredit report\n\nCreditor: Alpha Bank Creditor: Beta Card\nBalance: $500.00",
+  "expect": {
+   "tradelines": [],
+   "incomplete": true
+  }
+ },
+ {
+  "name": "tesseract_status_stops_at_past_due",
+  "text": "SYNTHETIC TEST DOCUMENT\nCredit report\n\nCreditor: Maple Ridge Bank\nStatus: Open Past due: $50.00\nBalance: $955.12",
+  "expect": {
+   "tradelines": [
+    {
+     "creditor_name": "Maple Ridge Bank",
+     "amount_owed": "955.12",
+     "account_status": "open"
+    }
+   ],
+   "incomplete": false
+  }
+ },
+ {
+  "name": "tesseract_status_stops_at_remarks",
+  "text": "SYNTHETIC TEST DOCUMENT\nCredit report\n\nCreditor: Prairie State Water\nStatus: Current Remarks: Collection agency\nBalance: $48.60",
+  "expect": {
+   "tradelines": [
+    {
+     "creditor_name": "Prairie State Water",
+     "amount_owed": "48.60",
+     "account_status": "open"
+    }
+   ],
+   "incomplete": false
+  }
+ },
+ {
+  "name": "tesseract_type_stops_at_original_creditor",
+  "text": "SYNTHETIC TEST DOCUMENT\nCredit report\n\nCreditor: Lakeside Lending\nAccount type: Personal loan Original creditor: Mercy Medical Center\nBalance: $2,400.00",
+  "expect": {
+   "tradelines": [
+    {
+     "creditor_name": "Lakeside Lending",
+     "amount_owed": "2400.00",
+     "account_type": "personal_loan"
+    }
+   ],
+   "incomplete": false
+  }
+ },
+ {
+  "name": "tesseract_second_status_later_on_a_line_drops_the_account",
+  "text": "SYNTHETIC TEST DOCUMENT\nCredit report\n\nCreditor: Maple Ridge Bank\nStatus: Open\nAccount type: Credit card Status: Charged off\nBalance: $955.12",
+  "expect": {
+   "tradelines": [],
+   "incomplete": true
+  }
+ },
+ {
+  "name": "tesseract_type_and_status_on_one_line_never_swap",
+  "text": "SYNTHETIC TEST DOCUMENT\nCredit report\n\nCreditor: Maple Ridge Bank\nAccount type: Credit card Status: Charged off\nBalance: $955.12",
+  "expect": {
+   "tradelines": [
+    {
+     "creditor_name": "Maple Ridge Bank",
+     "amount_owed": "955.12",
+     "account_type": "credit_card"
+    }
+   ],
+   "incomplete": false
+  }
+ },
+ {
+  "name": "tesseract_status_beside_the_balance_stays_blank",
+  "text": "SYNTHETIC TEST DOCUMENT\nCredit report\n\nCreditor: Maple Ridge Bank\nAccount number: 4111-0000-5555\nBalance: $955.12 Status: Open",
+  "expect": {
+   "tradelines": [
+    {
+     "creditor_name": "Maple Ridge Bank",
+     "amount_owed": "955.12",
+     "account_number": "4111-0000-5555"
+    }
+   ],
+   "incomplete": false
+  }
+ },
+ {
+  "name": "tesseract_opened_beside_the_account_number",
+  "text": "SYNTHETIC TEST DOCUMENT\nCredit report\n\nCreditor: Maple Ridge Bank\nAccount number: 4111-0000-5555 Opened 01/2020\nBalance: $955.12",
+  "expect": {
+   "tradelines": [
+    {
+     "creditor_name": "Maple Ridge Bank",
+     "amount_owed": "955.12",
+     "account_number": "4111-0000-5555"
+    }
+   ],
+   "incomplete": false
+  }
+ },
+ {
+  "name": "a_creditor_named_account_recovery_partners_is_kept",
+  "text": "SYNTHETIC TEST DOCUMENT\nCredit report\n\nCreditor: Account Recovery Partners\nAccount number: 90017733\nStatus: Collection\nBalance: $48.60",
+  "expect": {
+   "tradelines": [
+    {
+     "creditor_name": "Account Recovery Partners",
+     "amount_owed": "48.60",
+     "account_number": "90017733",
+     "account_status": "in_collections"
+    }
+   ],
+   "incomplete": false
+  }
+ },
+ {
+  "name": "a_creditor_named_first_balance_bank_is_kept",
+  "text": "SYNTHETIC TEST DOCUMENT\nCredit report\n\nCreditor: First Balance Bank\nAccount type: Credit card\nBalance: $310.00",
+  "expect": {
+   "tradelines": [
+    {
+     "creditor_name": "First Balance Bank",
+     "amount_owed": "310.00",
+     "account_type": "credit_card"
+    }
+   ],
+   "incomplete": false
+  }
+ },
+ {
+  "name": "tesseract_first_balance_bank_stops_at_status",
+  "text": "SYNTHETIC TEST DOCUMENT\nCredit report\n\nCreditor: First Balance Bank Status: Open\nBalance: $310.00",
+  "expect": {
+   "tradelines": [
+    {
+     "creditor_name": "First Balance Bank",
+     "amount_owed": "310.00"
+    }
+   ],
+   "incomplete": false
+  }
+ },
+ {
+  "name": "tesseract_masked_number_beside_the_creditor_drops_the_account",
+  "text": "SYNTHETIC TEST DOCUMENT\nCredit report\n\nCreditor: Maple Ridge Bank XXXXXXXX555\nBalance: $955.12",
+  "expect": {
+   "tradelines": [],
+   "incomplete": true
+  }
+ },
+ {
+  "name": "tesseract_starred_number_beside_the_creditor_drops_the_account",
+  "text": "SYNTHETIC TEST DOCUMENT\nCredit report\n\nCreditor: Maple Ridge Bank ****555\nBalance: $955.12",
+  "expect": {
+   "tradelines": [],
+   "incomplete": true
+  }
+ },
+ {
+  "name": "tesseract_dashed_masked_number_beside_the_creditor_drops_the_account",
+  "text": "SYNTHETIC TEST DOCUMENT\nCredit report\n\nCreditor: Maple Ridge Bank XXXX-XXXX-555\nBalance: $955.12",
+  "expect": {
+   "tradelines": [],
+   "incomplete": true
+  }
+ },
+ {
+  "name": "tesseract_dashed_starred_number_beside_the_creditor_drops_the_account",
+  "text": "SYNTHETIC TEST DOCUMENT\nCredit report\n\nCreditor: Maple Ridge Bank ****-****-555\nBalance: $955.12",
+  "expect": {
+   "tradelines": [],
+   "incomplete": true
+  }
+ },
+ {
+  "name": "tesseract_mask_alone_beside_the_creditor_drops_the_account",
+  "text": "SYNTHETIC TEST DOCUMENT\nCredit report\n\nCreditor: Maple Ridge Bank XXXX\nAccount number: 4111-0000-5555\nBalance: $955.12",
+  "expect": {
+   "tradelines": [],
+   "incomplete": true
+  }
+ },
+ {
+  "name": "tesseract_dollar_figure_beside_the_creditor_drops_the_account",
+  "text": "SYNTHETIC TEST DOCUMENT\nCredit report\n\nCreditor: Maple Ridge Bank $955.12\nBalance: $955.12",
+  "expect": {
+   "tradelines": [],
+   "incomplete": true
+  }
+ },
+ {
+  "name": "tesseract_plain_figure_beside_the_creditor_drops_the_account",
+  "text": "SYNTHETIC TEST DOCUMENT\nCredit report\n\nCreditor: Maple Ridge Bank 955.12\nBalance: $955.12",
+  "expect": {
+   "tradelines": [],
+   "incomplete": true
+  }
+ },
+ {
+  "name": "tesseract_short_date_beside_the_creditor_drops_the_account",
+  "text": "SYNTHETIC TEST DOCUMENT\nCredit report\n\nCreditor: Maple Ridge Bank 01/20\nBalance: $955.12",
+  "expect": {
+   "tradelines": [],
+   "incomplete": true
+  }
+ },
+ {
+  "name": "a_creditor_label_holding_only_a_figure_drops_the_account",
+  "text": "SYNTHETIC TEST DOCUMENT\nCredit report\n\nCreditor: Balance $955.12\nBalance: $955.12",
+  "expect": {
+   "tradelines": [],
+   "incomplete": true
+  }
+ },
+ {
+  "name": "tesseract_status_with_a_semicolon_beside_the_creditor_drops_the_account",
+  "text": "SYNTHETIC TEST DOCUMENT\nCredit report\n\nCreditor: Maple Ridge Bank Status; Open\nBalance: $955.12",
+  "expect": {
+   "tradelines": [],
+   "incomplete": true
+  }
+ },
+ {
+  "name": "tesseract_status_with_a_period_beside_the_creditor_drops_the_account",
+  "text": "SYNTHETIC TEST DOCUMENT\nCredit report\n\nCreditor: Maple Ridge Bank Status. Open\nBalance: $955.12",
+  "expect": {
+   "tradelines": [],
+   "incomplete": true
+  }
+ },
+ {
+  "name": "tesseract_contact_with_a_period_beside_the_creditor_drops_the_account",
+  "text": "SYNTHETIC TEST DOCUMENT\nCredit report\n\nCreditor: Maple Ridge Bank Contact. Customer Service\nBalance: $955.12",
+  "expect": {
+   "tradelines": [],
+   "incomplete": true
+  }
+ },
+ {
+  "name": "tesseract_garbled_second_creditor_on_one_line_drops_the_account",
+  "text": "SYNTHETIC TEST DOCUMENT\nCredit report\n\nCreditor: Alpha Bank Crediter: Beta Card\nBalance: $100.00",
+  "expect": {
+   "tradelines": [],
+   "incomplete": true
+  }
+ },
+ {
+  "name": "tesseract_garbled_second_creditor_with_two_balances_drops_the_account",
+  "text": "SYNTHETIC TEST DOCUMENT\nCredit report\n\nCreditor: Alpha Bank Crediter: Beta Card\nBalance: $100.00 Balance: $200.00",
+  "expect": {
+   "tradelines": [],
+   "incomplete": true
+  }
+ },
+ {
+  "name": "tesseract_status_with_no_colon_beside_the_creditor_drops_the_account",
+  "text": "SYNTHETIC TEST DOCUMENT\nCredit report\n\nCreditor: Maple Ridge Bank Status Open\nBalance: $955.12",
+  "expect": {
+   "tradelines": [],
+   "incomplete": true
+  }
+ },
+ {
+  "name": "tesseract_type_with_no_colon_beside_the_creditor_drops_the_account",
+  "text": "SYNTHETIC TEST DOCUMENT\nCredit report\n\nCreditor: Maple Ridge Bank Type Credit card\nBalance: $955.12",
+  "expect": {
+   "tradelines": [],
+   "incomplete": true
+  }
+ },
+ {
+  "name": "tesseract_opened_and_a_month_beside_the_creditor_drops_the_account",
+  "text": "SYNTHETIC TEST DOCUMENT\nCredit report\n\nCreditor: Maple Ridge Bank Opened Jan 20\nBalance: $955.12",
+  "expect": {
+   "tradelines": [],
+   "incomplete": true
+  }
+ },
+ {
+  "name": "tesseract_remarks_with_no_colon_beside_the_creditor_drops_the_account",
+  "text": "SYNTHETIC TEST DOCUMENT\nCredit report\n\nCreditor: Maple Ridge Bank Remarks Closed by grantor\nBalance: $955.12",
+  "expect": {
+   "tradelines": [],
+   "incomplete": true
+  }
+ },
+ {
+  "name": "tesseract_terms_with_no_colon_beside_the_creditor_drops_the_account",
+  "text": "SYNTHETIC TEST DOCUMENT\nCredit report\n\nCreditor: Maple Ridge Bank Terms Revolving\nBalance: $955.12",
+  "expect": {
+   "tradelines": [],
+   "incomplete": true
+  }
+ },
+ {
+  "name": "tesseract_remarks_with_no_colon_beside_the_status_drops_the_account",
+  "text": "SYNTHETIC TEST DOCUMENT\nCredit report\n\nCreditor: Maple Ridge Bank\nStatus: Open Remarks Closed by grantor\nBalance: $955.12",
+  "expect": {
+   "tradelines": [],
+   "incomplete": true
+  }
+ },
+ {
+  "name": "tesseract_comments_with_no_colon_beside_the_type_drops_the_account",
+  "text": "SYNTHETIC TEST DOCUMENT\nCredit report\n\nCreditor: Lakeside Lending\nAccount type: Personal loan Comments Medical\nBalance: $2,400.00",
+  "expect": {
+   "tradelines": [],
+   "incomplete": true
+  }
+ },
+ {
+  "name": "a_status_both_open_and_in_collection_stays_blank",
+  "text": "SYNTHETIC TEST DOCUMENT\nCredit report\n\nCreditor: Prairie State Water\nStatus: Open Collection agency notified\nBalance: $48.60",
+  "expect": {
+   "tradelines": [
+    {
+     "creditor_name": "Prairie State Water",
+     "amount_owed": "48.60"
+    }
+   ],
+   "incomplete": false
+  }
+ },
+ {
+  "name": "a_status_of_account_closed_is_kept",
+  "text": "SYNTHETIC TEST DOCUMENT\nCredit report\n\nCreditor: Maple Ridge Bank\nStatus: Account closed\nBalance: $955.12",
+  "expect": {
+   "tradelines": [
+    {
+     "creditor_name": "Maple Ridge Bank",
+     "amount_owed": "955.12",
+     "account_status": "closed"
+    }
+   ],
+   "incomplete": false
+  }
+ },
+ {
+  "name": "a_status_in_collection_and_charged_off_is_kept",
+  "text": "SYNTHETIC TEST DOCUMENT\nCredit report\n\nCreditor: Harborview Recovery Group\nStatus: Collection, charged off\nBalance: $48.60",
+  "expect": {
+   "tradelines": [
+    {
+     "creditor_name": "Harborview Recovery Group",
+     "amount_owed": "48.60",
+     "account_status": "in_collections"
+    }
+   ],
+   "incomplete": false
+  }
+ },
+ {
+  "name": "a_creditor_named_payment_solutions_group_is_kept",
+  "text": "SYNTHETIC TEST DOCUMENT\nCredit report\n\nCreditor: Payment Solutions Group\nBalance: $75.00",
+  "expect": {
+   "tradelines": [
+    {
+     "creditor_name": "Payment Solutions Group",
+     "amount_owed": "75.00"
+    }
+   ],
+   "incomplete": false
+  }
+ },
+ {
+  "name": "tesseract_balance_beside_the_status_and_on_its_own_line_drops_the_account",
+  "text": "SYNTHETIC TEST DOCUMENT\nCredit report\n\nCreditor: Maple Ridge Bank\nStatus: Open Balance: $9.00\nBalance: $955.12",
+  "expect": {
+   "tradelines": [],
+   "incomplete": true
+  }
+ },
+ {
+  "name": "tesseract_two_balances_on_one_line_drop_the_account",
+  "text": "SYNTHETIC TEST DOCUMENT\nCredit report\n\nCreditor: Maple Ridge Bank\nBalance: $9.00 Balance: $955.12",
+  "expect": {
+   "tradelines": [],
+   "incomplete": true
+  }
+ },
+ {
+  "name": "high_balance_and_balance_date_beside_each_other_keep_the_account",
+  "text": "SYNTHETIC TEST DOCUMENT\nCredit report\n\nCreditor: Maple Ridge Bank\nHigh balance: $3,000.00 Balance date: 11/30/2026\nBalance: $955.12",
+  "expect": {
+   "tradelines": [
+    {
+     "creditor_name": "Maple Ridge Bank",
+     "amount_owed": "955.12"
+    }
+   ],
+   "incomplete": false
+  }
+ },
+ {
+  "name": "tesseract_second_creditor_with_no_colon_drops_the_account",
+  "text": "SYNTHETIC TEST DOCUMENT\nCredit report\n\nCreditor: Alpha Bank Creditor Beta Card\nBalance: $10.00",
+  "expect": {
+   "tradelines": [],
+   "incomplete": true
+  }
+ },
+ {
+  "name": "tesseract_second_lender_with_no_colon_drops_the_account",
+  "text": "SYNTHETIC TEST DOCUMENT\nCredit report\n\nCreditor: Alpha Bank Lender Beta Card\nBalance: $10.00",
+  "expect": {
+   "tradelines": [],
+   "incomplete": true
+  }
+ },
+ {
+  "name": "tesseract_two_columns_with_every_right_colon_lost_drop_the_account",
+  "text": "SYNTHETIC TEST DOCUMENT\nCredit report\n\nCreditor: Alpha Bank Creditor Beta Card\nAccount number: 1111-2222-3333 Account number 4444-5555-6666\nBalance: $10.00 Balance $20.00",
+  "expect": {
+   "tradelines": [],
+   "incomplete": true
+  }
+ },
+ {
+  "name": "tesseract_two_columns_with_the_right_creditor_label_lost_drop_the_account",
+  "text": "SYNTHETIC TEST DOCUMENT\nCredit report\n\nCreditor: Alpha Bank Beta Card\nAccount number: 1111-2222-3333 Account number 4444-5555-6666\nBalance: $10.00 Balance $20.00",
+  "expect": {
+   "tradelines": [],
+   "incomplete": true
+  }
+ },
+ {
+  "name": "tesseract_second_balance_with_no_colon_after_a_figure_drops_the_account",
+  "text": "SYNTHETIC TEST DOCUMENT\nCredit report\n\nCreditor: Maple Ridge Bank\nBalance: $9.00 Balance $955.12",
+  "expect": {
+   "tradelines": [],
+   "incomplete": true
+  }
+ },
+ {
+  "name": "tesseract_two_account_numbers_on_one_line_drop_the_account",
+  "text": "SYNTHETIC TEST DOCUMENT\nCredit report\n\nCreditor: Maple Ridge Bank\nAccount number: 4111-0000-1111 Account number: 4111-0000-2222\nBalance: $955.12",
+  "expect": {
+   "tradelines": [],
+   "incomplete": true
+  }
+ },
+ {
+  "name": "a_creditor_name_that_starts_with_lender_keeps_the_account",
+  "text": "SYNTHETIC TEST DOCUMENT\nCredit report\n\nCreditor: Lender Services Inc\nBalance: $955.12",
+  "expect": {
+   "tradelines": [
+    {
+     "creditor_name": "Lender Services Inc",
+     "amount_owed": "955.12"
+    }
+   ],
+   "incomplete": false
+  }
+ },
+ {
+  "name": "a_lender_name_that_starts_with_creditor_keeps_the_account",
+  "text": "SYNTHETIC TEST DOCUMENT\nCredit report\n\nLender: Creditor Recovery Group\nBalance: $955.12",
+  "expect": {
+   "tradelines": [
+    {
+     "creditor_name": "Creditor Recovery Group",
+     "amount_owed": "955.12"
+    }
+   ],
+   "incomplete": false
+  }
+ },
+ {
+  "name": "lendingclub_keeps_the_account",
+  "text": "SYNTHETIC TEST DOCUMENT\nCredit report\n\nCreditor: LendingClub\nBalance: $955.12",
+  "expect": {
+   "tradelines": [
+    {
+     "creditor_name": "LendingClub",
+     "amount_owed": "955.12"
+    }
+   ],
+   "incomplete": false
+  }
+ },
+ {
+  "name": "lenders_later_in_a_name_keeps_the_account",
+  "text": "SYNTHETIC TEST DOCUMENT\nCredit report\n\nCreditor: Harbor Lenders Group\nBalance: $955.12",
+  "expect": {
+   "tradelines": [
+    {
+     "creditor_name": "Harbor Lenders Group",
+     "amount_owed": "955.12"
+    }
+   ],
+   "incomplete": false
+  }
+ },
+ {
+  "name": "a_name_ending_in_company_keeps_the_account",
+  "text": "SYNTHETIC TEST DOCUMENT\nCredit report\n\nCreditor: Acme Finance Company\nBalance: $955.12",
+  "expect": {
+   "tradelines": [
+    {
+     "creditor_name": "Acme Finance Company",
+     "amount_owed": "955.12"
+    }
+   ],
+   "incomplete": false
+  }
+ },
+ {
+  "name": "past_due_beside_the_balance_keeps_the_balance",
+  "text": "SYNTHETIC TEST DOCUMENT\nCredit report\n\nCreditor: Maple Ridge Bank\nBalance: $955.12 Past Due: $45.00",
+  "expect": {
+   "tradelines": [
+    {
+     "creditor_name": "Maple Ridge Bank",
+     "amount_owed": "955.12"
+    }
+   ],
+   "incomplete": false
+  }
+ },
+ {
+  "name": "high_balance_with_no_colon_after_a_word_keeps_the_account",
+  "text": "SYNTHETIC TEST DOCUMENT\nCredit report\n\nCreditor: Maple Ridge Bank\nCredit limit: $5,000.00 High balance $3,000.00\nBalance: $955.12",
+  "expect": {
+   "tradelines": [
+    {
+     "creditor_name": "Maple Ridge Bank",
+     "amount_owed": "955.12"
+    }
+   ],
+   "incomplete": false
+  }
+ },
+ {
+  "name": "tesseract_second_balance_with_no_colon_and_a_spaced_dollar_drops_the_account",
+  "text": "SYNTHETIC TEST DOCUMENT\nCredit report\n\nCreditor: Alpha Bank Beta Card\nAccount number: 1111-2222-3333\nBalance: $10.00 Balance $ 20.00",
+  "expect": {
+   "tradelines": [],
+   "incomplete": true
+  }
+ },
+ {
+  "name": "tesseract_second_balance_with_no_colon_and_a_minus_sign_drops_the_account",
+  "text": "SYNTHETIC TEST DOCUMENT\nCredit report\n\nCreditor: Alpha Bank Beta Card\nAccount number: 1111-2222-3333\nBalance: $10.00 Balance -$20.00",
+  "expect": {
+   "tradelines": [],
+   "incomplete": true
+  }
+ },
+ {
+  "name": "tesseract_second_balance_with_no_colon_and_its_dollar_read_as_s_drops_the_account",
+  "text": "SYNTHETIC TEST DOCUMENT\nCredit report\n\nCreditor: Alpha Bank Beta Card\nAccount number: 1111-2222-3333\nBalance: $10.00 Balance S20.00",
+  "expect": {
+   "tradelines": [],
+   "incomplete": true
+  }
+ },
+ {
+  "name": "tesseract_second_balance_with_no_colon_and_its_dollar_read_as_a_section_sign_drops_the_account",
+  "text": "SYNTHETIC TEST DOCUMENT\nCredit report\n\nCreditor: Alpha Bank Beta Card\nAccount number: 1111-2222-3333\nBalance: $10.00 Balance §20.00",
+  "expect": {
+   "tradelines": [],
+   "incomplete": true
+  }
+ },
+ {
+  "name": "tesseract_second_balance_with_no_colon_in_parentheses_drops_the_account",
+  "text": "SYNTHETIC TEST DOCUMENT\nCredit report\n\nCreditor: Alpha Bank Beta Card\nAccount number: 1111-2222-3333\nBalance: $10.00 Balance ($20.00)",
+  "expect": {
+   "tradelines": [],
+   "incomplete": true
+  }
+ },
+ {
+  "name": "tesseract_second_balance_with_no_colon_and_a_dropped_leading_digit_drops_the_account",
+  "text": "SYNTHETIC TEST DOCUMENT\nCredit report\n\nCreditor: Alpha Bank Beta Card\nAccount number: 1111-2222-3333\nBalance: $10.00 Balance $,020.00",
+  "expect": {
+   "tradelines": [],
+   "incomplete": true
+  }
+ },
+ {
+  "name": "tesseract_second_account_number_label_with_no_colon_drops_the_account",
+  "text": "SYNTHETIC TEST DOCUMENT\nCredit report\n\nCreditor: Alpha Bank Beta Card\nAccount number: 1111-2222-3333 Account number 4444-5555-6666\nBalance: $10.00",
+  "expect": {
+   "tradelines": [],
+   "incomplete": true
+  }
+ },
+ {
+  "name": "tesseract_second_acct_label_with_no_colon_drops_the_account",
+  "text": "SYNTHETIC TEST DOCUMENT\nCredit report\n\nCreditor: Alpha Bank Beta Card\nAccount number: 1111-2222-3333 Acct 4444-5555-6666\nBalance: $10.00",
+  "expect": {
+   "tradelines": [],
+   "incomplete": true
+  }
+ },
+ {
+  "name": "tesseract_two_account_no_labels_with_no_colons_drop_the_account",
+  "text": "SYNTHETIC TEST DOCUMENT\nCredit report\n\nCreditor: Alpha Bank Beta Card\nAccount no 1111-2222-3333 Account no 4444-5555-6666\nBalance: $10.00",
+  "expect": {
+   "tradelines": [],
+   "incomplete": true
+  }
+ },
+ {
+  "name": "tesseract_second_acct_label_with_no_colon_beside_a_clean_creditor_drops_the_account",
+  "text": "SYNTHETIC TEST DOCUMENT\nCredit report\n\nCreditor: Alpha Bank\nAccount number: 1111-2222-3333 Acct 4444-5555-6666\nBalance: $10.00",
+  "expect": {
+   "tradelines": [],
+   "incomplete": true
+  }
+ },
+ {
+  "name": "high_balance_with_no_colon_after_the_balance_keeps_the_balance",
+  "text": "SYNTHETIC TEST DOCUMENT\nCredit report\n\nCreditor: Maple Ridge Bank\nBalance: $10.00 High balance $3,000.00",
+  "expect": {
+   "tradelines": [
+    {
+     "creditor_name": "Maple Ridge Bank",
+     "amount_owed": "10.00"
+    }
+   ],
+   "incomplete": false
+  }
+ },
+ {
+  "name": "balance_date_with_no_colon_after_the_balance_keeps_the_balance",
+  "text": "SYNTHETIC TEST DOCUMENT\nCredit report\n\nCreditor: Maple Ridge Bank\nBalance: $10.00 Balance date 01/15/2026",
+  "expect": {
+   "tradelines": [
+    {
+     "creditor_name": "Maple Ridge Bank",
+     "amount_owed": "10.00"
+    }
+   ],
+   "incomplete": false
+  }
+ },
+ {
+  "name": "past_due_with_no_colon_after_the_balance_keeps_the_balance",
+  "text": "SYNTHETIC TEST DOCUMENT\nCredit report\n\nCreditor: Maple Ridge Bank\nBalance: $955.12 Past due $10.00",
+  "expect": {
+   "tradelines": [
+    {
+     "creditor_name": "Maple Ridge Bank",
+     "amount_owed": "955.12"
+    }
+   ],
+   "incomplete": false
+  }
+ },
+ {
+  "name": "a_card_number_in_groups_of_four_reads_whole",
+  "text": "SYNTHETIC TEST DOCUMENT\nCredit report\n\nCreditor: Maple Ridge Bank\nAccount number: 4111 0000 1111 5555\nBalance: $955.12",
+  "expect": {
+   "tradelines": [
+    {
+     "creditor_name": "Maple Ridge Bank",
+     "amount_owed": "955.12",
+     "account_number": "4111 0000 1111 5555"
+    }
+   ],
+   "incomplete": false
+  }
+ },
+ {
+  "name": "acct_hash_after_the_balance_keeps_the_account",
+  "text": "SYNTHETIC TEST DOCUMENT\nCredit report\n\nCreditor: Maple Ridge Bank\nBalance: $955.12 Acct # 4111-0000-5555",
+  "expect": {
+   "tradelines": [
+    {
+     "creditor_name": "Maple Ridge Bank",
+     "amount_owed": "955.12",
+     "account_number": "4111-0000-5555"
+    }
+   ],
+   "incomplete": false
+  }
+ },
+ {
+  "name": "a_lone_acct_label_with_no_colon_after_the_balance_keeps_the_account",
+  "text": "SYNTHETIC TEST DOCUMENT\nCredit report\n\nCreditor: Maple Ridge Bank\nBalance: $955.12 Acct 4111-0000-5555",
+  "expect": {
+   "tradelines": [
+    {
+     "creditor_name": "Maple Ridge Bank",
+     "amount_owed": "955.12",
+     "account_number": "4111-0000-5555"
+    }
+   ],
+   "incomplete": false
+  }
+ },
+ {
+  "name": "a_balance_two_spaces_after_a_credit_limit_keeps_the_account",
+  "text": "SYNTHETIC TEST DOCUMENT\nCredit report\n\nCreditor: Maple Ridge Bank\nCredit limit: $5,000.00  Balance: $955.12",
+  "expect": {
+   "tradelines": [
+    {
+     "creditor_name": "Maple Ridge Bank",
+     "amount_owed": "955.12"
+    }
+   ],
+   "incomplete": false
+  }
+ },
+ {
+  "name": "a_second_acct_dot_no_dot_label_later_on_a_line_drops_the_account",
+  "text": "SYNTHETIC TEST DOCUMENT\nCredit report\n\nCreditor: Alpha Bank Beta Card\nAccount number: 1111-2222-3333 Acct. No. 4444-5555-6666\nBalance: $10.00",
+  "expect": {
+   "tradelines": [],
+   "incomplete": true
+  }
+ },
+ {
+  "name": "a_second_acct_no_label_with_no_colon_later_on_a_line_drops_the_account",
+  "text": "SYNTHETIC TEST DOCUMENT\nCredit report\n\nCreditor: Alpha Bank Beta Card\nAccount number: 1111-2222-3333 Acct No 4444-5555-6666\nBalance: $10.00",
+  "expect": {
+   "tradelines": [],
+   "incomplete": true
+  }
+ },
+ {
+  "name": "a_second_acct_no_label_with_no_spaces_later_on_a_line_drops_the_account",
+  "text": "SYNTHETIC TEST DOCUMENT\nCredit report\n\nCreditor: Alpha Bank Beta Card\nAccount number: 1111-2222-3333 Acct.No.4444-5555-6666\nBalance: $10.00",
+  "expect": {
+   "tradelines": [],
+   "incomplete": true
+  }
+ },
+ {
+  "name": "a_second_acct_no_label_with_its_colon_later_on_a_line_drops_the_account",
+  "text": "SYNTHETIC TEST DOCUMENT\nCredit report\n\nCreditor: Alpha Bank Beta Card\nAccount number: 1111-2222-3333 Acct No: 4444-5555-6666\nBalance: $10.00",
+  "expect": {
+   "tradelines": [],
+   "incomplete": true
+  }
+ },
+ {
+  "name": "a_second_acct_dot_no_dot_label_with_its_colon_later_on_a_line_drops_the_account",
+  "text": "SYNTHETIC TEST DOCUMENT\nCredit report\n\nCreditor: Alpha Bank Beta Card\nAccount number: 1111-2222-3333 Acct. No.: 4444-5555-6666\nBalance: $10.00",
+  "expect": {
+   "tradelines": [],
+   "incomplete": true
+  }
+ },
+ {
+  "name": "a_second_acct_dot_no_dot_label_beside_a_clean_creditor_drops_the_account",
+  "text": "SYNTHETIC TEST DOCUMENT\nCredit report\n\nCreditor: Alpha Bank\nAccount number: 1111-2222-3333 Acct. No. 4444-5555-6666\nBalance: $10.00",
+  "expect": {
+   "tradelines": [],
+   "incomplete": true
+  }
+ },
+ {
+  "name": "a_second_acct_no_label_with_no_colon_beside_a_clean_creditor_drops_the_account",
+  "text": "SYNTHETIC TEST DOCUMENT\nCredit report\n\nCreditor: Alpha Bank\nAccount number: 1111-2222-3333 Acct No 4444-5555-6666\nBalance: $10.00",
+  "expect": {
+   "tradelines": [],
+   "incomplete": true
+  }
+ },
+ {
+  "name": "a_second_acct_no_label_with_no_spaces_beside_a_clean_creditor_drops_the_account",
+  "text": "SYNTHETIC TEST DOCUMENT\nCredit report\n\nCreditor: Alpha Bank\nAccount number: 1111-2222-3333 Acct.No.4444-5555-6666\nBalance: $10.00",
+  "expect": {
+   "tradelines": [],
+   "incomplete": true
+  }
+ },
+ {
+  "name": "a_second_acct_no_label_with_its_colon_beside_a_clean_creditor_drops_the_account",
+  "text": "SYNTHETIC TEST DOCUMENT\nCredit report\n\nCreditor: Alpha Bank\nAccount number: 1111-2222-3333 Acct No: 4444-5555-6666\nBalance: $10.00",
+  "expect": {
+   "tradelines": [],
+   "incomplete": true
+  }
+ },
+ {
+  "name": "a_second_acct_dot_no_dot_label_with_its_colon_beside_a_clean_creditor_drops_the_account",
+  "text": "SYNTHETIC TEST DOCUMENT\nCredit report\n\nCreditor: Alpha Bank\nAccount number: 1111-2222-3333 Acct. No.: 4444-5555-6666\nBalance: $10.00",
+  "expect": {
+   "tradelines": [],
+   "incomplete": true
+  }
+ },
+ {
+  "name": "a_lone_acct_no_label_with_its_colon_keeps_the_account",
+  "text": "SYNTHETIC TEST DOCUMENT\nCredit report\n\nCreditor: Alpha Bank\nAcct No: 1111-2222-3333\nBalance: $10.00",
+  "expect": {
+   "tradelines": [
+    {
+     "creditor_name": "Alpha Bank",
+     "amount_owed": "10.00",
+     "account_number": "1111-2222-3333"
+    }
+   ],
+   "incomplete": false
+  }
+ },
+ {
+  "name": "a_lone_acct_dot_no_dot_label_keeps_the_account",
+  "text": "SYNTHETIC TEST DOCUMENT\nCredit report\n\nCreditor: Alpha Bank\nAcct. No. 1111-2222-3333\nBalance: $10.00",
+  "expect": {
+   "tradelines": [
+    {
+     "creditor_name": "Alpha Bank",
+     "amount_owed": "10.00",
+     "account_number": "1111-2222-3333"
+    }
+   ],
+   "incomplete": false
+  }
+ },
+ {
+  "name": "a_lone_acct_dot_no_dot_label_with_its_colon_keeps_the_account",
+  "text": "SYNTHETIC TEST DOCUMENT\nCredit report\n\nCreditor: Alpha Bank\nAcct. No.: 1111-2222-3333\nBalance: $10.00",
+  "expect": {
+   "tradelines": [
+    {
+     "creditor_name": "Alpha Bank",
+     "amount_owed": "10.00",
+     "account_number": "1111-2222-3333"
+    }
+   ],
+   "incomplete": false
+  }
+ }
+]

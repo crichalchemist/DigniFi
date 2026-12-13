@@ -1451,7 +1451,11 @@ export const FORM_TYPE_METADATA: Record<
 export type OCRStatus = 'pending' | 'processing' | 'completed' | 'failed' | 'validated';
 
 /** Why a failed scan failed. Blank on every other status, and on rows from before 0006. */
-export type OCRFailureReason = 'nothing_found' | 'processing_error';
+export type OCRFailureReason =
+  | 'nothing_found'
+  | 'processing_error'
+  | 'service_unavailable'
+  | 'no_reader';
 
 export interface OCRResult {
   status: OCRStatus;
@@ -1459,6 +1463,21 @@ export interface OCRResult {
   confidence_scores: Record<string, number>;
   overall_confidence: number;
   user_validated: boolean;
+  /** Who read the file: a hosted AI company, the no-AI reader, or nobody yet. */
+  read_by: 'ai' | 'local' | null;
+  /** A credit report read with some accounts possibly missing. */
+  incomplete: boolean;
+  drafts_added: number;
+  /** The read never finished (a stuck row), so the page cannot call it read. */
+  unfinished: boolean;
+}
+
+/** What `GET /documents/readers/` says can read an upload on this server. */
+export interface DocumentReaders {
+  hosted: { company: string; passes_to?: string }[];
+  local: 'full' | 'text_pdf' | false;
+  /** Whether the server keeps an uploaded file, so "Try again" has a file to read. */
+  persist: boolean;
 }
 
 export interface UploadedDocument {

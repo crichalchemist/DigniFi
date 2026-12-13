@@ -9,6 +9,7 @@ from apps.documents.services.processor import (
     ExtractionResult,
     opendataloader_pdf,
 )
+from apps.documents.services.readers import Deadline, Slot
 from apps.documents.tests.builders import scanned_pdf, text_pdf
 
 
@@ -24,7 +25,7 @@ def mock_provider():
 
 @pytest.fixture
 def processor(mock_provider):
-    return DocumentProcessor(provider=mock_provider)
+    return DocumentProcessor([Slot("openai", mock_provider)])
 
 
 @pytest.mark.parametrize(
@@ -33,7 +34,7 @@ def processor(mock_provider):
     ids=["jpeg", "png"],
 )
 def test_an_image_routes_to_vision(processor, mock_provider, image_bytes, mime_type):
-    result = processor.process(image_bytes, mime_type, DocumentType.CREDITOR_BILL)
+    result = processor.process(image_bytes, mime_type, DocumentType.CREDITOR_BILL, Deadline(25))
 
     assert isinstance(result, ExtractionResult)
     call_args = mock_provider.extract.call_args
@@ -41,7 +42,7 @@ def test_an_image_routes_to_vision(processor, mock_provider, image_bytes, mime_t
 
 
 def test_extraction_result_parses_fields(processor):
-    result = processor.process(b"\xff\xd8", "image/jpeg", DocumentType.CREDITOR_BILL)
+    result = processor.process(b"\xff\xd8", "image/jpeg", DocumentType.CREDITOR_BILL, Deadline(25))
     assert result.fields["creditor_name"] == "Chase"
     assert result.confidence["overall"] == 85
     assert result.detected_type == DocumentType.CREDITOR_BILL
@@ -51,7 +52,7 @@ def test_an_unparseable_reply_is_recorded_without_its_text(processor, mock_provi
     # error_message is an operations field, and a reply can quote the filer's document.
     reply = "Jordan Sample, SSN 900-12-3456, owes $1,284.50"
     mock_provider.extract.return_value = reply
-    result = processor.process(b"\xff\xd8", "image/jpeg", DocumentType.CREDITOR_BILL)
+    result = processor.process(b"\xff\xd8", "image/jpeg", DocumentType.CREDITOR_BILL, Deadline(25))
     assert result.error == f"model reply was not valid JSON ({len(reply)} characters)"
     assert "900-12-3456" not in result.error
     assert result.fields == {}
@@ -69,7 +70,9 @@ def test_pdf_falls_back_to_vision_when_java_missing(processor, mock_provider):
             "apps.documents.services.processor._pdf_to_page_images",
             return_value=[fake_page_image],
         ):
-            result = processor.process(b"%PDF-1.4", "application/pdf", DocumentType.CREDITOR_BILL)
+            result = processor.process(
+                b"%PDF-1.4", "application/pdf", DocumentType.CREDITOR_BILL, Deadline(25)
+            )
 
     assert result.error == ""
     call_args = mock_provider.extract.call_args
@@ -83,7 +86,9 @@ def test_pdf_falls_back_to_vision_when_opendataloader_not_installed(processor, m
             "apps.documents.services.processor._pdf_to_page_images",
             return_value=[fake_page_image],
         ):
-            result = processor.process(b"%PDF-1.4", "application/pdf", DocumentType.CREDITOR_BILL)
+            result = processor.process(
+                b"%PDF-1.4", "application/pdf", DocumentType.CREDITOR_BILL, Deadline(25)
+            )
 
     assert result.error == ""
     call_args = mock_provider.extract.call_args
@@ -109,7 +114,7 @@ class TestRealJvmContract:
             ]
         )
 
-        result = processor.process(pdf, "application/pdf", DocumentType.CREDITOR_BILL)
+        result = processor.process(pdf, "application/pdf", DocumentType.CREDITOR_BILL, Deadline(25))
 
         images, prompt = mock_provider.extract.call_args[0]
         assert images == []
@@ -125,7 +130,7 @@ class TestRealJvmContract:
             letterhead="Lakeshore Medical Billing",
         )
 
-        processor.process(pdf, "application/pdf", DocumentType.CREDITOR_BILL)
+        processor.process(pdf, "application/pdf", DocumentType.CREDITOR_BILL, Deadline(25))
 
         _images, prompt = mock_provider.extract.call_args[0]
         assert "Lakeshore Medical Billing" in prompt
@@ -133,7 +138,7 @@ class TestRealJvmContract:
     def test_real_jvm_sends_a_scanned_pdf_to_vision(self, processor, mock_provider):
         pdf = scanned_pdf([(200, 300), (300, 300)])
 
-        processor.process(pdf, "application/pdf", DocumentType.CREDITOR_BILL)
+        processor.process(pdf, "application/pdf", DocumentType.CREDITOR_BILL, Deadline(25))
 
         images, _prompt = mock_provider.extract.call_args[0]
         assert len(images) == 2

@@ -359,6 +359,33 @@ export const handlers = [
     HttpResponse.json({ id: 1, status: 'processing' }, { status: 202 })
   ),
 
+  http.get(`${API}/documents/`, () => HttpResponse.json([])),
+
+  // Before `/documents/:id/`, which would otherwise take `readers/` for an id.
+  http.get(`${API}/documents/readers/`, () =>
+    HttpResponse.json({ hosted: [{ company: 'OpenAI' }], local: false, persist: true })
+  ),
+
+  http.post(`${API}/documents/:id/reread/`, ({ params }) =>
+    HttpResponse.json({
+      id: Number(params.id),
+      document_type: 'creditor_bill',
+      original_filename: 'bill.pdf',
+      uploaded_at: '2026-01-20T10:00:00Z',
+      ocr_result: {
+        status: 'completed',
+        failure_reason: '',
+        confidence_scores: {},
+        overall_confidence: 0.9,
+        user_validated: false,
+        read_by: 'ai',
+        incomplete: false,
+        drafts_added: 1,
+        unfinished: false,
+      },
+    })
+  ),
+
   http.get(`${API}/documents/:id/`, ({ params }) =>
     HttpResponse.json({
       id: Number(params.id),
@@ -371,6 +398,10 @@ export const handlers = [
         confidence_scores: {},
         overall_confidence: 0.9,
         user_validated: false,
+        read_by: 'ai',
+        incomplete: false,
+        drafts_added: 0,
+        unfinished: false,
       },
     })
   ),

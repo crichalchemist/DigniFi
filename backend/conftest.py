@@ -31,6 +31,15 @@ def _fill_forms_on_a_fixed_day(monkeypatch):
     monkeypatch.setattr("apps.districts.dated_tables._today", lambda: date(2026, 10, 16))
 
 
+@pytest.fixture(autouse=True)
+def _forget_failed_ocr_slots():
+    # readers.MEMORY remembers a failed slot for a minute or ten, per process. A fresh one
+    # before each test keeps one test's failure from skipping a slot in the next.
+    from apps.documents.services import readers
+
+    readers.MEMORY = readers.SlotMemory()
+
+
 @pytest.fixture
 def poverty_2026(db):
     # The 2026 HHS poverty guideline, which 0005_poverty_guideline_2026 loads. A transactional

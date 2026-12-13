@@ -14,6 +14,7 @@ google-genai>=0.8
 openai==1.60.0
 anthropic==2.9.0
 pymupdf==1.27.2.3
+pillow==13.0.0
 cryptography==44.0.1
 # WhiteNoiseMiddleware is wired in settings/base.py, so every environment needs it
 whitenoise[brotli]~=6.9.0

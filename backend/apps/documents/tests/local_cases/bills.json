@@ -1,0 +1,319 @@
+[
+ {
+  "name": "hospital_plain",
+  "text": "SYNTHETIC TEST DOCUMENT\nBrightwater Regional Hospital\n400 Example Way\nSpringfield, IL 62701\n\nPatient statement\nAccount number: 77120456\nCharges for radiology and laboratory services\nAmount due  $1,034.81\nDue date 01/15/2027",
+  "expect": {
+   "creditor_name": "Brightwater Regional Hospital",
+   "account_number": "77120456",
+   "creditor_type": "medical",
+   "amount_owed": "1034.81"
+  }
+ },
+ {
+  "name": "card_new_balance",
+  "text": "SYNTHETIC TEST DOCUMENT\nMaple Ridge Bank\nP.O. Box 1000\nColumbus, OH 43215\n\nCredit card statement\nAcct # 4111-0000-5555\nPrevious balance  $812.40\nPayments  $200.00\nNew balance  $955.12\nMinimum payment due  $35.00\nCredit limit  $5,000.00\nAvailable credit  $4,044.88",
+  "expect": {
+   "creditor_name": "Maple Ridge Bank",
+   "account_number": "4111-0000-5555",
+   "creditor_type": "credit_card",
+   "amount_owed": "955.12"
+  }
+ },
+ {
+  "name": "utility_total_due",
+  "text": "SYNTHETIC TEST DOCUMENT\nLakeview Electric & Gas\n12 Sample Road\nPeoria, IL 61602\n\nService address 98 Oak Lane\nAccount no. 20034419\nUsage 640 kWh\nPrevious balance $60.00\nTotal amount due $142.37",
+  "expect": {
+   "creditor_name": "Lakeview Electric & Gas",
+   "account_number": "20034419",
+   "creditor_type": "utility",
+   "amount_owed": "142.37"
+  }
+ },
+ {
+  "name": "student_servicer",
+  "text": "SYNTHETIC TEST DOCUMENT\nCardinal Education Servicing\nBox 9000\nMadison, WI 53703\n\nStudent loan statement\nAccount number: 55881207\nBalance due $312.00",
+  "expect": {
+   "creditor_name": "Cardinal Education Servicing",
+   "account_number": "55881207",
+   "creditor_type": "student_loan",
+   "amount_owed": "312.00"
+  }
+ },
+ {
+  "name": "collection_other",
+  "text": "SYNTHETIC TEST DOCUMENT\nHarborview Recovery Group\n88 Demo Street\nGary, IN 46401\n\nAccount number: 90017733\nPay this amount $250.00",
+  "expect": {
+   "creditor_name": "Harborview Recovery Group",
+   "account_number": "90017733",
+   "creditor_type": "other",
+   "amount_owed": "250.00"
+  }
+ },
+ {
+  "name": "no_amount_label",
+  "text": "SYNTHETIC TEST DOCUMENT\nNorthgate Dental Clinic\n5 Example Plaza\nAurora, IL 60505\n\nAccount number: 33102245\nPrevious balance $90.00\nMinimum payment $20.00",
+  "expect": {
+   "creditor_name": "Northgate Dental Clinic",
+   "account_number": "33102245",
+   "creditor_type": "medical"
+  }
+ },
+ {
+  "name": "two_labels_agree",
+  "text": "SYNTHETIC TEST DOCUMENT\nPrairie State Water\n7 Sample Ave\nJoliet, IL 60432\n\nAccount number: 61120987\nBalance due $48.60\nTotal due $48.60",
+  "expect": {
+   "creditor_name": "Prairie State Water",
+   "account_number": "61120987",
+   "creditor_type": "utility",
+   "amount_owed": "48.60"
+  }
+ },
+ {
+  "name": "two_labels_disagree",
+  "text": "SYNTHETIC TEST DOCUMENT\nEastfield Card Services\nPO Box 22\nDayton, OH 45401\n\nCredit card\nAccount number: 70012345\nNew balance $400.00\nAmount due $25.00",
+  "expect": {
+   "creditor_name": "Eastfield Card Services",
+   "account_number": "70012345",
+   "creditor_type": "credit_card"
+  }
+ },
+ {
+  "name": "table_row_layout",
+  "text": "SYNTHETIC TEST DOCUMENT\nSummit Phone Co\n1 Demo Court\nRockford, IL 61101\n\nAccount # 80099123\nPrevious balance    $20.00    Current balance    $77.45\nMinimum amount due   $10.00",
+  "expect": {
+   "creditor_name": "Summit Phone Co",
+   "account_number": "80099123",
+   "creditor_type": "other",
+   "amount_owed": "77.45"
+  }
+ },
+ {
+  "name": "value_on_next_line",
+  "text": "SYNTHETIC TEST DOCUMENT\nRiverbend Medical Billing\n3 Sample Drive\nChicago, IL 60601\n\nPatient account no: 12009876\nAmount Due\n$215.00",
+  "expect": {
+   "creditor_name": "Riverbend Medical Billing",
+   "account_number": "12009876",
+   "creditor_type": "medical",
+   "amount_owed": "215.00"
+  }
+ },
+ {
+  "name": "car_loan_stays_other",
+  "text": "SYNTHETIC TEST DOCUMENT\nCrestline Auto Finance\n10 Demo Blvd\nNaperville, IL 60540\n\nAuto loan statement\nVehicle: 2015 sedan\nAccount number: 44120098\nAmount due $389.10",
+  "expect": {
+   "creditor_name": "Crestline Auto Finance",
+   "account_number": "44120098",
+   "creditor_type": "other",
+   "amount_owed": "389.10"
+  }
+ },
+ {
+  "name": "mortgage_stays_other",
+  "text": "SYNTHETIC TEST DOCUMENT\nOakhaven Home Lending\n2 Sample Plaza\nEvanston, IL 60201\n\nMortgage statement\nAccount number: 31007754\nAmount due $1,205.55",
+  "expect": {
+   "creditor_name": "Oakhaven Home Lending",
+   "account_number": "31007754",
+   "creditor_type": "other",
+   "amount_owed": "1205.55"
+  }
+ },
+ {
+  "name": "logo_only_header",
+  "text": "SYNTHETIC TEST DOCUMENT\n[LOGO]\nStatement date 12/01/2026\nBill to:\nJordan Q Sample\n14 Example Street\nSpringfield, IL 62701\nAccount number: 10020030\nAmount due $64.00",
+  "expect": {
+   "creditor_name": "",
+   "account_number": "10020030",
+   "creditor_type": "other",
+   "amount_owed": "64.00"
+  }
+ },
+ {
+  "name": "no_account_label",
+  "text": "SYNTHETIC TEST DOCUMENT\nWillowbrook Pharmacy\n9 Demo Lane\nCicero, IL 60804\n\nBalance due $18.75",
+  "expect": {
+   "creditor_name": "Willowbrook Pharmacy",
+   "account_number": "",
+   "creditor_type": "medical",
+   "amount_owed": "18.75"
+  }
+ },
+ {
+  "name": "dropped_digit_in_text",
+  "text": "SYNTHETIC TEST DOCUMENT\nGranite Peak Bank\n6 Sample Way\nSpringfield, IL 62701\n\nCredit card account\nAccount number: 66120045\nNew balance $,034.81",
+  "expect": {
+   "creditor_name": "Granite Peak Bank",
+   "account_number": "66120045",
+   "creditor_type": "credit_card"
+  }
+ },
+ {
+  "name": "column_header_layout_takes_no_neighbour_column",
+  "text": "SYNTHETIC TEST DOCUMENT\nMaple Ridge Bank\nCredit card statement\nPrevious Balance    Payments    New Balance\n$812.40    $200.00    $955.12",
+  "expect": {
+   "creditor_name": "Maple Ridge Bank",
+   "account_number": "",
+   "creditor_type": "credit_card"
+  }
+ },
+ {
+  "name": "unlabelled_envelope_address_is_not_the_creditor",
+  "text": "SYNTHETIC TEST DOCUMENT\n[LOGO]\nStatement date 12/01/2026\nJordan Q Sample\n14 Example Street\nSpringfield, IL 62701\nAmount due $64.00",
+  "expect": {
+   "creditor_name": "",
+   "account_number": "",
+   "creditor_type": "other",
+   "amount_owed": "64.00"
+  }
+ },
+ {
+  "name": "negative_amount_is_a_credit",
+  "text": "SYNTHETIC TEST DOCUMENT\nMaple Ridge Bank\nAmount due -$25.00",
+  "expect": {
+   "creditor_name": "Maple Ridge Bank",
+   "account_number": "",
+   "creditor_type": "other"
+  }
+ },
+ {
+  "name": "parenthesised_amount_is_a_credit",
+  "text": "SYNTHETIC TEST DOCUMENT\nMaple Ridge Bank\nAmount due ($25.00)",
+  "expect": {
+   "creditor_name": "Maple Ridge Bank",
+   "account_number": "",
+   "creditor_type": "other"
+  }
+ },
+ {
+  "name": "cr_suffix_is_a_credit",
+  "text": "SYNTHETIC TEST DOCUMENT\nMaple Ridge Bank\nNew balance $25.00 CR",
+  "expect": {
+   "creditor_name": "Maple Ridge Bank",
+   "account_number": "",
+   "creditor_type": "other"
+  }
+ },
+ {
+  "name": "garbled_value_beside_a_valid_disagreeing_one",
+  "text": "SYNTHETIC TEST DOCUMENT\nGranite Peak Bank\nNew balance $,034.81\nAmount due $34.81",
+  "expect": {
+   "creditor_name": "Granite Peak Bank",
+   "account_number": "",
+   "creditor_type": "other"
+  }
+ },
+ {
+  "name": "account_number_runs_into_words_single_space",
+  "text": "SYNTHETIC TEST DOCUMENT\nAcme Power Cooperative\nAccount Number: 4417 Due Date 01/15/2025\nAmount due  $45.00",
+  "expect": {
+   "creditor_name": "Acme Power Cooperative",
+   "account_number": "4417",
+   "creditor_type": "other",
+   "amount_owed": "45.00"
+  }
+ },
+ {
+  "name": "account_groups_then_words_single_space",
+  "text": "SYNTHETIC TEST DOCUMENT\nAcme Power Cooperative\nAcct # 1234 5678 9012 Service Period 11/01/2025\nAmount due  $45.00",
+  "expect": {
+   "creditor_name": "Acme Power Cooperative",
+   "account_number": "1234 5678 9012",
+   "creditor_type": "other",
+   "amount_owed": "45.00"
+  }
+ },
+ {
+  "name": "account_then_a_date_single_space",
+  "text": "SYNTHETIC TEST DOCUMENT\nAcme Power Cooperative\nAccount Number: 4417 2290 11/01/2025\nAmount due  $45.00",
+  "expect": {
+   "creditor_name": "Acme Power Cooperative",
+   "account_number": "4417 2290",
+   "creditor_type": "other",
+   "amount_owed": "45.00"
+  }
+ },
+ {
+  "name": "account_with_letters_mixed_into_digits_is_blank",
+  "text": "SYNTHETIC TEST DOCUMENT\nAcme Power Cooperative\nAccount Number: AB99 1234 5678\nAmount due  $45.00",
+  "expect": {
+   "creditor_name": "Acme Power Cooperative",
+   "account_number": "",
+   "creditor_type": "other",
+   "amount_owed": "45.00"
+  }
+ },
+ {
+  "name": "masked_account_number_keeps_its_x",
+  "text": "SYNTHETIC TEST DOCUMENT\nMaple Ridge Bank\nAccount Number: XXXX-XXXX-5555 Statement Date 11/20/2025\nNew balance  $955.12",
+  "expect": {
+   "creditor_name": "Maple Ridge Bank",
+   "account_number": "XXXX-XXXX-5555",
+   "creditor_type": "other",
+   "amount_owed": "955.12"
+  }
+ },
+ {
+  "name": "dollar_sign_then_a_space_is_a_garbled_reading",
+  "text": "SYNTHETIC TEST DOCUMENT\nAcme Power Cooperative\nAmount Due: $ 45.00\nNew Balance: $1,234.56",
+  "expect": {
+   "creditor_name": "Acme Power Cooperative",
+   "account_number": "",
+   "creditor_type": "other"
+  }
+ },
+ {
+  "name": "dollar_sign_read_as_s_is_a_garbled_reading",
+  "text": "SYNTHETIC TEST DOCUMENT\nAcme Power Cooperative\nAmount Due: S45.00\nNew Balance: $1,234.56",
+  "expect": {
+   "creditor_name": "Acme Power Cooperative",
+   "account_number": "",
+   "creditor_type": "other"
+  }
+ },
+ {
+  "name": "same_line_labels_that_disagree_leave_it_blank",
+  "text": "SYNTHETIC TEST DOCUMENT\nAcme Power Cooperative\nAmount Due $45.00 Current Balance $1,234.56",
+  "expect": {
+   "creditor_name": "Acme Power Cooperative",
+   "account_number": "",
+   "creditor_type": "other"
+  }
+ },
+ {
+  "name": "same_line_labels_that_agree_keep_it",
+  "text": "SYNTHETIC TEST DOCUMENT\nAcme Power Cooperative\nAmount Due $45.00 Total Due $45.00",
+  "expect": {
+   "creditor_name": "Acme Power Cooperative",
+   "account_number": "",
+   "creditor_type": "other",
+   "amount_owed": "45.00"
+  }
+ },
+ {
+  "name": "minimum_amount_due_later_on_the_line_is_not_a_second_label",
+  "text": "SYNTHETIC TEST DOCUMENT\nSummit Phone Co\nCurrent balance $77.45 Minimum amount due $10.00",
+  "expect": {
+   "creditor_name": "Summit Phone Co",
+   "account_number": "",
+   "creditor_type": "other",
+   "amount_owed": "77.45"
+  }
+ },
+ {
+  "name": "opendataloader_large_letterhead_and_folded_labels",
+  "text": "# Lakeshore Electric Cooperative\n\nSYNTHETIC TEST DOCUMENT Account Number: 4417-2290-15 Statement Date: 11/20/2025 Amount Due: $84.12 Due Date: 12/15/2025\n\n",
+  "expect": {
+   "creditor_name": "Lakeshore Electric Cooperative",
+   "account_number": "4417-2290-15",
+   "creditor_type": "utility"
+  }
+ },
+ {
+  "name": "opendataloader_two_column_label_table_folds_into_a_paragraph",
+  "text": "# Prairie State Water\n\nSYNTHETIC TEST DOCUMENT\n\nAccount Number 6112 0987 Previous Balance $60.00 Amount Due $142.37 Due Date 12/15/2025\n\n",
+  "expect": {
+   "creditor_name": "Prairie State Water",
+   "account_number": "6112 0987",
+   "creditor_type": "utility"
+  }
+ }
+]

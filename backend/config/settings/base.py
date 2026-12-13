@@ -165,6 +165,7 @@ REST_FRAMEWORK = {
     "EXCEPTION_HANDLER": "apps.audit.exception_handler.upl_aware_exception_handler",
     "DEFAULT_THROTTLE_RATES": {
         "auth": "30/minute",  # Login/register — relaxed for dev, stricter in production
+        "reread": "10/minute",  # Try again on a kept upload
         "polish": "10/minute",  # Line 43 AI polish: one press sends the filer's words once
     },
 }
@@ -245,11 +246,28 @@ PDF_OUTPUT_DIRECTORY = MEDIA_ROOT / "generated_forms"
 GEMINI_API_KEY = env("GEMINI_API_KEY", default="")
 OPENAI_API_KEY = env("OPENAI_API_KEY", default="")
 
-# Which provider _get_processor() builds: "openai" or "gemini".
-# OCR_MODEL overrides the provider's own default model when set, so a model
-# change is a config var rather than a deploy.
+# Hosted OCR slots (build_readers in apps/documents/services/readers.py). Slot 1 is
+# OCR_PROVIDER ("openai", "gemini" or "openrouter"); slot 2 is OCR_PROVIDER_2, off when empty.
+# OCR_MODEL overrides a provider's own default model, so a model change is a config var
+# rather than a deploy. Slot 1's key is OCR_API_KEY, else OPENAI_API_KEY or GEMINI_API_KEY.
+# An empty OCR_BASE_URL on an "openai" slot 1 leaves the SDK's own OPENAI_BASE_URL reading.
 OCR_PROVIDER = env("OCR_PROVIDER", default="openai")
+OCR_API_KEY = env("OCR_API_KEY", default="")
 OCR_MODEL = env("OCR_MODEL", default="")
+OCR_BASE_URL = env("OCR_BASE_URL", default="")
+OCR_PROVIDER_2 = env("OCR_PROVIDER_2", default="")
+OCR_API_KEY_2 = env("OCR_API_KEY_2", default="")
+OCR_MODEL_2 = env("OCR_MODEL_2", default="")
+OCR_BASE_URL_2 = env("OCR_BASE_URL_2", default="")
+# "auto" uses the local reader when it is installed; "off" never does. Case is ignored, and any
+# other value is ImproperlyConfigured when the readers are built.
+OCR_LOCAL = env("OCR_LOCAL", default="auto")
+# Seconds from a request's arrival to its last hosted call, and the cap on one call.
+OCR_DEADLINE_SECONDS = 25
+OCR_CALL_TIMEOUT_SECONDS = 8
+# Whether a stored upload outlives a restart, so "Try again" has a file to read. Nothing deletes
+# an upload either way; this only says whether the disk keeps it.
+UPLOADS_PERSIST = True
 
 # The line 43 polish (3h4 spec §5). Empty by default: the button needs AI_POLISH_PROVIDER=anthropic
 # and a key. With no provider or no key the page shows no polish button, and a request raises
@@ -272,8 +290,6 @@ DOCUMENT_RETENTION_DAYS = 22
 DOCUMENT_DELETION_WARNING_DAYS = 7
 
 # OCR Processing
-OCR_TIMEOUT_SECONDS = 30  # Synchronous request timeout
-OCR_MAX_RETRIES = 3
 OCR_CONFIDENCE_THRESHOLD_HIGH = 90
 OCR_CONFIDENCE_THRESHOLD_MEDIUM = 70
 

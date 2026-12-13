@@ -1035,6 +1035,27 @@ export function IntakeWizard() {
     }
   };
 
+  // "Add documents" (5-0a, A1): saves the step as autosave would, then goes to the upload page.
+  // A failed save keeps the filer here with the save error showing. A step whose checks fail
+  // can't be saved, so it is a failed save too (R-F1): leaving would unmount the wizard and lose
+  // every edit since the last save. Focus goes to the first box the step marks invalid, whose own
+  // message says what is wrong. It shares Continue's press guard.
+  const handleAddDocuments = async () => {
+    if (!session || pressInFlightRef.current) return;
+    pressInFlightRef.current = true;
+    try {
+      if (!canProceed && !ALWAYS_AUTOSAVE_STEPS.includes(currentStepKey ?? '')) {
+        document.querySelector<HTMLElement>('#main-content [aria-invalid="true"]')?.focus();
+        return;
+      }
+      const saved = await saveNow();
+      if (!saved) return;
+      navigate(`/documents?from=${currentStepKey}`);
+    } finally {
+      pressInFlightRef.current = false;
+    }
+  };
+
   // Go Back, and the "Go to" button beside each gap, move without update_step: current_step
   // stays where Continue last put it.
   const moveToStep = (stepNumber: number) => {
@@ -1428,6 +1449,7 @@ export function IntakeWizard() {
       case 'income_info':
         return (
           <IncomeInfoStep
+            onAddDocuments={handleAddDocuments}
             initialData={incomeData}
             onDataChange={setIncomeData}
             onValidationChange={setCanProceed}
@@ -1497,6 +1519,7 @@ export function IntakeWizard() {
       case 'debts':
         return (
           <DebtsStep
+            onAddDocuments={handleAddDocuments}
             rows={debtsData}
             onRowsChange={setDebtsData}
             noDebts={noDebts}
@@ -1695,6 +1718,9 @@ export function IntakeWizard() {
       onNext={handleNext}
       onPrevious={handlePrevious}
       onComplete={handleComplete}
+      onAddDocuments={
+        currentStepKey && currentStepKey !== 'debtor_info' ? handleAddDocuments : undefined
+      }
       canGoNext={canProceed && gate === null}
       canGoPrevious={currentStepNumber > 1}
       isLastStep={currentStepNumber === WIZARD_STEPS.length}

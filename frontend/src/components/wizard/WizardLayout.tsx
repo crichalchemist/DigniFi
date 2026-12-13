@@ -13,6 +13,8 @@ import { useIntake } from '../../context/IntakeContext';
 import { useFocusManagement } from '../../hooks/useFocusManagement';
 import { trackEvent } from '../../utils/analytics';
 import type { SaveStatus } from '../../hooks/useAutoSave';
+import { AddDocumentsLink } from './AddDocumentsLink';
+import { WIZARD_STEPS } from '../../constants/wizardSteps';
 
 interface WizardStep {
   number: number;
@@ -26,6 +28,8 @@ interface WizardLayoutProps {
   onNext?: () => void | Promise<void>;
   onPrevious?: () => void;
   onComplete?: () => void | Promise<void>;
+  /** Saves the step, then goes to the upload page; absent on the first step (5-0a, A1) */
+  onAddDocuments?: () => void | Promise<void>;
   nextButtonText?: string;
   previousButtonText?: string;
   completeButtonText?: string;
@@ -46,6 +50,7 @@ export function WizardLayout({
   onNext,
   onPrevious,
   onComplete,
+  onAddDocuments,
   nextButtonText = 'Continue',
   previousButtonText = 'Go Back',
   completeButtonText = 'Complete Intake',
@@ -195,6 +200,14 @@ export function WizardLayout({
               >
                 {previousButtonText}
               </Button>
+            )}
+
+            {onAddDocuments && (
+              <AddDocumentsLink
+                onAddDocuments={onAddDocuments}
+                from={WIZARD_STEPS[currentStepNumber - 1]?.key ?? ''}
+                className="wizard-add-documents"
+              />
             )}
 
             {/* Spacer to push next button to right */}

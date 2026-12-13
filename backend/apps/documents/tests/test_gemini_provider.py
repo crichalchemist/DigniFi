@@ -1,6 +1,5 @@
 """Unit tests for GeminiProvider."""
 
-import os
 from unittest.mock import MagicMock, patch
 
 import pytest
@@ -10,17 +9,16 @@ from apps.documents.services.providers.gemini import GeminiProvider
 
 @pytest.fixture
 def mock_genai_client():
-    with patch.dict(os.environ, {"GEMINI_API_KEY": "test-key"}):
-        with patch("apps.documents.services.providers.gemini.genai") as mock_genai:
-            mock_response = MagicMock()
-            mock_response.text = '{"document_type": "pay_stub"}'
-            mock_genai.Client.return_value.models.generate_content.return_value = mock_response
-            yield mock_genai.Client.return_value
+    with patch("apps.documents.services.providers.gemini.genai") as mock_genai:
+        mock_response = MagicMock()
+        mock_response.text = '{"document_type": "pay_stub"}'
+        mock_genai.Client.return_value.models.generate_content.return_value = mock_response
+        yield mock_genai.Client.return_value
 
 
 @pytest.fixture
 def provider(mock_genai_client):
-    return GeminiProvider()
+    return GeminiProvider("gemini-2.0-flash", "test-key", None, 8)
 
 
 class TestGeminiProviderClassify:
@@ -50,10 +48,9 @@ class TestGeminiProviderExtract:
 
     def test_returns_empty_string_on_none_response(self, mock_genai_client):
         mock_genai_client.models.generate_content.return_value.text = None
-        with patch.dict(os.environ, {"GEMINI_API_KEY": "test-key"}):
-            with patch("apps.documents.services.providers.gemini.genai") as mock_g:
-                mock_g.Client.return_value = mock_genai_client
-                p = GeminiProvider()
+        with patch("apps.documents.services.providers.gemini.genai") as mock_g:
+            mock_g.Client.return_value = mock_genai_client
+            p = GeminiProvider("gemini-2.0-flash", "test-key", None, 8)
         result = p.extract([], "Extract")
         assert result == ""
 

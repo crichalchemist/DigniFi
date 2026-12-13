@@ -7,7 +7,6 @@ the document.
 
 import importlib
 import json
-import os
 from unittest.mock import MagicMock, patch
 
 import environ
@@ -59,21 +58,21 @@ def uploaded_bill(db, settings, tmp_path):
 
 
 @pytest.fixture
-def openai_sdk():
-    with patch.dict(os.environ, {"OPENAI_API_KEY": "test-key"}):
-        with patch("apps.documents.services.providers.openai_provider.OpenAI") as client_cls:
-            reply = MagicMock()
-            reply.choices[0].message.content = CANNED_BILL
-            client_cls.return_value.chat.completions.create.return_value = reply
-            yield client_cls.return_value
+def openai_sdk(settings):
+    settings.OPENAI_API_KEY = "test-key"
+    with patch("apps.documents.services.providers.openai_provider.OpenAI") as client_cls:
+        reply = MagicMock()
+        reply.choices[0].message.content = CANNED_BILL
+        client_cls.return_value.chat.completions.create.return_value = reply
+        yield client_cls.return_value
 
 
 @pytest.fixture
-def gemini_sdk():
-    with patch.dict(os.environ, {"GEMINI_API_KEY": "test-key"}):
-        with patch("apps.documents.services.providers.gemini.genai") as genai:
-            genai.Client.return_value.models.generate_content.return_value.text = CANNED_BILL
-            yield genai.Client.return_value
+def gemini_sdk(settings):
+    settings.GEMINI_API_KEY = "test-key"
+    with patch("apps.documents.services.providers.gemini.genai") as genai:
+        genai.Client.return_value.models.generate_content.return_value.text = CANNED_BILL
+        yield genai.Client.return_value
 
 
 def test_a_deploy_that_names_no_provider_reads_uploads_with_openai(monkeypatch):

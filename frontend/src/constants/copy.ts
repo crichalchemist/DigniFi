@@ -3052,3 +3052,91 @@ export const GUIDE_DROP_BOX_HOURS: Record<string, string> = {
   eastern: '7:00 AM to 6:00 PM',
   western: '7:30 AM to 5:15 PM',
 };
+
+// ---- Upload page (step 5-0a). The 24 C-48 sentences are the owner's, approved 2026-12-11 (spec §9.1).
+// Placeholders: {company}, {company2}, {passes_to}, {link}.
+// DRAFT: counsel C-48
+export const UPLOAD_DISCLOSURE_FIRST =
+  'To read your documents, we send them to {company}, an outside AI service.';
+// DRAFT: counsel C-48
+export const UPLOAD_DISCLOSURE_SECOND = "If {company} isn't working, we send them to {company2}.";
+// DRAFT: counsel C-48
+export const UPLOAD_DISCLOSURE_PASSES_TO =
+  "{company} then sends them on to {passes_to}, or to a firm that runs {passes_to}'s AI.";
+// DRAFT: counsel C-48
+export const UPLOAD_DISCLOSURE_PASSES_TO_UNKNOWN =
+  '{company} then sends them on to an AI company it picks.';
+// DRAFT: counsel C-48
+export const UPLOAD_DISCLOSURE_LOCAL_FALLBACK =
+  'If no AI service is working, a program on the computer that runs DigniFi tries to read them instead. That program does not send them anywhere.';
+// DRAFT: counsel C-48
+export const UPLOAD_DISCLOSURE_LOCAL_ONLY =
+  'To read your documents, we use a program on the computer that runs DigniFi. Your documents do not leave that computer.';
+// DRAFT: counsel C-48
+export const UPLOAD_DISCLOSURE_TEXT_PDF_ONLY =
+  'This program can read PDFs that already contain text, but not photos or scans.';
+// DRAFT: counsel C-48
+export const UPLOAD_NO_READER =
+  "We can't read uploaded documents here. You can skip this step and type your information in by hand.";
+// DRAFT: counsel C-48
+export const UPLOAD_DISCLOSURE_OPT_OUT =
+  "If you'd rather not have your documents read this way, you can skip this step and type your information in by hand.";
+// DRAFT: counsel C-48
+export const UPLOAD_ROW_SERVICE_SAVED =
+  "The reading service isn't working right now. Your file is saved. You can try again later, or type the details in yourself.";
+// DRAFT: counsel C-48
+export const UPLOAD_TRY_AGAIN = 'Try again';
+// DRAFT: counsel C-48
+export const UPLOAD_ROW_SERVICE_NOT_KEPT =
+  "The reading service isn't working right now. You can upload this file again later, or type the details in yourself.";
+// DRAFT: counsel C-48
+export const UPLOAD_ROW_GONE =
+  "We can't read this file because we no longer have it. You can upload it again.";
+// DRAFT: counsel C-48
+export const UPLOAD_ROW_READ_LOCALLY =
+  'We read this file without AI. You can check what we found on the Amounts Owed step.';
+// DRAFT: counsel C-48
+export const UPLOAD_ROW_READ_LOCALLY_PAYSTUB =
+  "We read this file without AI, and only for the employer's name. It can show beside your employer box on the Income step.";
+// DRAFT: counsel C-48
+export const UPLOAD_ROW_INCOMPLETE =
+  'Some accounts may be missing. You can add any that are missing on the Amounts Owed step.';
+// DRAFT: counsel C-48
+export const UPLOAD_ROW_NO_EMPLOYER =
+  "We couldn't find the employer's name in this file. You can upload a different page, or type the name in yourself on the Income step.";
+// DRAFT: counsel C-48
+export const UPLOAD_ROW_NO_READER =
+  "We can't read this kind of file here. You can type the details in yourself.";
+// DRAFT: counsel C-48
+export const UPLOAD_EARLIER_TITLE = 'Earlier uploads';
+// DRAFT: counsel C-48
+export const UPLOAD_EARLIER_UNFINISHED = "We didn't finish reading this file.";
+// DRAFT: counsel C-48
+export const UPLOAD_NEW_DEBTS_WAITING =
+  'New debts from these files are waiting on the Amounts Owed step for you to check.';
+// DRAFT: counsel C-48
+export const UPLOAD_ADD_DOCUMENTS = 'Add documents';
+// DRAFT: counsel C-48
+export const UPLOAD_INCOME_HINT =
+  "A pay stub you add can show its employer's name here, beside your employer box. {link}";
+// DRAFT: counsel C-48
+export const UPLOAD_DEBTS_HINT =
+  'Bills and credit reports you add can show up here as debts, marked "From scan," for you to check. {link}';
+
+// The page's own sentences from before 5-0a, moved here unchanged (not C-48 words).
+export const UPLOAD_INTRO =
+  "You can upload bills, pay stubs, and a credit report. We'll try to read them. This step is optional.";
+export const UPLOAD_HELP_BILL =
+  'Bills or statements for money you owe. What we find will show up in the Amounts Owed step, marked "From scan." You can check or change it there.';
+export const UPLOAD_HELP_CREDIT_REPORT =
+  'Accounts with a balance will show up in the Amounts Owed step, marked "From scan." If you also uploaded a bill for the same account, it may show up twice. We may miss some, so please check that list.';
+export const UPLOAD_NOTHING_FOUND: Record<string, string> = {
+  creditor_bill:
+    "We couldn't find the name of the company you owe in this file. You can upload a different page, or add this bill yourself in a later step.",
+  pay_stub:
+    "We couldn't find the pay amount and pay dates in this file. You can upload a different page, or type your income in yourself in a later step.",
+  credit_report:
+    "We couldn't find any accounts in this file. You can upload a different file, or add your bills yourself in a later step.",
+};
+export const UPLOAD_COULD_NOT_READ =
+  "We couldn't read this file. You can try again, or type the details in yourself in a later step.";

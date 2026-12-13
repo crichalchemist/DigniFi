@@ -44,8 +44,18 @@ class AggregateIngestionService:
 
         total_monthly_gross = Decimal("0")
         valid_stubs = 0
-        most_recent_end = None
-        most_recent_employer: str = ""
+
+        # The employer hint comes from the latest-uploaded completed stub that names one,
+        # whether or not that stub has the figures the gross needs (a local read has none).
+        employer_name = ""
+        for ocr in sorted(results, key=lambda r: r.document.uploaded_at, reverse=True):
+            try:
+                named = json.loads(ocr.extracted_data or "{}").get("employer_name")
+            except (ValueError, AttributeError):
+                continue
+            if isinstance(named, str) and named.strip():
+                employer_name = named.strip()
+                break
 
         for ocr in results:
             try:
@@ -61,10 +71,6 @@ class AggregateIngestionService:
 
                 total_monthly_gross += monthly_gross
                 valid_stubs += 1
-
-                if most_recent_end is None or parsed.pay_period_end > most_recent_end:
-                    most_recent_end = parsed.pay_period_end
-                    most_recent_employer = parsed.employer_name or ""
             except Exception as e:
                 # The exception text quotes the pay-stub values; log only its class.
                 logger.warning(
@@ -80,12 +86,18 @@ class AggregateIngestionService:
                 ingest_key="paystub.gross",
                 defaults={"value": str(avg_monthly_gross)},
             )
+        else:
+            IngestedAggregate.objects.filter(
+                session_id=session_id, ingest_key="paystub.gross"
+            ).delete()
+
+        if employer_name:
             IngestedAggregate.objects.update_or_create(
                 session_id=session_id,
                 ingest_key="paystub.employer_name",
-                defaults={"value": most_recent_employer},
+                defaults={"value": employer_name},
             )
         else:
             IngestedAggregate.objects.filter(
-                session_id=session_id, ingest_key__startswith="paystub."
+                session_id=session_id, ingest_key="paystub.employer_name"
             ).delete()

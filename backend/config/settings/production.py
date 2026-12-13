@@ -53,6 +53,7 @@ REST_FRAMEWORK = {  # noqa: F405
         "anon": "60/minute",
         "user": "120/minute",
         "auth": "5/minute",  # Login/register attempts per IP
+        "reread": "10/minute",  # Try again on a kept upload, per user
         "polish": "10/minute",  # Line 43 AI polish, per user
     },
 }
@@ -85,3 +86,8 @@ if SENTRY_DSN:
         logging.getLogger(__name__).warning(
             "Sentry initialization failed; continuing without error monitoring.", exc_info=True
         )
+
+# Stored uploads don't outlive a restart here (Heroku's disk is ephemeral), so "Try again" is off
+# and reread answers 410. Nothing deletes them: a file stays on the dyno's disk until the next
+# restart or deploy.
+UPLOADS_PERSIST = False

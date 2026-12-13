@@ -64,6 +64,9 @@ import {
   DELETE_HIDDEN,
   EXPENSES_LEGACY_UTILITIES,
   GUIDE_TITLE,
+  UPLOAD_ADD_DOCUMENTS,
+  UPLOAD_DEBTS_HINT,
+  UPLOAD_INCOME_HINT,
   HIDDEN_ANSWERS,
   ITIN_SAVED,
   LEGACY_REMOVE,
@@ -9330,5 +9333,210 @@ describe('IntakeWizard the guide on Review', { timeout: 15_000 }, () => {
     } finally {
       server.events.removeListener('request:start', record);
     }
+  });
+});
+
+// "Add documents" (5-0a, Task 10): a link on every step but the first, which saves the step and
+// goes to /documents?from=<step key>; the Income and Amounts Owed steps carry a sentence with it.
+describe('IntakeWizard Add documents', { timeout: 30_000 }, () => {
+  const addDocumentsLinks = () => screen.queryAllByRole('link', { name: UPLOAD_ADD_DOCUMENTS });
+  const incomeLoaded = {
+    ...onIncome,
+    income_info: {
+      marital_status: null,
+      monthly_gross_wages: '3100.50',
+      monthly_overtime: null,
+      monthly_tips: '0.00',
+      monthly_interest_and_dividends: null,
+      monthly_pension: null,
+      monthly_social_security: '99.50',
+      monthly_unemployment: null,
+      monthly_child_support: null,
+      monthly_alimony: null,
+      monthly_other_income: null,
+      monthly_income: null,
+      total_monthly_income: 3200,
+      created_at: '2026-10-01T10:00:00Z',
+    },
+    schedule_i_answers: {
+      ...LINES_11_13_NO,
+      employment_status: 'employed',
+      answered_on: '2026-10-16',
+    },
+  };
+
+  function DocumentsProbe() {
+    const location = useLocation();
+    return <p data-testid="documents-address">{location.pathname + location.search}</p>;
+  }
+  function renderAt(entry: string) {
+    localStorage.setItem('current_session_id', '1');
+    return render(
+      <MemoryRouter initialEntries={[entry]}>
+        <IntakeProvider>
+          <Routes>
+            <Route path="/intake" element={<IntakeWizard />} />
+            <Route path="/documents" element={<DocumentsProbe />} />
+          </Routes>
+        </IntakeProvider>
+      </MemoryRouter>
+    );
+  }
+  const serveIncome = (patchStatus = 200) => {
+    const bodies: unknown[] = [];
+    server.use(
+      http.get('http://localhost:8000/api/intake/sessions/:id/', () =>
+        HttpResponse.json(incomeLoaded)
+      ),
+      http.patch('http://localhost:8000/api/intake/sessions/:id/', async ({ request }) => {
+        bodies.push(await request.json());
+        return patchStatus === 200
+          ? HttpResponse.json(incomeLoaded)
+          : HttpResponse.json({ detail: 'nope' }, { status: patchStatus });
+      }),
+      http.post(
+        'http://localhost:8000/api/audit/logs/',
+        () => new HttpResponse(null, { status: 201 })
+      )
+    );
+    return bodies;
+  };
+
+  const footerLink = () =>
+    document.querySelector<HTMLAnchorElement>('.wizard-navigation a.wizard-add-documents');
+
+  it.each(WIZARD_STEPS.map((step) => step.key))(
+    'puts Add documents in the footer of %s, with one Continue and no link reading as Continue or Complete',
+    async (key) => {
+      renderAt(`/intake?step=${key}`);
+      await screen.findByRole('button', { name: /^(continue|complete intake)$/i });
+      await waitFor(() => {
+        if (key === 'debtor_info') expect(footerLink()).toBeNull();
+        else {
+          expect(footerLink()).not.toBeNull();
+          expect(footerLink()).toHaveAttribute('href', `/documents?from=${key}`);
+        }
+      });
+      expect(screen.getAllByRole('button', { name: /continue|complete/i })).toHaveLength(1);
+      expect(screen.queryAllByRole('link', { name: /continue|complete/i })).toHaveLength(0);
+    }
+  );
+
+  it('saves the step before leaving for the upload page', async () => {
+    const bodies: unknown[] = [];
+    let release: () => void = () => {};
+    const held = new Promise<void>((resolve) => {
+      release = resolve;
+    });
+    server.use(
+      http.get('http://localhost:8000/api/intake/sessions/:id/', () =>
+        HttpResponse.json(incomeLoaded)
+      ),
+      http.patch('http://localhost:8000/api/intake/sessions/:id/', async ({ request }) => {
+        bodies.push(await request.json());
+        await held;
+        return HttpResponse.json(incomeLoaded);
+      }),
+      http.post(
+        'http://localhost:8000/api/audit/logs/',
+        () => new HttpResponse(null, { status: 201 })
+      )
+    );
+    renderAt('/intake');
+    await screen.findByRole('heading', { name: /income/i, level: 2 });
+    await userEvent.click(footerLink()!);
+    await waitFor(() => expect(bodies.length).toBeGreaterThan(0));
+    await idle(500);
+    expect(screen.queryByTestId('documents-address')).not.toBeInTheDocument();
+    release();
+    expect(await screen.findByTestId('documents-address')).toHaveTextContent(
+      '/documents?from=income_info'
+    );
+  });
+
+  it.each([
+    ['ctrl', { ctrlKey: true }],
+    ['meta', { metaKey: true }],
+    ['shift', { shiftKey: true }],
+  ])('a %s-click saves first and goes in-app, never to a bare tab', async (_name, modifier) => {
+    const bodies = serveIncome();
+    renderAt('/intake');
+    await screen.findByRole('heading', { name: /income/i, level: 2 });
+    await waitFor(() => expect(screen.getByRole('button', { name: 'Continue' })).toBeEnabled());
+    const opened = vi.spyOn(window, 'open');
+    fireEvent.click(footerLink()!, modifier);
+    expect(await screen.findByTestId('documents-address')).toHaveTextContent(
+      '/documents?from=income_info'
+    );
+    expect(bodies.length).toBeGreaterThan(0);
+    expect(opened).not.toHaveBeenCalled();
+    opened.mockRestore();
+  });
+
+  it('a middle click sends nothing and does not navigate', async () => {
+    const bodies = serveIncome();
+    renderAt('/intake');
+    await screen.findByRole('heading', { name: /income/i, level: 2 });
+    const link = footerLink()!;
+    const event = new MouseEvent('auxclick', { bubbles: true, cancelable: true, button: 1 });
+    act(() => {
+      link.dispatchEvent(event);
+    });
+    await idle(500);
+    expect(event.defaultPrevented).toBe(true);
+    expect(bodies).toEqual([]);
+    expect(screen.queryByTestId('documents-address')).not.toBeInTheDocument();
+  });
+
+  it('stays on the step when the save before leaving fails', async () => {
+    serveIncome(500);
+    renderAt('/intake');
+    await screen.findByRole('heading', { name: /income/i, level: 2 });
+    await userEvent.click(addDocumentsLinks()[0]);
+    expect(await screen.findByText(/couldn't save just now/i)).toBeInTheDocument();
+    expect(screen.queryByTestId('documents-address')).not.toBeInTheDocument();
+    expect(screen.getByLabelText(/monthly wages/i)).toHaveValue(3100.5);
+  });
+
+  it('stays on a step whose checks fail, sends nothing and keeps what was typed', async () => {
+    // Spec §5.5 (R-F1): a step that can't be saved is a failed save. Leaving would unmount
+    // the wizard and lose every edit since the last save, so the press stays and points the
+    // filer at the box whose own message says what is wrong.
+    const bodies = serveIncome();
+    renderAt('/intake');
+    await screen.findByRole('heading', { name: /income/i, level: 2 });
+    const wages = screen.getByLabelText(/monthly wages/i);
+    await userEvent.clear(wages);
+    await userEvent.type(wages, '-5');
+    await idle(2500);
+    expect(screen.getByRole('button', { name: 'Continue' })).toBeDisabled();
+    await userEvent.click(addDocumentsLinks()[0]);
+    await idle(500);
+    expect(screen.queryByTestId('documents-address')).not.toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: /income/i, level: 2 })).toBeInTheDocument();
+    expect(bodies).toEqual([]);
+    expect(screen.getByLabelText(/monthly wages/i)).toHaveValue(-5);
+    expect(screen.getByLabelText(/monthly wages/i)).toHaveFocus();
+  });
+
+  it('Income shows the pay stub sentence with its link', async () => {
+    serveIncome();
+    renderAt('/intake');
+    await screen.findByRole('heading', { name: /income/i, level: 2 });
+    const [before] = UPLOAD_INCOME_HINT.split('{link}');
+    const sentence = await screen.findByText(
+      (_, el) => el?.tagName === 'P' && !!el.textContent?.startsWith(before)
+    );
+    expect(within(sentence).getByRole('link', { name: UPLOAD_ADD_DOCUMENTS })).toBeInTheDocument();
+  });
+
+  it('Amounts Owed shows the documents sentence with its link', async () => {
+    renderAt('/intake?step=debts');
+    await screen.findByRole('heading', { level: 2, name: 'Amounts Owed' });
+    const [before] = UPLOAD_DEBTS_HINT.split('{link}');
+    const sentence = await screen.findByText(
+      (_, el) => el?.tagName === 'P' && !!el.textContent?.startsWith(before)
+    );
+    expect(within(sentence).getByRole('link', { name: UPLOAD_ADD_DOCUMENTS })).toBeInTheDocument();
   });
 });

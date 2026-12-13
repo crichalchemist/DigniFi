@@ -1,6 +1,14 @@
 import { useEffect } from 'react';
-import { pollDocument, APIClientError } from '../../api/client';
-import type { OCRFailureReason } from '../../types/api';
+import { pollDocument, rereadDocument, APIClientError } from '../../api/client';
+import type { OCRFailureReason, OCRResult } from '../../types/api';
+import { UPLOAD_ROW_GONE, UPLOAD_TRY_AGAIN } from '../../constants/copy';
+import {
+  doneMessage,
+  failedMessage,
+  focusRowMessage,
+  patchFromOcr,
+  type RowMessage,
+} from './rowMessage';
 
 export type UploadStatus =
   | 'waiting'
@@ -9,7 +17,8 @@ export type UploadStatus =
   | 'done'
   | 'failed'
   | 'not_uploaded'
-  | 'unchecked';
+  | 'unchecked'
+  | 'gone';
 
 export interface QueueItem {
   /** Client-side key: a row exists before the server gives the file an id. */
@@ -21,10 +30,17 @@ export interface QueueItem {
   failureReason: OCRFailureReason | '';
   /** The upload was refused with a 400, which is how the server rejects a file type. */
   wrongFileType: boolean;
+  readBy?: OCRResult['read_by'];
+  incomplete?: boolean;
+  unfinished?: boolean;
+  /** Draft debts this file added, which the page says are waiting when it was read late. */
+  draftsAdded?: number;
 }
 
 interface UploadQueueProps {
   items: QueueItem[];
+  /** Whether the server keeps an uploaded file, so a failed read can be tried again. */
+  persist: boolean;
   onSettled: (key: number, patch: Partial<QueueItem>) => void;
 }
 
@@ -33,46 +49,46 @@ const CHECK_INTERVAL_MS = 3000;
 // is normally the final answer. This ceiling only stops a row from waiting forever.
 const GIVE_UP_AFTER_MS = 120000;
 
-const NOTHING_FOUND: Record<string, string> = {
-  creditor_bill:
-    "We couldn't find the name of the company you owe in this file. You can upload a different page, or add this bill yourself in a later step.",
-  pay_stub:
-    "We couldn't find the pay amount and pay dates in this file. You can upload a different page, or type your income in yourself in a later step.",
-  credit_report:
-    "We couldn't find any accounts in this file. You can upload a different file, or add your bills yourself in a later step.",
-};
-
-const COULD_NOT_READ =
-  "We couldn't read this file. You can try again, or type the details in yourself in a later step.";
-
-function statusText(item: QueueItem): string {
+function messageOf(item: QueueItem, persist: boolean): RowMessage {
+  const outcome = {
+    failure_reason: item.failureReason,
+    read_by: item.readBy ?? null,
+    incomplete: item.incomplete ?? false,
+    unfinished: item.unfinished ?? false,
+  };
+  const none = (text: string): RowMessage => ({ text, tryAgain: false, notes: [] });
   switch (item.status) {
     case 'waiting':
-      return 'Waiting…';
+      return none('Waiting…');
     case 'uploading':
     case 'checking':
-      return 'Reading your file…';
+      return none('Reading your file…');
     case 'done':
-      return '✓ Done';
+      return doneMessage(item.documentType, outcome);
     case 'failed':
-      return (
-        (item.failureReason === 'nothing_found' && NOTHING_FOUND[item.documentType]) ||
-        COULD_NOT_READ
-      );
+      return failedMessage(item.documentType, outcome, persist);
+    case 'gone':
+      return none(UPLOAD_ROW_GONE);
     case 'not_uploaded':
-      return item.wrongFileType
-        ? "This file didn't upload. You can try again. Please use a PDF, JPEG, or PNG file."
-        : "This file didn't upload. You can try again.";
+      return none(
+        item.wrongFileType
+          ? "This file didn't upload. You can try again. Please use a PDF, JPEG, or PNG file."
+          : "This file didn't upload. You can try again."
+      );
     case 'unchecked':
-      return "We couldn't check on this file. If we read it, what we found will still be used.";
+      return none(
+        "We couldn't check on this file. If we read it, what we found will still be used."
+      );
   }
 }
 
 function QueueRow({
   item,
+  persist,
   onSettled,
 }: {
   item: QueueItem;
+  persist: boolean;
   onSettled: UploadQueueProps['onSettled'];
 }) {
   const { key, docId, status } = item;
@@ -91,12 +107,12 @@ function QueueRow({
       try {
         const ocr = (await pollDocument(docId)).ocr_result;
         if (cancelled) return;
-        if (ocr?.status === 'completed' || ocr?.status === 'validated') {
-          onSettled(key, { status: 'done' });
-          return;
-        }
-        if (ocr?.status === 'failed') {
-          onSettled(key, { status: 'failed', failureReason: ocr.failure_reason ?? '' });
+        if (
+          ocr?.status === 'completed' ||
+          ocr?.status === 'validated' ||
+          ocr?.status === 'failed'
+        ) {
+          onSettled(key, patchFromOcr(ocr));
           return;
         }
         busyReplies = 0;
@@ -127,19 +143,64 @@ function QueueRow({
     };
   }, [key, docId, status, onSettled]);
 
+  // One press is one send. A 410 means the file is gone, a 409 that another tab is reading it
+  // (this row goes on checking), and anything else (a throttle, an outage, a stale tab) shows what
+  // the server now holds for the row; only if that read fails too does the row say it could not read.
+  const tryAgain = async () => {
+    if (docId === null) return;
+    onSettled(key, { status: 'uploading' });
+    try {
+      const doc = await rereadDocument(docId);
+      onSettled(key, patchFromOcr(doc.ocr_result));
+    } catch (err) {
+      if (err instanceof APIClientError && err.statusCode === 410) {
+        onSettled(key, { status: 'gone' });
+      } else if (err instanceof APIClientError && err.statusCode === 409) {
+        onSettled(key, { status: 'checking' });
+      } else {
+        try {
+          onSettled(key, patchFromOcr((await pollDocument(docId)).ocr_result));
+        } catch {
+          onSettled(key, { status: 'failed', failureReason: 'processing_error' });
+        }
+      }
+    }
+  };
+
+  const message = messageOf(item, persist);
   return (
     <li className="upload-queue-item">
       <span>{item.filename}</span>
-      <span aria-live="polite">{statusText(item)}</span>
+      <span aria-live="polite" tabIndex={-1}>
+        {message.text}
+      </span>
+      {message.notes.map((note) => (
+        <span key={note} className="upload-queue-note text-muted">
+          {note}
+        </span>
+      ))}
+      {message.tryAgain && docId !== null && (
+        <button
+          type="button"
+          className="button button--secondary button--sm"
+          onClick={(event) => {
+            // The button goes away as the row turns to uploading: keep focus in the row.
+            focusRowMessage(event.currentTarget);
+            tryAgain();
+          }}
+        >
+          {UPLOAD_TRY_AGAIN}
+        </button>
+      )}
     </li>
   );
 }
 
-export function UploadQueue({ items, onSettled }: UploadQueueProps) {
+export function UploadQueue({ items, persist, onSettled }: UploadQueueProps) {
   return (
     <ul aria-label="Upload queue" className="upload-queue">
       {items.map((item) => (
-        <QueueRow key={item.key} item={item} onSettled={onSettled} />
+        <QueueRow key={item.key} item={item} persist={persist} onSettled={onSettled} />
       ))}
     </ul>
   );
