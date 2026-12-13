@@ -929,5 +929,127 @@
    ],
    "incomplete": false
   }
+ },
+ {
+  "name": "a_second_acct_dot_no_dot_label_later_on_a_line_drops_the_account",
+  "text": "SYNTHETIC TEST DOCUMENT\nCredit report\n\nCreditor: Alpha Bank Beta Card\nAccount number: 1111-2222-3333 Acct. No. 4444-5555-6666\nBalance: $10.00",
+  "expect": {
+   "tradelines": [],
+   "incomplete": true
+  }
+ },
+ {
+  "name": "a_second_acct_no_label_with_no_colon_later_on_a_line_drops_the_account",
+  "text": "SYNTHETIC TEST DOCUMENT\nCredit report\n\nCreditor: Alpha Bank Beta Card\nAccount number: 1111-2222-3333 Acct No 4444-5555-6666\nBalance: $10.00",
+  "expect": {
+   "tradelines": [],
+   "incomplete": true
+  }
+ },
+ {
+  "name": "a_second_acct_no_label_with_no_spaces_later_on_a_line_drops_the_account",
+  "text": "SYNTHETIC TEST DOCUMENT\nCredit report\n\nCreditor: Alpha Bank Beta Card\nAccount number: 1111-2222-3333 Acct.No.4444-5555-6666\nBalance: $10.00",
+  "expect": {
+   "tradelines": [],
+   "incomplete": true
+  }
+ },
+ {
+  "name": "a_second_acct_no_label_with_its_colon_later_on_a_line_drops_the_account",
+  "text": "SYNTHETIC TEST DOCUMENT\nCredit report\n\nCreditor: Alpha Bank Beta Card\nAccount number: 1111-2222-3333 Acct No: 4444-5555-6666\nBalance: $10.00",
+  "expect": {
+   "tradelines": [],
+   "incomplete": true
+  }
+ },
+ {
+  "name": "a_second_acct_dot_no_dot_label_with_its_colon_later_on_a_line_drops_the_account",
+  "text": "SYNTHETIC TEST DOCUMENT\nCredit report\n\nCreditor: Alpha Bank Beta Card\nAccount number: 1111-2222-3333 Acct. No.: 4444-5555-6666\nBalance: $10.00",
+  "expect": {
+   "tradelines": [],
+   "incomplete": true
+  }
+ },
+ {
+  "name": "a_second_acct_dot_no_dot_label_beside_a_clean_creditor_drops_the_account",
+  "text": "SYNTHETIC TEST DOCUMENT\nCredit report\n\nCreditor: Alpha Bank\nAccount number: 1111-2222-3333 Acct. No. 4444-5555-6666\nBalance: $10.00",
+  "expect": {
+   "tradelines": [],
+   "incomplete": true
+  }
+ },
+ {
+  "name": "a_second_acct_no_label_with_no_colon_beside_a_clean_creditor_drops_the_account",
+  "text": "SYNTHETIC TEST DOCUMENT\nCredit report\n\nCreditor: Alpha Bank\nAccount number: 1111-2222-3333 Acct No 4444-5555-6666\nBalance: $10.00",
+  "expect": {
+   "tradelines": [],
+   "incomplete": true
+  }
+ },
+ {
+  "name": "a_second_acct_no_label_with_no_spaces_beside_a_clean_creditor_drops_the_account",
+  "text": "SYNTHETIC TEST DOCUMENT\nCredit report\n\nCreditor: Alpha Bank\nAccount number: 1111-2222-3333 Acct.No.4444-5555-6666\nBalance: $10.00",
+  "expect": {
+   "tradelines": [],
+   "incomplete": true
+  }
+ },
+ {
+  "name": "a_second_acct_no_label_with_its_colon_beside_a_clean_creditor_drops_the_account",
+  "text": "SYNTHETIC TEST DOCUMENT\nCredit report\n\nCreditor: Alpha Bank\nAccount number: 1111-2222-3333 Acct No: 4444-5555-6666\nBalance: $10.00",
+  "expect": {
+   "tradelines": [],
+   "incomplete": true
+  }
+ },
+ {
+  "name": "a_second_acct_dot_no_dot_label_with_its_colon_beside_a_clean_creditor_drops_the_account",
+  "text": "SYNTHETIC TEST DOCUMENT\nCredit report\n\nCreditor: Alpha Bank\nAccount number: 1111-2222-3333 Acct. No.: 4444-5555-6666\nBalance: $10.00",
+  "expect": {
+   "tradelines": [],
+   "incomplete": true
+  }
+ },
+ {
+  "name": "a_lone_acct_no_label_with_its_colon_keeps_the_account",
+  "text": "SYNTHETIC TEST DOCUMENT\nCredit report\n\nCreditor: Alpha Bank\nAcct No: 1111-2222-3333\nBalance: $10.00",
+  "expect": {
+   "tradelines": [
+    {
+     "creditor_name": "Alpha Bank",
+     "amount_owed": "10.00",
+     "account_number": "1111-2222-3333"
+    }
+   ],
+   "incomplete": false
+  }
+ },
+ {
+  "name": "a_lone_acct_dot_no_dot_label_keeps_the_account",
+  "text": "SYNTHETIC TEST DOCUMENT\nCredit report\n\nCreditor: Alpha Bank\nAcct. No. 1111-2222-3333\nBalance: $10.00",
+  "expect": {
+   "tradelines": [
+    {
+     "creditor_name": "Alpha Bank",
+     "amount_owed": "10.00",
+     "account_number": "1111-2222-3333"
+    }
+   ],
+   "incomplete": false
+  }
+ },
+ {
+  "name": "a_lone_acct_dot_no_dot_label_with_its_colon_keeps_the_account",
+  "text": "SYNTHETIC TEST DOCUMENT\nCredit report\n\nCreditor: Alpha Bank\nAcct. No.: 1111-2222-3333\nBalance: $10.00",
+  "expect": {
+   "tradelines": [
+    {
+     "creditor_name": "Alpha Bank",
+     "amount_owed": "10.00",
+     "account_number": "1111-2222-3333"
+    }
+   ],
+   "incomplete": false
+  }
  }
 ]

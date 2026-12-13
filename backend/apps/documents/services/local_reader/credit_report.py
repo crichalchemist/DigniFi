@@ -61,6 +61,9 @@ _LABEL_NAMES = (
     "lender",
     r"account\s*(?:number|no\.?|#)",
     r"acct\.?",
+    # "Acct No", "Acct. No.", "Acct number". A "#" after "Acct" is the separator
+    # _NEXT_LABEL and _KNOWN_LABEL already read, so it is no part of the name.
+    r"acct\.?\s*(?:no\.?|number)",
     r"account\s+type",
     "type",
     r"account\s+status",
@@ -143,7 +146,9 @@ _STATUS_LABEL = re.compile(r"(?:account\s+)?status", re.IGNORECASE)
 _BALANCE_LABEL = re.compile(
     r"current\s+balance|balance\s+owed|account\s+balance|balance", re.IGNORECASE
 )
-_NUMBER_LABEL = re.compile(r"account\s*(?:number|no\.?|#)|acct\.?", re.IGNORECASE)
+_NUMBER_LABEL = re.compile(
+    r"account\s*(?:number|no\.?|#)|acct\.?(?:\s*(?:no\.?|number))?", re.IGNORECASE
+)
 # A balance label with no colon right after a figure, its own figure beside it: a second
 # column's balance whose colon OCR lost ("Balance: $10.00 Balance $20.00"). After a word it
 # is another label ("High balance $3,000.00"). Its figure starts as any reading does ("$ 20.00",
