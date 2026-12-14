@@ -99,7 +99,7 @@ def _slot(name: str, model: str, api_key: str, base_url: str, *, keep_sdk_env: b
 def build_readers():
     """The hosted slots from settings, in order, then the no-AI reader.
 
-    Under OCR_LOCAL=auto the no-AI reader is always built; it reads images only when
+    Under OCR_LOCAL=auto (or blank) the no-AI reader is always built; it reads images only when
     Tesseract is on PATH, else a text layer only (spec C10). Under "off" there is none.
     """
     name_1 = (settings.OCR_PROVIDER or "openai").lower()
@@ -124,7 +124,7 @@ def build_readers():
         slots.append(
             _slot(name_2, settings.OCR_MODEL_2, settings.OCR_API_KEY_2, settings.OCR_BASE_URL_2)
         )
-    local_mode = (settings.OCR_LOCAL or "").lower()
+    local_mode = (settings.OCR_LOCAL or "auto").lower()  # blank is the default (DIG-629)
     if local_mode not in ("auto", "off"):
         raise ImproperlyConfigured(
             f"Unknown OCR_LOCAL value {settings.OCR_LOCAL!r}; expected 'auto' or 'off'."

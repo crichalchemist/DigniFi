@@ -2,6 +2,7 @@ import type { OCRResult, UploadedDocument } from '../../types/api';
 import type { QueueItem } from './UploadQueue';
 import {
   UPLOAD_COULD_NOT_READ,
+  UPLOAD_COULD_NOT_READ_OTHER,
   UPLOAD_EARLIER_UNFINISHED,
   UPLOAD_NOTHING_FOUND,
   UPLOAD_ROW_INCOMPLETE,
@@ -33,6 +34,7 @@ export function failedMessage(
   persist: boolean
 ): RowMessage {
   const { failure_reason: reason } = outcome;
+  const couldNotRead = UPLOAD_COULD_NOT_READ[documentType] || UPLOAD_COULD_NOT_READ_OTHER;
   if (reason === 'service_unavailable') {
     if (outcome.unfinished) {
       return { text: UPLOAD_EARLIER_UNFINISHED, tryAgain: persist, notes: [] };
@@ -51,12 +53,12 @@ export function failedMessage(
       return { text: UPLOAD_ROW_NO_EMPLOYER, tryAgain: false, notes: [] };
     }
     return {
-      text: UPLOAD_NOTHING_FOUND[documentType] || UPLOAD_COULD_NOT_READ,
+      text: UPLOAD_NOTHING_FOUND[documentType] || couldNotRead,
       tryAgain: false,
       notes: [],
     };
   }
-  return { text: UPLOAD_COULD_NOT_READ, tryAgain: false, notes: [] };
+  return { text: couldNotRead, tryAgain: false, notes: [] };
 }
 
 /** The status line stays exactly "✓ Done"; a local read adds notes beside it, never inside it. */

@@ -94,19 +94,43 @@ describe('the upload page words are the ones the owner approved', () => {
   });
 
   it('the page keeps its existing sentences in copy, unmarked', () => {
-    for (const name of [
-      'UPLOAD_INTRO',
-      'UPLOAD_HELP_BILL',
-      'UPLOAD_HELP_CREDIT_REPORT',
-      'UPLOAD_COULD_NOT_READ',
-    ]) {
+    for (const name of ['UPLOAD_INTRO', 'UPLOAD_HELP_BILL', 'UPLOAD_HELP_CREDIT_REPORT']) {
       expect(typeof (copy as Record<string, unknown>)[name], name).toBe('string');
     }
-    expect(Object.keys(copy.UPLOAD_NOTHING_FOUND).sort()).toEqual([
-      'credit_report',
-      'creditor_bill',
-      'pay_stub',
-    ]);
+  });
+});
+
+/** DIG-631 (owner, 2026-12-13): a failed read names the step to type it on, never "a later step",
+ * which was false for a filer who came through "Add documents" from a later step. */
+describe('a failed read names the step, as the owner approved', () => {
+  it('names Amounts Owed for bills and credit reports and Income for pay stubs', () => {
+    expect(copy.UPLOAD_NOTHING_FOUND).toEqual({
+      creditor_bill:
+        "We couldn't find the name of the company you owe in this file. You can upload a different page, or add this bill yourself on the Amounts Owed step.",
+      pay_stub:
+        "We couldn't find the pay amount and pay dates in this file. You can upload a different page, or type your income in yourself on the Income step.",
+      credit_report:
+        "We couldn't find any accounts in this file. You can upload a different file, or add your bills yourself on the Amounts Owed step.",
+    });
+    expect(copy.UPLOAD_COULD_NOT_READ).toEqual({
+      creditor_bill:
+        "We couldn't read this file. You can try again, or type the details in yourself on the Amounts Owed step.",
+      pay_stub:
+        "We couldn't read this file. You can try again, or type the details in yourself on the Income step.",
+      credit_report:
+        "We couldn't read this file. You can try again, or type the details in yourself on the Amounts Owed step.",
+    });
+    expect(copy.UPLOAD_COULD_NOT_READ_OTHER).toBe(
+      "We couldn't read this file. You can try again, or type the details in yourself."
+    );
+  });
+
+  it('no upload sentence says "a later step"', () => {
+    const texts = Object.entries(copy).flatMap(([name, value]) => {
+      if (!name.startsWith('UPLOAD_')) return [];
+      return typeof value === 'string' ? [value] : Object.values(value as Record<string, string>);
+    });
+    for (const text of texts) expect(text).not.toMatch(/later step/);
   });
 });
 

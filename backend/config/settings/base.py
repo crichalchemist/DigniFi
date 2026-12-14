@@ -259,8 +259,9 @@ OCR_PROVIDER_2 = env("OCR_PROVIDER_2", default="")
 OCR_API_KEY_2 = env("OCR_API_KEY_2", default="")
 OCR_MODEL_2 = env("OCR_MODEL_2", default="")
 OCR_BASE_URL_2 = env("OCR_BASE_URL_2", default="")
-# "auto" uses the local reader when it is installed; "off" never does. Case is ignored, and any
-# other value is ImproperlyConfigured when the readers are built.
+# "auto" uses the local reader when it is installed; "off" never does. Case is ignored, a blank
+# value means "auto" (DIG-629), and any other value is ImproperlyConfigured when the readers are
+# built.
 OCR_LOCAL = env("OCR_LOCAL", default="auto")
 # Seconds from a request's arrival to its last hosted call, and the cap on one call.
 OCR_DEADLINE_SECONDS = 25

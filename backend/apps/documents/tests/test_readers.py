@@ -176,12 +176,23 @@ def test_ocr_api_key_overrides_the_provider_key_for_slot_one(settings):
     assert slots[0].provider._client.api_key == "sk-override"
 
 
-@pytest.mark.parametrize("value", ["false", "0", "none", "OFF-ish", ""])
+@pytest.mark.parametrize("value", ["false", "0", "none", "OFF-ish", " "])
 def test_an_unknown_ocr_local_value_is_improperly_configured(settings, value):
     settings.OCR_LOCAL = value
 
     with pytest.raises(ImproperlyConfigured, match="OCR_LOCAL"):
         build_readers()
+
+
+def test_a_blank_ocr_local_builds_the_no_ai_reader_as_auto_does(settings):
+    # DIG-629: `OCR_LOCAL=` in .env, or a Heroku var saved empty, used to raise on every upload
+    # and on the readers endpoint, which left the upload page's areas disabled. A blank value
+    # means the default, as a blank OCR_PROVIDER or OCR_MODEL does.
+    settings.OCR_LOCAL = ""
+
+    _, local = build_readers()
+
+    assert local is not None
 
 
 @pytest.mark.parametrize("value, built", [("OFF", False), ("Auto", True), ("auto", True)])
