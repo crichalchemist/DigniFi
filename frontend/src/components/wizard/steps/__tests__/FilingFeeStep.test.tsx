@@ -532,7 +532,18 @@ describe('FilingFeeStep', () => {
     expect(screen.queryByText('moved on')).not.toBeInTheDocument();
   }, 15000);
 
-  it('clears the save-failed sentence on any edit, since an answer put back sends no new save', async () => {
+  it('keeps the save-failed sentence when an edit leaves what would be sent equal, a blank payment row', async () => {
+    serve(record());
+    refuse({ payment_choice: ['bad'] });
+    renderPage();
+    await userEvent.click(await choice('installments'));
+    await pressContinue();
+    expect(await screen.findByText(FEE_SAVE_FAILED)).toBeInTheDocument();
+    await addPayment();
+    expect(screen.getByText(FEE_SAVE_FAILED)).toBeInTheDocument();
+  });
+
+  it('clears the save-failed sentence on any edit that changes what would be sent, since an answer put back sends no new save', async () => {
     serve(record());
     refuse({ payment_choice: ['bad'] });
     renderPage();
@@ -546,7 +557,7 @@ describe('FilingFeeStep', () => {
 
     await pressContinue();
     expect(await screen.findByText(FEE_SAVE_FAILED)).toBeInTheDocument();
-    await addPayment();
+    await userEvent.type(amountOf(1), '1');
     expect(failed()).not.toBeInTheDocument();
 
     await userEvent.click(await choice('waiver'));
@@ -1717,7 +1728,7 @@ describe('Form 103A filed: what the screen shows is what the server holds', () =
     expect(sent[1]).toEqual({ payment_choice: 'installments', installments: ANDRES });
   });
 
-  it('sends no schedule at all when every row is removed after a save that made it filed', async () => {
+  it('clears the stored schedule when every row is removed after a save that made it filed', async () => {
     // Nothing stored; the save's reply says Form 103A is filed
     const sent: Record<string, unknown>[] = [];
     server.use(
@@ -1756,5 +1767,77 @@ describe('Form 103A filed: what the screen shows is what the server holds', () =
     await waitFor(() => expect(sent).toHaveLength(1));
     await later(6000);
     expect(sent).toHaveLength(1);
+  });
+
+  it('sends nothing more by itself after a stored filed schedule was changed and saved', async () => {
+    const sent = serve(
+      record({ payment_choice: 'installments', installments: ANDRES, form_103a_filed: true })
+    );
+    renderPage();
+    await choice('installments');
+    await typeInto(amountOf(1), '85.50');
+    await typeInto(amountOf(2), '83.50');
+    await later(2500);
+    await waitFor(() => expect(sent).toHaveLength(1));
+    await later(6000);
+    expect(sent).toHaveLength(1);
+  });
+
+  it('sends the schedule whole after a save of it failed, since a failed save may have been stored', async () => {
+    const sent: Record<string, unknown>[] = [];
+    server.use(
+      http.get(URL, () =>
+        HttpResponse.json(
+          record({ payment_choice: 'installments', installments: ANDRES, form_103a_filed: true })
+        )
+      ),
+      http.put(URL, async ({ request }) => {
+        sent.push((await request.json()) as Record<string, unknown>);
+        return HttpResponse.json({ payment_choice: ['bad'] }, { status: 400 });
+      })
+    );
+    renderPage();
+    await choice('installments');
+    await typeInto(amountOf(1), '85.50');
+    await typeInto(amountOf(2), '83.50');
+    await later(2500);
+    await waitFor(() => expect(sent).toHaveLength(1));
+    await typeInto(amountOf(1), '84.50');
+    await typeInto(amountOf(2), '84.50');
+    await userEvent.click(screen.getByRole('button', { name: 'Continue' }));
+    await waitFor(() => expect(sent.length).toBeGreaterThan(1));
+    expect(sent[sent.length - 1]).toEqual({ payment_choice: 'installments', installments: ANDRES });
+  });
+
+  it('sends A whole when A is retyped and Continue pressed while the save of B is still out', async () => {
+    let release!: () => void;
+    const held = new Promise<void>((resolve) => (release = resolve));
+    const sent: Record<string, unknown>[] = [];
+    const saved = record({
+      payment_choice: 'installments',
+      installments: ANDRES,
+      form_103a_filed: true,
+    });
+    server.use(
+      http.get(URL, () => HttpResponse.json(saved)),
+      http.put(URL, async ({ request }) => {
+        const body = (await request.json()) as Record<string, unknown>;
+        sent.push(body);
+        if (sent.length === 1) await held;
+        return HttpResponse.json({ ...saved, ...body });
+      })
+    );
+    renderPage();
+    await choice('installments');
+    await typeInto(amountOf(1), '85.50');
+    await typeInto(amountOf(2), '83.50');
+    await later(2500);
+    await waitFor(() => expect(sent).toHaveLength(1));
+    await typeInto(amountOf(1), '84.50');
+    await typeInto(amountOf(2), '84.50');
+    await userEvent.click(screen.getByRole('button', { name: 'Continue' }));
+    await waitFor(() => expect(sent).toHaveLength(2));
+    release();
+    expect(sent[1]).toEqual({ payment_choice: 'installments', installments: ANDRES });
   });
 });
