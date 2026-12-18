@@ -628,3 +628,27 @@ def test_a_gone_claim_says_gone_and_a_never_chosen_one_says_choose(filer):
     ExemptionClaim.objects.filter(session=session).update(had_property=True)
     gaps = exemption_gaps(session, exemption_items(session), {LAW})
     assert EXEMPTION_GAP_ITEM_GONE in gaps
+
+
+def test_a_property_moved_to_another_session_stays_gone_when_the_claim_is_saved_again(filer):
+    client, session, car, _checking = filer
+    other = IntakeSession.objects.create(user=session.user, district=session.district)
+    claim = _put(client, session, {"claims": [_claim(car)]}).json()["claims"][0]
+    moved = client.patch(f"/api/intake/assets/{car.pk}/", {"session": other.pk}, format="json")
+    assert moved.status_code == 200, moved.content
+    got = client.get(_url(session)).json()["claims"][0]
+    assert got["item_gone"] is True
+    again = _put(client, session, {"claims": [_sendable(got)]}).json()["claims"][0]
+    assert again["item_gone"] is True
+    assert _item_gone(client, session) == [True]
+    assert claim["id"] == again["id"]
+
+
+def test_a_deleted_property_stays_gone_when_its_old_id_is_sent_again(filer):
+    client, session, car, _checking = filer
+    claim = _put(client, session, {"claims": [_claim(car)]}).json()["claims"][0]
+    old_id = car.pk
+    AssetInfo.objects.filter(pk=old_id).delete()
+    again = _put(client, session, {"claims": [_sendable(claim, asset=old_id)]}).json()["claims"][0]
+    assert again["item_gone"] is True
+    assert _item_gone(client, session) == [True]

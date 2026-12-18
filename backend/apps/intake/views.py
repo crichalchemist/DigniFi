@@ -616,9 +616,7 @@ class IntakeSessionViewSet(viewsets.ModelViewSet):
                     stored_claims = {
                         c.pk: c for c in ExemptionClaim.objects.filter(session=session)
                     }
-                    live_assets = set(
-                        AssetInfo.objects.filter(session=session).values_list("pk", flat=True)
-                    )
+                    listed = {item.id for item in exemption_items(session)}
                     for claim in claims:
                         row = dict(claim)
                         if "asset" in row:
@@ -628,9 +626,9 @@ class IntakeSessionViewSet(viewsets.ModelViewSet):
                         sent = (
                             row["asset_id"] if "asset_id" in row else getattr(old, "asset_id", None)
                         )
-                        if sent in live_assets:
+                        if sent in listed:
                             row["had_property"] = True
-                        elif old is not None and old.asset_id is None and sent is None:
+                        elif old is not None and old.asset_id not in listed:
                             row["had_property"] = old.had_property
                         else:
                             row["had_property"] = False

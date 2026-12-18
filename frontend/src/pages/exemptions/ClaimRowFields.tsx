@@ -1,3 +1,4 @@
+import { useEffect } from 'react';
 import { Button, FormField, FormSelect } from '../../components/common';
 import { REQUIRED_MARK } from '../../components/wizard/steps/assets/AssetRowFields';
 import { EXEMPTIONS_FAIR_MARKET_WORDS } from '../../constants/formText';
@@ -49,6 +50,16 @@ export function ClaimRowFields({
   otherLawError,
 }: Props) {
   const item = items.find((candidate) => candidate.id === row.asset);
+  const amountBoxShown = row.amount_kind === 'dollars';
+
+  // A part-typed amount belongs to the box that held it: when the box mounts afresh (the filer
+  // returned to the step, or chose dollars again), what it held is gone
+  useEffect(() => {
+    if (amountBoxShown && row.amountPartial) onChange({ ...row, amountPartial: undefined });
+    // Only the box's mounting matters; a later keystroke sets the flag again on purpose
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [amountBoxShown]);
+
   const lawValue = row.otherLawChosen ? OTHER_LAW : (row.law ?? '');
 
   const changeLaw = (value: string) => {

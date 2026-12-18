@@ -152,13 +152,13 @@ function refresh(state: ExemptionsState, reply: Exemptions): ExemptionsState {
     items: reply.items,
     catalog: reply.catalog,
     catalogGap: reply.catalog_gap,
-    // A box holding part of a number belongs to the visit that typed it: read again, it is gone
-    claims: state.claims.map((row) => {
-      const shown = row.amountPartial ? { ...row, amountPartial: undefined } : row;
-      return shown.asset !== null && !reply.items.some((item) => item.id === shown.asset)
-        ? { ...shown, asset: null, itemGone: true }
-        : shown;
-    }),
+    // A claim with no id was never stored with a property, as the server reads it: it is asked
+    // for like a new one, never called gone
+    claims: state.claims.map((row) =>
+      row.asset !== null && !reply.items.some((item) => item.id === row.asset)
+        ? { ...row, asset: null, itemGone: row.id !== null }
+        : row
+    ),
   };
 }
 

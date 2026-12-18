@@ -1377,6 +1377,69 @@ describe('the step as the wizard times it', () => {
     await waitFor(() => expect(sent).toHaveLength(1));
   });
 
+  it('a part-typed amount does not hold Continue after a visit whose read fails', async () => {
+    const saved = fullRecord({
+      line_1: 'federal',
+      line_3: 'no',
+      claims: [claimOf({ id: 1, asset: 11, law: C, amount: '500.00' })],
+    });
+    const sent = serveIds(saved);
+    renderPage();
+    await ready();
+    const box = claimBox('claim_0_amount');
+    Object.defineProperty(box, 'validity', { value: { badInput: true }, configurable: true });
+    fireEvent.change(box, { target: { value: '' } });
+    expect(screen.getByText(AMOUNT_NOT_A_NUMBER)).toBeInTheDocument();
+    await hide();
+    server.use(http.get(URL, () => HttpResponse.json({ detail: 'Bad request' }, { status: 400 })));
+    await show();
+    // The read fails; the step keeps what it held, and its box mounts afresh
+    await later(4000);
+    // The box mounted afresh: what it held is gone, and nothing holds the save
+    expect(screen.queryByText(AMOUNT_NOT_A_NUMBER)).not.toBeInTheDocument();
+    await later(2500);
+    await waitFor(() => expect(sent).toHaveLength(1));
+  });
+
+  it('a read landing while the filer has just typed a minus does not release the hold', async () => {
+    serveIds(fullRecord({ claims: [claimOf({ id: 1, asset: 11, amount: '500.00' })] }));
+    const { result, rerender } = renderHook(
+      ({ shown }) => useExemptionsStep(1, shown, () => undefined),
+      { initialProps: { shown: true } }
+    );
+    await waitFor(() => expect(result.current.read).toBe('done'));
+    act(() =>
+      result.current.view.changeClaim({
+        ...result.current.view.state!.claims[0],
+        amount: '',
+        amountPartial: true,
+      })
+    );
+    rerender({ shown: false });
+    rerender({ shown: true });
+    await waitFor(() => expect(result.current.read).toBe('done'));
+    await later(100);
+    expect(result.current.view.state!.claims[0].amountPartial).toBe(true);
+  });
+
+  it('a claim with no id whose property left the list is asked for it, never called gone', async () => {
+    serveIds(fullRecord());
+    const { result, rerender } = renderHook(
+      ({ shown }) => useExemptionsStep(1, shown, () => undefined),
+      { initialProps: { shown: true } }
+    );
+    await waitFor(() => expect(result.current.read).toBe('done'));
+    act(() => result.current.view.addClaim());
+    act(() =>
+      result.current.view.changeClaim({ ...result.current.view.state!.claims[0], asset: 11 })
+    );
+    serveIds(fullRecord({ items: ITEMS.slice(1) }));
+    rerender({ shown: false });
+    rerender({ shown: true });
+    await waitFor(() => expect(result.current.view.state!.claims[0].asset).toBeNull());
+    expect(result.current.view.state!.claims[0].itemGone).toBe(false);
+  });
+
   it('a claim added while the first save is on its way waits for its own id', async () => {
     const saved = fullRecord();
     const sent: Record<string, unknown>[] = [];

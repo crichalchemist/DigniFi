@@ -1,3 +1,5 @@
+"""Every row stored before this migration had a property chosen."""
+
 from django.db import migrations, models
 
 
