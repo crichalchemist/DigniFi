@@ -1943,6 +1943,13 @@ a {
   padding: var(--space-6) var(--space-4);
 }
 
+/* The law list's headings on the Exempt property step are h5, under an h4: as large as the h3
+   they were */
+.law-list-heading {
+  font-size: var(--text-h3);
+  font-weight: 500;
+}
+
 .filing-fee-error {
   color: var(--color-rust);
   margin-bottom: var(--space-4);

@@ -4,6 +4,8 @@
  * Continue waits on the first gap, a save that fails never sends them on, and what the step shows
  * is what the server holds.
  */
+import { readFileSync } from 'node:fs';
+import { resolve } from 'node:path';
 import { act, fireEvent, renderHook, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { http, HttpResponse } from 'msw';
@@ -28,6 +30,7 @@ import {
   EXEMPTIONS_CLAIM_NUMBER,
   EXEMPTIONS_CLAIMS_HEADING,
   EXEMPTIONS_DESCRIPTION_DOESNT_FIT,
+  EXEMPTIONS_INTRO,
   EXEMPTIONS_DOLLAR_AMOUNT,
   EXEMPTIONS_FEDERAL_LAWS,
   EXEMPTIONS_ILLINOIS_LAWS,
@@ -119,7 +122,7 @@ function renderPage() {
   exemptStates = [];
   return renderEndpointStep(
     (sessionId: number | undefined, shown: boolean) =>
-      useExemptionsStep(sessionId, shown, (states) => exemptStates.push(states)),
+      useExemptionsStep(sessionId, shown, () => (states) => exemptStates.push(states)),
     ExemptionsStep
   );
 }
@@ -136,12 +139,13 @@ describe('ExemptionsStep', () => {
   it('shows nothing to answer until the saved answers are read, and offers Try again when the read fails', async () => {
     server.use(http.get(URL, () => HttpResponse.json({ detail: 'Bad request' }, { status: 400 })));
     renderPage();
-    // Until the read answers, only the loading sentence shows
-    expect(screen.getByText('Loading your information...')).toBeInTheDocument();
-    expect(screen.queryByRole('heading', { name: EXEMPTIONS_TITLE })).not.toBeInTheDocument();
-    expect(
-      await screen.findByRole('heading', { level: 3, name: EXEMPTIONS_TITLE })
-    ).toBeInTheDocument();
+    // Until the read answers, the heading and the loading sentence show, the sentence in the
+    // step's one status so a screen reader hears the wait
+    expect(screen.getByRole('heading', { level: 3, name: EXEMPTIONS_TITLE })).toBeInTheDocument();
+    expect(screen.getAllByRole('status')).toHaveLength(1);
+    expect(screen.getByRole('status')).toHaveTextContent('Loading your information...');
+    expect(screen.queryByText(EXEMPTIONS_INTRO)).not.toBeInTheDocument();
+    expect(await screen.findByText(EXEMPTIONS_INTRO)).toBeInTheDocument();
     expect(screen.queryByRole('radio')).not.toBeInTheDocument();
     expect(await screen.findByRole('alert')).toHaveTextContent(EXEMPTIONS_READ_FAILED);
     expect(screen.queryByText('Loading your information...')).not.toBeInTheDocument();
@@ -149,6 +153,22 @@ describe('ExemptionsStep', () => {
     serve(record());
     await userEvent.click(screen.getByRole('button', { name: 'Try again' }));
     expect(await ready()).toBeInTheDocument();
+  });
+
+  // Q-C, Q-D: the wizard pads and centres its own column, and the law list's h5s are as large as
+  // the h3s they were
+  it('draws no page column of its own, and sizes the law list headings as the h3 was', async () => {
+    serve(record());
+    const { container } = renderPage();
+    await ready();
+    expect(container.querySelector('.filing-fee-page')).toBeNull();
+    const headings = Array.from(container.querySelectorAll('h5'));
+    expect(headings).toHaveLength(2);
+    for (const heading of headings) expect(heading).toHaveClass('law-list-heading');
+    const css = readFileSync(resolve(__dirname, '../../../../styles/global.css'), 'utf8');
+    expect(css).toMatch(
+      /\.law-list-heading\s*\{[^}]*font-size:\s*var\(--text-h3\);[^}]*font-weight:\s*500;/
+    );
   });
 
   it("asks line 1 in the form's words with neither choice selected", async () => {
@@ -997,6 +1017,38 @@ describe('ExemptionsStep refusals of a text Schedule C cannot hold', () => {
     expect(screen.queryByText(EXEMPTIONS_DESCRIPTION_DOESNT_FIT)).not.toBeInTheDocument();
     expect(screen.queryByText(EXEMPTIONS_OTHER_LAW_DOESNT_FIT)).not.toBeInTheDocument();
   });
+
+  // R20: a retry could land an older save after a newer one, and the older answers would stay
+  it('sends a failed save once, never again by itself, and shows the sentence until the next save lands', async () => {
+    const saved = fullRecord();
+    let puts = 0;
+    server.use(
+      http.get(URL, () => HttpResponse.json(saved)),
+      http.put(URL, async ({ request }) => {
+        puts += 1;
+        const body = (await request.json()) as Record<string, unknown>;
+        return puts === 1
+          ? HttpResponse.json({ detail: 'Demo' }, { status: 503 })
+          : HttpResponse.json({ ...saved, ...body });
+      })
+    );
+    renderPage();
+    await ready();
+    await answerLines();
+    await pressContinue();
+    expect(await screen.findByRole('alert')).toHaveTextContent(EXEMPTIONS_SAVE_FAILED);
+    expect(puts).toBe(1);
+
+    await userEvent.click(
+      radio(EXEMPTIONS_LINE_1_QUESTION, EXEMPTIONS_LINE_1_WORDS.state_and_federal)
+    );
+    await pressContinue();
+    await waitFor(() => expect(puts).toBe(2));
+    expect(screen.queryByText(EXEMPTIONS_SAVE_FAILED)).not.toBeInTheDocument();
+    // Longer than the first retry's backoff: no third PUT goes out
+    await new Promise((resolve) => setTimeout(resolve, 1200));
+    expect(puts).toBe(2);
+  }, 15000);
 });
 
 // The 25 rows of districts 0007_exemption_catalog_2026's LAWS_2026
@@ -1256,7 +1308,7 @@ describe('the step as the wizard times it', () => {
     await userEvent.selectOptions(claimBox('claim_0_law'), C);
     await later(2500);
     await waitFor(() => expect(sent).toHaveLength(2));
-    expect(exemptStates).toEqual([{ '1': 'listed' }]);
+    await waitFor(() => expect(exemptStates).toEqual([{ '1': 'listed' }]));
     // The second save went out before the first reply: it carried no id
     expect((sent[1].claims as ExemptionClaim[]).map((claim) => claim.id)).toEqual([null]);
 
@@ -1342,7 +1394,7 @@ describe('the step as the wizard times it', () => {
 
   it('a reply that gave a row its id is not undone by an edit built from an older render', async () => {
     serveIds(fullRecord());
-    const { result } = renderHook(() => useExemptionsStep(1, true, () => undefined));
+    const { result } = renderHook(() => useExemptionsStep(1, true, () => () => undefined));
     await waitFor(() => expect(result.current.read).toBe('done'));
     act(() => result.current.view.addClaim());
     const older = result.current.view.state!.claims[0];
@@ -1404,7 +1456,7 @@ describe('the step as the wizard times it', () => {
   it('a read landing while the filer has just typed a minus does not release the hold', async () => {
     serveIds(fullRecord({ claims: [claimOf({ id: 1, asset: 11, amount: '500.00' })] }));
     const { result, rerender } = renderHook(
-      ({ shown }) => useExemptionsStep(1, shown, () => undefined),
+      ({ shown }) => useExemptionsStep(1, shown, () => () => undefined),
       { initialProps: { shown: true } }
     );
     await waitFor(() => expect(result.current.read).toBe('done'));
@@ -1425,7 +1477,7 @@ describe('the step as the wizard times it', () => {
   it('a claim with no id whose property left the list is asked for it, never called gone', async () => {
     serveIds(fullRecord());
     const { result, rerender } = renderHook(
-      ({ shown }) => useExemptionsStep(1, shown, () => undefined),
+      ({ shown }) => useExemptionsStep(1, shown, () => () => undefined),
       { initialProps: { shown: true } }
     );
     await waitFor(() => expect(result.current.read).toBe('done'));

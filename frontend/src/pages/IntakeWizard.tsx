@@ -438,6 +438,9 @@ export function IntakeWizard() {
     propertyAffairs: 0,
     review: 0,
     gaps: 0,
+    // Every request whose reply can set the exempt states (the exemptions PUT and a session PATCH
+    // outside Review): a reply sets them only if no later such request has gone out (Q-B)
+    exemptStates: 0,
   });
 
   // Initialize session start time after first render
@@ -709,7 +712,12 @@ export function IntakeWizard() {
   const exemptionsStep = useExemptionsStep(
     session?.id,
     stepsRead && currentStepKey === 'exemptions',
-    setIntentionExempt
+    () => {
+      const ticket = ++listSavesRef.current.exemptStates;
+      return (states) => {
+        if (ticket === listSavesRef.current.exemptStates) setIntentionExempt(states);
+      };
+    }
   );
   const ownStep =
     stepsRead && currentStepKey === 'filing_fee'
@@ -1321,6 +1329,7 @@ export function IntakeWizard() {
     const spouseEntriesSave = sendsSpouseEntries ? ++listSavesRef.current.spouseEntries : 0;
     const affairsSave = affairs ? ++listSavesRef.current.affairs : 0;
     const propertySave = property ? ++listSavesRef.current.propertyAffairs : 0;
+    const exemptStatesSave = ++listSavesRef.current.exemptStates;
     const saved = await api.intake.updateSession(session.id, request as Partial<IntakeSession>);
 
     // Step 10's three server values as this save left them (R-42): the year label (a reply without
@@ -1347,9 +1356,11 @@ export function IntakeWizard() {
     // Each secured debt's exempt state as the server worked it out for this save (F1): a debt
     // added since the read has its state only here. A reply a later save of the debts or the
     // assets (whose rows the state reads) has overtaken is not what the server holds, and a reply
-    // without the field changes nothing.
+    // without the field changes nothing. So is one the exemptions PUT or a later session PATCH has
+    // overtaken (`exemptStates`, one counter for both writers).
     if (
       saved.intention_exempt !== undefined &&
+      exemptStatesSave === listSavesRef.current.exemptStates &&
       (!debts || debtsSave === listSavesRef.current.debts) &&
       (!assets || assetsSave === listSavesRef.current.assets)
     ) {

@@ -270,7 +270,9 @@ function readRefusal(
 export function useExemptionsStep(
   sessionId: number | undefined,
   shown: boolean,
-  onExemptStates: (states: Record<string, ExemptState>) => void
+  // Called as a save goes out: the function it returns takes the reply's states, and ignores them
+  // when a later request that can set them has gone out since (Q-B)
+  beginExemptStates: () => (states: Record<string, ExemptState>) => void
 ): EndpointStep<ExemptionsBody> & { view: ExemptionsView } {
   const step = useEndpointStep<Exemptions, ExemptionsState, ExemptionsBody>({
     name: 'exemptions',
@@ -336,6 +338,7 @@ export function useExemptionsStep(
   const save = async (body: ExemptionsBody): Promise<ExemptionsBody | void> => {
     if (sessionId === undefined) return;
     const mine = beginSave();
+    const landExemptStates = beginExemptStates();
     const sent = body.exemptions.claims;
     patch((s) => ({ ...s, fitErrors: {}, message: null }));
     let reply: Exemptions;
@@ -403,7 +406,7 @@ export function useExemptionsStep(
       }),
     }));
     mine.landed(copy);
-    onExemptStates(reply.intention_exempt);
+    landExemptStates(reply.intention_exempt);
     return copy;
   };
 

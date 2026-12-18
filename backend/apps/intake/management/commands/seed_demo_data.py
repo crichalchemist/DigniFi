@@ -177,7 +177,7 @@ def _exempt(position: str, law: str, amount=None, short: str | None = None) -> d
     return {"position": position, "law": law, "amount": amount, "short": short}
 
 
-# Step 12's answers (4i-i). Line 15's certificate was received about three weeks before the fill
+# Step 14's answers (4i-i). Line 15's certificate was received about three weeks before the fill
 # date; no key stores that date, since line 15 has no date box (R-43).
 REVIEW_ANSWERS = MappingProxyType(
     {
@@ -197,7 +197,7 @@ def _petition(rents_residence: str, **more) -> dict:
     """Form 101's asked answers (4b-ii, 4d): every step 1 question No, filing here because the
     persona lived here, no hazardous property, the rent answer (with no eviction judgment under a
     Yes), and debts mainly consumer debts with No to both of Form 122A-1Supp's military questions
-    (D18). Step 12's answers come from REVIEW_ANSWERS (4i-i); `more` adds a persona's own answers.
+    (D18). Step 14's answers come from REVIEW_ANSWERS (4i-i); `more` adds a persona's own answers.
     """
     answers = {
         **dict.fromkeys(STEP_1_GATES, "no"),

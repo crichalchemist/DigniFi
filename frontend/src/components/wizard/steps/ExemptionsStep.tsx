@@ -54,7 +54,7 @@ const YES_NO: YesNo[] = ['no', 'yes'];
 function LawList({ title, laws }: { title: string; laws: ExemptionLaw[] }) {
   return (
     <>
-      <h5>{title}</h5>
+      <h5 className="law-list-heading">{title}</h5>
       <ul>
         {laws.map((law) => (
           <li key={law.key}>
@@ -111,13 +111,12 @@ export function ExemptionsStep({ step }: ExemptionsStepProps) {
   );
 
   return (
-    <div className="filing-fee-page">
-      {step.read === 'pending' ? (
-        // The wizard's own loading sentence for a step still being read
-        <p>{LOADING_YOUR_INFORMATION}</p>
-      ) : (
+    // Not `filing-fee-page`: that class is a page's own 640px column and padding, and the wizard
+    // already pads and centres its column
+    <div className="wizard-endpoint-step">
+      <h3>{EXEMPTIONS_TITLE}</h3>
+      {step.read !== 'pending' && (
         <>
-          <h3>{EXEMPTIONS_TITLE}</h3>
           <p>{EXEMPTIONS_INTRO}</p>
           <UPLDisclaimer text={UPL_EXEMPTION_DISCLAIMER} variant="inline" />
         </>
@@ -278,6 +277,8 @@ export function ExemptionsStep({ step }: ExemptionsStepProps) {
       {/* A status, not an alert. It stays mounted because a screen reader may not read a status
           region that arrives with its text. The reason holds Continue, so it can take focus. */}
       <div role="status">
+        {/* The wizard's own loading sentence while the answers are being read */}
+        {step.read === 'pending' && <p>{LOADING_YOUR_INFORMATION}</p>}
         {step.read === 'done' && started && step.gate !== null && (
           <div className="info-box">
             <p className="info-message" tabIndex={-1} data-hold-reason>

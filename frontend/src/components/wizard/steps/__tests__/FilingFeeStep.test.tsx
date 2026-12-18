@@ -76,6 +76,7 @@ import {
   FEE_TERMS_NOT_CHECKED,
   FEE_TERMS_READ,
   FEE_TERMS_RULE,
+  FILING_FEE_TITLE,
   FORM_103A_SAYS,
 } from '../../../../constants/copy';
 import { fill } from '../assets/assetGaps';
@@ -538,6 +539,35 @@ describe('FilingFeeStep', () => {
     expect(screen.queryByText('moved on')).not.toBeInTheDocument();
   }, 15000);
 
+  // R20: a retry could land an older save after a newer one, and the older answers would stay
+  it('sends a failed save once, never again by itself, and shows the sentence until the next save lands', async () => {
+    serve(record());
+    let puts = 0;
+    server.use(
+      http.put(URL, async ({ request }) => {
+        puts += 1;
+        const body = (await request.json()) as Record<string, unknown>;
+        return puts === 1
+          ? HttpResponse.json({ detail: 'Demo' }, { status: 503 })
+          : HttpResponse.json({ ...record(), ...body });
+      })
+    );
+    renderPage();
+    await userEvent.click(await choice('pay_in_full'));
+    await pressContinue();
+    expect(await screen.findByText(FEE_SAVE_FAILED)).toBeInTheDocument();
+    expect(puts).toBe(1);
+
+    await userEvent.click(await choice('installments'));
+    await userEvent.click(await choice('pay_in_full'));
+    await pressContinue();
+    await waitFor(() => expect(screen.queryByText(FEE_SAVE_FAILED)).not.toBeInTheDocument());
+    expect(puts).toBe(2);
+    // Longer than the first retry's backoff: no third PUT goes out
+    await new Promise((resolve) => setTimeout(resolve, 1200));
+    expect(puts).toBe(2);
+  }, 15000);
+
   it('keeps the save-failed sentence when an edit leaves what would be sent equal, a blank payment row', async () => {
     serve(record());
     refuse({ payment_choice: ['bad'] });
@@ -581,7 +611,14 @@ describe('FilingFeeStep', () => {
     expect(failed()).not.toBeInTheDocument();
   });
 
-  it("while the answers are being read shows only the wizard's loading sentence", async () => {
+  it("draws no page column of its own inside the wizard's padded column", async () => {
+    serve(record());
+    const { container } = renderPage();
+    await choice('pay_in_full');
+    expect(container.querySelector('.filing-fee-page')).toBeNull();
+  });
+
+  it('while the answers are being read shows the heading and the loading sentence in the one status', async () => {
     let release!: () => void;
     const held = new Promise<void>((resolve) => (release = resolve));
     server.use(
@@ -591,11 +628,15 @@ describe('FilingFeeStep', () => {
       })
     );
     renderPage();
-    expect(screen.getByRole('main').textContent).toBe('Loading your information...');
-    expect(screen.queryByRole('heading')).not.toBeInTheDocument();
+    expect(screen.getByRole('heading', { level: 3, name: FILING_FEE_TITLE })).toBeInTheDocument();
+    // A screen reader hears the wait: the sentence sits in the step's always-mounted status
+    expect(screen.getAllByRole('status')).toHaveLength(1);
+    expect(screen.getByRole('status')).toHaveTextContent('Loading your information...');
+    expect(screen.queryByText(FEE_LAW_SENTENCE)).not.toBeInTheDocument();
     release();
     await choice('pay_in_full');
     expect(screen.queryByText('Loading your information...')).not.toBeInTheDocument();
+    expect(screen.getAllByRole('status')).toHaveLength(1);
   });
 });
 

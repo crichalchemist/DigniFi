@@ -112,16 +112,11 @@ export function FilingFeeStep({ step, onGoToStep }: FilingFeeStepProps) {
   );
 
   return (
-    <div className="filing-fee-page">
-      {step.read === 'pending' ? (
-        // The wizard's own loading sentence for a step still being read
-        <p>{LOADING_YOUR_INFORMATION}</p>
-      ) : (
-        <>
-          <h3>{FILING_FEE_TITLE}</h3>
-          <p>{FEE_LAW_SENTENCE}</p>
-        </>
-      )}
+    // Not `filing-fee-page`: that class is a page's own 640px column and padding, and the wizard
+    // already pads and centres its column
+    <div className="wizard-endpoint-step">
+      <h3>{FILING_FEE_TITLE}</h3>
+      {step.read !== 'pending' && <p>{FEE_LAW_SENTENCE}</p>}
 
       {step.read === 'failed' && (
         <div className="filing-fee-error">
@@ -212,8 +207,15 @@ export function FilingFeeStep({ step, onGoToStep }: FilingFeeStepProps) {
         </>
       )}
 
-      {/* Always mounted, so a screen reader hears what Continue waits for when it appears */}
-      <p role="status">{step.read === 'done' ? step.gate : null}</p>
+      {/* Always mounted, so a screen reader hears what Continue waits for when it appears. While
+          the answers are being read it holds the wizard's own loading sentence. */}
+      <p role="status">
+        {step.read === 'pending'
+          ? LOADING_YOUR_INFORMATION
+          : step.read === 'done'
+            ? step.gate
+            : null}
+      </p>
     </div>
   );
 }

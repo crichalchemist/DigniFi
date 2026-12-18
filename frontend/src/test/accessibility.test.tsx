@@ -377,7 +377,9 @@ describe('Accessibility: Pages', () => {
     });
 
     // Heading order is checked whole: the wizard's h1, the step's h3, then the step's h4s
-    expect(container.querySelectorAll('.filing-fee-page h1, .filing-fee-page h2')).toHaveLength(0);
+    expect(
+      container.querySelectorAll('.wizard-endpoint-step h1, .wizard-endpoint-step h2')
+    ).toHaveLength(0);
     const results = await axe(container, axeOptions);
     expect(results).toHaveNoViolations();
   });

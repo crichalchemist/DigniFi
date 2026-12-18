@@ -68,10 +68,12 @@ import {
   CODEBTOR_GAP_NO_NAME,
   CONTRACT_GAP_NO_NAME,
   DELETE_HIDDEN,
+  EXEMPTIONS_SAVE_FAILED,
   EXEMPTIONS_TITLE,
   EXPENSES_LEGACY_UTILITIES,
   FEE_NO_FEE,
   FEE_READ_FAILED,
+  FEE_SAVE_FAILED,
   FILING_FEE_TITLE,
   GUIDE_TITLE,
   UPLOAD_ADD_DOCUMENTS,
@@ -8541,6 +8543,170 @@ describe('IntakeWizard Your Plans', { timeout: 30_000 }, () => {
     const row = screen.getByRole('group', { name: 'Demo Auto Credit' });
     expect(within(row).getByText(PLANS_EXEMPT_LISTED)).toBeInTheDocument();
   });
+
+  // Q-B: the exempt states have two writers, the exemptions PUT and a session PATCH, and the
+  // newest request wins whichever reply lands last
+  describe('the exempt states of two writers', () => {
+    const EXEMPT_URL = 'http://localhost:8000/api/intake/sessions/:id/exemptions/';
+
+    /** Exempt property with one property to claim on; a PUT replies `states` once `wait` settles */
+    function serveExemptions(
+      states: Record<string, string>,
+      wait: Promise<void> = Promise.resolve()
+    ) {
+      server.use(
+        http.get(EXEMPT_URL, () =>
+          HttpResponse.json({
+            line_1: 'federal',
+            line_3: 'no',
+            line_3_1: null,
+            funds_available: 'no',
+            no_claims: false,
+            claims: [],
+            items: [
+              {
+                id: 3,
+                name: '2019 Demo Sedan',
+                line_label: '3.1',
+                value: '9000.00',
+                description_fits: true,
+              },
+            ],
+            catalog: {
+              effective_date: '2026-01-01',
+              source_url: 'https://www.ilga.gov/',
+              laws: [
+                {
+                  key: 'il_735_5_12_1001_c',
+                  citation: '735 ILCS 5/12-1001(c)',
+                  jurisdiction: 'illinois',
+                  limit_text: 'Up to $3,600 in one motor vehicle.',
+                },
+              ],
+            },
+            catalog_gap: null,
+            intention_exempt: {},
+          })
+        ),
+        http.put(EXEMPT_URL, async ({ request }) => {
+          const body = (await request.json()) as { claims: Record<string, unknown>[] };
+          await wait;
+          return HttpResponse.json({
+            ...body,
+            claims: body.claims.map((claim, i) => ({ ...claim, id: 50 + i })),
+            items: [],
+            catalog: null,
+            catalog_gap: null,
+            intention_exempt: states,
+          });
+        })
+      );
+    }
+
+    async function addClaim() {
+      fireEvent.click(await screen.findByRole('button', { name: /add a claim/i }));
+      fireEvent.change(field('claim_0_asset'), { target: { value: '3' } });
+      fireEvent.change(field('claim_0_law'), { target: { value: 'il_735_5_12_1001_c' } });
+      fireEvent.click(
+        document.querySelector('input[name="claim_0_amount_kind"][value="dollars"]')!
+      );
+      fireEvent.change(field('claim_0_amount'), { target: { value: '100' } });
+    }
+
+    const chooseAPlan = () =>
+      fireEvent.click(
+        document.querySelector(
+          'input[name="plans_secured_0_intention"][value="retain_reaffirm"]'
+        ) as HTMLElement
+      );
+
+    it('a session PATCH sent after the exemptions PUT keeps its states when the PUT reply lands last', async () => {
+      serveFiler(13, { debts: [carLoan] });
+      let releasePut: () => void = () => {};
+      serveExemptions({ '21': 'listed' }, new Promise<void>((resolve) => (releasePut = resolve)));
+      renderWizard();
+      await expectStep('Exempt property');
+      await addClaim();
+      // The autosave's PUT goes out and is kept back
+      await waitFor(() =>
+        expect(document.querySelector('input[name="claim_0_amount"]')).not.toBeNull()
+      );
+      await idle(2500);
+
+      for (const title of [
+        'Filing fee',
+        'The last few years, part 2',
+        'The last few years, part 1',
+        'Your Plans',
+      ]) {
+        await userEvent.click(screen.getByRole('button', { name: 'Go Back' }));
+        await expectStep(title);
+      }
+      // An edit autosaves a session PATCH, whose reply says "later"
+      chooseAPlan();
+      await waitFor(() => expect(bodies.some((body) => 'intention_answers' in body)).toBe(true), {
+        timeout: 4000,
+      });
+      const row = screen.getByRole('group', { name: 'Demo Auto Credit' });
+      expect(within(row).getByText(PLANS_EXEMPT_LATER)).toBeInTheDocument();
+
+      await act(async () => {
+        releasePut();
+        await new Promise((resolve) => setTimeout(resolve, 200));
+      });
+      expect(within(row).getByText(PLANS_EXEMPT_LATER)).toBeInTheDocument();
+      expect(within(row).queryByText(PLANS_EXEMPT_LISTED)).not.toBeInTheDocument();
+    });
+
+    it('the exemptions PUT sent after a session PATCH keeps its states when the PATCH reply lands last', async () => {
+      serveFiler(9, { debts: [carLoan] });
+      let release: (fields: Record<string, unknown>) => void = () => {};
+      holdReply = () => {
+        holdReply = undefined;
+        return new Promise((resolve) => (release = resolve));
+      };
+      serveExemptions({ '21': 'listed' });
+      renderWizard();
+      await expectStep('Your Plans');
+      // An edit autosaves a session PATCH, whose reply is kept back
+      chooseAPlan();
+      await waitFor(() => expect(bodies.some((body) => 'intention_answers' in body)).toBe(true), {
+        timeout: 4000,
+      });
+
+      for (const next of [
+        'The last few years, part 1',
+        'The last few years, part 2',
+        'Filing fee',
+        'Exempt property',
+      ]) {
+        await pressContinue();
+        await expectStep(next);
+      }
+      await addClaim();
+      await pressContinue();
+      await expectStep('Review & Results');
+      for (const title of [
+        'Exempt property',
+        'Filing fee',
+        'The last few years, part 2',
+        'The last few years, part 1',
+        'Your Plans',
+      ]) {
+        await userEvent.click(screen.getByRole('button', { name: 'Go Back' }));
+        await expectStep(title);
+      }
+      const row = screen.getByRole('group', { name: 'Demo Auto Credit' });
+      expect(within(row).getByText(PLANS_EXEMPT_LISTED)).toBeInTheDocument();
+
+      await act(async () => {
+        release({ intention_exempt: { '21': 'not_named' } });
+        await new Promise((resolve) => setTimeout(resolve, 200));
+      });
+      expect(within(row).getByText(PLANS_EXEMPT_LISTED)).toBeInTheDocument();
+      expect(within(row).queryByText(PLANS_EXEMPT_NOT_NAMED)).not.toBeInTheDocument();
+    });
+  });
 });
 
 // ===========================================================================
@@ -8567,13 +8733,20 @@ describe('IntakeWizard Filing fee and Exempt property', { timeout: 30_000 }, () 
       }),
       http.get(`${API}/contracts/`, () => HttpResponse.json([])),
       http.get(`${API}/codebtors/`, () => HttpResponse.json([])),
-      http.put(`${API}/filing-fee/`, () => {
+      // A reply holds what was stored: an empty one reads as a failed save
+      http.put(`${API}/filing-fee/`, async ({ request }) => {
         requests.push('PUT filing-fee');
-        return HttpResponse.json({});
+        return HttpResponse.json({
+          ...mockFilingFee,
+          ...((await request.json()) as Record<string, unknown>),
+        });
       }),
-      http.put(`${API}/exemptions/`, () => {
+      http.put(`${API}/exemptions/`, async ({ request }) => {
         requests.push('PUT exemptions');
-        return HttpResponse.json({});
+        return HttpResponse.json({
+          ...mockExemptions,
+          ...((await request.json()) as Record<string, unknown>),
+        });
       })
     );
   }
@@ -8800,19 +8973,18 @@ describe('IntakeWizard Filing fee and Exempt property', { timeout: 30_000 }, () 
       ),
       http.put(`${API}/filing-fee/`, async ({ request }) => {
         requests.push('PUT filing-fee');
-        bodies.push((await request.json()) as Record<string, unknown>);
-        return HttpResponse.json({});
+        const body = (await request.json()) as Record<string, unknown>;
+        bodies.push(body);
+        return HttpResponse.json({ ...mockFilingFee, ...body });
       })
     );
     renderWizard();
     await expectStep('Filing fee');
     fireEvent.click(await screen.findByRole('radio', { name: /installments/i }));
-    await idle(500);
-    expect(requests).toEqual([]);
-    await idle(2500);
+    await waitFor(() => expect(requests).toEqual(['PUT filing-fee']), { timeout: 10_000 });
 
-    expect(requests).toEqual(['PUT filing-fee']);
     expect(bodies[0]).toMatchObject({ payment_choice: 'installments' });
+    expect(screen.queryByText(FEE_SAVE_FAILED)).not.toBeInTheDocument();
   });
 
   it('Exempt property saves a typed answer by itself after 2 seconds, to its own endpoint only', async () => {
@@ -8832,8 +9004,9 @@ describe('IntakeWizard Filing fee and Exempt property', { timeout: 30_000 }, () 
       ),
       http.put(`${API}/exemptions/`, async ({ request }) => {
         requests.push('PUT exemptions');
-        bodies.push((await request.json()) as Record<string, unknown>);
-        return HttpResponse.json({});
+        const body = (await request.json()) as Record<string, unknown>;
+        bodies.push(body);
+        return HttpResponse.json({ ...mockExemptions, ...body });
       })
     );
     renderWizard();
@@ -8842,12 +9015,10 @@ describe('IntakeWizard Filing fee and Exempt property', { timeout: 30_000 }, () 
       expect(document.querySelector('input[name="exemptions_line_1"]')).not.toBeNull()
     );
     fireEvent.click(document.querySelector('input[name="exemptions_line_1"][value="federal"]')!);
-    await idle(500);
-    expect(requests).toEqual([]);
-    await idle(2500);
+    await waitFor(() => expect(requests).toEqual(['PUT exemptions']), { timeout: 10_000 });
 
-    expect(requests).toEqual(['PUT exemptions']);
     expect(bodies[0]).toMatchObject({ line_1: 'federal' });
+    expect(screen.queryByText(EXEMPTIONS_SAVE_FAILED)).not.toBeInTheDocument();
   });
 
   it('Filing fee sends nothing while a box holds an amount the server would refuse', async () => {
