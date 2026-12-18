@@ -203,7 +203,7 @@ The Judicial Conference's fees change on December 1. Each December 1, and at eac
 
 ## Illinois and federal exemption laws
 
-The exemptions page (`/exemptions`, after the filing-fee page) lists the Illinois and federal laws a filer may cite for the property they claim as exempt on Schedule C, each with its citation and the law's own limit sentence. DigniFi never chooses a law or an amount for the filer. The list is Illinois and federal law that applies across the whole state, so it has no district. It holds 25 laws.
+The Exempt property step of the intake wizard (step 13, after the Filing fee step) lists the Illinois and federal laws a filer may cite for the property they claim as exempt on Schedule C, each with its citation and the law's own limit sentence. DigniFi never chooses a law or an amount for the filer. The list is Illinois and federal law that applies across the whole state, so it has no district. It holds 25 laws.
 
 ### Where it is posted
 
@@ -232,7 +232,7 @@ The exemptions page (`/exemptions`, after the filing-fee page) lists the Illinoi
 ### What a missed change looks like
 
 - The old figures stay shown. Nothing refuses, which is why the owner watches for Acts.
-- Before the first version is loaded, the exemptions page shows `EXEMPTIONS_NO_TABLE`: "DigniFi doesn't have the exemption laws for today's date yet, so it can't prepare Schedule C." Schedule C is refused in the same words (`NO_EXEMPTION_CATALOG`), but only for a filer whose claims name a law from the list: a filer who claims nothing, or only types their own law, is not refused.
+- Before the first version is loaded, the Exempt property step shows `EXEMPTIONS_NO_TABLE`: "DigniFi doesn't have the exemption laws for today's date yet, so it can't prepare Schedule C." Schedule C is refused in the same words (`NO_EXEMPTION_CATALOG`), but only for a filer whose claims name a law from the list: a filer who claims nothing, or only types their own law, is not refused.
 
 ---
 

@@ -45,11 +45,13 @@ export class WizardPage {
     await this.page.waitForTimeout(500);
   }
 
-  async completeIntake() {
+  /**
+   * Complete goes to Form 122A-2's page, which replaces itself with /forms when the form doesn't
+   * apply, so a filer below the median ends on /forms and an above-median one passes '**\/means-test'
+   */
+  async completeIntake(next = '**/forms') {
     await this.page.getByRole('button', { name: /complete intake/i }).click();
-    // Every filer answers Form 101 line 8 on the filing-fee page next (see IntakeWizard →
-    // /filing-fee), which continues to the exemptions page.
-    await this.page.waitForURL(/\/filing-fee/);
+    await this.page.waitForURL(next);
   }
 
   async getCurrentStep(): Promise<string> {
@@ -892,7 +894,7 @@ export class WizardPage {
     await this.nextStep();
   }
 
-  // ── Step 12: Review ─────────────────────────────────────────────
+  // ── Step 14: Review ─────────────────────────────────────────────
 
   /**
    * Form 101 line 15, page 8's two awareness questions and the paid preparer (4i-i), each control

@@ -77,20 +77,22 @@ test.describe('Andrés Kettleby — Gig Driver', () => {
     await wizard.walkLastFewYears1(ANDRES);
     await wizard.walkLastFewYears2(ANDRES);
 
-    // Step 12: Review & Complete
-    await wizard.fillReview(ANDRES.review);
-    await wizard.completeIntake();
-
-    // He pays in installments; he types the payments he proposes for Form 103A, then the page continues to the exemptions page
+    // Step 12: Filing fee. He pays in installments; he types the payments he proposes for Form
+    // 103A
     await filingFee.answer(
+      wizard,
       ANDRES.filing_fee.payment_choice,
       ANDRES.filing_fee.waiver,
       ANDRES.filing_fee.schedule
     );
-    // Below the median, he never sees the Form 122A-2 page. The page replaces itself with /forms
-    // in the same document, which Playwright still reports as a navigation, so this watches what
-    // he would see: whether the page's heading is ever drawn between Continue and /forms.
-    await exemptions.waitForLoad();
+
+    // Step 13: Exempt property
+    await exemptions.answer(wizard, ANDRES.exemptions);
+
+    // Step 14: Review. Below the median, he never sees the Form 122A-2 page. The page replaces
+    // itself with /forms in the same document, which Playwright still reports as a navigation, so this watches what
+    // he would see: whether the page's heading is ever drawn between Complete and /forms. The
+    // watcher starts before Complete, on Review, and the wizard never reloads the document.
     await page.evaluate((title) => {
       const watched = window as unknown as WatchedWindow;
       watched.meansTitleSeen = false;
@@ -106,8 +108,8 @@ test.describe('Andrés Kettleby — Gig Driver', () => {
         characterData: true,
       });
     }, MEANS_TEST_TITLE);
-    await exemptions.answer(ANDRES.exemptions);
-    await page.waitForURL('**/forms');
+    await wizard.fillReview(ANDRES.review);
+    await wizard.completeIntake();
     const seen = await page.evaluate(() => (window as unknown as WatchedWindow).meansTitleSeen);
     expect(seen).toBe(false);
 

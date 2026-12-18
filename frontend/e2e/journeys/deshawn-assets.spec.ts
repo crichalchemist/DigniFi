@@ -76,22 +76,21 @@ test.describe('DeShawn Mitchell — Assets', () => {
     await wizard.walkLastFewYears1(DESHAWN);
     await wizard.walkLastFewYears2(DESHAWN);
 
-    // Step 12: Review & Complete
-    await wizard.fillReview(DESHAWN.review);
-    await wizard.completeIntake();
-
-    // DeShawn pays in installments (3f spec §10), so Form 103A joins his packet and Form 103B
-    // leaves it
+    // Step 12: Filing fee. DeShawn pays in installments (3f spec §10), so Form 103A joins his
+    // packet and Form 103B leaves it
     await filingFee.answer(
+      wizard,
       DESHAWN.filing_fee.payment_choice,
       DESHAWN.filing_fee.waiver,
       DESHAWN.filing_fee.schedule
     );
-    await exemptions.answer(DESHAWN.exemptions);
 
-    // The filing-fee page continues to the exemptions page (DIG-149), and the forms dashboard
-    // follows it.
-    await page.waitForURL('**/forms');
+    // Step 13: Exempt property
+    await exemptions.answer(wizard, DESHAWN.exemptions);
+
+    // Step 14: Review & Complete; the forms dashboard follows Complete
+    await wizard.fillReview(DESHAWN.review);
+    await wizard.completeIntake();
 
     // Generate forms (passes means test)
     // He pays in installments, so Form 103A and no Form 103B; his mortgage brings Form 108
