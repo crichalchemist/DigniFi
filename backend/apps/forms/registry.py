@@ -19,7 +19,6 @@ from dataclasses import dataclass
 
 from apps.districts.dated_tables import fill_date
 from apps.districts.exemptions import exemption_catalog_in_force
-from apps.districts.fee_schedule import filing_fee_in_force
 from apps.eligibility.cmi import MARRIAGE_UNANSWERED, is_above_median
 from apps.eligibility.means_inputs import page_answers, read_inputs, read_tables
 from apps.eligibility.means_lines import (
@@ -35,7 +34,25 @@ from apps.forms.services.fill_resolver import resolve, resolve_parts
 from apps.forms.services.pdf_filler import PDFFormFiller
 from apps.intake.claim_rows import claim_rows
 from apps.intake.exemptions import exemption_gaps
-from apps.intake.installments import FORM_103A_NO_SCHEDULE, row_gaps, total_gap
+from apps.intake.fee_gaps import (  # noqa: F401
+    FEE_CHOICE_GAP,
+    WAIVER_GAP_L17,
+    WAIVER_GAP_L17_AMOUNT,
+    WAIVER_GAP_L17_OTHER,
+    WAIVER_GAP_L17_WHOM,
+    WAIVER_GAP_L18,
+    WAIVER_GAP_L18_AMOUNT,
+    WAIVER_GAP_L18_OTHER,
+    WAIVER_GAP_L18_WHOM,
+    WAIVER_GAP_L19,
+    WAIVER_GAP_L19_AMOUNT,
+    WAIVER_GAP_L19_PAID_BY_OTHER,
+    WAIVER_GAP_L19_WAS_PAID_OTHER,
+    WAIVER_GAP_L19_WHO_PAID,
+    WAIVER_GAP_L19_WHO_WAS_PAID,
+    installment_gaps,
+    waiver_gaps,
+)
 from apps.intake.means_test import means_test_gaps
 from apps.intake.models import IntakeSession
 
@@ -86,22 +103,12 @@ def _needs_installments(session: IntakeSession) -> None:
     """Form 103A's schedule, checked again at every prepare against today and the fee in force
     (H2), so a schedule saved valid is held back once a date passes or the fee changes.
 
-    No schedule saved (no record, null or [], PF-21) is refused first, and so is a stored value
-    that isn't a list of objects, which only a stored value can be (the PUT refuses it). A
-    missing fee raises NoFilingFee, which links nowhere: the filing-fee page can't fix it (R1-3).
+    The first gap of installment_gaps is refused. A missing fee raises NoFilingFee, which links
+    nowhere: the filing-fee page can't fix it (R1-3).
     """
-    fee = getattr(session, "filing_fee", None)
-    rows = fee.get_json("installments") if fee is not None else None
-    if not rows or not isinstance(rows, list) or not all(isinstance(r, dict) for r in rows):
-        raise PreconditionMissing(FORM_103A_NO_SCHEDULE, page="/filing-fee")
-    today = fill_date()  # read once, for the dates and the fee alike
-    # schedule_gaps' order (PF-85): the rows, then the fee in force, then the total.
-    gaps = row_gaps(rows, today)
+    gaps = installment_gaps(getattr(session, "filing_fee", None), fill_date())
     if gaps:
-        raise PreconditionMissing(gaps[0].message, page="/filing-fee")
-    gap = total_gap(rows, filing_fee_in_force(today).amount)
-    if gap is not None:
-        raise PreconditionMissing(gap.message, page="/filing-fee")
+        raise PreconditionMissing(gaps[0], page="/filing-fee")
 
 
 def petition_answers_of(session: IntakeSession) -> dict:
@@ -175,7 +182,7 @@ def _needs_county(session: IntakeSession) -> None:
 
 def _needs_fee_choice(session: IntakeSession) -> None:
     if payment_choice(session) is None:
-        raise PreconditionMissing("Choose how you will pay the filing fee.", page="/filing-fee")
+        raise PreconditionMissing(FEE_CHOICE_GAP, page="/filing-fee")
 
 
 # Form 101 line 17's refusal (4i-i): the exemptions page asks the estimate, Schedule C never does.
@@ -198,127 +205,11 @@ def _needs_form_101_answers(session: IntakeSession) -> None:
     _needs_funds_available(session)
 
 
-# Form 103B lines 17-19's refusals (4h, H4, OC §2.5), in the form's order.
-# DRAFT: counsel C-38
-WAIVER_GAP_L17 = "Answer whether you have paid anyone for services for this case."
-# DRAFT: counsel C-38
-WAIVER_GAP_L17_WHOM = "Say whom you paid for services for this case."
-# DRAFT: counsel C-38
-WAIVER_GAP_L17_OTHER = "You checked Someone else as a person you paid. Say who it is."
-# DRAFT: counsel C-38
-WAIVER_GAP_L17_AMOUNT = "Say how much you paid for services for this case."
-# DRAFT: counsel C-38
-WAIVER_GAP_L18 = (
-    "Answer whether you have promised to pay, or expect to pay, someone for services for your "
-    "case."
-)
-# DRAFT: counsel C-38
-WAIVER_GAP_L18_WHOM = "Say whom you expect to pay for services for your case."
-# DRAFT: counsel C-38
-WAIVER_GAP_L18_OTHER = "You checked Someone else as a person you expect to pay. Say who it is."
-# DRAFT: counsel C-38
-WAIVER_GAP_L18_AMOUNT = "Say how much you expect to pay for services for your case."
-# DRAFT: counsel C-38
-WAIVER_GAP_L19 = "Answer whether anyone has paid someone on your behalf for services for this case."
-# DRAFT: counsel C-38
-WAIVER_GAP_L19_WHO_WAS_PAID = "Say who was paid on your behalf."
-# DRAFT: counsel C-38
-WAIVER_GAP_L19_WAS_PAID_OTHER = (
-    "You checked Someone else as a person paid on your behalf. Say who it is."
-)
-# DRAFT: counsel C-38
-WAIVER_GAP_L19_WHO_PAID = "Say who paid on your behalf."
-# DRAFT: counsel C-38
-WAIVER_GAP_L19_PAID_BY_OTHER = (
-    "You checked Someone else as the one who paid on your behalf. Say who it is."
-)
-# DRAFT: counsel C-38
-WAIVER_GAP_L19_AMOUNT = "Say how much someone else paid on your behalf."
-
-
 def _needs_fee_waiver_answers(session: IntakeSession) -> None:
     """103B lines 4, 5, 7, 9 and 17-19, checked in the form's order; the first gap is refused."""
-    fee = getattr(session, "filing_fee", None)  # with none, every answer is unanswered
-
-    def answer(name: str) -> str | None:
-        return getattr(fee, name) if fee is not None else None
-
-    def blank(text: str | None) -> bool:
-        return not (text or "").strip()
-
-    def ticked(name: str) -> list:
-        # A stored [] and an unanswered null both mean nothing is ticked.
-        return (fee.get_json(name) if fee is not None else None) or []
-
-    if answer("income_change_answer") is None:
-        raise PreconditionMissing(
-            "Answer whether you expect your family's income to go up or down by more than 10%"
-            " in the next 6 months.",
-            page="/filing-fee",
-        )
-    if answer("income_change_answer") == "yes" and blank(answer("income_change_explanation")):
-        raise PreconditionMissing(
-            "Explain how you expect your family's income to change.", page="/filing-fee"
-        )
-    if blank(answer("installments_explanation")):
-        raise PreconditionMissing(
-            "Tell the court why you can't pay the filing fee in installments.", page="/filing-fee"
-        )
-    if answer("others_covered_answer") is None:
-        raise PreconditionMissing(
-            "Answer whether your expenses cover anyone not counted in your family.",
-            page="/filing-fee",
-        )
-    if answer("others_covered_answer") == "yes" and blank(answer("others_covered_who")):
-        raise PreconditionMissing("Say who else your expenses cover.", page="/filing-fee")
-    if answer("expense_change_answer") is None:
-        raise PreconditionMissing(
-            "Answer whether you expect your expenses to go up or down by more than 10% in the"
-            " next 6 months.",
-            page="/filing-fee",
-        )
-    if answer("expense_change_answer") == "yes" and blank(answer("expense_change_explanation")):
-        raise PreconditionMissing(
-            "Explain how you expect your expenses to change.", page="/filing-fee"
-        )
-    # Lines 17-19 (H4, R-19): each line's answer, then under its Yes whom, the "Someone else"
-    # name and how much; line 19 asks who was paid, then who paid. Under a No nothing is checked,
-    # and a typed 0 is an amount.
-    if answer("paid_anyone_answer") is None:
-        raise PreconditionMissing(WAIVER_GAP_L17, page="/filing-fee")
-    if answer("paid_anyone_answer") == "yes":
-        if not ticked("paid_whom"):
-            raise PreconditionMissing(WAIVER_GAP_L17_WHOM, page="/filing-fee")
-        if "someone_else" in ticked("paid_whom") and blank(answer("paid_other_name")):
-            raise PreconditionMissing(WAIVER_GAP_L17_OTHER, page="/filing-fee")
-        if blank(answer("paid_amount")):
-            raise PreconditionMissing(WAIVER_GAP_L17_AMOUNT, page="/filing-fee")
-    if answer("promised_to_pay_answer") is None:
-        raise PreconditionMissing(WAIVER_GAP_L18, page="/filing-fee")
-    if answer("promised_to_pay_answer") == "yes":
-        if not ticked("promised_whom"):
-            raise PreconditionMissing(WAIVER_GAP_L18_WHOM, page="/filing-fee")
-        if "someone_else" in ticked("promised_whom") and blank(answer("promised_other_name")):
-            raise PreconditionMissing(WAIVER_GAP_L18_OTHER, page="/filing-fee")
-        if blank(answer("promised_amount")):
-            raise PreconditionMissing(WAIVER_GAP_L18_AMOUNT, page="/filing-fee")
-    if answer("someone_paid_answer") is None:
-        raise PreconditionMissing(WAIVER_GAP_L19, page="/filing-fee")
-    if answer("someone_paid_answer") == "yes":
-        if not ticked("someone_paid_whom"):
-            raise PreconditionMissing(WAIVER_GAP_L19_WHO_WAS_PAID, page="/filing-fee")
-        if "someone_else" in ticked("someone_paid_whom") and blank(
-            answer("someone_paid_other_name")
-        ):
-            raise PreconditionMissing(WAIVER_GAP_L19_WAS_PAID_OTHER, page="/filing-fee")
-        if not ticked("someone_paid_by"):
-            raise PreconditionMissing(WAIVER_GAP_L19_WHO_PAID, page="/filing-fee")
-        if "someone_else" in ticked("someone_paid_by") and blank(
-            answer("someone_paid_by_other_name")
-        ):
-            raise PreconditionMissing(WAIVER_GAP_L19_PAID_BY_OTHER, page="/filing-fee")
-        if blank(answer("someone_paid_amount")):
-            raise PreconditionMissing(WAIVER_GAP_L19_AMOUNT, page="/filing-fee")
+    gaps = waiver_gaps(getattr(session, "filing_fee", None))
+    if gaps:
+        raise PreconditionMissing(gaps[0], page="/filing-fee")
 
 
 def _needs_exemption_answers(session: IntakeSession) -> None:

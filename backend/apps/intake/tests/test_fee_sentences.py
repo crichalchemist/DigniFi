@@ -15,8 +15,7 @@ from django.conf import settings
 
 from apps.content.management.commands.check_reading_level import flesch_kincaid_grade
 from apps.districts import fee_schedule
-from apps.forms import registry
-from apps.intake import installments, serializers
+from apps.intake import fee_gaps, installments, serializers
 from apps.intake.business_days import holidays, why_not_business_day
 
 # Copied by value from apps/districts/tests/test_exemption_catalog.py (never imported, so a
@@ -64,7 +63,7 @@ SHARED = (
     "FEE_TOTAL_NOT_FEE",
 )
 SERVER_ONLY = ("FEE_ROW_WITH_PETITION_NOT_FIRST", "FEE_TOO_MANY", "FORM_103A_NO_SCHEDULE")
-# Form 103B lines 17-19's refusals, which 103B's requires raises in registry.py (OC §2.5, H4).
+# Form 103B lines 17-19's refusals, which 103B's requires raises, listed in fee_gaps.py (OC §2.5, H4).
 WAIVER_GAPS = (
     "WAIVER_GAP_L17",
     "WAIVER_GAP_L17_WHOM",
@@ -178,7 +177,7 @@ def _sentences() -> dict[str, str]:
     found = {name: getattr(installments, name) for name in (*SHARED, *SERVER_ONLY)}
     found["NO_FILING_FEE"] = fee_schedule.NO_FILING_FEE
     found["FEE_AMOUNT_SHAPE"] = serializers.FEE_AMOUNT_SHAPE
-    found.update({name: getattr(registry, name) for name in WAIVER_GAPS})
+    found.update({name: getattr(fee_gaps, name) for name in WAIVER_GAPS})
     return found
 
 
@@ -243,7 +242,7 @@ def test_no_fee_sentence_gives_advice():
 def test_each_server_only_sentence_is_the_owners_approved_words():
     assert set(APPROVED_SERVER) == {*SERVER_ONLY, *WAIVER_GAPS}
     for name, words in APPROVED_SERVER.items():
-        source = registry if name in WAIVER_GAPS else installments
+        source = fee_gaps if name in WAIVER_GAPS else installments
         assert getattr(source, name) == words, name
 
 
@@ -252,7 +251,7 @@ def test_every_server_fee_sentence_carries_the_c38_mark():
         "apps/intake/installments.py": (*SHARED, *SERVER_ONLY),
         "apps/districts/fee_schedule.py": ("NO_FILING_FEE",),
         "apps/intake/serializers.py": ("FEE_AMOUNT_SHAPE",),
-        "apps/forms/registry.py": WAIVER_GAPS,
+        "apps/intake/fee_gaps.py": WAIVER_GAPS,
     }
     for path, names in marked.items():
         lines = (settings.BASE_DIR / path).read_text().splitlines()
