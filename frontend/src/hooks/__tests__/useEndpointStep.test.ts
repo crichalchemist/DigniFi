@@ -169,7 +169,7 @@ describe('useEndpointStep', () => {
     expect(t.result.current.state?.answer).toBe('from server');
   });
 
-  it('typing is unsaved while the save that landed held older answers', async () => {
+  it('typing newer than the last copy that landed is still unsaved', async () => {
     const { get, calls } = manualGet();
     const t = setup(get);
     await t.land(calls[0], original);
@@ -287,6 +287,24 @@ describe('useEndpointStep', () => {
     await act(async () => calls[1].reject(new Error('down')));
     expect(t.result.current.read).toBe('done');
     expect(t.result.current.body).toEqual({ answer: 'typed' });
+  });
+
+  it('a read that fails once the step is done leaves it done, also after the typing saved', async () => {
+    const { get, calls } = manualGet();
+    const t = setup(get);
+    await t.land(calls[0], original);
+    t.edit('typed');
+    t.hide();
+    t.show();
+    expect(t.result.current.read).toBe('done');
+    let save!: ReturnType<typeof t.result.current.beginSave>;
+    act(() => {
+      save = t.result.current.beginSave();
+    });
+    act(() => save.landed({ answer: 'typed' }));
+    await act(async () => calls[1].reject(new Error('down')));
+    expect(t.result.current.read).toBe('done');
+    expect(t.result.current.state).toEqual({ answer: 'typed', server: 's1' });
   });
 
   it('a failed read after a clean visit sends nothing', async () => {
@@ -469,7 +487,8 @@ describe('useEndpointStep', () => {
     }
   });
 
-  it('a save begun under an old session is dead, also when the id comes back', async () => {
+  /** A save begun under session 7, then the hook went to 8 and back to 7 and read again: the state equals the loaded copy */
+  async function savedUnderOldSession() {
     const { get, calls } = manualGet();
     const t = setup(get);
     await t.land(calls[0], original);
@@ -484,10 +503,20 @@ describe('useEndpointStep', () => {
     expect(old.isNewest()).toBe(false);
     await t.land(calls[2], original);
     expect(t.result.current.saveKey).toBe('fee:2');
+    return { t, old };
+  }
 
+  it('a save begun under an old session never counts as landed when the id comes back', async () => {
+    const { t, old } = await savedUnderOldSession();
     act(() => old.landed({ answer: 'typed' }));
+    t.hide();
+    t.show();
+    expect(t.result.current.read).toBe('pending');
+  });
+
+  it('a save begun under an old session that fails takes nothing below zero', async () => {
+    const { t, old } = await savedUnderOldSession();
     act(() => old.failed());
-    // A new save in flight still counts as unsaved typing: the old one took nothing below zero
     act(() => {
       t.result.current.beginSave();
     });

@@ -128,7 +128,10 @@ export function useEndpointStep<Reply, State, Body>(options: {
       },
       () => {
         if (cancelled) return;
-        setHeld((h) => ({ ...h, read: hasUnsavedTyping(h, bodyOfNow) ? 'done' : 'failed' }));
+        setHeld((h) => ({
+          ...h,
+          read: h.read === 'done' || hasUnsavedTyping(h, bodyOfNow) ? 'done' : 'failed',
+        }));
       }
     );
     return () => {
