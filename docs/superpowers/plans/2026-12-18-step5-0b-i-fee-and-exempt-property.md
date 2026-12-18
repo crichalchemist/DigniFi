@@ -33,11 +33,11 @@
 
 ## Review Focus
 
-1. **A filer leaves a step with a half-typed payment schedule (which can't be saved), then comes back.** The typing is still there. → Task 2, and Task 4 through the wizard.
+1. **A filer leaves a step with a half-typed payment schedule (which can't be saved), then comes back.** The typing is still there. → Task 2, and Task 5 through the wizard.
 2. **The step's read is slow and the filer comes back to a step they had been typing on.** The late read never replaces the typing, and the property list and fee still refresh. → Task 2.
-3. **A filer removes a property on Assets that a claim names, then opens Exempt property.** The claim shows its "no longer on your property list" reason, isn't deleted, and isn't resent by the visit. → Task 3.
-4. **A filer marked Form 103A filed, its dates have passed, and they change something else and press Complete again.** Complete doesn't ask for new dates. → Task 6.
-5. **An intake completed before this ships, with no fee choice or exemption answers.** Its other forms still generate, and the affected cards name the step. → Task 6.
+3. **A filer removes a property on Assets that a claim names, then opens Exempt property.** The claim shows its "no longer on your property list" reason, isn't deleted, and isn't resent by the visit. → Task 4.
+4. **A filer marked Form 103A filed, its dates have passed, and they change something else and press Complete again.** Complete doesn't ask for new dates. → Task 7.
+5. **An intake completed before this ships, with no fee choice or exemption answers.** Its other forms still generate, and the affected cards name the step. → Task 7.
 
 ## File Structure
 
@@ -49,7 +49,7 @@
 | `frontend/src/hooks/useFilingFeeStep.ts`, `useExemptionsStep.ts` (new) | Each step's state, body, save and refusals |
 | `frontend/src/components/wizard/steps/FilingFeeStep.tsx`, `ExemptionsStep.tsx` (new) | What each step shows |
 | `frontend/src/test/endpointStepHarness.tsx` (new) | A step's hook and component with the real `useAutoSave`, wired as the wizard wires them |
-| `frontend/src/pages/FilingFeePage.tsx`, `ExemptionsPage.tsx` and their tests | Deleted in Task 5 |
+| `frontend/src/pages/FilingFeePage.tsx`, `ExemptionsPage.tsx` and their tests | Deleted in Task 6 |
 
 ---
 
@@ -105,13 +105,13 @@ def test_a_whole_schedule_has_no_gap(session, filing_fee_2023):
 
 ---
 
-### Task 2: The Filing fee step
+### Task 2: A step that reads its own endpoint
 
-Built and tested on its own here. The wizard shows it in Task 4.
+The timing rules are the riskiest part of this PR, so they are built and reviewed alone, before anything stands on them.
 
 **Files:**
-- Create: `frontend/src/hooks/useEndpointStep.ts`, `frontend/src/hooks/useFilingFeeStep.ts`, `frontend/src/components/wizard/steps/FilingFeeStep.tsx`, `frontend/src/test/endpointStepHarness.tsx`
-- Test: `frontend/src/hooks/__tests__/useEndpointStep.test.ts`, `frontend/src/components/wizard/steps/__tests__/FilingFeeStep.test.tsx`
+- Create: `frontend/src/hooks/useEndpointStep.ts`
+- Test: `frontend/src/hooks/__tests__/useEndpointStep.test.ts`
 
 **Interfaces:**
 - Produces:
@@ -147,17 +147,6 @@ export function useEndpointStep<Reply, State, Body>(options: {
   patch: (change: (current: State) => State) => void;  // ids and the server's parts: no edit
   beginSave: () => { isNewest: () => boolean; landed: (copy: Body) => void; failed: () => void };
 };
-
-// useFilingFeeStep.ts. FilingFeeAnswers is the page's own `Answers` type, exported from here
-export interface FilingFeeBody { filing_fee: Partial<FilingFeeAnswers>; keys: string[] }
-export function useFilingFeeStep(sessionId: number | undefined, shown: boolean):
-  EndpointStep<FilingFeeBody> & { view: FilingFeeView };
-
-// FilingFeeStep.tsx
-export function FilingFeeStep(props: {
-  step: ReturnType<typeof useFilingFeeStep>;
-  onGoToStep: (key: string) => void;
-}): JSX.Element;
 ```
 
 `useEndpointStep`'s rules. The signatures don't decide these:
@@ -168,15 +157,6 @@ export function FilingFeeStep(props: {
 - `read` is `pending` from the moment the step is shown until the read lands, except when there is unsaved typing, which shows at once. This holds on the first render of the visit (adjust the state during render, not in an effect), or Continue could send the last visit's answers.
 - A failed read is `failed` and sends nothing. With unsaved typing it leaves `read` at `done` instead, so the typing stays on screen and still saves. So whenever `read` isn't `done`, there is nothing to lose by leaving.
 - `saveKey` is `<name>:<n>`, where `n` goes up each time a read replaces the state, so the replaced state counts as loaded and not as an edit. It is `<name>:pending` while `state` is null.
-
-The Filing fee step's rules:
-
-- Body, held rows, refusals, `filedAndUnchanged` and server gaps move over from `FilingFeePage.tsx:212-324` unchanged. `keys` carries `sentInstallments`'s row keys, so a 400's reasons find their rows.
-- A save that a newer one has overtaken writes nothing from its failure either: no gaps, amount errors or message. Task 3's save follows the same rule. Changing a row also clears `serverGaps.total`, since under autosave a held row would otherwise keep a stale total beside its own reason.
-- `body` is null while no choice is made. `gate` is then `FEE_CHOICE_MISSING`, shown in an always-mounted `role="status"`. `canSave` is `!held(answers)`.
-- `refresh` keeps `answers`, `rows` and `loadedRows`, and takes `information`, `information_gap`, `fee`, `fill_date` and `form_103a_filed`. So does a save's reply, when it is the newest.
-- The component has no `<main>`, `h1`, Continue or wizard disclaimer, since the layout draws them. `FILING_FEE_TITLE` is an `h3`, and the `h2`s in `InstallmentRows.tsx:119` and `PaymentLines.tsx:232` become `h4`. The Income step link becomes a button, `Go to Income`, calling `onGoToStep('income_info')`.
-- A held schedule or amount marks its reason element `tabIndex={-1}` and `data-hold-reason`, which Task 4 uses.
 
 - [ ] **Step 1: Write `useEndpointStep`'s failing tests**, with a hand-resolved `get`:
   - `sends nothing and shows no answers until the first read lands`: `read` is `pending`, `state` null, `saveKey` `fee:pending`.
@@ -190,21 +170,60 @@ The Filing fee step's rules:
   - `a failed read offers retry; with unsaved typing it leaves the step usable`
 - [ ] **Step 2: Run** `npx vitest run src/hooks/__tests__/useEndpointStep.test.ts`. Expected: FAIL, no module.
 - [ ] **Step 3: Implement `useEndpointStep`.** Run again. Expected: PASS.
-- [ ] **Step 4: Write the harness**: `renderEndpointStep(useStep, Component)` mounts the hook and component with the real `useAutoSave` (`data: step.body`, `dataKey: step.saveKey`, `enabled: step.read === 'done' && step.canSave`), a Continue button disabled while `read !== 'done' || !canSave || gate !== null` that calls `saveNow` and then shows "moved on", and buttons that hide and show the step. Mock only the network, with MSW.
-- [ ] **Step 5: Port the 59 tests of `pages/__tests__/FilingFeePage.test.tsx`** to the harness. "Lands on the exemptions page" becomes "moved on". Keep every other assertion. Where a test needs no choice, Continue is now disabled with its reason shown. Add:
+- [ ] **Step 4: Run** `npx tsc --noEmit -p tsconfig.app.json` and `npx eslint src`. Expected: clean.
+- [ ] **Step 5: Commit** `feat: a hook for steps that read their own endpoint (DIG-623)`
+
+---
+
+### Task 3: The Filing fee step
+
+Built and tested on its own here. The wizard shows it in Task 5.
+
+**Files:**
+- Create: `frontend/src/hooks/useFilingFeeStep.ts`, `frontend/src/components/wizard/steps/FilingFeeStep.tsx`, `frontend/src/test/endpointStepHarness.tsx`
+- Test: `frontend/src/components/wizard/steps/__tests__/FilingFeeStep.test.tsx`
+
+**Interfaces:**
+- Consumes: `useEndpointStep`, `EndpointStep` (Task 2).
+- Produces `renderEndpointStep` (Step 1) and:
+
+```ts
+// useFilingFeeStep.ts. FilingFeeAnswers is the page's own `Answers` type, exported from here
+export interface FilingFeeBody { filing_fee: Partial<FilingFeeAnswers>; keys: string[] }
+export function useFilingFeeStep(sessionId: number | undefined, shown: boolean):
+  EndpointStep<FilingFeeBody> & { view: FilingFeeView };
+
+// FilingFeeStep.tsx
+export function FilingFeeStep(props: {
+  step: ReturnType<typeof useFilingFeeStep>;
+  onGoToStep: (key: string) => void;
+}): JSX.Element;
+```
+
+The Filing fee step's rules:
+
+- Body, held rows, refusals, `filedAndUnchanged` and server gaps move over from `FilingFeePage.tsx:212-324` unchanged. `keys` carries `sentInstallments`'s row keys, so a 400's reasons find their rows.
+- A save that a newer one has overtaken writes nothing from its failure either: no gaps, amount errors or message. Task 4's save follows the same rule. Changing a row also clears `serverGaps.total`, since under autosave a held row would otherwise keep a stale total beside its own reason.
+- `body` is null while no choice is made. `gate` is then `FEE_CHOICE_MISSING`, shown in an always-mounted `role="status"`. `canSave` is `!held(answers)`.
+- `refresh` keeps `answers`, `rows` and `loadedRows`, and takes `information`, `information_gap`, `fee`, `fill_date` and `form_103a_filed`. So does a save's reply, when it is the newest.
+- The component has no `<main>`, `h1`, Continue or wizard disclaimer, since the layout draws them. `FILING_FEE_TITLE` is an `h3`, and the `h2`s in `InstallmentRows.tsx:119` and `PaymentLines.tsx:232` become `h4`. The Income step link becomes a button, `Go to Income`, calling `onGoToStep('income_info')`.
+- A held schedule or amount marks its reason element `tabIndex={-1}` and `data-hold-reason`, which Task 5 uses.
+
+- [ ] **Step 1: Write the harness**: `renderEndpointStep(useStep, Component)` mounts the hook and component with the real `useAutoSave` (`data: step.body`, `dataKey: step.saveKey`, `enabled: step.read === 'done' && step.canSave`), a Continue button disabled while `read !== 'done' || !canSave || gate !== null` that calls `saveNow` and then shows "moved on", and buttons that hide and show the step. Mock only the network, with MSW.
+- [ ] **Step 2: Port the 59 tests of `pages/__tests__/FilingFeePage.test.tsx`** to the harness. "Lands on the exemptions page" becomes "moved on". Keep every other assertion. Where a test needs no choice, Continue is now disabled with its reason shown. Add:
   - `a visit sends nothing`: show, wait 3 s of fake time, hide, show; no PUT.
   - `a choice saves by itself after two seconds`
   - `a half-typed schedule is not sent, and is still there after leaving and coming back`
   - `a refused save shows its reason beside the payment and Continue stays`
   - `the fee and the court's limit refresh on return while typing is kept`
   - `an overtaken save that fails leaves no reason on the step`
-- [ ] **Step 6: Run the file.** Expected: FAIL, no module. **Implement** the hook and component. Run again. Expected: PASS.
-- [ ] **Step 7: Run** `npx tsc --noEmit -p tsconfig.app.json` and `npx eslint src`. Expected: clean.
-- [ ] **Step 8: Commit** `feat: a filing fee step that reads on show and autosaves (DIG-623)`
+- [ ] **Step 3: Run the file.** Expected: FAIL, no module. **Implement** the hook and component. Run again. Expected: PASS.
+- [ ] **Step 4: Run** `npx tsc --noEmit -p tsconfig.app.json` and `npx eslint src`. Expected: clean.
+- [ ] **Step 5: Commit** `feat: a filing fee step that reads on show and autosaves (DIG-623)`
 
 ---
 
-### Task 3: The Exempt property step
+### Task 4: The Exempt property step
 
 **Files:**
 - Create: `frontend/src/hooks/useExemptionsStep.ts`, `frontend/src/components/wizard/steps/ExemptionsStep.tsx`
@@ -212,7 +231,7 @@ The Filing fee step's rules:
 - Test: `frontend/src/components/wizard/steps/__tests__/ExemptionsStep.test.tsx`, `backend/apps/intake/tests/test_exemptions_api.py`
 
 **Interfaces:**
-- Consumes: `useEndpointStep`, `EndpointStep`, `renderEndpointStep` (Task 2).
+- Consumes: `useEndpointStep`, `EndpointStep` (Task 2), `renderEndpointStep` (Task 3).
 - Produces:
 
 ```ts
@@ -254,7 +273,7 @@ Rules:
 
 ---
 
-### Task 4: Steps 12 and 13 join the wizard
+### Task 5: Steps 12 and 13 join the wizard
 
 **Files:**
 - Modify: `frontend/src/constants/wizardSteps.ts`, `frontend/src/pages/IntakeWizard.tsx`, `frontend/src/styles/global.css:173-183, 385-388`, `backend/apps/intake/completion.py:17`
@@ -279,13 +298,13 @@ Wiring:
   - Migration, with its `_on_postgres` twin: rows at 3, 11 and 12 end at 3, 11 and 14; undone, 12, 13 and 14 all read 12, and 11 reads 11.
   - `test_completion.py`: the literal bounds become 14 accepted, 15 refused. `test_update_step_bound_follows_the_wizards_step_count` patches 15 and refuses 16.
 - [ ] **Step 2: Run them.** Expected: FAIL.
-- [ ] **Step 3: Implement.** `handleComplete` still goes to `/filing-fee` until Task 5.
+- [ ] **Step 3: Implement.** `handleComplete` still goes to `/filing-fee` until Task 6.
 - [ ] **Step 4: Run** `npx vitest run src/pages/__tests__/IntakeWizard.test.tsx src/test/progress-row.test.ts src/components/wizard src/components/common`, then `pytest apps/intake/tests/test_data_migrations.py apps/intake/tests/test_completion.py apps/intake/tests/test_completion_gaps.py`. Expected: PASS. The postgres twins skip here and run in CI.
 - [ ] **Step 5: Commit** `feat: Filing fee and Exempt property are wizard steps 12 and 13 (DIG-623)`
 
 ---
 
-### Task 5: The two pages go, and every link names a step
+### Task 6: The two pages go, and every link names a step
 
 **Files:**
 - Delete: `frontend/src/pages/FilingFeePage.tsx`, `ExemptionsPage.tsx`, and their two page test files
@@ -298,14 +317,16 @@ Changes:
 - `PAGE_LINK_LABELS` drops both. 103A's and 103B's answer path and the line 8 link become `/intake?step=filing_fee`.
 - Routes: `/filing-fee` and `/fee-waiver` go to `/intake?step=filing_fee`, `/exemptions` to `/intake?step=exemptions`, each a `<Navigate … replace />`. `config/tests/test_urls.py` is unchanged: the server still serves these addresses.
 - `handleComplete` goes to `/means-test`, which already sends a filer it doesn't apply to on to `/forms`.
-- Words (spec §9), in `copy.ts` and, where there is one, the server's copy:
+- Words, in `copy.ts` and, where there is one, the server's copy. The first two rows are approved (spec §9). **The last two wait for the owner's approval; don't ship them before it is recorded here.**
 
 | Constant | New words |
 |---|---|
 | `EXEMPTIONS_LINE_17_GAP` and `FORM_101_NO_ESTIMATE` | Answer Form 101 line 17, the last question on the Exempt property step. |
 | `REVIEW_PRINTS_LINE_17_NOTE` | Line 17 then asks for your own estimate. It is the last question on the Exempt property step. |
 | `PLANS_EXEMPT_LATER` | You answer Schedule C on the Exempt property step. This box follows your answers there. |
-| `REVIEW_NEXT_PAGES` | Removed, with where it renders. |
+| `REVIEW_NEXT_PAGES` | After you complete your intake, one more page may ask questions for Form 122A-2. |
+
+  `REVIEW_NEXT_PAGES` still renders where it does now. The second PR removes it, once no page follows Complete.
 
 - [ ] **Step 1: Change the tests first.** New: `each old link opens its step` in `App.test.tsx`, over the three addresses; `test_no_refusal_names_a_retired_page` in `test_rule_fixes.py`, that no clause of `_named_steps_and_pages()` holds either page; nine Complete tests in `IntakeWizard.test.tsx` land on `/means-test`. In `test_rule_fixes.py:282`, `{"step": "filing_fee"}` is among the preconditions. The app serves 10 page routes today and 8 after this, so the two floors of 10 (`test_the_route_pattern_reads_every_route` and `no-dead-links.test.ts`) become 8, and the sentinels in `no-dead-links.test.ts` that name `ExemptionsPage.tsx` move to `IntakeWizard.tsx`'s `/means-test`.
 - [ ] **Step 2: Run them.** Expected: FAIL.
@@ -315,7 +336,7 @@ Changes:
 
 ---
 
-### Task 6: Complete waits for both steps, and their saves reopen
+### Task 7: Complete waits for both steps, and their saves reopen
 
 **Files:**
 - Modify: `backend/apps/intake/fee_gaps.py`, `backend/apps/intake/completion.py:59-183`, `backend/apps/intake/views.py:498-625`, `backend/apps/intake/models.py:61-71` (docstring)
@@ -353,12 +374,12 @@ def test_complete_names_every_missing_fee_and_exemption_answer_by_its_step(clien
   - `test_api_readback.py`: the fee and exemptions PUTs go before `complete/`. The means-test PUT stays after it.
 - [ ] **Step 2: Run them.** Expected: FAIL.
 - [ ] **Step 3: Implement.** `registry.py` imports `fee_gaps.py`, so `fee_gaps.py` imports `Gap`, `exemption_items`, `form_103a_filed` and `FORM_101_NO_ESTIMATE` inside its functions, as `completion_gaps` does.
-- [ ] **Step 4: Run** `pytest -m "not slow"`, the whole backend. Expected: PASS. A test that fails because its session has no fee or exemption answer gets the answer from `answer_household`, never a weaker assertion. List each one in the task report.
+- [ ] **Step 4: Run** `pytest -m "not slow"`, the whole backend. Expected: PASS. A test that lacks a fee or exemption answer only by accident gets it from `answer_household`. A test that is about the missing answer (Form 101's line 17 estimate, an empty session's full gap list) keeps it missing and expects the new gate. No assertion gets weaker. List each one in the task report.
 - [ ] **Step 5: Commit** `feat: Complete waits for the filing fee and exempt property steps (DIG-623)`
 
 ---
 
-### Task 7: The journeys and the docs
+### Task 8: The journeys and the docs
 
 **Files:**
 - Modify: `frontend/e2e/pages/{filing-fee,exemptions,wizard}.page.ts`, the seven journeys that reach Complete, `CLAUDE.md`, `docs/testing/persona-briefs/*.md`, `docs/REFERENCE_TABLES.md:206`, `README.md:169`, the spec's §9

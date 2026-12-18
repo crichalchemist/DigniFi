@@ -151,7 +151,7 @@ The three PUTs call `session.reopen()` under the lock they already take, on ever
 - `/filing-fee`, `/exemptions` and `/means-test` redirect to `/intake?step=<key>` and keep any `#line-43`. `/fee-waiver` goes straight to the Filing fee step.
 - Every refusal that names one of the three pages names the step instead: the preconditions in `registry.py`, `RULE_FIXES` and `binding_fix`. The dashboard's page labels for the three go, and its own links point at the steps.
 - Complete goes to `/forms`.
-- `REVIEW_NEXT_PAGES` goes: there are no next pages.
+- `REVIEW_NEXT_PAGES` goes in the second PR, when no page follows Complete. The first PR rewords it, since the Form 122A-2 page still does.
 
 ### 5.7 Delivery
 
