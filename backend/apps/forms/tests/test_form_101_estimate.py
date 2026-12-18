@@ -109,9 +109,7 @@ def test_an_unanswered_estimate_refuses_form_101_and_never_schedule_c(api_client
     assert "schedule_c" in [form["form_type"] for form in response.data["generated"]]
 
 
-def test_a_completed_intake_stays_completed_when_the_estimate_is_answered(
-    api_client_authed, completed
-):
+def test_a_completed_intake_is_reopened_when_the_estimate_is_answered(api_client_authed, completed):
     assert _generate(api_client_authed, completed, "form_101").status_code == 422
     put = api_client_authed.put(
         f"/api/intake/sessions/{completed.pk}/exemptions/",
@@ -119,7 +117,10 @@ def test_a_completed_intake_stays_completed_when_the_estimate_is_answered(
         format="json",
     )
     assert put.status_code == 200
-    assert IntakeSession.objects.get(pk=completed.pk).status == "completed"
+    # Complete waits for the Exempt property step, so the save sends the intake back (DIG-623);
+    # the filer presses Complete again
+    assert IntakeSession.objects.get(pk=completed.pk).status == "in_progress"
+    IntakeSession.objects.filter(pk=completed.pk).update(status="completed")
     assert _generate(api_client_authed, completed, "form_101").status_code == 200
 
 

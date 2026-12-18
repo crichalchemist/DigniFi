@@ -92,9 +92,11 @@ WAIVER = {
 
 
 def _filing_fee(api_client, session, body):
-    """Save on the filing-fee page, as the filer does after Complete (it never reopens)."""
+    """Save on the Filing fee step, then press Complete again: the save reopens a completed
+    intake (DIG-623), and these tests prepare forms from a completed one."""
     resp = api_client.put(f"/api/intake/sessions/{session.id}/filing-fee/", body, format="json")
     assert resp.status_code == status.HTTP_200_OK, resp.data
+    IntakeSession.objects.filter(pk=session.pk).update(status="completed")
 
 
 # ── Fixtures ──────────────────────────────────────────────────────────
@@ -2155,3 +2157,77 @@ def test_the_ui_spec_endpoint_is_gone(api_client, unauth_client):
     # The view had permission_classes = [], so the anonymous client is checked too.
     assert api_client.get("/api/forms/schema/form_101/ui-spec/").status_code == 404
     assert unauth_client.get("/api/forms/schema/form_101/ui-spec/").status_code == 404
+
+
+class TestStepsAnsweredAfterComplete:
+    """Complete waits for the Filing fee and Exempt property steps, but a completed intake's
+    gates are not re-listed: each form's own `requires` still refuses its card (DIG-623)."""
+
+    URL = "/api/forms/generate_all/"
+
+    def test_a_date_that_passes_after_complete_holds_back_form_103a_alone(
+        self, api_client, session_with_debtor, monkeypatch
+    ):
+        session = session_with_debtor
+        _filing_fee(
+            api_client,
+            session,
+            {"payment_choice": "installments", "installments": default_installments()},
+        )
+        monkeypatch.setattr("apps.districts.dated_tables._today", lambda: date(2026, 10, 24))
+
+        gaps = api_client.get(f"/api/intake/sessions/{session.id}/gaps/").json()["gaps"]
+        resp = api_client.post(self.URL, {"session_id": session.id}, format="json")
+
+        assert "filing_fee" not in [g["step"] for g in gaps]
+        assert resp.status_code == status.HTTP_200_OK
+        assert [e["form_type"] for e in resp.data["errors"]] == ["form_103a"]
+        assert resp.data["errors"][0]["step"] == "filing_fee"
+        assert resp.data["generated"]
+
+    def test_a_law_list_replaced_after_complete_holds_back_schedule_c_alone(
+        self, api_client, session_with_debtor
+    ):
+        from apps.districts.models import ExemptionCatalog
+        from apps.intake.models import ExemptionClaim
+
+        session = session_with_debtor
+        asset = AssetInfo.objects.create(
+            session=session, ab_line="17", description="Demo Bank", current_value=Decimal("100")
+        )
+        asset.set_details({"kind": "checking"})
+        asset.save()
+        ExemptionClaim.objects.create(
+            session=session,
+            asset=asset,
+            law="il_735_5_12_1001_c",
+            amount_kind="dollars",
+            amount=Decimal("100.00"),
+            had_property=True,
+        )
+        answer_asset_lines(session, yes=["17"])
+        session.exemption_answers.no_claims = False
+        session.exemption_answers.save()
+        # A Public Act replaced the list: the claim's law is in none of its laws
+        ExemptionCatalog.objects.all().delete()
+
+        gaps = api_client.get(f"/api/intake/sessions/{session.id}/gaps/").json()["gaps"]
+        resp = api_client.post(self.URL, {"session_id": session.id}, format="json")
+
+        assert "exemptions" not in [g["step"] for g in gaps]
+        assert resp.status_code == status.HTTP_200_OK, resp.data
+        assert "schedule_c" in [e["form_type"] for e in resp.data["errors"]]
+
+    def test_an_intake_completed_before_these_steps_still_generates_its_other_forms(
+        self, api_client, session_with_debtor
+    ):
+        session = session_with_debtor
+        FilingFee.objects.filter(session=session).delete()
+        session.exemption_answers.delete()
+
+        resp = api_client.post(self.URL, {"session_id": session.id}, format="json")
+
+        assert resp.status_code == status.HTTP_200_OK, resp.data
+        refused = {e["form_type"]: e.get("step") for e in resp.data["errors"]}
+        assert refused == {"form_101": "filing_fee", "schedule_c": "exemptions"}
+        assert len(resp.data["generated"]) > 5

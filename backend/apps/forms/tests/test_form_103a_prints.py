@@ -294,9 +294,11 @@ def _finished_session(generated_form_factory):
 
 
 def _save_fee(client, session, body):
-    """Save on the Filing fee step, which checks the schedule against today and the fee."""
+    """Save on the Filing fee step, which checks the schedule against today and the fee, then
+    press Complete again: the save reopens a completed intake (DIG-623)."""
     resp = client.put(f"/api/intake/sessions/{session.id}/filing-fee/", body, format="json")
     assert resp.status_code == status.HTTP_200_OK, resp.data
+    IntakeSession.objects.filter(pk=session.pk).update(status="completed")
 
 
 @pytest.mark.parametrize("choice", [None, "pay_in_full", "waiver", "installments"])

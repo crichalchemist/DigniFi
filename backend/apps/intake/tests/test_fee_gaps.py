@@ -94,3 +94,25 @@ def test_a_missing_fee_goes_through_when_the_rows_are_whole(session):
 
 def test_a_whole_schedule_has_no_gap(session, filing_fee_2023):
     assert installment_gaps(answer_installments(session), fill_date()) == []
+
+
+def test_a_text_answer_of_only_spaces_counts_as_missing(session):
+    # Line 5's words, and the text under a Yes, are blank once trimmed.
+    fee = FilingFee(
+        session=session,
+        installments_explanation="   ",
+        income_change_answer="yes",
+        income_change_explanation="  \t ",
+        others_covered_answer="yes",
+        others_covered_who=" ",
+        expense_change_answer="yes",
+        expense_change_explanation="   ",
+    )
+    gaps = waiver_gaps(fee)
+    for sentence in (
+        "Explain how you expect your family's income to change.",
+        "Tell the court why you can't pay the filing fee in installments.",
+        "Say who else your expenses cover.",
+        "Explain how you expect your expenses to change.",
+    ):
+        assert sentence in gaps

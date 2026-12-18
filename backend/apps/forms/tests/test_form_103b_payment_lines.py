@@ -190,8 +190,11 @@ def _store(session, **answers):
 
 
 def _put(client, session, body):
+    """Save on the Filing fee step, then press Complete again: the save reopens a completed
+    intake (DIG-623)."""
     resp = client.put(f"/api/intake/sessions/{session.id}/filing-fee/", body, format="json")
     assert resp.status_code == status.HTTP_200_OK, resp.data
+    IntakeSession.objects.filter(pk=session.pk).update(status="completed")
 
 
 def _refused(form_type, session) -> tuple[str, str | None, str | None]:

@@ -600,6 +600,42 @@ describe("IntakeWizard Complete's reasons", { timeout: 30_000 }, () => {
     ).toBeInTheDocument();
   });
 
+  it('a refused Complete naming the Filing fee step shows its sentence and links to that step', async () => {
+    const NO_FEE_CHOICE = {
+      step: 'filing_fee',
+      message: 'Choose how you will pay the filing fee.',
+    };
+    renderWizard();
+    await screen.findByRole('button', { name: /complete intake/i });
+    refuseComplete([NO_FEE_CHOICE]);
+
+    await pressComplete();
+    expect(await screen.findByText(NO_FEE_CHOICE.message)).toBeInTheDocument();
+    await userEvent.click(await screen.findByRole('button', { name: 'Go to Filing fee' }));
+
+    expect(
+      await screen.findByRole('heading', { name: FILING_FEE_TITLE, level: 3 })
+    ).toBeInTheDocument();
+  });
+
+  it('a refused Complete naming the Exempt property step shows its sentence and links to that step', async () => {
+    const NO_ESTIMATE = {
+      step: 'exemptions',
+      message: 'Answer Form 101 line 17, the last question on the Exempt property step.',
+    };
+    renderWizard();
+    await screen.findByRole('button', { name: /complete intake/i });
+    refuseComplete([NO_ESTIMATE]);
+
+    await pressComplete();
+    expect(await screen.findByText(NO_ESTIMATE.message)).toBeInTheDocument();
+    await userEvent.click(await screen.findByRole('button', { name: 'Go to Exempt property' }));
+
+    expect(
+      await screen.findByRole('heading', { name: EXEMPTIONS_TITLE, level: 3 })
+    ).toBeInTheDocument();
+  });
+
   // A live region announces only changes to a region already on the page
   it('reads the reasons out to a screen reader, in a polite region that was on Review before them', async () => {
     const { container } = renderWizard();

@@ -4,7 +4,7 @@ GET and PUT /api/intake/sessions/{id}/exemptions/ (3g1 spec §5, P12-P15, P21, P
 Business intent: the filer's Schedule C answers (line 1, the property they claim, the law and
 amount for each, lines 3 and 3-1) are their own. A save changes only what it sends, a refused
 answer changes nothing, the list of laws and the property list are read for the page, and
-saving never sends a completed intake back to be completed again.
+a save sends a completed intake back to be completed again, since Complete waits for these answers.
 """
 
 from dataclasses import asdict
@@ -136,14 +136,14 @@ def test_a_put_sets_only_the_answers_it_sends(filer):
     assert client.get(_url(session)).json()["line_1"] == "federal"
 
 
-def test_the_estimate_saves_and_reads_back_without_reopening_a_completed_intake(filer):
+def test_the_estimate_saves_and_reopens_a_completed_intake(filer):
     client, session, *_ = filer
     IntakeSession.objects.filter(pk=session.pk).update(status="completed")
     response = _put(client, session, {"funds_available": "yes"})
     assert response.status_code == 200
     assert response.json()["funds_available"] == "yes"
     assert client.get(_url(session)).json()["funds_available"] == "yes"
-    assert IntakeSession.objects.get(pk=session.pk).status == "completed"
+    assert IntakeSession.objects.get(pk=session.pk).status == "in_progress"
 
 
 def test_an_estimate_outside_yes_and_no_is_refused(filer):
@@ -490,11 +490,11 @@ def test_another_users_session_is_a_404(filer):
     assert _put(stranger, session, {"line_1": "federal"}).status_code == 404
 
 
-def test_saving_never_reopens_a_completed_intake(filer):
+def test_an_exemptions_save_reopens_a_completed_intake(filer):
     client, session, car, _checking = filer
     IntakeSession.objects.filter(pk=session.pk).update(status="completed")
     assert _put(client, session, {"line_1": "federal", "claims": [_claim(car)]}).status_code == 200
-    assert IntakeSession.objects.get(pk=session.pk).status == "completed"
+    assert IntakeSession.objects.get(pk=session.pk).status == "in_progress"
 
 
 def test_a_claim_for_a_removed_property_reads_with_no_property(filer):

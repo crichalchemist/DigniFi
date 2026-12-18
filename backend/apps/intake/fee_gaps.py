@@ -2,11 +2,13 @@
 Every gap in the filing-fee answers Form 103A and Form 103B need, as lists in the form's order.
 
 registry.py refuses with the first of a list (its `requires`); Complete lists them all (DIG-623).
-This module imports no form code: registry.py imports it.
+This module imports no form code at the top: registry.py imports it, so the two step-gap
+functions below import what they need inside.
 """
 
 from datetime import date
 
+from apps.districts.dated_tables import fill_date
 from apps.districts.fee_schedule import filing_fee_in_force
 from apps.intake.installments import FORM_103A_NO_SCHEDULE, row_gaps, total_gap
 from apps.intake.models import FilingFee
@@ -143,3 +145,57 @@ def installment_gaps(fee: FilingFee | None, today: date) -> list[str]:
         return [gap.message for gap in gaps]
     gap = total_gap(rows, filing_fee_in_force(today).amount)
     return [gap.message] if gap is not None else []
+
+
+def filing_fee_step_gaps(session) -> list:
+    """The Filing fee step's gaps, every one a gate (DIG-623).
+
+    No choice is that one gap. Under installments, Form 103A's schedule, unless the form is
+    filed (a filed form prints what was filed) or no fee is in force (the step can't fix that).
+    Under the waiver, 103B's lines.
+    """
+    # Imported here, as completion_gaps does: completion.py imports this module's neighbours.
+    from apps.districts.fee_schedule import NoFilingFee
+    from apps.intake.completion import GATE, Gap
+    from apps.intake.filing_fee import form_103a_filed
+
+    fee = getattr(session, "filing_fee", None)
+    choice = fee.payment_choice if fee is not None else None
+    if choice is None:
+        messages = [FEE_CHOICE_GAP]
+    elif choice == "installments":
+        if form_103a_filed(session):
+            return []
+        try:
+            messages = installment_gaps(fee, fill_date())
+        except NoFilingFee:
+            return []
+    elif choice == "waiver":
+        messages = waiver_gaps(fee)
+    else:
+        return []
+    return [Gap(message, "filing_fee", GATE) for message in messages]
+
+
+def exemption_step_gaps(session) -> list:
+    """The Exempt property step's gaps, every one a gate: Schedule C's, then Form 101 line 17's
+    estimate. With no list of laws in force the claims' own laws stand in for it, so a missing
+    list is never a gate (P5)."""
+    from apps.districts.exemptions import NoExemptionCatalog, exemption_catalog_in_force
+    from apps.forms.registry import FORM_101_NO_ESTIMATE
+    from apps.forms.services.exemption_items import exemption_items
+    from apps.intake.completion import GATE, Gap
+    from apps.intake.exemptions import exemption_gaps
+
+    claims = list(session.exemption_claims.all())
+    law_keys = {claim.law for claim in claims if claim.law is not None}
+    if law_keys:
+        try:
+            law_keys = {law.key for law in exemption_catalog_in_force().laws.all()}
+        except NoExemptionCatalog:
+            pass
+    messages = exemption_gaps(session, exemption_items(session), law_keys)
+    answers = getattr(session, "exemption_answers", None)
+    if answers is None or answers.funds_available is None:
+        messages.append(FORM_101_NO_ESTIMATE)
+    return [Gap(message, "exemptions", GATE) for message in messages]

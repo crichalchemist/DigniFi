@@ -500,8 +500,8 @@ class IntakeSessionViewSet(viewsets.ModelViewSet):
         """GET or PUT /api/intake/sessions/{id}/filing-fee/ (3f spec §6.5).
 
         In any status. A PUT checks what it sends before it takes the session lock, then sets
-        only those answers, and never reopens a completed intake: how the fee is paid is not
-        intake data. Both reply with every answer (the schedule and the tick lists as lists),
+        only those answers, and reopens a completed intake when it carries any, since Complete
+        waits for the Filing fee step (DIG-623). Both reply with every answer (the schedule and the tick lists as lists),
         information and information_gap, fee (the Chapter 7 fee in force, or null while none
         is), fill_date (the day the page checks the schedule against, ISO) and form_103a_filed
         (true when this session's Form 103A is marked filed; reply only, never an answer).
@@ -519,6 +519,8 @@ class IntakeSessionViewSet(viewsets.ModelViewSet):
                     else:
                         setattr(row, name, value)
                 row.save()
+                if serializer.validated_data:
+                    session.reopen()
         row = FilingFee.objects.filter(session=session).first() or FilingFee(session=session)
         information, gap = filing_fee_information(session)
         return Response(
@@ -537,10 +539,10 @@ class IntakeSessionViewSet(viewsets.ModelViewSet):
         """GET or PUT /api/intake/sessions/{id}/exemptions/ (3g1 spec §5).
 
         In any status. A PUT sets only the answers it sends (and clears 3-1 once line 3 is No)
-        and saves the whole claim list when it sends one, under the session lock, and never reopens a completed intake: Schedule C's
-        answers are not intake data. The PUT also saves Form 101 line 17's estimate (I5), which
-        Form 101's `requires` reads live, so it never reopens a completed intake either. Both
-        reply with the answers, the claims, the property list and the list of laws in force (or
+        and saves the whole claim list when it sends one, under the session lock. A save that
+        carries any key reopens a completed intake, since Complete waits for the Exempt property
+        step (DIG-623); a refused save and an empty body reopen nothing. The PUT also saves Form
+        101 line 17's estimate (I5). Both reply with the answers, the claims, the property list and the list of laws in force (or
         why there is none).
         """
         session = self.get_object()  # another user's session is a 404
@@ -636,6 +638,8 @@ class IntakeSessionViewSet(viewsets.ModelViewSet):
                     sent_claims = _save_rows_by_id(
                         session, ExemptionClaim, rows, scoped={"asset_id": AssetInfo}
                     )
+                if data:
+                    session.reopen()
         session = IntakeSession.objects.get(pk=session.pk)
         answers = ExemptionAnswers.objects.filter(session=session).first()
         items = exemption_items(session)

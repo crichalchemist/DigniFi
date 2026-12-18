@@ -62,8 +62,8 @@ class IntakeSession(models.Model):
         """Set a completed intake back to in progress, because its intake data changed.
 
         The filer then presses Complete again, which re-runs the completion checks (spec
-        §5.3). The filing fee, exemptions and means-test pages are not intake data and never
-        call this.
+        §5.3). The filing fee and exemptions PUTs call it, since Complete waits for those two
+        steps (DIG-623); the means-test page is not intake data and never calls it.
 
         The database decides, not this copy: an upload loads the session seconds before it
         reopens it, and the filer may have pressed Complete meanwhile. The copy is updated too,
@@ -1911,7 +1911,8 @@ class FilingFee(models.Model):
     for a filer who pays in installments, and Form 103B's own questions 4, 5, 7, 9 and 17-19
     for a filer who asks for a waiver (3f spec §4, 4h). Every answer is encrypted; null means
     unanswered. The schedule and the tick lists are JSON text, read and written through
-    get_json and set_json. It is not intake data: saving it never reopens a completed intake.
+    get_json and set_json. Complete waits for these answers, so saving one reopens a completed
+    intake.
     """
 
     session = models.OneToOneField(
@@ -2004,8 +2005,8 @@ class ExemptionAnswers(models.Model):
     """
     The filer's own answers to Schedule C's line 1 (which exemptions they choose), line 3
     and line 3-1, and whether they claim none. Asked after Complete; not intake data, so a
-    save never reopens a completed intake (3g spec §5.2). Every answer is encrypted; null
-    means unanswered.
+    save reopens a completed intake, since Complete waits for them (DIG-623). Every answer is
+    encrypted; null means unanswered.
     """
 
     session = models.OneToOneField(
@@ -2031,8 +2032,8 @@ class ExemptionAnswers(models.Model):
 class ExemptionClaim(models.Model):
     """
     One exemption the filer claims on Schedule C: an item from their Schedule A/B, a law,
-    and an amount. Asked after Complete; not intake data, so a save never reopens a
-    completed intake (3g spec §5.2). Every answer is encrypted; null means unanswered.
+    and an amount. Asked on the Exempt property step, which Complete waits for, so
+    a save reopens a completed intake (DIG-623). Every answer is encrypted; null means unanswered.
     A claim stays when its property is removed. Rows are ordered in Python.
     """
 
