@@ -531,6 +531,55 @@ describe('FilingFeeStep', () => {
     );
     expect(screen.queryByText('moved on')).not.toBeInTheDocument();
   }, 15000);
+
+  it('clears the save-failed sentence on any edit, since an answer put back sends no new save', async () => {
+    serve(record());
+    refuse({ payment_choice: ['bad'] });
+    renderPage();
+    const failed = () => screen.queryByText(FEE_SAVE_FAILED);
+
+    await userEvent.click(await choice('pay_in_full'));
+    await pressContinue();
+    expect(await screen.findByText(FEE_SAVE_FAILED)).toBeInTheDocument();
+    await userEvent.click(await choice('installments'));
+    expect(failed()).not.toBeInTheDocument();
+
+    await pressContinue();
+    expect(await screen.findByText(FEE_SAVE_FAILED)).toBeInTheDocument();
+    await addPayment();
+    expect(failed()).not.toBeInTheDocument();
+
+    await userEvent.click(await choice('waiver'));
+    await userEvent.click(
+      within(group(WAIVER_LINE_17_QUESTION)).getByRole('radio', { name: 'Yes' })
+    );
+    await pressContinue();
+    expect(await screen.findByText(FEE_SAVE_FAILED)).toBeInTheDocument();
+    await userEvent.type(
+      within(group(WAIVER_LINE_17_QUESTION)).getByRole('textbox', {
+        name: WAIVER_LINE_17_HOW_MUCH,
+      }),
+      '1'
+    );
+    expect(failed()).not.toBeInTheDocument();
+  });
+
+  it("while the answers are being read shows only the wizard's loading sentence", async () => {
+    let release!: () => void;
+    const held = new Promise<void>((resolve) => (release = resolve));
+    server.use(
+      http.get(URL, async () => {
+        await held;
+        return HttpResponse.json(record());
+      })
+    );
+    renderPage();
+    expect(screen.getByRole('main').textContent).toBe('Loading your information...');
+    expect(screen.queryByRole('heading')).not.toBeInTheDocument();
+    release();
+    await choice('pay_in_full');
+    expect(screen.queryByText('Loading your information...')).not.toBeInTheDocument();
+  });
 });
 
 describe("Form 103A's schedule, under installments", () => {
@@ -884,6 +933,56 @@ describe("Form 103A's schedule, under installments", () => {
       expect(await within(payment(2)).findByText(ROW_REFUSAL)).toBeInTheDocument();
       await userEvent.type(amountOf(2), '0');
       expect(screen.queryByText(ROW_REFUSAL)).not.toBeInTheDocument();
+    });
+
+    it('places no reason beside a row edited while the save was out, and no save-failed sentence for it', async () => {
+      let release!: () => void;
+      const held = new Promise<void>((resolve) => (release = resolve));
+      serve(record({ payment_choice: 'installments', installments: ANDRES }));
+      server.use(
+        http.put(URL, async () => {
+          await held;
+          return HttpResponse.json({ installments: { '1': [ROW_REFUSAL] } }, { status: 400 });
+        })
+      );
+      renderPage();
+      await choice('installments');
+      await pressContinue();
+      // Held with a gap of its own, so nothing is sent again by itself
+      await userEvent.type(amountOf(2), '0');
+      release();
+      await waitFor(() => expect(screen.queryByText('moved on')).not.toBeInTheDocument());
+      await new Promise((resolve) => setTimeout(resolve, 300));
+      expect(screen.queryByText(ROW_REFUSAL)).not.toBeInTheDocument();
+      expect(screen.queryByText(FEE_SAVE_FAILED)).not.toBeInTheDocument();
+    });
+
+    it('places no reason beside a Form 103B amount typed over while the save was out', async () => {
+      let release!: () => void;
+      const held = new Promise<void>((resolve) => (release = resolve));
+      serve(record());
+      server.use(
+        http.put(URL, async () => {
+          await held;
+          return HttpResponse.json({ paid_amount: [FEE_AMOUNT_SHAPE] }, { status: 400 });
+        })
+      );
+      renderPage();
+      await userEvent.click(await choice('waiver'));
+      await userEvent.click(
+        within(group(WAIVER_LINE_17_QUESTION)).getByRole('radio', { name: 'Yes' })
+      );
+      const box = within(group(WAIVER_LINE_17_QUESTION)).getByRole('textbox', {
+        name: WAIVER_LINE_17_HOW_MUCH,
+      });
+      await userEvent.type(box, '150.00');
+      await pressContinue();
+      await userEvent.clear(box);
+      await userEvent.type(box, '151.00');
+      release();
+      await new Promise((resolve) => setTimeout(resolve, 300));
+      expect(screen.queryByText(FEE_AMOUNT_SHAPE)).not.toBeInTheDocument();
+      expect(screen.queryByText(FEE_SAVE_FAILED)).not.toBeInTheDocument();
     });
 
     it('keeps a whole-schedule server reason until a row changes or the next save is sent', async () => {
@@ -1581,5 +1680,81 @@ describe('the step as the wizard times it', () => {
     const amountReason = within(group(WAIVER_LINE_17_QUESTION)).getByText(FEE_AMOUNT_SHAPE);
     expect(amountReason).toHaveAttribute('data-hold-reason');
     expect(amountReason).toHaveAttribute('tabindex', '-1');
+  });
+});
+
+describe('Form 103A filed: what the screen shows is what the server holds', () => {
+  const later = (ms: number) => act(() => vi.advanceTimersByTimeAsync(ms));
+  beforeEach(() => {
+    vi.useFakeTimers({ shouldAdvanceTime: true });
+  });
+  afterEach(() => {
+    vi.useRealTimers();
+  });
+
+  const typeInto = async (box: HTMLElement, text: string) => {
+    await userEvent.clear(box);
+    await userEvent.type(box, text);
+  };
+
+  it('sends a schedule typed back to what loaded once a different one has been saved', async () => {
+    const sent = serve(
+      record({ payment_choice: 'installments', installments: ANDRES, form_103a_filed: true })
+    );
+    renderPage();
+    await choice('installments');
+    // A valid B: the first two payments trade a dollar
+    await typeInto(amountOf(1), '85.50');
+    await typeInto(amountOf(2), '83.50');
+    await later(2500);
+    await waitFor(() => expect(sent).toHaveLength(1));
+    expect(sent[0]).toHaveProperty('installments');
+    // A again: the server holds B, so A must go
+    await typeInto(amountOf(1), '84.50');
+    await typeInto(amountOf(2), '84.50');
+    await later(2500);
+    await waitFor(() => expect(sent).toHaveLength(2));
+    expect(sent[1]).toEqual({ payment_choice: 'installments', installments: ANDRES });
+  });
+
+  it('sends no schedule at all when every row is removed after a save that made it filed', async () => {
+    // Nothing stored; the save's reply says Form 103A is filed
+    const sent: Record<string, unknown>[] = [];
+    server.use(
+      http.get(URL, () => HttpResponse.json(record())),
+      http.put(URL, async ({ request }) => {
+        const body = (await request.json()) as Record<string, unknown>;
+        sent.push(body);
+        return HttpResponse.json(record({ ...body, form_103a_filed: true }));
+      })
+    );
+    renderPage();
+    await userEvent.click(await choice('installments'));
+    await payWithPetition('338.00');
+    await later(2500);
+    await waitFor(() => expect(sent).toHaveLength(1));
+    await removePayment(1);
+    await later(2500);
+    await waitFor(() => expect(sent).toHaveLength(2));
+    expect(sent[1]).toEqual({ payment_choice: 'installments', installments: null });
+  });
+
+  it('sends nothing more by itself after the schedule saved', async () => {
+    const sent: Record<string, unknown>[] = [];
+    server.use(
+      http.get(URL, () => HttpResponse.json(record())),
+      http.put(URL, async ({ request }) => {
+        const body = (await request.json()) as Record<string, unknown>;
+        sent.push(body);
+        return HttpResponse.json(record({ ...body, form_103a_filed: true }));
+      })
+    );
+    renderPage();
+    await userEvent.click(await choice('installments'));
+    await payWithPetition('338.00');
+    await later(2500);
+    await waitFor(() => expect(sent).toHaveLength(1));
+    await later(6000);
+    expect(sent).toHaveLength(1);
   });
 });

@@ -56,8 +56,10 @@ export interface FilingFeeState {
   fillDate: string;
   rows: InstallmentRow[];
   // The rows as they loaded, and whether Form 103A is filed: a filed form is never checked
-  // again, so an unchanged schedule holds nothing and is not sent (FR-1 (c), owner H14)
-  loadedRows: InstallmentRow[];
+  // again, so an unchanged schedule holds nothing and is not sent (FR-1 (c), owner H14). Null once
+  // any save that carried the schedule has landed: the server then holds that save's rows, so no
+  // typing is "as it loaded" until a read sets it again (R7)
+  loadedRows: InstallmentRow[] | null;
   form103aFiled: boolean;
   serverGaps: ServerGaps;
   amountErrors: AmountErrors;
@@ -153,12 +155,15 @@ function refresh(state: FilingFeeState, reply: FilingFee): FilingFeeState {
 function filedAndUnchanged(state: FilingFeeState): boolean {
   return (
     state.form103aFiled &&
+    state.loadedRows !== null &&
     JSON.stringify(sentInstallments(state.rows).sent) ===
       JSON.stringify(sentInstallments(state.loadedRows).sent)
   );
 }
 
-// Only what the choice shows is sent. A text behind No is left out, so the server keeps it.
+// Only what the choice shows is sent. A text behind No is left out, so the server keeps it, and
+// typing the current choice hides is not kept across a visit: the server keeps the last saved one
+// (R8).
 // Under installments the schedule always goes, null with no row left, which clears a stored one;
 // under any other choice it stays out, so a stored schedule is kept (R-34).
 function bodyOf(state: FilingFeeState): FilingFeeBody | null {
@@ -225,7 +230,7 @@ export function useFilingFeeStep(
 
   const set = useCallback(
     <K extends keyof FilingFeeAnswers>(key: K, value: FilingFeeAnswers[K]) =>
-      edit((s) => ({ ...s, answers: { ...s.answers, [key]: value } })),
+      edit((s) => ({ ...s, answers: { ...s.answers, [key]: value }, message: null })),
     [edit]
   );
 
@@ -235,7 +240,7 @@ export function useFilingFeeStep(
       edit((s) => {
         const amountErrors = { ...s.amountErrors };
         delete amountErrors[key as AmountKey];
-        return { ...s, amountErrors, answers: { ...s.answers, [key]: value } };
+        return { ...s, amountErrors, answers: { ...s.answers, [key]: value }, message: null };
       }),
     [edit]
   );
@@ -252,7 +257,7 @@ export function useFilingFeeStep(
           const after = next.find((row) => row._key === key);
           if (before !== after) delete byKey[key];
         }
-        return { ...s, rows: next, serverGaps: { byKey, total: [] } };
+        return { ...s, rows: next, serverGaps: { byKey, total: [] }, message: null };
       }),
     [edit]
   );
@@ -267,11 +272,16 @@ export function useFilingFeeStep(
   const save = async (body: FilingFeeBody): Promise<void> => {
     if (sessionId === undefined) return;
     const mine = beginSave();
+    // What the save sent, to tell which reasons still belong where they would go (H-B)
+    const sentRows = step.state?.rows;
+    const sentAnswers = step.state?.answers;
     // The server's last reasons go as the next save is sent (Ruling 4h-16)
     patch((s) => ({ ...s, serverGaps: NO_SERVER_GAPS, amountErrors: {}, message: null }));
     try {
       const reply = await api.intake.filingFee.put(sessionId, body.filing_fee);
       if (mine.isNewest()) patch((s) => refresh(s, reply));
+      // The server now holds this schedule, whether or not a newer save has overtaken it (R7)
+      if ('installments' in body.filing_fee) patch((s) => ({ ...s, loadedRows: null }));
       mine.landed(body);
     } catch (caught) {
       const newest = mine.isNewest();
@@ -282,12 +292,29 @@ export function useFilingFeeStep(
           gaps.total.length > 0 ||
           Object.keys(gaps.byKey).length > 0 ||
           Object.keys(amounts).length > 0;
-        patch((s) => ({
-          ...s,
-          serverGaps: gaps,
-          amountErrors: amounts,
-          message: other || !placed ? FEE_SAVE_FAILED : null,
-        }));
+        // A reason goes where it was sent for: a row still the same object, the total while the
+        // rows are as sent, an amount still as sent. What changed since is sent again or held.
+        patch((s) => {
+          const byKey: ServerGaps['byKey'] = {};
+          for (const [key, words] of Object.entries(gaps.byKey)) {
+            const sent = sentRows?.find((row) => row._key === key);
+            if (sent !== undefined && s.rows.find((row) => row._key === key) === sent) {
+              byKey[key] = words;
+            }
+          }
+          const kept: AmountErrors = {};
+          for (const key of AMOUNT_KEYS) {
+            if (amounts[key] !== undefined && s.answers[key] === sentAnswers?.[key]) {
+              kept[key] = amounts[key];
+            }
+          }
+          return {
+            ...s,
+            serverGaps: { byKey, total: s.rows === sentRows ? gaps.total : [] },
+            amountErrors: kept,
+            message: other || !placed ? FEE_SAVE_FAILED : null,
+          };
+        });
       }
       throw caught;
     }

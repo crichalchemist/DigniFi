@@ -112,8 +112,15 @@ export function FilingFeeStep({ step, onGoToStep }: FilingFeeStepProps) {
 
   return (
     <div className="filing-fee-page">
-      <h3>{FILING_FEE_TITLE}</h3>
-      <p>{FEE_LAW_SENTENCE}</p>
+      {step.read === 'pending' ? (
+        // The wizard's own loading sentence for a step still being read
+        <p>Loading your information...</p>
+      ) : (
+        <>
+          <h3>{FILING_FEE_TITLE}</h3>
+          <p>{FEE_LAW_SENTENCE}</p>
+        </>
+      )}
 
       {step.read === 'failed' && (
         <div className="filing-fee-error">
