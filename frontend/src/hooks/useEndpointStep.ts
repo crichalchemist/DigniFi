@@ -10,7 +10,7 @@
  * to its saved copy, so counting would stick on an answer changed and changed back.
  */
 
-import { useState, useEffect, useRef, useCallback } from 'react';
+import { useState, useEffect, useRef, useCallback, useMemo } from 'react';
 
 export type StepRead = 'pending' | 'done' | 'failed';
 
@@ -30,8 +30,12 @@ interface Held<State> {
   shown: boolean;
   read: StepRead;
   state: State | null;
-  /** How many reads have replaced the state: it counts as loaded, not as an edit */
+  /** How many reads have replaced the state: it counts as loaded, not as an edit. Never reset, so a save key is never reused */
   loads: number;
+  /** Goes up each time the hook starts over for another session: a save begun earlier is dead */
+  epoch: number;
+  /** The highest save number whose copy has landed */
+  landedSave: number;
   /** The last body loaded or landed, as JSON */
   saved: string | null;
   inFlight: number;
@@ -42,13 +46,15 @@ interface Held<State> {
   attempt: number;
 }
 
-function fresh<State>(sessionId: number | undefined): Held<State> {
+function fresh<State>(sessionId: number | undefined, before?: Held<State>): Held<State> {
   return {
     sessionId,
     shown: false,
     read: 'pending',
     state: null,
-    loads: 0,
+    loads: before?.loads ?? 0,
+    epoch: (before?.epoch ?? 0) + 1,
+    landedSave: 0,
     saved: null,
     inFlight: 0,
     newest: 0,
@@ -85,13 +91,13 @@ export function useEndpointStep<Reply, State, Body>(options: {
 
   // What was held belongs to another session: start over
   if (held.sessionId !== sessionId) {
-    setHeld(fresh<State>(sessionId));
+    setHeld(fresh<State>(sessionId, held));
   } else if (held.shown !== shown) {
     // Adjusted while rendering, so the first render of a visit already says pending
     setHeld({
       ...held,
       shown,
-      read: shown && !hasUnsavedTyping(held, bodyOf) ? 'pending' : held.read,
+      read: shown ? (hasUnsavedTyping(held, bodyOf) ? 'done' : 'pending') : held.read,
     });
   }
 
@@ -150,33 +156,43 @@ export function useEndpointStep<Reply, State, Body>(options: {
 
   const beginSave = useCallback(() => {
     const mine = ++newestSaveRef.current;
-    const forSession = optionsRef.current.sessionId;
+    const epoch = heldRef.current.epoch;
     let finished = false;
     setHeld((h) =>
-      h.sessionId !== forSession
+      h.epoch !== epoch
         ? h
         : { ...h, inFlight: h.inFlight + 1, newest: mine, touched: h.touched + 1 }
     );
     const finish = (change: (h: Held<State>) => Held<State>) => {
       if (finished) return;
       finished = true;
-      setHeld((h) => (h.sessionId !== forSession ? h : change({ ...h, inFlight: h.inFlight - 1 })));
+      setHeld((h) => (h.epoch !== epoch ? h : change({ ...h, inFlight: h.inFlight - 1 })));
     };
     return {
-      isNewest: () => newestSaveRef.current === mine,
+      // The newest begun, and not begun before the hook started over for another session
+      isNewest: () => newestSaveRef.current === mine && heldRef.current.epoch === epoch,
+      // The copy is the saved one when this save is newer than the last that landed
       landed: (copy: Body) =>
-        finish((h) => (h.newest === mine ? { ...h, saved: JSON.stringify(copy) } : h)),
+        finish((h) =>
+          mine > h.landedSave ? { ...h, saved: JSON.stringify(copy), landedSave: mine } : h
+        ),
       failed: () => finish((h) => h),
     };
   }, []);
 
   const sending = held.shown && held.read === 'done';
+  const bodyNow = sending && held.state !== null ? bodyOf(held.state) : null;
+  // The same object while its JSON is unchanged: useAutoSave's effect depends on its identity,
+  // and a new one every render would send a refused save again every debounce
+  const bodyJson = JSON.stringify(bodyNow);
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  const body = useMemo(() => bodyNow, [bodyJson]);
   return {
     read: held.read,
     retry,
     saveKey: held.state === null ? `${name}:pending` : `${name}:${held.loads}`,
     state: held.state,
-    body: sending && held.state !== null ? bodyOf(held.state) : null,
+    body,
     edit,
     patch,
     beginSave,

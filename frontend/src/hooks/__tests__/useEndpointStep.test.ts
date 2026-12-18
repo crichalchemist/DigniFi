@@ -1,7 +1,8 @@
 import { describe, it, expect, vi } from 'vitest';
-import { useLayoutEffect } from 'react';
+import { StrictMode, useLayoutEffect } from 'react';
 import { renderHook, act } from '@testing-library/react';
 import { useEndpointStep } from '../useEndpointStep';
+import { useAutoSave } from '../useAutoSave';
 
 interface Reply {
   answer: string;
@@ -21,6 +22,15 @@ function manualGet() {
       })
   );
   return { get, calls };
+}
+
+/** Time passing in several steps, each its own act, so renders a save caused flush and their timers run */
+async function idle() {
+  for (let i = 0; i < 20; i++) {
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(500);
+    });
+  }
 }
 
 const original: Reply = { answer: 'original', server: 's1' };
@@ -132,7 +142,7 @@ describe('useEndpointStep', () => {
     expect(t.result.current.saveKey).toBe('fee:1');
   });
 
-  it('only the newest save marks typing as saved', async () => {
+  it('a save that lands after a newer one landed never brings its older copy back', async () => {
     const { get, calls } = manualGet();
     const t = setup(get);
     await t.land(calls[0], original);
@@ -149,22 +159,62 @@ describe('useEndpointStep', () => {
     expect(first.isNewest()).toBe(false);
     expect(second.isNewest()).toBe(true);
 
-    // The older save lands while the newer is still on its way: typing is not saved
-    act(() => first.landed({ answer: 'a' }));
-    t.hide();
-    t.show();
-    expect(t.result.current.read).toBe('done');
-    await t.land(calls[1], original);
-    expect(t.result.current.state?.answer).toBe('b');
-
-    // The newer lands, then the older again: the newer's copy stays the saved one
+    // The second lands first, then the still unfinished first: the state holds 'b', saved
     act(() => second.landed({ answer: 'b' }));
     act(() => first.landed({ answer: 'a' }));
     t.hide();
     t.show();
     expect(t.result.current.read).toBe('pending');
-    await t.land(calls[2], { answer: 'from server', server: 's3' });
+    await t.land(calls[1], { answer: 'from server', server: 's2' });
     expect(t.result.current.state?.answer).toBe('from server');
+  });
+
+  it('typing is unsaved while the save that landed held older answers', async () => {
+    const { get, calls } = manualGet();
+    const t = setup(get);
+    await t.land(calls[0], original);
+    t.edit('a');
+    let first!: ReturnType<typeof t.result.current.beginSave>;
+    let second!: ReturnType<typeof t.result.current.beginSave>;
+    act(() => {
+      first = t.result.current.beginSave();
+    });
+    t.edit('b');
+    act(() => {
+      second = t.result.current.beginSave();
+    });
+    act(() => first.landed({ answer: 'a' }));
+    act(() => second.failed());
+    t.hide();
+    t.show();
+    expect(t.result.current.read).toBe('done');
+    expect(t.result.current.body).toEqual({ answer: 'b' });
+    await t.land(calls[1], { answer: 'from server', server: 's2' });
+    expect(t.result.current.state?.answer).toBe('b');
+  });
+
+  it('when the newest save fails and an older overlapping one lands, the older copy is the saved one', async () => {
+    const { get, calls } = manualGet();
+    const t = setup(get);
+    await t.land(calls[0], original);
+    t.edit('a');
+    let first!: ReturnType<typeof t.result.current.beginSave>;
+    let second!: ReturnType<typeof t.result.current.beginSave>;
+    act(() => {
+      first = t.result.current.beginSave();
+    });
+    t.edit('b');
+    act(() => {
+      second = t.result.current.beginSave();
+    });
+    act(() => second.failed());
+    act(() => first.landed({ answer: 'a' }));
+    expect(second.isNewest()).toBe(true);
+    // The server holds 'a': going back to 'a' is no unsaved typing
+    t.edit('a');
+    t.hide();
+    t.show();
+    expect(t.result.current.read).toBe('pending');
   });
 
   it('a save that failed leaves its typing unsaved', async () => {
@@ -315,5 +365,175 @@ describe('useEndpointStep', () => {
     expect(t.result.current.state).toBeNull();
     await t.land(calls[1], original);
     expect(t.result.current.state).toEqual(original);
+  });
+
+  it('returning with unsaved typing is done even when the last visit left the read pending', async () => {
+    const { get, calls } = manualGet();
+    const t = setup(get);
+    await t.land(calls[0], original);
+    t.hide();
+    t.show();
+    expect(t.result.current.read).toBe('pending');
+    t.edit('typed while reading');
+    t.hide();
+    t.show();
+    expect(t.result.current.read).toBe('done');
+    expect(t.result.current.body).toEqual({ answer: 'typed while reading' });
+  });
+
+  it('a save the server refuses goes out once, and again only after the next edit', async () => {
+    vi.useFakeTimers();
+    try {
+      const { get, calls } = manualGet();
+      const onSave = vi.fn(async () => {
+        throw new Error('refused');
+      });
+      const hook = renderHook(() => {
+        const step = useEndpointStep<Reply, Reply, Body>({
+          name: 'fee',
+          sessionId: 7,
+          shown: true,
+          get,
+          fromReply: (reply) => reply,
+          refresh: (held, reply) => ({ ...held, server: reply.server }),
+          bodyOf: (state) => ({ answer: state.answer }),
+        });
+        useAutoSave<Body | null>({
+          data: step.body,
+          dataKey: step.saveKey,
+          debounceMs: 100,
+          onSave: async (body) => {
+            const save = step.beginSave();
+            try {
+              return await onSave(body);
+            } catch (error) {
+              save.failed();
+              throw error;
+            }
+          },
+        });
+        return step;
+      });
+      await act(async () => calls[0].resolve(original));
+      await idle();
+      expect(onSave).not.toHaveBeenCalled();
+
+      act(() => hook.result.current.edit((c) => ({ ...c, answer: 'one' })));
+      await idle();
+      expect(onSave).toHaveBeenCalledTimes(1);
+
+      act(() => hook.result.current.edit((c) => ({ ...c, answer: 'two' })));
+      await idle();
+      expect(onSave).toHaveBeenCalledTimes(2);
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it('a session change gives a new save key and sends nothing', async () => {
+    vi.useFakeTimers();
+    try {
+      const { get, calls } = manualGet();
+      const onSave = vi.fn(async () => undefined);
+      const hook = renderHook(
+        (props: { sessionId: number }) => {
+          const step = useEndpointStep<Reply, Reply, Body>({
+            name: 'fee',
+            sessionId: props.sessionId,
+            shown: true,
+            get,
+            fromReply: (reply) => reply,
+            refresh: (held, reply) => ({ ...held, server: reply.server }),
+            bodyOf: (state) => ({ answer: state.answer }),
+          });
+          useAutoSave<Body | null>({
+            data: step.body,
+            dataKey: step.saveKey,
+            debounceMs: 100,
+            onSave,
+          });
+          return step;
+        },
+        { initialProps: { sessionId: 7 } }
+      );
+      await act(async () => calls[0].resolve(original));
+      expect(hook.result.current.saveKey).toBe('fee:1');
+      hook.rerender({ sessionId: 8 });
+      expect(hook.result.current.saveKey).toBe('fee:pending');
+      await act(async () => calls[1].resolve({ answer: 'other', server: 'x' }));
+      expect(hook.result.current.saveKey).toBe('fee:2');
+      await idle();
+      expect(onSave).not.toHaveBeenCalled();
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it('a save begun under an old session is dead, also when the id comes back', async () => {
+    const { get, calls } = manualGet();
+    const t = setup(get);
+    await t.land(calls[0], original);
+    t.edit('typed');
+    let old!: ReturnType<typeof t.result.current.beginSave>;
+    act(() => {
+      old = t.result.current.beginSave();
+    });
+    t.rerender({ shown: true, sessionId: 8 });
+    expect(old.isNewest()).toBe(false);
+    t.rerender({ shown: true, sessionId: 7 });
+    expect(old.isNewest()).toBe(false);
+    await t.land(calls[2], original);
+    expect(t.result.current.saveKey).toBe('fee:2');
+
+    act(() => old.landed({ answer: 'typed' }));
+    act(() => old.failed());
+    // A new save in flight still counts as unsaved typing: the old one took nothing below zero
+    act(() => {
+      t.result.current.beginSave();
+    });
+    t.hide();
+    t.show();
+    expect(t.result.current.read).toBe('done');
+  });
+
+  it('under StrictMode the step ends loaded once and sends nothing', async () => {
+    vi.useFakeTimers();
+    try {
+      const { get, calls } = manualGet();
+      const onSave = vi.fn(async () => undefined);
+      const hook = renderHook(
+        () => {
+          const step = useEndpointStep<Reply, Reply, Body>({
+            name: 'fee',
+            sessionId: 7,
+            shown: true,
+            get,
+            fromReply: (reply) => reply,
+            refresh: (held, reply) => ({ ...held, server: reply.server }),
+            bodyOf: (state) => ({ answer: state.answer }),
+          });
+          useAutoSave<Body | null>({
+            data: step.body,
+            dataKey: step.saveKey,
+            debounceMs: 100,
+            onSave,
+          });
+          return step;
+        },
+        { wrapper: StrictMode }
+      );
+      expect(get.mock.calls.length).toBeGreaterThanOrEqual(1);
+      expect(get.mock.calls.length).toBeLessThanOrEqual(2);
+      await act(async () => {
+        for (const call of calls) call.resolve(original);
+      });
+      expect(hook.result.current.read).toBe('done');
+      expect(hook.result.current.state).toEqual(original);
+      expect(hook.result.current.saveKey).toBe('fee:1');
+      await idle();
+      expect(onSave).not.toHaveBeenCalled();
+    } finally {
+      vi.useRealTimers();
+    }
   });
 });
