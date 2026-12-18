@@ -1019,7 +1019,7 @@ describe('ExemptionsStep refusals of a text Schedule C cannot hold', () => {
   });
 
   // R20: a retry could land an older save after a newer one, and the older answers would stay
-  it('sends a failed save once, never again by itself, and shows the sentence until the next save lands', async () => {
+  it('sends a failed save once, never again by itself, and shows the sentence until an edit changes what would be sent or the next save goes out', async () => {
     const saved = fullRecord();
     let puts = 0;
     server.use(
@@ -1042,6 +1042,7 @@ describe('ExemptionsStep refusals of a text Schedule C cannot hold', () => {
     await userEvent.click(
       radio(EXEMPTIONS_LINE_1_QUESTION, EXEMPTIONS_LINE_1_WORDS.state_and_federal)
     );
+    expect(screen.queryByText(EXEMPTIONS_SAVE_FAILED)).not.toBeInTheDocument();
     await pressContinue();
     await waitFor(() => expect(puts).toBe(2));
     expect(screen.queryByText(EXEMPTIONS_SAVE_FAILED)).not.toBeInTheDocument();

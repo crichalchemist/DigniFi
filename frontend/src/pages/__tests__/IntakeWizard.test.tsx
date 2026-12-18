@@ -1394,7 +1394,7 @@ describe("IntakeWizard Review's own questions", { timeout: 30_000 }, () => {
     });
     renderWizard();
     await reviewShown(sent);
-    // The server's step-12 entry is the browser's to say: never a "Go to" Review itself
+    // The server's Review entry is the browser's to say: never a "Go to" Review itself
     expect(await screen.findByText(REVIEW_GATE_AWARE_CONSEQUENCES)).toBeInTheDocument();
     expect(
       screen.queryByRole('button', { name: 'Go to Review & Results' })
@@ -1523,7 +1523,7 @@ describe("IntakeWizard Review's own questions", { timeout: 30_000 }, () => {
     ]);
   });
 
-  // The browser holds the answer the refusal names, so the step-12 entry says nothing on Review
+  // The browser holds the answer the refusal names, so the Review entry says nothing on Review
   // and holds nothing (R-10, PL-17)
   it('a complete refused for a review gate the browser holds answered shows the alert and the next press completes', async () => {
     const fraudGap = { message: REVIEW_GATE_AWARE_FRAUD, step: 'review', kind: 'gate', forms: [] };
@@ -1608,7 +1608,7 @@ describe("IntakeWizard Review's own questions", { timeout: 30_000 }, () => {
     });
   });
 
-  // The disabled button is not the only guard: Complete's own handler refuses while a step-12 gate
+  // The disabled button is not the only guard: Complete's own handler refuses while a Review gate
   // is open, so no other way of pressing it saves or completes (PF-J14f, as 4c-R4 for Continue)
   it('complete pressed while a review gate is open neither saves nor completes', async () => {
     layoutOverride.forceContinue = true;
@@ -8545,15 +8545,18 @@ describe('IntakeWizard Your Plans', { timeout: 30_000 }, () => {
   });
 
   // Q-B: the exempt states have two writers, the exemptions PUT and a session PATCH, and the
-  // newest request wins whichever reply lands last
+  // newest reply to land wins; a later request that fails blocks nothing
   describe('the exempt states of two writers', () => {
     const EXEMPT_URL = 'http://localhost:8000/api/intake/sessions/:id/exemptions/';
+    /** How many exemptions PUTs have reached the server since `serveExemptions` */
+    let putCount = 0;
 
     /** Exempt property with one property to claim on; a PUT replies `states` once `wait` settles */
     function serveExemptions(
       states: Record<string, string>,
       wait: Promise<void> = Promise.resolve()
     ) {
+      putCount = 0;
       server.use(
         http.get(EXEMPT_URL, () =>
           HttpResponse.json({
@@ -8590,6 +8593,7 @@ describe('IntakeWizard Your Plans', { timeout: 30_000 }, () => {
         ),
         http.put(EXEMPT_URL, async ({ request }) => {
           const body = (await request.json()) as { claims: Record<string, unknown>[] };
+          putCount += 1;
           await wait;
           return HttpResponse.json({
             ...body,
@@ -8628,10 +8632,7 @@ describe('IntakeWizard Your Plans', { timeout: 30_000 }, () => {
       await expectStep('Exempt property');
       await addClaim();
       // The autosave's PUT goes out and is kept back
-      await waitFor(() =>
-        expect(document.querySelector('input[name="claim_0_amount"]')).not.toBeNull()
-      );
-      await idle(2500);
+      await waitFor(() => expect(putCount).toBe(1), { timeout: 10_000 });
 
       for (const title of [
         'Filing fee',
@@ -8656,6 +8657,45 @@ describe('IntakeWizard Your Plans', { timeout: 30_000 }, () => {
       });
       expect(within(row).getByText(PLANS_EXEMPT_LATER)).toBeInTheDocument();
       expect(within(row).queryByText(PLANS_EXEMPT_LISTED)).not.toBeInTheDocument();
+    });
+
+    it('a later session PATCH that fails does not block the exemptions PUT reply that lands after it', async () => {
+      serveFiler(13, { debts: [carLoan] });
+      let releasePut: () => void = () => {};
+      serveExemptions({ '21': 'listed' }, new Promise<void>((resolve) => (releasePut = resolve)));
+      renderWizard();
+      await expectStep('Exempt property');
+      await addClaim();
+      // The autosave's PUT goes out and is kept back
+      await waitFor(() => expect(putCount).toBe(1), { timeout: 10_000 });
+
+      for (const title of [
+        'Filing fee',
+        'The last few years, part 2',
+        'The last few years, part 1',
+        'Your Plans',
+      ]) {
+        await userEvent.click(screen.getByRole('button', { name: 'Go Back' }));
+        await expectStep(title);
+      }
+      // A later session PATCH is refused
+      let refused = 0;
+      server.use(
+        http.patch('http://localhost:8000/api/intake/sessions/:id/', () => {
+          refused += 1;
+          return HttpResponse.json({ error: 'Demo refusal' }, { status: 400 });
+        })
+      );
+      chooseAPlan();
+      await waitFor(() => expect(refused).toBeGreaterThan(0), { timeout: 4000 });
+      const row = screen.getByRole('group', { name: 'Demo Auto Credit' });
+      expect(within(row).queryByText(PLANS_EXEMPT_LISTED)).not.toBeInTheDocument();
+
+      await act(async () => {
+        releasePut();
+        await new Promise((resolve) => setTimeout(resolve, 200));
+      });
+      expect(within(row).getByText(PLANS_EXEMPT_LISTED)).toBeInTheDocument();
     });
 
     it('the exemptions PUT sent after a session PATCH keeps its states when the PATCH reply lands last', async () => {

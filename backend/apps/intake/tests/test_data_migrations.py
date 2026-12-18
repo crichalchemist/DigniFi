@@ -722,7 +722,7 @@ def test_a_session_resting_on_review_opens_on_review_after_the_shift_on_postgres
 
 def _run_the_last_few_years_2_shift(migrate):
     """Sessions saved before step 11, read after 0053 and again after undoing it, and two sessions
-    saved on the new Review (step 12) after 0053: one read after undoing 0053, the other after
+    saved on the new Review after 0053: one read after undoing 0053, the other after
     undoing 0053 and then 0051."""
     apps = migrate(PROPERTY_AFFAIRS_ANSWERS)
     IntakeSession = apps.get_model("intake", "IntakeSession")

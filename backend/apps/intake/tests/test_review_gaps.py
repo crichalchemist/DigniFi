@@ -1,5 +1,5 @@
 """
-Step 12 (Review) asks Form 101 line 15, page 8's two awareness questions and the paid preparer,
+Review asks Form 101 line 15, page 8's two awareness questions and the paid preparer,
 and `review_answer_gaps` says what is still open, in the words the browser's `openReviewGaps`
 uses. One case file (`reviewGapCases.json`) holds both sides to the same lists, so a filer is
 told the same thing on Review as Complete tells them (4i-i, T5a1).
@@ -144,12 +144,12 @@ def test_the_six_preparer_fills_are_the_owners():
         assert petition.FORMS_WORDS[forms] == words
 
 
-# --- Step 12 holds Complete (4i-i, T5c) -------------------------------------------------------
+# --- Review holds Complete (4i-i, T5c) -------------------------------------------------------
 
 
 @pytest.fixture
 def finished(db):
-    """A session whose every step is answered, step 12's included (the builders' defaults), with
+    """A session whose every step is answered, Review's included (the builders' defaults), with
     a median table in force so the forms can be prepared."""
     call_command("loaddata", "ilnd_2025_data", verbosity=0)
     user = User.objects.create_user(username="reviewfiler", password="pw")
@@ -301,7 +301,7 @@ def test_an_intake_completed_without_step_12s_answers_is_refused_at_generate_wit
     record = PetitionAnswers.objects.get(session=finished)
     record.merge({"aware_consequences": None, "aware_fraud": None, "paid_preparer": None})
     record.save()  # saved without reopening: the intake is still completed
-    # Line 17 is open too, so step 12's refusal is shown to come first (Review Focus 5)
+    # Line 17 is open too, so Review's refusal is shown to come first (Review Focus 5)
     ExemptionAnswers.objects.filter(session=finished).update(funds_available=None)
     finished = _fresh(finished)  # the cached reverse one-to-one holds the old estimate (PF-J10b)
     rows = {
@@ -321,7 +321,7 @@ def test_an_intake_completed_without_step_12s_answers_is_refused_at_generate_wit
     assert (filed.status_code, filed.data) == (422, {"form_type": "form_122a1", **refusal})
     assert GeneratedForm.objects.get(pk=rows["form_122a1"].pk).status == "generated"
 
-    # Once step 12 is answered, Complete passes and Form 101 is refused for line 17 alone, on the
+    # Once Review is answered, Complete passes and Form 101 is refused for line 17 alone, on the
     # Exempt property step, with no page
     answer_petition(finished, aware_consequences="yes", aware_fraud="yes", paid_preparer="no")
     assert api.post(_url(finished, "complete/")).status_code == 200

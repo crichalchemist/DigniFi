@@ -1,5 +1,5 @@
 /**
- * UPL check on step 12's sentences (forms step 4i-i, T1)
+ * UPL check on Review's sentences (forms step 4i-i, T1)
  *
  * DigniFi gives legal information, never advice. Review asks Form 101 line 15, page 8's two
  * awareness questions and the paid preparer, and says what prints for everyone. Every sentence is

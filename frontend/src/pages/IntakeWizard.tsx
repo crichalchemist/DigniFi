@@ -439,8 +439,11 @@ export function IntakeWizard() {
     review: 0,
     gaps: 0,
     // Every request whose reply can set the exempt states (the exemptions PUT and a session PATCH
-    // outside Review): a reply sets them only if no later such request has gone out (Q-B)
+    // outside Review) takes a ticket as it goes out (`exemptStates`); `exemptStatesApplied` is the
+    // highest ticket whose states were applied. A reply applies only with a higher ticket, so the
+    // newest reply to land wins and a later request that fails blocks nothing (Q-B)
     exemptStates: 0,
+    exemptStatesApplied: 0,
   });
 
   // Initialize session start time after first render
@@ -708,15 +711,18 @@ export function IntakeWizard() {
   // screen, or null: it stands in for the session body, `canProceed` and the gate below, and
   // these steps never set `canProceed`.
   const stepsRead = sessionRead === 'done';
+  const applyExemptStates = (ticket: number, states: Record<string, ExemptState>) => {
+    if (ticket <= listSavesRef.current.exemptStatesApplied) return;
+    listSavesRef.current.exemptStatesApplied = ticket;
+    setIntentionExempt(states);
+  };
   const filingFeeStep = useFilingFeeStep(session?.id, stepsRead && currentStepKey === 'filing_fee');
   const exemptionsStep = useExemptionsStep(
     session?.id,
     stepsRead && currentStepKey === 'exemptions',
     () => {
       const ticket = ++listSavesRef.current.exemptStates;
-      return (states) => {
-        if (ticket === listSavesRef.current.exemptStates) setIntentionExempt(states);
-      };
+      return (states) => applyExemptStates(ticket, states);
     }
   );
   const ownStep =
@@ -1357,14 +1363,14 @@ export function IntakeWizard() {
     // added since the read has its state only here. A reply a later save of the debts or the
     // assets (whose rows the state reads) has overtaken is not what the server holds, and a reply
     // without the field changes nothing. So is one the exemptions PUT or a later session PATCH has
-    // overtaken (`exemptStates`, one counter for both writers).
+    // overtaken. The exemptions PUT and a session PATCH share one ticket counter, and a reply
+    // applies only if its ticket is higher than the last one applied (`applyExemptStates`).
     if (
       saved.intention_exempt !== undefined &&
-      exemptStatesSave === listSavesRef.current.exemptStates &&
       (!debts || debtsSave === listSavesRef.current.debts) &&
       (!assets || assetsSave === listSavesRef.current.assets)
     ) {
-      setIntentionExempt(saved.intention_exempt);
+      applyExemptStates(exemptStatesSave, saved.intention_exempt);
     }
 
     // Step 6's save has landed: if it changed line 16's or the Supp's answers, the sidebar works

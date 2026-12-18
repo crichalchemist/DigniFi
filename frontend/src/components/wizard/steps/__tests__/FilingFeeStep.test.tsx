@@ -540,7 +540,7 @@ describe('FilingFeeStep', () => {
   }, 15000);
 
   // R20: a retry could land an older save after a newer one, and the older answers would stay
-  it('sends a failed save once, never again by itself, and shows the sentence until the next save lands', async () => {
+  it('sends a failed save once, never again by itself, and shows the sentence until an edit changes what would be sent or the next save goes out', async () => {
     serve(record());
     let puts = 0;
     server.use(
@@ -559,6 +559,7 @@ describe('FilingFeeStep', () => {
     expect(puts).toBe(1);
 
     await userEvent.click(await choice('installments'));
+    expect(screen.queryByText(FEE_SAVE_FAILED)).not.toBeInTheDocument();
     await userEvent.click(await choice('pay_in_full'));
     await pressContinue();
     await waitFor(() => expect(screen.queryByText(FEE_SAVE_FAILED)).not.toBeInTheDocument());

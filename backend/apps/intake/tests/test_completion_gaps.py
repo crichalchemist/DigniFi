@@ -193,7 +193,7 @@ def test_the_gap_list_is_what_complete_refuses_in_the_same_order(filer, unfinish
     ]
     # The venue choice and the employment status are the details an untouched intake lists (steps
     # 1 and 2 ask them, and Form 101 and Schedule I print the lines blank) and line 15's
-    # counseling choice (step 12 asks it, and Form 101 prints line 15 blank), and Complete never
+    # counseling choice (Review asks it, and Form 101 prints line 15 blank), and Complete never
     # names them (4b-R4, 4c-R1, 4i-i).
     assert [str(g) for g in gaps if g.kind == Gap.DETAIL] == [
         DETAIL_VENUE,
@@ -508,7 +508,7 @@ def test_step_11s_gaps_come_after_step_10s(filer, unfinished):
     assert [listed[i][1] for i in step_11] == STEP_11_GATES
     assert step_11 == list(range(min(step_11), max(step_11) + 1))
     legacy = CLAIM_GAP_LEGACY_VEHICLE.format(typed="500.00", linked="0.00")
-    # The Filing fee and Exempt property gates, then step 12's three gates and its line 15 detail,
+    # The Filing fee and Exempt property gates, then Review's three gates and its line 15 detail,
     # sit between step 11 and the claims tail (4i-i, DIG-623)
     after_11 = listed[max(step_11) + 1 :]
     assert [step for step, _ in after_11[:5]] == ["filing_fee"] + ["exemptions"] * 4

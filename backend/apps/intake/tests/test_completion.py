@@ -611,7 +611,7 @@ def test_complete_lists_every_gap_in_wizard_order(filer, district):
         {"step": "exemptions", "message": EXEMPTION_GAP_NO_ITEMS},
         {"step": "exemptions", "message": EXEMPTION_GAP_LINE_3},
         {"step": "exemptions", "message": FORM_101_NO_ESTIMATE},
-        # Step 12's three gates, after step 11's and before the claims tail (4i-i)
+        # Review's three gates, after step 11's and before the claims tail (4i-i)
         {"step": "review", "message": review.GATE_AWARE_CONSEQUENCES},
         {"step": "review", "message": review.GATE_AWARE_FRAUD},
         {"step": "review", "message": review.GATE_PAID_PREPARER},
@@ -678,7 +678,7 @@ def test_complete_lists_every_gap_in_wizard_order(filer, district):
         ("exemptions", Gap.GATE, EXEMPTION_GAP_NO_CLAIMS),
         ("exemptions", Gap.GATE, EXEMPTION_GAP_LINE_3),
         ("exemptions", Gap.GATE, FORM_101_NO_ESTIMATE),
-        # Step 12's three gates, then its line 15 detail, before the claims tail (4i-i)
+        # Review's three gates, then its line 15 detail, before the claims tail (4i-i)
         ("review", Gap.GATE, review.GATE_AWARE_CONSEQUENCES),
         ("review", Gap.GATE, review.GATE_AWARE_FRAUD),
         ("review", Gap.GATE, review.GATE_PAID_PREPARER),
@@ -703,7 +703,7 @@ def test_complete_lists_every_gap_in_wizard_order(filer, district):
     answer_petition(session, debt_nature="business")
     listed = [(g.step, g.kind, str(g)) for g in completion_gaps(session)]
 
-    # answer_petition above gave step 12 its defaults too, so step 12 lists nothing here (4i-i)
+    # answer_petition above gave Review its defaults too, so Review lists nothing here (4i-i)
     assert listed[-25:] == [
         ("plans", Gap.DETAIL, LEASE_GAP_NONE.format(name="Demo Leasing")),
         (

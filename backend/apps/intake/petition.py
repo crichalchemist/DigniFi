@@ -403,7 +403,7 @@ def petition_step_gaps(session) -> list[Gap]:
     """Every question of Form 101, Form 101A and Form 122A-1Supp still open on steps 1, 5, 6 and
     7, in step order.
 
-    A session with no record has every key unanswered. Step 12's keys are `review_step_gaps`'
+    A session with no record has every key unanswered. Review's keys are `review_step_gaps`'
     (`apps/intake/review.py`). Step 6's block (debt_nature_gaps, then line 16c's too-long text)
     sits between the hazard and the rent. Under a rent Yes and an eviction Yes the landlord block
     ends step 7's list: Form 101A is refused whole while it is missing (a detail, which Complete
@@ -411,7 +411,7 @@ def petition_step_gaps(session) -> list[Gap]:
     """
     record = getattr(session, "petition_answers", None)
     answers = record.get_answers() if record else {}
-    # Only the keys steps 1, 5, 6 and 7 ask; step 12's keys are review_step_gaps'.
+    # Only the keys steps 1, 5, 6 and 7 ask; Review's keys are review_step_gaps'.
     limited = list(PetitionAnswers.TEXT_LIMITS)
     step_1_keys = [k for k in limited if PETITION_STEP_OF_KEY.get(k) == "debtor_info"]
     hazard_keys = [k for k in limited if PETITION_STEP_OF_KEY.get(k) == "assets"]
