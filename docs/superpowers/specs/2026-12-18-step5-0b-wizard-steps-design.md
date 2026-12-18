@@ -1,6 +1,6 @@
 # Step 5-0b: the fee, exempt property and means test pages become wizard steps
 
-Status: draft for the owner's approval, 2026-12-18. It builds on develop cc390b78 (step 5-0a and its follow-ups merged).
+Status: approved by the owner, 2026-12-18, the calls in §8 and the words in §9 included. It builds on develop cc390b78 (step 5-0a and its follow-ups merged).
 Ticket: DIG-623. It also touches DIG-565 (DESIGN.md's breakpoint notes, the owner's to update).
 
 ## 1. Why
