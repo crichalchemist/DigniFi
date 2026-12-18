@@ -294,7 +294,7 @@ def _finished_session(generated_form_factory):
 
 
 def _save_fee(client, session, body):
-    """Save on the filing-fee page, which checks the schedule against today and the fee."""
+    """Save on the Filing fee step, which checks the schedule against today and the fee."""
     resp = client.put(f"/api/intake/sessions/{session.id}/filing-fee/", body, format="json")
     assert resp.status_code == status.HTTP_200_OK, resp.data
 
@@ -332,7 +332,7 @@ def test_installments_with_no_schedule_asks_for_the_payments(session, stored):
 )
 def test_a_stored_schedule_of_the_wrong_shape_asks_for_the_payments(session, stored):
     # Only a stored value can take a shape the PUT refuses (T9(c)): it is no schedule, refused in
-    # the page's words with the page that asks it, never a server error.
+    # the step's words with the step that asks it, never a server error.
     fee = answer_installments(session, [])
     fee.set_json("installments", stored)
     fee.save()
@@ -410,7 +410,7 @@ def test_a_fee_changed_since_the_save_names_both_figures(session):
 
 
 def test_no_fee_in_force_refuses_103a_with_no_page(api_client_authed, generated_form_factory):
-    # R1-3: the fee page can't fix a missing fee, so the refusal links nowhere, in its own words.
+    # R1-3: the Filing fee step can't fix a missing fee, so the refusal links nowhere, in its own words.
     session = _finished_session(generated_form_factory)
     _save_fee(
         api_client_authed,

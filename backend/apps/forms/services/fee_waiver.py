@@ -1,7 +1,7 @@
 """
 Form 103B lines 1-3 from the household list, Schedule I line 10 and 8f (3f spec §8.2).
 
-The form's rules and the filing-fee page both read these, so the two never differ. Line 1
+The form's rules and the Filing fee step both read these, so the two never differ. Line 1
 counts the household list as count_fee_waiver_household does; line 2 is the figure Schedule I
 line 10 prints for each person counted, less the known non-cash help it includes; line 3 is
 the 8f answer about non-cash help.

@@ -1,7 +1,7 @@
 /**
- * Form 103B lines 17-19 on the filing-fee page (forms step 4h)
+ * Form 103B lines 17-19 on the Filing fee step (forms step 4h)
  *
- * No journey answers Yes on lines 17-19 (H11), so one case file holds the page's answers, the
+ * No journey answers Yes on lines 17-19 (H11), so one case file holds the step's answers, the
  * body it sends and what the server stores, run here and by the server
  * (backend/apps/intake/tests/test_filing_fee.py), so the browser's literals meet the server's
  * (Ruling 4h-14). Its amounts table holds the "How much" rule on both sides: the page trims, the

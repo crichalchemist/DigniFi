@@ -1058,7 +1058,7 @@ export const EXPENSE_HELP_HOME_MAINTENANCE = 'Repairs and yard work';
 export const EXPENSE_HELP_OTHER = 'Costs that fit none of the lines above';
 
 // ============================================================================
-// Filing fee page
+// Filing fee step
 // ============================================================================
 
 export const FILING_FEE_TITLE = 'How you will pay the filing fee';
@@ -1755,7 +1755,7 @@ export const NOT_SAVED_TRY_AGAIN = 'That was not saved. Try again.';
 export const LEGACY_REMOVE = 'Remove this figure';
 
 // ============================================================================
-// Exemptions page
+// Exempt property step
 // ============================================================================
 
 // DRAFT: counsel C-8

@@ -1,5 +1,5 @@
 /**
- * The page's copy of the server's exemption gaps (3g1 spec §5.5, P6, P14, P20). Business intent:
+ * The step's copy of the server's exemption gaps (3g1 spec §5.5, P6, P14, P20). Business intent:
  * Continue stays held on exactly the answers Schedule C would refuse, in the server's words and
  * order, and a claim the filer has only just added is never called "gone".
  */
@@ -68,7 +68,7 @@ describe('firstExemptionGap', () => {
   });
 
   it('the_estimate_is_never_an_exemptions_page_gap', () => {
-    // Form 101 line 17's estimate is the page's own check (R-20), never Schedule C's. The
+    // Form 101 line 17's estimate is the step's own check (R-20), never Schedule C's. The
     // answers sit in a variable: an object literal with the key fails the excess-property check.
     const finished = { ...DONE, funds_available: null, no_claims: true };
     expect(gap(finished, [])).toBeNull();

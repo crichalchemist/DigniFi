@@ -137,7 +137,7 @@ const LATER_PETITION_GATES = {
   rents_residence: 'no' as const,
 };
 
-// Step 12's answers on Review (4i-i), all given, so a Review session has no step-12 gate or detail
+// Review's answers (4i-i), all given, so a Review session has no Review gate or detail
 // open and Complete behaves as it did before Review asked them
 const ANSWERED_REVIEW = {
   credit_counseling: 'certificate' as const,
@@ -234,7 +234,7 @@ async function pressComplete() {
   await userEvent.click(btn);
 }
 
-// Step 12 answered but for the fraud question, one of the three gates Complete waits for, so
+// Review answered but for the fraud question, one of the three gates Complete waits for, so
 // checking it is a Review save
 const OPEN_FRAUD: Record<string, unknown> = { ...LATER_PETITION_GATES, ...ANSWERED_REVIEW };
 delete OPEN_FRAUD.aware_fraud;
@@ -997,7 +997,7 @@ describe("IntakeWizard Complete's reasons", { timeout: 30_000 }, () => {
 
   it('the empty pair shows once a review save clears the last gap', async () => {
     const sent = serveReviewSaves(OPEN_FRAUD, {
-      // Step 12's gate until the session save has landed, then nothing
+      // Review's gate until the session save has landed, then nothing
       gaps: () => HttpResponse.json({ gaps: sent.includes('patch') ? [] : [FRAUD_GATE] }),
     });
     renderWizard();

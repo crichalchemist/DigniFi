@@ -203,7 +203,7 @@ export const EXPENSE_SPECIFY_WORDS: Record<ExpenseSpecifyField, string> = {
   other_expenses_specify: 'Other. Specify:',
 };
 
-// Form 101 line 8 (page 3) and Form 103B, on the filing-fee page
+// Form 101 line 8 (page 3) and Form 103B, on the Filing fee step
 
 // No cut: the field index's label for `Check Box7`
 export const LINE_8_LABEL = 'How you will pay the fee';

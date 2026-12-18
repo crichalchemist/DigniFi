@@ -313,7 +313,7 @@ def test_the_route_pattern_reads_every_route():
 
 
 def test_no_refusal_names_a_retired_page():
-    # The Filing fee and Exempt property pages became wizard steps: a refusal that still named
+    # The Filing fee and Exempt property steps are wizard steps: a refusal that still named
     # their addresses would send the filer to a redirect instead of the step.
     for clause, found in _named_steps_and_pages().items():
         assert not found["page"] & {"/filing-fee", "/exemptions"}, clause
@@ -450,7 +450,7 @@ def test_a_precondition_is_read_by_its_name_or_as_an_attribute(source, raises):
         ("schedule_i_line_11_amount", {"step": "income_info"}),
         ("schedule_i_line_12", {"step": "income_info"}),
         ("fee_waiver_line_8_amount", {"step": "income_info"}),
-        # 4i-c: Schedule C line 2.1 adds the dollar claims the exemptions page asks
+        # 4i-c: Schedule C line 2.1 adds the dollar claims the Exempt property step asks
         ("schedule_c_column_c_total", {"step": "exemptions"}),
     ],
 )

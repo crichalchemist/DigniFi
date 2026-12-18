@@ -1,4 +1,4 @@
-"""What the filing-fee page shows beside Form 101 line 8, as information only (3f spec §6.2),
+"""What the Filing fee step shows beside Form 101 line 8, as information only (3f spec §6.2),
 and the Chapter 7 fee its payment schedule adds up to (4h). Never a verdict: the court decides."""
 
 from apps.districts.dated_tables import NoTableInForce

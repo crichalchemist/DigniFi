@@ -605,7 +605,7 @@ def _maria_torres() -> dict:
                 "Cashier", "Demo Pharmacy", "200 Demo Ave", "Chicago", "IL", "60601", "6 years"
             )
         ),
-        # Schedule C, asked on the page after the filing-fee page (3g1)
+        # Schedule C, asked on the step after the Filing fee step (3g1)
         "exemptions": {
             "line_1": "state_and_federal",
             "line_3": "no",
@@ -780,7 +780,7 @@ def _james_washington() -> dict:
                 "9 years",
             )
         ),
-        # Schedule C, asked on the page after the filing-fee page (3g1)
+        # Schedule C, asked on the step after the Filing fee step (3g1)
         "exemptions": {
             "line_1": "state_and_federal",
             "line_3": "no",
@@ -1042,7 +1042,7 @@ def _priya_sharma() -> dict:
                 prefix="spouse_",
             ),
         ),
-        # Schedule C, asked on the page after the filing-fee page (3g1)
+        # Schedule C, asked on the step after the Filing fee step (3g1)
         "exemptions": {
             "line_1": "state_and_federal",
             "line_3": "no",
@@ -1059,7 +1059,7 @@ def _priya_sharma() -> dict:
         },
         # Form 101 line 8, and for the waiver 103B lines 4, 5, 7 and 9 (3f spec §10)
         "filing_fee": {"payment_choice": "pay_in_full"},
-        # Form 122A-2's page, asked after the exemptions page (3h2). The vehicle claim is keyed by
+        # Form 122A-2's page, asked after the Exempt property step (3h2). The vehicle claim is keyed by
         # A/B position; the seed resolves it to the row's reference.
         "means_test": {
             "answers": {
@@ -1314,7 +1314,7 @@ def _deshawn_mitchell() -> dict:
                 prefix="spouse_",
             ),
         ),
-        # Schedule C, asked on the page after the filing-fee page (3g1)
+        # Schedule C, asked on the step after the Filing fee step (3g1)
         "exemptions": {
             "line_1": "state_and_federal",
             "line_3": "no",
@@ -1468,7 +1468,7 @@ def _sarah_chen() -> dict:
                 "Bookstore clerk", "Demo Books", "600 Demo St", "Chicago", "IL", "60622", "1 year"
             )
         ),
-        # Schedule C, asked on the page after the filing-fee page (3g1)
+        # Schedule C, asked on the step after the Filing fee step (3g1)
         "exemptions": {
             "line_1": "state_and_federal",
             "line_3": "no",
@@ -1812,7 +1812,7 @@ def _andres_kettleby() -> dict:
         "schedule_i": _schedule_i(
             {"employment_status": "employed", "occupation": "Rideshare and delivery driver"}
         ),
-        # Schedule C, asked on the page after the filing-fee page (3g1)
+        # Schedule C, asked on the step after the Filing fee step (3g1)
         "exemptions": {
             "line_1": "state_and_federal",
             "line_3": "no",
@@ -2047,7 +2047,7 @@ class Command(BaseCommand):
         record.merge(data["property_affairs"])
         record.save()
 
-        # The filing-fee page's answers, which every persona gives after Complete. A list (Form
+        # The Filing fee step's answers, which every persona gives. A list (Form
         # 103A's schedule) is stored as JSON text through set_json; the persona keeps the list,
         # which the API readback test PUTs as the page sends it (R1-1).
         fee_answers = dict(data["filing_fee"])

@@ -202,7 +202,7 @@ export function InstallmentRows({
             {reason && (
               <div
                 id={reasonId}
-                // A reason of the page's own check holds Continue, so it can take focus
+                // A reason of the step's own check holds Continue, so it can take focus
                 {...(rowGaps.has(row._key) ? { tabIndex: -1, 'data-hold-reason': true } : {})}
               >
                 {reasons.map((words, i) => (

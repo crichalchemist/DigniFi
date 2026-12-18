@@ -79,7 +79,7 @@ def completion_gaps(session) -> list[Gap]:
     before the claims tail. Step 11's (property_affairs_step_gaps, 4g-ii) the same way, right after
     step 10's.
 
-    Step 12's (review_step_gaps, 4i-i): its three gates (GATE_AWARE_CONSEQUENCES,
+    Review's (review_step_gaps, 4i-i): its three gates (GATE_AWARE_CONSEQUENCES,
     GATE_AWARE_FRAUD, GATE_PAID_PREPARER, step review), then its details, right after step 11's
     and before the claims tail.
     """
@@ -175,7 +175,7 @@ def completion_gaps(session) -> list[Gap]:
     gaps.extend(affairs_step_gaps(session))
     # Step 11, The last few years, part 2 (4g-ii): after step 10, before the claims tail
     gaps.extend(property_affairs_step_gaps(session))
-    # Step 12, Review (4i-i): its three gates, then its details, after step 11, before the claims
+    # Review (4i-i): its three gates, then its details, after step 11, before the claims
     # tail
     gaps.extend(review_step_gaps(session))
     gaps.extend(Gap(str(gap), gap.step, GATE) for gap in tail)

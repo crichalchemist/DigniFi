@@ -1,5 +1,5 @@
 """
-Schedule C is refused, with a link to the exemptions page, until the filer has answered it
+Schedule C is refused, with a link to the Exempt property step, until the filer has answered it
 (3g1 §5.5, P4, P5, P22).
 
 Business intent: no exemption, amount or answer is ever chosen for the filer, so a Schedule C
@@ -177,11 +177,11 @@ def test_a_name_changed_after_the_claim_no_longer_fitting_raises_the_description
     assert str(refused.value) == EXEMPTION_GAP_DESCRIPTION.format(name=name)
 
 
-def test_a_stored_law_longer_than_four_lines_refuses_schedule_c_with_a_link_to_the_exemptions_page(
+def test_a_stored_law_longer_than_four_lines_refuses_schedule_c_with_a_link_to_the_exempt_property_step(
     session, api_client
 ):
     # Owner R9: a law saved before 12/26's four lines, too long for them now, is refused at
-    # Generate with a link to the exemptions page; the page's next save shows today's sentence,
+    # Generate with a link to the Exempt property step; the step's next save shows today's sentence,
     # and Review and the dashboard list nothing (PL-7).
     row = _laptop(session)
     answer_exemptions(session, no_claims=False)
@@ -217,7 +217,10 @@ def test_a_stored_law_longer_than_four_lines_refuses_schedule_c_with_a_link_to_t
         "law", "other_law", "amount_kind", "amount", "short_description"
     )
     before = list(stored.filter(pk=claim.pk))
-    claims = api_client.get(url).data["claims"]
+    claims = [
+        {k: v for k, v in c.items() if k != "item_gone"}
+        for c in api_client.get(url).data["claims"]
+    ]
     saved = api_client.put(url, {"claims": claims}, format="json")
 
     assert saved.status_code == 400, saved.data

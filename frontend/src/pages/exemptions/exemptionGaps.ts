@@ -1,5 +1,5 @@
 /**
- * The exemptions page's copy of the server's `exemption_gaps` (apps/intake/exemptions.py), for
+ * The Exempt property step's copy of the server's `exemption_gaps` (apps/intake/exemptions.py), for
  * Continue. Same order, same sentences (pinned by test_exemption_copy.py), plus one page-only
  * case: a claim row with no property chosen, just added or cleared by the filer (P20). A stored
  * claim whose property was gone when the page opened is gone, as the server says.
