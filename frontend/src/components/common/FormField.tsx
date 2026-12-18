@@ -8,12 +8,16 @@
  * - Plain language (6th-8th grade reading level)
  */
 
-import type { InputHTMLAttributes, ReactNode, TextareaHTMLAttributes } from 'react';
+import type { HTMLAttributes, InputHTMLAttributes, ReactNode, TextareaHTMLAttributes } from 'react';
 
 interface FormFieldProps extends InputHTMLAttributes<HTMLInputElement> {
   label: string;
   name: string;
   error?: string;
+  // Extra attributes for the error's own element (a step's `data-hold-reason`, say)
+  errorProps?: HTMLAttributes<HTMLParagraphElement> & {
+    [K in `data-${string}`]?: string | boolean;
+  };
   helpText?: string;
   required?: boolean;
   icon?: ReactNode;
@@ -23,6 +27,7 @@ export function FormField({
   label,
   name,
   error,
+  errorProps,
   helpText,
   required = false,
   icon,
@@ -67,7 +72,7 @@ export function FormField({
       )}
 
       {error && (
-        <p id={errorId} className="form-error" role="alert" aria-live="assertive">
+        <p id={errorId} className="form-error" role="alert" aria-live="assertive" {...errorProps}>
           {error}
         </p>
       )}

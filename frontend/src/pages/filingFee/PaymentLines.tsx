@@ -260,6 +260,12 @@ export function PaymentLines({ answers, onChange, serverErrors }: PaymentLinesPr
                 error={
                   paymentAmountError(answers[line.amount]) ?? serverErrors[line.amount] ?? undefined
                 }
+                // The step's Continue is held by this reason, so it can take focus (data-hold-reason)
+                errorProps={
+                  paymentAmountError(answers[line.amount]) === null
+                    ? undefined
+                    : { tabIndex: -1, 'data-hold-reason': true }
+                }
               />
             </>
           )}

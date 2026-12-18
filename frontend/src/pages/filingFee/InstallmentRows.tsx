@@ -197,7 +197,11 @@ export function InstallmentRows({
               onChange={(e) => change(index, { amount: e.target.value })}
             />
             {reason && (
-              <div id={reasonId}>
+              <div
+                id={reasonId}
+                // A reason of the page's own check holds Continue, so it can take focus
+                {...(rowGaps.has(row._key) ? { tabIndex: -1, 'data-hold-reason': true } : {})}
+              >
                 {reasons.map((words, i) => (
                   <p key={i} className="form-error">
                     {words}
@@ -243,7 +247,11 @@ export function InstallmentRows({
         <p>{FEE_NO_FEE}</p>
       )}
       {[...wholeGaps, ...serverGaps.total].map((words, i) => (
-        <p key={i} className="form-error">
+        <p
+          key={i}
+          className="form-error"
+          {...(i < wholeGaps.length ? { tabIndex: -1, 'data-hold-reason': true } : {})}
+        >
           {words}
         </p>
       ))}
