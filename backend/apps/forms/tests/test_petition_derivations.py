@@ -337,7 +337,7 @@ def test_every_petition_rule_has_a_fix_on_the_step_that_asks_it():
     for name in ("home_number", "home_street"):
         assert RULE_FIXES[name] == {"step": "debtor_info"}
     for name in ("fee_choice_pay_in_full", "fee_choice_installments", "fee_choice_waiver"):
-        assert RULE_FIXES[name] == {"page": "/filing-fee"}
+        assert RULE_FIXES[name] == {"step": "filing_fee"}
     assert RULE_FIXES["court_district"] == RULE_FIXES["court_state"] == {}
     for name in DERIVATIONS:
         if name.startswith("creditor_count_is_") or name.startswith("total_debts_is_"):

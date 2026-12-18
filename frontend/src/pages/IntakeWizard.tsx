@@ -1149,9 +1149,9 @@ export function IntakeWizard() {
           session_id: session?.id,
         });
         await calculateMeansTest();
-        // Every filer answers Form 101 line 8 next; nothing routes on the means test's result
-        // (3f spec §3)
-        navigate('/filing-fee');
+        // The means test page sends a filer it doesn't apply to on to the forms; nothing routes
+        // on the means test's result here
+        navigate('/means-test');
       } catch (error) {
         // The filer stays on Review, where WizardLayout shows the reason the context recorded
         // (DIG-150). Review reads the server's list again after any failure, so it lists what is

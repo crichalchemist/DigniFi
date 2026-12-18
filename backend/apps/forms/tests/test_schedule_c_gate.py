@@ -88,7 +88,7 @@ def test_schedule_c_is_refused_with_a_link_to_the_exemptions_page_until_answered
         build_field_values("schedule_c", _fresh(session))
 
     assert str(refused.value) == EXEMPTION_GAP_LINE_1
-    assert refused.value.page == "/exemptions"
+    assert refused.value.step == "exemptions"
 
     answer_exemptions(session)
     assert build_field_values("schedule_c", _fresh(session)) is not None
@@ -103,7 +103,7 @@ def test_generate_all_lists_schedule_cs_refusal_with_its_page(session, api_clien
     assert {
         "form_type": "schedule_c",
         "error": EXEMPTION_GAP_LINE_1,
-        "page": "/exemptions",
+        "step": "exemptions",
     } in response.data["errors"]
 
 
@@ -209,7 +209,7 @@ def test_a_stored_law_longer_than_four_lines_refuses_schedule_c_with_a_link_to_t
             "“Exemption claim: Specific laws that allow exemption” is too long to fit on the "
             "court form, even in small print. Shorten it."
         ),
-        "page": "/exemptions",
+        "step": "exemptions",
     }
 
     url = f"/api/intake/sessions/{session.pk}/exemptions/"

@@ -26,14 +26,17 @@ const SOURCES = Object.fromEntries(
 
 const STEP_KEYS = new Set<string>(WIZARD_STEPS.map((s) => s.key));
 
-// A served route is a <Route> whose element is not a <Navigate>; the pattern reads one line.
+// A served route is a <Route> whose element is not a <Navigate>; prettier wraps a long one over
+// several lines, so the patterns take any whitespace between a route's props.
 const ROUTES = new Set<string>(
-  [...appSource.matchAll(/<Route path="(\/[^":]*)" element=\{<(?!Navigate\b)/g)].map((m) => m[1])
+  [...appSource.matchAll(/<Route\s+path="(\/[^":]*)"\s+element=\{<(?!Navigate\b)/g)].map(
+    (m) => m[1]
+  )
 );
 const REDIRECTS = new Map<string, string>(
   [
     ...appSource.matchAll(
-      /<Route path="([^"]+)" element=\{<Navigate to="([^"]+)" replace \/>\} \/>/g
+      /<Route\s+path="([^"]+)"\s+element=\{<Navigate to="([^"]+)" replace \/>\}\s*\/>/g
     ),
   ].map((m) => [m[1], m[2]])
 );
@@ -48,7 +51,7 @@ const LINK_PATTERNS: {
   {
     name: 'navigate(',
     pattern: /navigate\(\s*['"`](\/[^'"`$]*)/g,
-    sentinel: ['../pages/ExemptionsPage.tsx', '/means-test'],
+    sentinel: ['../pages/IntakeWizard.tsx', '/means-test'],
     floor: 15,
   },
   {
@@ -82,8 +85,8 @@ const linksIn = (source: string, pattern: RegExp) => [...source.matchAll(pattern
 describe('no dead links', () => {
   it('every in-app link names a route the app serves', () => {
     expect(Object.keys(SOURCES)).toContain('../App.tsx');
-    expect(Object.keys(SOURCES)).toContain('../pages/ExemptionsPage.tsx');
-    expect(ROUTES.size).toBeGreaterThanOrEqual(10);
+    expect(Object.keys(SOURCES)).toContain('../pages/IntakeWizard.tsx');
+    expect(ROUTES.size).toBeGreaterThanOrEqual(8);
 
     for (const { name, pattern, sentinel, floor } of LINK_PATTERNS) {
       const all: string[] = [];
@@ -116,7 +119,7 @@ describe('no dead links', () => {
     expect(paths).toEqual(
       new Set([
         '/intake?step=contracts',
-        '/filing-fee',
+        '/intake?step=filing_fee',
         '/intake?step=debts',
         '/intake?step=plans',
         '/intake?step=last_few_years_1',
@@ -147,21 +150,27 @@ describe('no dead links', () => {
     const I16 = '<Route path="/ask/:formType" element={<Navigate to="/forms" replace />} />';
     const I17 = '<Route path="/sofa" element={<Navigate to="/forms" replace />} />';
     expect(lines.filter((l) => /['"`]\/(ask|sofa)/.test(l))).toEqual([I16, I17]);
-    const at = lines.indexOf(
-      '<Route path="/fee-waiver" element={<Navigate to="/filing-fee" replace />} />'
-    );
-    expect(at, 'the /fee-waiver redirect line was not found verbatim').toBeGreaterThan(-1);
-    expect(lines[at + 1]).toBe(I16);
-    expect(lines[at + 2]).toBe(I17);
+    const at = lines.indexOf(I16);
+    expect(at, 'the /ask redirect line was not found verbatim').toBeGreaterThan(-1);
+    expect(lines[at + 1]).toBe(I17);
+    expect(appSource.indexOf('path="/fee-waiver"')).toBeLessThan(appSource.indexOf(I16));
     expect(REDIRECTS.get('/ask/:formType')).toBe('/forms');
     expect(REDIRECTS.get('/sofa')).toBe('/forms');
+    // The Filing fee and Exempt property pages are wizard steps now (DIG-623): their old
+    // addresses open the step, so no route renders either page
+    expect(REDIRECTS.get('/filing-fee')).toBe('/intake?step=filing_fee');
+    expect(REDIRECTS.get('/fee-waiver')).toBe('/intake?step=filing_fee');
+    expect(REDIRECTS.get('/exemptions')).toBe('/intake?step=exemptions');
+    expect(ROUTES.has('/filing-fee') || ROUTES.has('/exemptions')).toBe(false);
     expect(ROUTES.has('/sofa')).toBe(false);
   });
 
   it('every redirect lands on a page the app serves', () => {
     expect(REDIRECTS.size).toBeGreaterThanOrEqual(3);
     for (const [from, to] of REDIRECTS) {
-      expect(ROUTES.has(to), `${from} redirects to ${to}`).toBe(true);
+      expect(ROUTES.has(to.split('?')[0]), `${from} redirects to ${to}`).toBe(true);
+      const step = /\?step=(\w+)/.exec(to)?.[1];
+      if (step !== undefined) expect(STEP_KEYS.has(step), `${from} redirects to ${to}`).toBe(true);
       expect(ROUTES.has(from), `${from} is both a route and a redirect`).toBe(false);
     }
   });

@@ -215,7 +215,7 @@ function renderWizard(entry = '/intake') {
       <IntakeProvider>
         <Routes>
           <Route path="/intake" element={<IntakeWizard />} />
-          <Route path="/filing-fee" element={<div>FilingFeePage</div>} />
+          <Route path="/means-test" element={<div>MeansTestPage</div>} />
           <Route path="/forms" element={<div>FormDashboard</div>} />
           <Route path="/documents" element={<div>DocumentUploadPage</div>} />
         </Routes>
@@ -392,7 +392,7 @@ describe('IntakeWizard handleComplete routing', { timeout: 30_000 }, () => {
   });
 
   it.each([['at_or_below_median'], ['presumption'], ['cannot_work_out']])(
-    'opens the filing-fee page after Complete whatever the means test returns (%s)',
+    'opens the means-test page after Complete whatever the means test returns (%s)',
     async (outcome) => {
       renderWizard();
       await screen.findByRole('button', { name: /complete intake/i });
@@ -411,7 +411,7 @@ describe('IntakeWizard handleComplete routing', { timeout: 30_000 }, () => {
         )
       );
       await pressComplete();
-      expect(await screen.findByText('FilingFeePage')).toBeInTheDocument();
+      expect(await screen.findByText('MeansTestPage')).toBeInTheDocument();
       expect(screen.queryByText('Statement of Financial Affairs')).not.toBeInTheDocument();
     }
   );
@@ -483,7 +483,7 @@ describe('IntakeWizard handleComplete routing', { timeout: 30_000 }, () => {
       screen.getByRole('heading', { name: /review & results/i, level: 2 })
     ).toBeInTheDocument();
     expect(screen.queryByText('FormDashboard')).not.toBeInTheDocument();
-    expect(screen.queryByText('FilingFeePage')).not.toBeInTheDocument();
+    expect(screen.queryByText('MeansTestPage')).not.toBeInTheDocument();
     expect(screen.queryByText('Statement of Financial Affairs')).not.toBeInTheDocument();
     expect(consoleError).toHaveBeenCalledWith('Error completing intake:', expect.anything());
     consoleError.mockRestore();
@@ -1372,7 +1372,7 @@ describe("IntakeWizard Review's own questions", { timeout: 30_000 }, () => {
 
     await userEvent.click(completeButton());
 
-    expect(await screen.findByText('FilingFeePage')).toBeInTheDocument();
+    expect(await screen.findByText('MeansTestPage')).toBeInTheDocument();
     expect(saveBeforeComplete(sent)).toEqual({
       petition_answers: {
         ...NO_REVIEW_ANSWERS,
@@ -1409,7 +1409,7 @@ describe("IntakeWizard Review's own questions", { timeout: 30_000 }, () => {
     expect(
       screen.getByRole('heading', { name: /review & results/i, level: 2 })
     ).toBeInTheDocument();
-    expect(screen.queryByText('FilingFeePage')).not.toBeInTheDocument();
+    expect(screen.queryByText('MeansTestPage')).not.toBeInTheDocument();
   });
 
   it('a name typed just before complete reaches the patch before the complete post', async () => {
@@ -1425,7 +1425,7 @@ describe("IntakeWizard Review's own questions", { timeout: 30_000 }, () => {
     await userEvent.type(nameBox, 'Demo Typing Service');
     await pressComplete();
 
-    expect(await screen.findByText('FilingFeePage')).toBeInTheDocument();
+    expect(await screen.findByText('MeansTestPage')).toBeInTheDocument();
     expect(saveBeforeComplete(sent)).toEqual({
       petition_answers: {
         credit_counseling: 'certificate',
@@ -1471,7 +1471,7 @@ describe("IntakeWizard Review's own questions", { timeout: 30_000 }, () => {
 
     await pressComplete();
 
-    expect(await screen.findByText('FilingFeePage')).toBeInTheDocument();
+    expect(await screen.findByText('MeansTestPage')).toBeInTheDocument();
     expect(kindsOf(sent)).toEqual([
       'gaps',
       'means',
@@ -1526,7 +1526,7 @@ describe("IntakeWizard Review's own questions", { timeout: 30_000 }, () => {
 
     await pressComplete();
 
-    expect(await screen.findByText('FilingFeePage')).toBeInTheDocument();
+    expect(await screen.findByText('MeansTestPage')).toBeInTheDocument();
     expect(kindsOf(sent)).toEqual([
       'gaps',
       'means',
@@ -1558,7 +1558,7 @@ describe("IntakeWizard Review's own questions", { timeout: 30_000 }, () => {
 
     await userEvent.click(completeButton());
 
-    expect(await screen.findByText('FilingFeePage')).toBeInTheDocument();
+    expect(await screen.findByText('MeansTestPage')).toBeInTheDocument();
     expect(saveBeforeComplete(sent)).toEqual({
       petition_answers: {
         ...NO_REVIEW_ANSWERS,
@@ -1584,7 +1584,7 @@ describe("IntakeWizard Review's own questions", { timeout: 30_000 }, () => {
       await idle(500);
 
       expect(kindsOf(sent)).toEqual(['gaps', 'means']);
-      expect(screen.queryByText('FilingFeePage')).not.toBeInTheDocument();
+      expect(screen.queryByText('MeansTestPage')).not.toBeInTheDocument();
     } finally {
       layoutOverride.forceContinue = false;
     }

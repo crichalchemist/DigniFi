@@ -82,7 +82,7 @@ function Linked({ sentence, phrase, href }: { sentence: string; phrase: string; 
 }
 
 /**
- * Form 103A's payment schedule on the filing-fee page, under "installments" (R-33): the form's
+ * Form 103A's payment schedule on the Filing fee step, under "installments" (R-33): the form's
  * words, each row with its first gap beside it, the total and the fee, the court's terms as
  * information (never compared with the rows, R-46), then the form's Part 2. The schedule is checked
  * on every render against the server's day and fee, as the server checks it (H3).
@@ -119,7 +119,7 @@ export function InstallmentRows({
 
   return (
     <section className="installment-schedule" aria-labelledby="installment-schedule-title">
-      <h2 id="installment-schedule-title">{FORM_103A_TITLE}</h2>
+      <h4 id="installment-schedule-title">{FORM_103A_TITLE}</h4>
       <p>{FORM_103A_PART_1}</p>
       <p>{FEE_INSTALLMENT_INTRO}</p>
       <p>{FEE_INSTALLMENT_LATER}</p>

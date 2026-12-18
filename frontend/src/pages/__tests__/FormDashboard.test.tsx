@@ -671,7 +671,7 @@ describe('FormDashboard', () => {
   });
 
   // Form 103A is in the packet of a filer paying in installments only (4h); its schedule is asked
-  // on the filing-fee page (R-27)
+  // on the Filing fee step (R-27)
   describe('Form 103A on the dashboard', () => {
     // The card is named by its label (R-28)
     const card103A = () => FORM_TYPE_METADATA.form_103a.label;
@@ -691,7 +691,7 @@ describe('FormDashboard', () => {
       await userEvent.click(screen.getByRole('button', { name: /continue/i }));
     }
 
-    it("Form 103A's pending card answers on the filing-fee page", async () => {
+    it("Form 103A's pending card answers on the Filing fee step", async () => {
       packetWith103A();
       localStorage.setItem('current_session_id', '1');
       render(
@@ -706,7 +706,7 @@ describe('FormDashboard', () => {
       const card = await screen.findByRole('article', { name: card103A() });
       await userEvent.click(within(card).getByRole('button', { name: 'Answer Questions' }));
 
-      expect(screen.getByTestId('where-now')).toHaveTextContent('/filing-fee');
+      expect(screen.getByTestId('where-now')).toHaveTextContent('/intake?step=filing_fee');
     });
 
     it("labels Form 103A's card in the owner's approved words", () => {
@@ -723,13 +723,13 @@ describe('FormDashboard', () => {
     // inside a card when that card's Generate is refused (R2-6)
     it("shows Form 103A's refusal on its card with the filing-fee link, and the no-fee refusal with none", async () => {
       const STALE = { form_type: 'form_103a', error: 'The date for payment 2 is before today.' };
-      const GO_TO = 'Go to How you will pay the filing fee';
+      const GO_TO = 'Go to Filing fee';
       packetWith103A();
       server.use(
         http.post('http://localhost:8000/api/forms/generate_all/', () =>
           HttpResponse.json({
             generated: [],
-            errors: [{ ...STALE, page: '/filing-fee' }],
+            errors: [{ ...STALE, step: 'filing_fee' }],
             total_generated: 0,
             total_errors: 1,
           })
@@ -741,7 +741,7 @@ describe('FormDashboard', () => {
       expect(entry).toHaveTextContent(`${card103A()}: ${STALE.error}`);
       expect(within(entry).getByRole('link', { name: GO_TO })).toHaveAttribute(
         'href',
-        '/filing-fee'
+        '/intake?step=filing_fee'
       );
       listed.unmount();
 
@@ -752,7 +752,7 @@ describe('FormDashboard', () => {
           )
         );
       packetWith103A();
-      refuseGenerate({ ...STALE, page: '/filing-fee' });
+      refuseGenerate({ ...STALE, step: 'filing_fee' });
       const stale = renderFormDashboard();
       const card = await screen.findByRole('article', { name: card103A() });
       await confirmed(within(card).getByRole('button', { name: 'Generate' }));
@@ -942,7 +942,7 @@ describe('FormDashboard', () => {
       expect(within(block).getByText(PAY_IN_FULL)).toBeInTheDocument();
       expect(
         within(block).getByRole('link', { name: 'Change how you will pay the fee' })
-      ).toHaveAttribute('href', '/filing-fee');
+      ).toHaveAttribute('href', '/intake?step=filing_fee');
       expect(within(block).queryByRole('link', { name: /^Choose/ })).not.toBeInTheDocument();
     });
 
@@ -953,7 +953,7 @@ describe('FormDashboard', () => {
       const block = await answerBlock();
       expect(
         within(block).getByRole('link', { name: 'Choose how you will pay the fee' })
-      ).toHaveAttribute('href', '/filing-fee');
+      ).toHaveAttribute('href', '/intake?step=filing_fee');
       expect(within(block).queryByRole('link', { name: /^Change/ })).not.toBeInTheDocument();
       for (const words of [PAY_IN_FULL, INSTALLMENTS, WAIVER]) {
         expect(within(block).queryByText(words)).not.toBeInTheDocument();
@@ -974,7 +974,7 @@ describe('FormDashboard', () => {
       expect(within(block).queryByRole('link', { name: /Form 103A/ })).not.toBeInTheDocument();
       expect(
         within(block).getByRole('link', { name: 'Change how you will pay the fee' })
-      ).toHaveAttribute('href', '/filing-fee');
+      ).toHaveAttribute('href', '/intake?step=filing_fee');
     });
 
     it.each([
@@ -1011,7 +1011,7 @@ describe('FormDashboard', () => {
     });
 
     it('shows the answer the packet holds after Generate All reloads it', async () => {
-      // The filer changed line 8 on /filing-fee in another tab; Generate All reloads the packet
+      // The filer changed line 8 on the Filing fee step in another tab; Generate All reloads the packet
       let calls = 0;
       server.use(
         http.get('http://localhost:8000/api/forms/packet/', () => {
@@ -1138,7 +1138,7 @@ describe('FormDashboard', () => {
     function packetAnd(
       rows: unknown[],
       generated: unknown[] = [],
-      errors: unknown[] = [{ form_type: 'form_103a', error: REFUSAL, page: '/filing-fee' }]
+      errors: unknown[] = [{ form_type: 'form_103a', error: REFUSAL, step: 'filing_fee' }]
     ) {
       server.use(
         http.get('http://localhost:8000/api/forms/packet/', () =>
@@ -1342,7 +1342,7 @@ describe('FormDashboard', () => {
         server.use(
           http.get('http://localhost:8000/api/forms/:id/download/', () =>
             HttpResponse.json(
-              { form_type: 'form_103a', error: REFUSAL, page: '/filing-fee' },
+              { form_type: 'form_103a', error: REFUSAL, step: 'filing_fee' },
               { status: 422 }
             )
           )
@@ -1362,7 +1362,7 @@ describe('FormDashboard', () => {
           [unfiled(1, 'form_101'), unfiled(2, 'form_103a')],
           [unfiled(1, 'form_101')],
           [
-            { form_type: 'form_103a', error: REFUSAL, page: '/filing-fee' },
+            { form_type: 'form_103a', error: REFUSAL, step: 'filing_fee' },
             { form_type: 'form_121', error: NOTE_121 },
           ]
         );
@@ -1767,7 +1767,7 @@ describe('FormDashboard', () => {
     });
 
     // The words of each link go to the owner with the plan (ruling R22). Each page is one a
-    // binding of that form can name: the filing-fee answers, the exemptions page (the synthetic
+    // binding of that form can name: the filing-fee answers, the Exempt property step (the synthetic
     // Schedule D group's) and the pay stub's employer name.
     it('names each page that fixes a form Generate All refused', async () => {
       server.use(
@@ -1775,8 +1775,8 @@ describe('FormDashboard', () => {
           HttpResponse.json({
             generated: [],
             errors: [
-              { form_type: 'form_103b', error: TOO_LONG, page: '/filing-fee' },
-              { form_type: 'schedule_d', error: TOO_LONG, page: '/exemptions' },
+              { form_type: 'form_103b', error: TOO_LONG, step: 'filing_fee' },
+              { form_type: 'schedule_d', error: TOO_LONG, step: 'exemptions' },
               { form_type: 'schedule_i', error: TOO_LONG, page: '/documents' },
             ],
             total_generated: 0,
@@ -1793,8 +1793,8 @@ describe('FormDashboard', () => {
         .getAllByRole('link')
         .map((link) => [link.textContent, link.getAttribute('href')]);
       expect(links).toEqual([
-        ['Go to How you will pay the filing fee', '/filing-fee'],
-        ['Go to The property you claim as exempt', '/exemptions'],
+        ['Go to Filing fee', '/intake?step=filing_fee'],
+        ['Go to Exempt property', '/intake?step=exemptions'],
         ['Go to Upload your documents', '/documents'],
       ]);
       expect(screen.queryByText(/try generating them individually/i)).not.toBeInTheDocument();
@@ -1812,12 +1812,12 @@ describe('FormDashboard', () => {
     it.each([
       ['schedule_c', 'Choose which set of exemptions you are claiming.'],
       ['form_101', EXEMPTIONS_LINE_17_GAP],
-    ])('links a %s refusal to the exemptions page', async (formType, error) => {
+    ])('links a %s refusal to the Exempt property step', async (formType, error) => {
       server.use(
         http.post('http://localhost:8000/api/forms/generate_all/', () =>
           HttpResponse.json({
             generated: [],
-            errors: [{ form_type: formType, error, page: '/exemptions' }],
+            errors: [{ form_type: formType, error, step: 'exemptions' }],
             total_generated: 0,
             total_errors: 1,
           })
@@ -1829,9 +1829,10 @@ describe('FormDashboard', () => {
 
       const alert = await screen.findByRole('alert');
       expect(alert).toHaveTextContent(error);
-      expect(
-        within(alert).getByRole('link', { name: 'Go to The property you claim as exempt' })
-      ).toHaveAttribute('href', '/exemptions');
+      expect(within(alert).getByRole('link', { name: 'Go to Exempt property' })).toHaveAttribute(
+        'href',
+        '/intake?step=exemptions'
+      );
     });
 
     // A page is linked only by words this page has for it, never by a built-in property's name
@@ -2580,7 +2581,7 @@ describe('FormDashboard', () => {
         ),
         http.post('http://localhost:8000/api/forms/generate/', () =>
           HttpResponse.json(
-            { form_type: 'form_103b', error: WHO_TOO_LONG, page: '/filing-fee' },
+            { form_type: 'form_103b', error: WHO_TOO_LONG, step: 'filing_fee' },
             { status: 422 }
           )
         )
@@ -2591,9 +2592,7 @@ describe('FormDashboard', () => {
       await generateOne(card);
 
       expect(await within(card).findByText(WHO_TOO_LONG)).toBeInTheDocument();
-      expect(
-        within(card).getByRole('button', { name: 'Go to How you will pay the filing fee' })
-      ).toBeInTheDocument();
+      expect(within(card).getByRole('button', { name: 'Go to Filing fee' })).toBeInTheDocument();
     });
 
     // The context says the intake is complete, so no notice links to it; the server reopened it
@@ -3084,7 +3083,8 @@ describe('FormDashboard', () => {
 
     describe('where a pending card’s Answer Questions goes', () => {
       function Where() {
-        return <p data-testid="where">{useLocation().pathname}</p>;
+        const { pathname, search } = useLocation();
+        return <p data-testid="where">{pathname + search}</p>;
       }
 
       function renderPacket(formTypes: string[], extra: Record<string, unknown> = {}) {
@@ -3151,10 +3151,10 @@ describe('FormDashboard', () => {
         expect(offering).toHaveLength(expected.length);
       });
 
-      it('a 103B card answers on the filing-fee page', async () => {
+      it('a 103B card answers on the Filing fee step', async () => {
         expect(
           await answerQuestionsOf('Form 103B - Fee Waiver Application', [...PAIR, 'form_103b'])
-        ).toHaveTextContent('/filing-fee');
+        ).toHaveTextContent('/intake?step=filing_fee');
       });
     });
 

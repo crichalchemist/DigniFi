@@ -582,7 +582,7 @@ def test_a_line_2_1_total_too_wide_for_its_box_is_refused_with_the_exemptions_pa
     with pytest.raises(ValueTooLong) as refused:
         PDFFormFiller().check("schedule_c", {"undefined_7": "9" * 15 + ".99"})
 
-    assert (refused.value.page, refused.value.step) == ("/exemptions", None)
+    assert (refused.value.step, refused.value.page) == ("exemptions", None)
     assert str(refused.value) == (
         f"“{LINE_2_1}” is too long to fit on the court form, even in small print. Shorten it."
     )
@@ -662,4 +662,4 @@ def test_a_schedule_ab_number_of_four_digits_after_its_line_is_refused_on_the_li
     with pytest.raises(ValueTooLong):
         PDFFormFiller().check("schedule_c", {"Schedule AB": "17a.1000"})
     (field,) = [f for f in load_schema("schedule_c").fields if f.pdf_field == "Schedule AB"]
-    assert fix_for(field) == {"page": "/exemptions"}
+    assert fix_for(field) == {"step": "exemptions"}

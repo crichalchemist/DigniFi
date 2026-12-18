@@ -117,9 +117,9 @@ interface ReviewStepProps {
   householdCount: number | null;
   county: string | null;
   onValidationChange: (isValid: boolean) => void;
-  /** Form 101's answers, which step 12 asks on this page (4i-i) */
+  /** Form 101's answers, which Review asks on this page (4i-i) */
   petitionAnswers: PetitionAnswers;
-  /** Step 12's answers changed */
+  /** Review's answers changed */
   onPetitionChange: (next: PetitionAnswers) => void;
   /**
    * What the server says is missing: null until a read has returned. After a failed read it holds
@@ -200,7 +200,7 @@ export function ReviewStep({
   // Invalid only while a list that came back holds a gate. While the check is loading or has
   // failed the server decides: it refuses a gate anyway, and a check that never answers must not
   // leave the filer on a page whose one button is disabled (step 4a, 4a-R3).
-  // Step 12's own entries are left out: they go stale the moment an answer here changes, and the
+  // Review's own entries are left out: they go stale the moment an answer here changes, and the
   // live check of the answers on screen (reviewGate in the wizard) stands in for them (PL-10).
   const otherGaps = (gaps ?? []).filter((gap) => gap.step !== 'review');
   const holdsGate = gapsStatus === 'done' && otherGaps.some((gap) => gap.kind === 'gate');
@@ -297,7 +297,7 @@ export function ReviewStep({
           refused Complete adds to it. */}
       <div className="review-reasons" aria-live="polite">
         {gapsStatus === 'failed' && otherGaps.length === 0 && <p>{REVIEW_GAPS_UNAVAILABLE}</p>}
-        {/* The pair needs the whole server list empty, step 12's entries included, and step 12's
+        {/* The pair needs the whole server list empty, Review's entries included, and Review's
             live answers clean (PL-17, OC 2.11) */}
         {gapsStatus === 'done' && (gaps ?? []).length === 0 && stepTwelveGaps.length === 0 && (
           <>

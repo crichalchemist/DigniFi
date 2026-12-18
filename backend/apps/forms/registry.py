@@ -4,7 +4,7 @@ The Chapter 7 packet: which forms a filer needs, and what each needs first (spec
 Each form_type maps to applies(session), which says whether the form is part
 of this filer's packet and never raises, and requires(session), which raises
 PreconditionMissing when data the form can't be filled without is absent.
-Form 101 and 103B also need the filer's answers on the filing-fee page (forms step 3f
+Form 101 and 103B also need the filer's answers on the Filing fee step (forms step 3f
 spec §7): line 8, and for a waiver 103B lines 4, 5, 7 and 9. Form 103A, under installments,
 needs the payment schedule typed there (forms step 4h).
 build_parts() is the path the views take from a session to a form's printed values: the
@@ -65,7 +65,7 @@ class PreconditionMissing(Exception):
     """A form can't be filled yet; the message tells the filer what is missing.
 
     step is the wizard step (a WIZARD_STEPS key) where the filer fixes it, or None.
-    page is the route (such as /filing-fee) where the filer fixes it, or None.
+    page is the route (such as /means-test) where the filer fixes it, or None.
     At most one of step and page is set; a refusal with neither links nowhere.
     """
 
@@ -104,11 +104,11 @@ def _needs_installments(session: IntakeSession) -> None:
     (H2), so a schedule saved valid is held back once a date passes or the fee changes.
 
     The first gap of installment_gaps is refused. A missing fee raises NoFilingFee, which links
-    nowhere: the filing-fee page can't fix it (R1-3).
+    nowhere: the Filing fee step can't fix it (R1-3).
     """
     gaps = installment_gaps(getattr(session, "filing_fee", None), fill_date())
     if gaps:
-        raise PreconditionMissing(gaps[0], page="/filing-fee")
+        raise PreconditionMissing(gaps[0], step="filing_fee")
 
 
 def petition_answers_of(session: IntakeSession) -> dict:
@@ -182,20 +182,19 @@ def _needs_county(session: IntakeSession) -> None:
 
 def _needs_fee_choice(session: IntakeSession) -> None:
     if payment_choice(session) is None:
-        raise PreconditionMissing(FEE_CHOICE_GAP, page="/filing-fee")
+        raise PreconditionMissing(FEE_CHOICE_GAP, step="filing_fee")
 
 
-# Form 101 line 17's refusal (4i-i): the exemptions page asks the estimate, Schedule C never does.
+# Form 101 line 17's refusal (4i-i): the Exempt property step asks the estimate, Schedule C
+# never does.
 # DRAFT: counsel C-45
-FORM_101_NO_ESTIMATE = (
-    "Answer Form 101 line 17, the last question on the page about the property you claim as exempt."
-)
+FORM_101_NO_ESTIMATE = "Answer Form 101 line 17, the last question on the Exempt property step."
 
 
 def _needs_funds_available(session: IntakeSession) -> None:
     answers = getattr(session, "exemption_answers", None)
     if answers is None or answers.funds_available is None:
-        raise PreconditionMissing(FORM_101_NO_ESTIMATE, page="/exemptions")
+        raise PreconditionMissing(FORM_101_NO_ESTIMATE, step="exemptions")
 
 
 def _needs_form_101_answers(session: IntakeSession) -> None:
@@ -209,7 +208,7 @@ def _needs_fee_waiver_answers(session: IntakeSession) -> None:
     """103B lines 4, 5, 7, 9 and 17-19, checked in the form's order; the first gap is refused."""
     gaps = waiver_gaps(getattr(session, "filing_fee", None))
     if gaps:
-        raise PreconditionMissing(gaps[0], page="/filing-fee")
+        raise PreconditionMissing(gaps[0], step="filing_fee")
 
 
 def _needs_exemption_answers(session: IntakeSession) -> None:
@@ -224,7 +223,7 @@ def _needs_exemption_answers(session: IntakeSession) -> None:
         law_keys = {law.key for law in exemption_catalog_in_force().laws.all()}
     gaps = exemption_gaps(session, exemption_items(session), law_keys)
     if gaps:
-        raise PreconditionMissing(gaps[0], page="/exemptions")
+        raise PreconditionMissing(gaps[0], step="exemptions")
 
 
 def _needs_means_test(session: IntakeSession) -> None:

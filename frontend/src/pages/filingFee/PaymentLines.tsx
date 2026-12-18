@@ -229,7 +229,7 @@ export function PaymentLines({ answers, onChange, serverErrors }: PaymentLinesPr
 
   return (
     <>
-      <h2>{WAIVER_PART_4}</h2>
+      <h4>{WAIVER_PART_4}</h4>
       {LINES.map((line) => (
         <fieldset key={line.answer} className="form-field fee-waiver-question">
           <legend className="form-label">{line.question}</legend>

@@ -11,7 +11,7 @@ import userEvent from '@testing-library/user-event';
 import { axe } from 'vitest-axe';
 import { http, HttpResponse } from 'msw';
 import { server } from './mocks/server';
-import { mockGuide } from './mocks/handlers';
+import { mockFilingFee, mockGuide } from './mocks/handlers';
 import { BrowserRouter } from 'react-router-dom';
 import { AuthProvider } from '../context/AuthContext';
 import { IntakeProvider } from '../context/IntakeContext';
@@ -19,7 +19,7 @@ import { LoginPage } from '../pages/LoginPage';
 import { RegisterPage } from '../pages/RegisterPage';
 import { LandingPage } from '../pages/LandingPage';
 import { FormDashboard } from '../pages/FormDashboard';
-import { ExemptionsPage } from '../pages/ExemptionsPage';
+import { IntakeWizard } from '../pages/IntakeWizard';
 import { MeansTestPage } from '../pages/MeansTestPage';
 import { priyaPage } from './fixtures/meansPage';
 import { ExpenseInfoStep } from '../components/wizard/steps/ExpenseInfoStep';
@@ -65,6 +65,12 @@ function withIntakeProvider(ui: React.ReactElement) {
       </AuthProvider>
     </BrowserRouter>
   );
+}
+
+// The wizard opened on one step by its link, so axe sees the layout's headings above the step's
+function withWizardAt(step: string) {
+  window.history.pushState({}, '', `/intake?step=${step}`);
+  return withIntakeProvider(<IntakeWizard />);
 }
 
 // Exclude color-contrast rule since jsdom doesn't compute styles accurately
@@ -348,10 +354,38 @@ describe('Accessibility: Pages', () => {
     expect(results).toHaveNoViolations();
   });
 
-  it('ExemptionsPage has no violations after loading', async () => {
-    const { container } = withIntakeProvider(<ExemptionsPage />);
+  it.each([
+    ['the answer to line 8 is not yet given', {}],
+    [
+      'installments are chosen, with their schedule',
+      {
+        payment_choice: 'installments' as const,
+        installments: [{ amount: '338.00', on: 'with_petition' }],
+      },
+    ],
+    ['the waiver is chosen, with lines 17 to 19', { payment_choice: 'waiver' as const }],
+  ])('the Filing fee step has no violations inside the wizard when %s', async (_name, record) => {
+    server.use(
+      http.get('http://localhost:8000/api/intake/sessions/:id/filing-fee/', () =>
+        HttpResponse.json({ ...mockFilingFee, ...record })
+      )
+    );
+    const { container } = withWizardAt('filing_fee');
 
-    // The h1 shows before the read returns
+    await waitFor(() => {
+      expect(container.querySelector('input[name="payment_choice"]')).not.toBeNull();
+    });
+
+    // Heading order is checked whole: the wizard's h1, the step's h3, then the step's h4s
+    expect(container.querySelectorAll('.filing-fee-page h1, .filing-fee-page h2')).toHaveLength(0);
+    const results = await axe(container, axeOptions);
+    expect(results).toHaveNoViolations();
+  });
+
+  it('the Exempt property step has no violations inside the wizard', async () => {
+    const { container } = withWizardAt('exemptions');
+
+    // The step's own heading shows before its read returns
     await waitFor(() => {
       expect(container.querySelector('input[name="exemptions_line_1"]')).not.toBeNull();
     });
@@ -360,7 +394,7 @@ describe('Accessibility: Pages', () => {
     expect(results).toHaveNoViolations();
   });
 
-  it('ExemptionsPage with claims has no violations', async () => {
+  it('the Exempt property step with claims has no violations inside the wizard', async () => {
     // 25 synthetic laws, two items and two claims: one whole, one whose property is gone
     const laws = Array.from({ length: 25 }, (_, i) => ({
       key: `demo_law_${i + 1}`,
@@ -417,7 +451,7 @@ describe('Accessibility: Pages', () => {
         })
       )
     );
-    const { container } = withIntakeProvider(<ExemptionsPage />);
+    const { container } = withWizardAt('exemptions');
 
     // Wait for the second claim's law select
     await waitFor(() => {

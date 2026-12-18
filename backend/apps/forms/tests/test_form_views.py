@@ -218,7 +218,7 @@ class TestGenerateEndpoint:
         assert resp.data == {
             "form_type": "form_101",
             "error": "Choose how you will pay the filing fee.",
-            "page": "/filing-fee",
+            "step": "filing_fee",
         }
 
     def test_line_4_moved_back_to_no_keeps_its_explanation_off_103b(
@@ -432,11 +432,11 @@ class TestGenerateEndpoint:
                 },
             ),
             (
-                ValueTooLong("form_101", "Type of assistance", {"page": "/filing-fee"}),
+                ValueTooLong("form_101", "Type of assistance", {"step": "filing_fee"}),
                 {
                     "error": "“Type of assistance” is too long to fit on the court form, "
                     "even in small print. Shorten it.",
-                    "page": "/filing-fee",
+                    "step": "filing_fee",
                 },
             ),
         ],
@@ -669,7 +669,7 @@ class TestGenerateAllEndpoint:
             {
                 "form_type": "form_101",
                 "error": "Choose how you will pay the filing fee.",
-                "page": "/filing-fee",
+                "step": "filing_fee",
             }
         ]
         assert resp.data["total_generated"] == 14
@@ -688,7 +688,7 @@ class TestGenerateAllEndpoint:
         assert not GeneratedForm.objects.filter(session=session, form_type="form_103b").exists()
         # Installments with no schedule typed yet: 103A asks for the payments on the fee page
         assert moved.data["errors"] == [
-            {"form_type": "form_103a", "error": FORM_103A_NO_SCHEDULE, "page": "/filing-fee"}
+            {"form_type": "form_103a", "error": FORM_103A_NO_SCHEDULE, "step": "filing_fee"}
         ]
 
         _filing_fee(api_client, session, {"payment_choice": "waiver"})  # only line 8 sent
@@ -807,7 +807,7 @@ class TestGenerateAllEndpoint:
             {
                 "form_type": "form_101",
                 "error": "Choose how you will pay the filing fee.",
-                "page": "/filing-fee",
+                "step": "filing_fee",
             }
         ]
         assert resp.data["total_generated"] == 14

@@ -28,7 +28,7 @@ from apps.forms.tests.test_filing_fee_forms import WAIVER
 from apps.intake.models import FilingFee, IntakeSession
 from apps.intake.tests.builders import default_installments
 
-PAGE = "/filing-fee"
+STEP = "filing_fee"
 FRONTEND = settings.BASE_DIR.parent / "frontend" / "src"
 LINE_4_UNANSWERED = (
     "Answer whether you expect your family's income to go up or down by more than 10% in the "
@@ -318,14 +318,14 @@ def test_a_typed_zero_prints_0_00_and_a_blank_amount_holds_103b_back(session):
     assert zero["undefined_31"] == "0.00"
 
     blank = _store(session, **{**YES["paid_anyone_answer"], "paid_amount": ""})
-    assert _refused("form_103b", blank) == (registry.WAIVER_GAP_L17_AMOUNT, None, PAGE)
+    assert _refused("form_103b", blank) == (registry.WAIVER_GAP_L17_AMOUNT, STEP, None)
 
 
 @pytest.mark.parametrize("name", GAPS)
 def test_each_gap_refuses_103b_in_its_own_words(session, name):
     session = _store(session, **GAPS[name])
 
-    assert _refused("form_103b", session) == (getattr(registry, name), None, PAGE)
+    assert _refused("form_103b", session) == (getattr(registry, name), STEP, None)
 
 
 def test_the_first_open_gap_refuses_103b_in_the_forms_order(session):
@@ -353,8 +353,8 @@ def test_the_first_open_gap_refuses_103b_in_the_forms_order(session):
         walked.update(answers)
         assert _refused("form_103b", _store(session, **walked)) == (
             getattr(registry, name),
+            STEP,
             None,
-            PAGE,
         ), name
 
     walked["someone_paid_amount"] = "75.00"
@@ -401,7 +401,7 @@ def test_a_name_too_wide_for_its_box_is_refused_at_generate_with_the_fee_page(
     assert resp.data == {
         "form_type": "form_103b",
         "error": str(ValueTooLong("form_103b", label, {})),  # the box's own words, quoted
-        "page": PAGE,
+        "step": STEP,
     }
 
 

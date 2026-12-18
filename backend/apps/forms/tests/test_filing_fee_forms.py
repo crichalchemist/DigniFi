@@ -22,7 +22,7 @@ from apps.intake.tests.builders import answer_household
 
 User = get_user_model()
 
-PAGE = "/filing-fee"
+STEP = "filing_fee"
 CHOOSE = "Choose how you will pay the filing fee."
 MARIA_LINE_5 = (
     "I support two children on what I earn. After rent, food, the car and the children's "
@@ -118,7 +118,7 @@ def test_the_petition_is_refused_until_the_filer_chooses_how_to_pay_the_fee(sess
         session = _line_8(session, None)
     with pytest.raises(PreconditionMissing) as refused:
         build_field_values("form_101", session)
-    assert (str(refused.value), refused.value.step, refused.value.page) == (CHOOSE, None, PAGE)
+    assert (str(refused.value), refused.value.step, refused.value.page) == (CHOOSE, STEP, None)
 
 
 def test_the_petition_names_a_missing_county_before_the_fee(session):
@@ -205,7 +205,7 @@ def test_103b_is_refused_with_a_link_to_the_filing_fee_page_until_each_question_
     session = _line_8(session, "waiver", **{**WAIVER, **answers})
     with pytest.raises(PreconditionMissing) as refused:
         build_field_values("form_103b", session)
-    assert (str(refused.value), refused.value.step, refused.value.page) == (sentence, None, PAGE)
+    assert (str(refused.value), refused.value.step, refused.value.page) == (sentence, STEP, None)
 
 
 def test_103b_names_the_first_unanswered_line_in_the_forms_order(session):

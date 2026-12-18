@@ -1110,7 +1110,7 @@ describe("Form 103A's schedule, under installments", () => {
       renderPage();
       await choice('installments');
       const inOrder = [
-        screen.getByRole('heading', { level: 2, name: FORM_103A_TITLE }),
+        screen.getByRole('heading', { level: 4, name: FORM_103A_TITLE }),
         paragraph(FORM_103A_PART_1),
         paragraph(FEE_INSTALLMENT_INTRO),
         paragraph(FEE_INSTALLMENT_LATER),

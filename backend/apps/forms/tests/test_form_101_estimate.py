@@ -74,7 +74,7 @@ def test_form_101_line_17_prints_the_filers_own_estimate(session):
 
 # ── The refusal (4i-i T3b): Form 101 asks line 17's estimate, Schedule C never does ──
 
-NO_ESTIMATE = {"error": FORM_101_NO_ESTIMATE, "page": "/exemptions"}
+NO_ESTIMATE = {"error": FORM_101_NO_ESTIMATE, "step": "exemptions"}
 
 
 @pytest.fixture
@@ -141,12 +141,12 @@ def test_form_101_refuses_in_order_county_then_fee_choice_then_estimate(session)
     error = refusal()
     assert (str(error), error.step, error.page) == (
         "Choose how you will pay the filing fee.",
+        "filing_fee",
         None,
-        "/filing-fee",
     )
     FilingFee.objects.create(session=session, payment_choice="pay_in_full")
     error = refusal()
-    assert (str(error), error.step, error.page) == (FORM_101_NO_ESTIMATE, None, "/exemptions")
+    assert (str(error), error.step, error.page) == (FORM_101_NO_ESTIMATE, "exemptions", None)
 
 
 def test_a_filed_form_101_with_no_stored_values_is_refused_for_the_estimate_at_download(

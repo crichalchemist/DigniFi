@@ -322,15 +322,15 @@ def test_an_intake_completed_without_step_12s_answers_is_refused_at_generate_wit
     assert GeneratedForm.objects.get(pk=rows["form_122a1"].pk).status == "generated"
 
     # Once step 12 is answered, Complete passes and Form 101 is refused for line 17 alone, on the
-    # exemptions page, with no step
+    # Exempt property step, with no page
     answer_petition(finished, aware_consequences="yes", aware_fraud="yes", paid_preparer="no")
     assert api.post(_url(finished, "complete/")).status_code == 200
     refused = _generate(api, finished)
     assert (refused.status_code, refused.data) == (
         422,
-        {"form_type": "form_101", "error": FORM_101_NO_ESTIMATE, "page": "/exemptions"},
+        {"form_type": "form_101", "error": FORM_101_NO_ESTIMATE, "step": "exemptions"},
     )
-    assert "step" not in refused.data
+    assert "page" not in refused.data
 
 
 def test_the_gaps_endpoint_puts_the_blank_preparer_name_on_three_cards(finished, api):
