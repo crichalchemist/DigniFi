@@ -701,6 +701,13 @@ def test_a_date_that_passes_after_complete_leaves_the_gaps_list_alone(
     monkeypatch.setattr("apps.districts.dated_tables._today", lambda: date(2026, 12, 1))
     steps = [g["step"] for g in client.get(_session_url(completed, "gaps/")).json()["gaps"]]
     assert "filing_fee" not in steps
+    # The same session, in progress, does list the passed date as a gate
+    completed.status = "in_progress"
+    from apps.intake.fee_gaps import filing_fee_step_gaps
+
+    held = [g for g in completion_gaps(completed) if g.step == "filing_fee"]
+    assert held and all(g.kind == Gap.GATE for g in held)
+    assert [g.message for g in held] == [g.message for g in filing_fee_step_gaps(completed)]
 
 
 def test_a_filed_103a_with_past_dates_does_not_hold_complete(filer, district, monkeypatch):
@@ -746,3 +753,39 @@ def test_a_missing_fee_table_or_law_list_does_not_hold_complete(filer, district)
 
     ExemptionCatalog.objects.all().delete()
     assert [g.message for g in exemption_step_gaps(session)] == []
+
+
+def test_an_empty_schedule_does_not_hold_complete_with_no_fee_in_force(filer, district):
+    # With no fee in force the PUT refuses every schedule, so the step can't clear a gate (R17).
+    from apps.districts.models import FilingFeeSchedule
+    from apps.intake.fee_gaps import filing_fee_step_gaps
+
+    _, user = filer
+    session = IntakeSession.objects.create(user=user, district=district)
+    answer_installments(session, rows=[])
+    FilingFeeSchedule.objects.all().delete()
+    assert filing_fee_step_gaps(session) == []
+
+
+def test_a_past_dated_row_does_not_hold_complete_with_no_fee_in_force(filer, district, monkeypatch):
+    from apps.districts.models import FilingFeeSchedule
+    from apps.intake.fee_gaps import filing_fee_step_gaps
+
+    _, user = filer
+    session = IntakeSession.objects.create(user=user, district=district)
+    answer_installments(session)
+    monkeypatch.setattr("apps.districts.dated_tables._today", lambda: date(2026, 12, 1))
+    FilingFeeSchedule.objects.all().delete()
+    assert filing_fee_step_gaps(session) == []
+
+
+def test_the_waiver_branch_lists_its_lines_as_gates_on_an_unfinished_session(filer, district):
+    from apps.intake.fee_gaps import waiver_gaps
+    from apps.intake.models import FilingFee
+
+    _, user = filer
+    session = IntakeSession.objects.create(user=user, district=district)
+    fee = FilingFee.objects.create(session=session, payment_choice="waiver")
+    held = [g for g in completion_gaps(session) if g.step == "filing_fee"]
+    assert [g.message for g in held] == waiver_gaps(fee)
+    assert held and all(g.kind == Gap.GATE for g in held)

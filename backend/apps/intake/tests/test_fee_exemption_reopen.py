@@ -55,3 +55,13 @@ def test_an_empty_body_leaves_a_completed_intake_complete(filer, endpoint):
     client, session = filer
     assert _put(client, session, endpoint, {}).status_code == 200
     assert _status(session) == "completed"
+
+
+def test_a_refusal_made_under_the_lock_leaves_a_completed_intake_complete(filer):
+    # no_claims beside a stored claim is checked after the lock is taken
+    from apps.intake.models import ExemptionClaim
+
+    client, session = filer
+    ExemptionClaim.objects.create(session=session, law="il_735_5_12_1001_c", had_property=True)
+    assert _put(client, session, "exemptions", {"no_claims": True}).status_code == 400
+    assert _status(session) == "completed"

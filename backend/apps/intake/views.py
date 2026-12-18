@@ -501,10 +501,11 @@ class IntakeSessionViewSet(viewsets.ModelViewSet):
 
         In any status. A PUT checks what it sends before it takes the session lock, then sets
         only those answers, and reopens a completed intake when it carries any, since Complete
-        waits for the Filing fee step (DIG-623). Both reply with every answer (the schedule and the tick lists as lists),
-        information and information_gap, fee (the Chapter 7 fee in force, or null while none
-        is), fill_date (the day the page checks the schedule against, ISO) and form_103a_filed
-        (true when this session's Form 103A is marked filed; reply only, never an answer).
+        waits for the Filing fee step (DIG-623). Both reply with every answer (the schedule and
+        the tick lists as lists), information and information_gap, fee (the Chapter 7 fee in
+        force, or null while none is), fill_date (the day the page checks the schedule against,
+        ISO) and form_103a_filed (true when this session's Form 103A is marked filed; reply
+        only, never an answer).
         """
         session = self.get_object()  # another user's session is a 404
         if request.method == "PUT":
@@ -542,8 +543,8 @@ class IntakeSessionViewSet(viewsets.ModelViewSet):
         and saves the whole claim list when it sends one, under the session lock. A save that
         carries any key reopens a completed intake, since Complete waits for the Exempt property
         step (DIG-623); a refused save and an empty body reopen nothing. The PUT also saves Form
-        101 line 17's estimate (I5). Both reply with the answers, the claims, the property list and the list of laws in force (or
-        why there is none).
+        101 line 17's estimate (I5). Both reply with the answers, the claims, the property list
+        and the list of laws in force (or why there is none).
         """
         session = self.get_object()  # another user's session is a 404
         try:

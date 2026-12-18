@@ -1670,7 +1670,7 @@ def test_filed_form_survives_leaving_the_packet(api_client, session_with_debtor)
     filed_values = json.loads(form.field_values)
 
     # The filer corrects their first name and completes the intake again, then chooses to pay
-    # in full (the filing-fee PUT never reopens).
+    # in full (the filing-fee save reopens the intake; `_filing_fee` completes it again).
     session_url = f"/api/intake/sessions/{session.id}/"
     renamed = api_client.patch(session_url, {"debtor_info": {"first_name": "Janet"}}, format="json")
     assert renamed.status_code == 200
@@ -2188,7 +2188,10 @@ class TestStepsAnsweredAfterComplete:
     def test_a_law_list_replaced_after_complete_holds_back_schedule_c_alone(
         self, api_client, session_with_debtor
     ):
-        from apps.districts.models import ExemptionCatalog
+        from apps.districts.models import ExemptionCatalog, ExemptionLaw
+        from apps.intake.completion import completion_gaps
+        from apps.intake.exemptions import EXEMPTION_GAP_LAW_CHANGED
+        from apps.intake.fee_gaps import exemption_step_gaps
         from apps.intake.models import ExemptionClaim
 
         session = session_with_debtor
@@ -2208,15 +2211,35 @@ class TestStepsAnsweredAfterComplete:
         answer_asset_lines(session, yes=["17"])
         session.exemption_answers.no_claims = False
         session.exemption_answers.save()
-        # A Public Act replaced the list: the claim's law is in none of its laws
-        ExemptionCatalog.objects.all().delete()
+        # A Public Act replaced the list: a newer list is in force whose laws leave out the
+        # claim's key
+        newer = ExemptionCatalog.objects.create(
+            effective_date=date(2026, 10, 1), source_url="https://example.test/act"
+        )
+        ExemptionLaw.objects.create(
+            catalog=newer,
+            key="demo_other_law",
+            position=1,
+            jurisdiction="illinois",
+            citation="Demo law",
+            source_url="https://example.test/act",
+        )
 
         gaps = api_client.get(f"/api/intake/sessions/{session.id}/gaps/").json()["gaps"]
         resp = api_client.post(self.URL, {"session_id": session.id}, format="json")
 
+        # The status is what keeps /gaps/ clear: the step's own gaps are not empty
+        assert exemption_step_gaps(session)
         assert "exemptions" not in [g["step"] for g in gaps]
         assert resp.status_code == status.HTTP_200_OK, resp.data
-        assert "schedule_c" in [e["form_type"] for e in resp.data["errors"]]
+        assert [(e["form_type"], e.get("step")) for e in resp.data["errors"]] == [
+            ("schedule_c", "exemptions")
+        ]
+        assert len(resp.data["generated"]) > 5
+        session.status = "in_progress"
+        assert EXEMPTION_GAP_LAW_CHANGED.format(name="Demo Bank") in [
+            g.message for g in completion_gaps(session) if g.step == "exemptions"
+        ]
 
     def test_an_intake_completed_before_these_steps_still_generates_its_other_forms(
         self, api_client, session_with_debtor

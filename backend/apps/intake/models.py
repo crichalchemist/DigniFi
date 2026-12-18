@@ -2004,8 +2004,8 @@ class FilingFee(models.Model):
 class ExemptionAnswers(models.Model):
     """
     The filer's own answers to Schedule C's line 1 (which exemptions they choose), line 3
-    and line 3-1, and whether they claim none. Asked after Complete; not intake data, so a
-    save reopens a completed intake, since Complete waits for them (DIG-623). Every answer is
+    and line 3-1, and whether they claim none. Asked on the Exempt property step, which
+    Complete waits for, so a save reopens a completed intake (DIG-623). Every answer is
     encrypted; null means unanswered.
     """
 

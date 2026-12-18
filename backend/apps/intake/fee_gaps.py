@@ -167,7 +167,11 @@ def filing_fee_step_gaps(session) -> list:
         if form_103a_filed(session):
             return []
         try:
-            messages = installment_gaps(fee, fill_date())
+            # The fee first: with none in force the PUT refuses every schedule, so the step
+            # could never clear a gap (R17).
+            today = fill_date()
+            filing_fee_in_force(today)
+            messages = installment_gaps(fee, today)
         except NoFilingFee:
             return []
     elif choice == "waiver":
