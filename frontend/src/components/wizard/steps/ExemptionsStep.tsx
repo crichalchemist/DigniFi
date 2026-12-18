@@ -39,6 +39,7 @@ import {
   EXEMPTION_NO_LIMIT,
   EXEMPTION_TOTAL_DOLLARS,
   EXEMPTION_TOTAL_FAIR_MARKET,
+  LOADING_YOUR_INFORMATION,
 } from '../../../constants/copy';
 import type { useExemptionsStep } from '../../../hooks/useExemptionsStep';
 import { formatFigure } from './claims/linkedPayments';
@@ -113,7 +114,7 @@ export function ExemptionsStep({ step }: ExemptionsStepProps) {
     <div className="filing-fee-page">
       {step.read === 'pending' ? (
         // The wizard's own loading sentence for a step still being read
-        <p>Loading your information...</p>
+        <p>{LOADING_YOUR_INFORMATION}</p>
       ) : (
         <>
           <h3>{EXEMPTIONS_TITLE}</h3>

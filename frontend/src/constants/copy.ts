@@ -18,6 +18,9 @@ import type { ClaimTextKey } from './claimTextLimits';
 
 export const WIZARD_TITLE = 'Bankruptcy Intake';
 
+// What the wizard and the two endpoint steps show while their read is on its way
+export const LOADING_YOUR_INFORMATION = 'Loading your information...';
+
 export const WIZARD_SUBTITLE =
   "We'll guide you through the information needed to understand your options.";
 

@@ -98,6 +98,7 @@ import {
   INCOME_FIELDS,
 } from '../types/api';
 import { WIZARD_STEPS } from '../constants/wizardSteps';
+import { LOADING_YOUR_INFORMATION } from '../constants/copy';
 import { AB_PARTS, ASSET_LINES } from '../constants/assetLines';
 import { firstIncompletePart } from '../components/wizard/steps/assets/assetGaps';
 import {
@@ -295,8 +296,8 @@ function step4ScheduleIBody(answers: ScheduleIAnswers): Record<string, unknown> 
   return body;
 }
 
-// The three step-4 steps and Review always autosave (step 4 spec §6.0, B3); Review saves step
-// 12's Form 101 answers (4i-i, R-8). Typed `readonly string[]`, not `as const`:
+// The three step-4 steps and Review always autosave (step 4 spec §6.0, B3); Review saves its
+// Form 101 answers (4i-i, R-8). Typed `readonly string[]`, not `as const`:
 // `currentStepKey` is a plain string, and a literal tuple's `includes` would reject it.
 const ALWAYS_AUTOSAVE_STEPS: readonly string[] = [
   'assets',
@@ -1775,9 +1776,7 @@ export function IntakeWizard() {
           </svg>
         </div>
         <p>
-          {sessionIdToRead === null
-            ? 'Starting your intake session...'
-            : 'Loading your information...'}
+          {sessionIdToRead === null ? 'Starting your intake session...' : LOADING_YOUR_INFORMATION}
         </p>
       </div>
     );

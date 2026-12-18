@@ -450,13 +450,13 @@ export interface PersonaData {
   petition: PersonaPetition;
   filing_fee: PersonaFilingFee;
   exemptions: PersonaExemptions;
-  /** Review's Form 101 answers, step 12 */
+  /** Review's Form 101 answers */
   review: PersonaReview;
   /** Form 122A-2's answers, given only by a persona above the median */
   means_test?: PersonaMeansTest;
 }
 
-/** Form 101 line 8, answered on the filing-fee page */
+/** Form 101 line 8, answered on the Filing fee step */
 export type PaymentChoice = 'pay_in_full' | 'installments' | 'waiver';
 
 /** 103B lines 4, 5, 7, 9 and 17-19, answered under the waiver. Every persona answers No to each yes/no. */
@@ -473,7 +473,7 @@ export interface PersonaWaiverAnswers {
 /** One Form 103A payment: `on` is 'with_petition' (payment 1 only) or the days after the fill date */
 export type PersonaInstallment = { amount: string; on: 'with_petition' | number };
 
-/** What a persona answers on the filing-fee page (3f spec §10) */
+/** What a persona answers on the Filing fee step (3f spec §10) */
 export interface PersonaFilingFee {
   payment_choice: PaymentChoice;
   waiver?: PersonaWaiverAnswers;
@@ -481,7 +481,7 @@ export interface PersonaFilingFee {
   schedule?: PersonaInstallment[];
 }
 
-/** One Schedule C claim, as the exemptions page shows it: an option's text, never a key */
+/** One Schedule C claim, as the Exempt property step shows it: an option's text, never a key */
 export interface PersonaExemptionClaim {
   /** The property option, `<name> (line <label>)` */
   property: string;
@@ -492,7 +492,7 @@ export interface PersonaExemptionClaim {
   short?: string;
 }
 
-/** What a persona answers on the exemptions page (3g1 spec §5.4) */
+/** What a persona answers on the Exempt property step (3g1 spec §5.4) */
 export interface PersonaExemptions {
   line_1: 'state_and_federal';
   line_3: 'no';

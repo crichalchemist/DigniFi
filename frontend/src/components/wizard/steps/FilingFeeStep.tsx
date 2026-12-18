@@ -34,6 +34,7 @@ import {
   FEE_OTHER_LINES_NOTE,
   FEE_READ_FAILED,
   FILING_FEE_TITLE,
+  LOADING_YOUR_INFORMATION,
 } from '../../../constants/copy';
 import { formatIsoDate } from '../../../utils/formatIsoDate';
 import type { useFilingFeeStep, FilingFeeAnswers } from '../../../hooks/useFilingFeeStep';
@@ -114,7 +115,7 @@ export function FilingFeeStep({ step, onGoToStep }: FilingFeeStepProps) {
     <div className="filing-fee-page">
       {step.read === 'pending' ? (
         // The wizard's own loading sentence for a step still being read
-        <p>Loading your information...</p>
+        <p>{LOADING_YOUR_INFORMATION}</p>
       ) : (
         <>
           <h3>{FILING_FEE_TITLE}</h3>
