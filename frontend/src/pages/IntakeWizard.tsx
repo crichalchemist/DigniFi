@@ -7,6 +7,10 @@
 
 import { useState, useEffect, useMemo, useRef, useLayoutEffect } from 'react';
 import { useAutoSave } from '../hooks/useAutoSave';
+import { useFilingFeeStep } from '../hooks/useFilingFeeStep';
+import type { FilingFeeBody } from '../hooks/useFilingFeeStep';
+import { useExemptionsStep } from '../hooks/useExemptionsStep';
+import type { ExemptionsBody } from '../hooks/useExemptionsStep';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import { useIntake } from '../context/IntakeContext';
 import { api, APIClientError } from '../api/client';
@@ -44,6 +48,8 @@ import { PlansStep } from '../components/wizard/steps/PlansStep';
 import { leasePlanRows, plansBody, securedPlanRows } from '../components/wizard/steps/plans';
 import { LastFewYears1Step } from '../components/wizard/steps/LastFewYears1Step';
 import { LastFewYears2Step } from '../components/wizard/steps/LastFewYears2Step';
+import { FilingFeeStep } from '../components/wizard/steps/FilingFeeStep';
+import { ExemptionsStep } from '../components/wizard/steps/ExemptionsStep';
 import { laterIsoDate } from '../components/wizard/steps/ReviewStep';
 import {
   affairsBody,
@@ -341,8 +347,9 @@ function addNowAndAssistance(body: Partial<IncomeInfo>, data: Partial<IncomeInfo
 }
 
 /**
- * What saving the step on screen sends: a session PATCH body, or a contracts or codebtors list
- * with the step's claim answers (saved by a second request, R16)
+ * What saving the step on screen sends: a session PATCH body, a contracts or codebtors list
+ * with the step's claim answers (saved by a second request, R16), or the Filing fee or Exempt
+ * property step's own answers, which go to the endpoint each reads
  */
 type StepBody =
   | Partial<IntakeSession>
@@ -351,7 +358,9 @@ type StepBody =
       claim_answers: ClaimAnswers;
       petition_answers: Record<string, unknown>;
     }
-  | { codebtors: CodebtorRow[]; claim_answers: ClaimAnswers };
+  | { codebtors: CodebtorRow[]; claim_answers: ClaimAnswers }
+  | FilingFeeBody
+  | ExemptionsBody;
 
 /** A row as the server takes it, without the browser's own keys (every key starting with `_`) */
 function withoutKey<Row extends object>(row: Row): Partial<Row> {
@@ -690,6 +699,27 @@ export function IntakeWizard() {
   // shows what the server holds (a blank row, a recomputed total) sends nothing.
   const currentStepKey = WIZARD_STEPS[currentStepNumber - 1]?.key;
 
+  // Filing fee and Exempt property read their own endpoints each time they show, so their hooks
+  // run on every render and read only once the session has (`shown`). `ownStep` is the one on
+  // screen, or null: it stands in for the session body, `canProceed` and the gate below, and
+  // these steps never set `canProceed`.
+  const stepsRead = sessionRead === 'done';
+  const filingFeeStep = useFilingFeeStep(session?.id, stepsRead && currentStepKey === 'filing_fee');
+  const exemptionsStep = useExemptionsStep(
+    session?.id,
+    stepsRead && currentStepKey === 'exemptions',
+    setIntentionExempt
+  );
+  const ownStep =
+    stepsRead && currentStepKey === 'filing_fee'
+      ? filingFeeStep
+      : stepsRead && currentStepKey === 'exemptions'
+        ? exemptionsStep
+        : null;
+  // Read, valid and with something to send: what Continue and autosave wait for on those steps
+  const ownStepReady =
+    ownStep !== null && ownStep.read === 'done' && ownStep.canSave && ownStep.body !== null;
+
   // Reads the gap list. The read when Review shows and the one after a refused Complete clear the
   // list first, so Review shows it loading; the read after a Review save is quiet, keeping the list
   // and its status on screen until its reply lands (PL-17). Only the newest read writes: a reply,
@@ -935,25 +965,29 @@ export function IntakeWizard() {
   const stepSaveKey =
     currentStepKey === 'plans' && currentStepBody === null ? 'plans-no-rows' : currentStepKey;
 
-  const { saveStatus, saveNow, lastSavedAt } = useAutoSave({
-    data: currentStepBody,
+  const { saveStatus, saveNow, lastSavedAt } = useAutoSave<StepBody | null>({
+    data: ownStep ? ownStep.body : currentStepBody,
     // Until the read returns, the steps hold empty placeholders, not the session's data, so
     // they are kept under no step's name.
-    dataKey: sessionRead === 'done' ? stepSaveKey : undefined,
+    dataKey: sessionRead === 'done' ? (ownStep ? ownStep.saveKey : stepSaveKey) : undefined,
     onSave: (body) => saveCurrentStepData(body),
     // Only autosave a complete, valid step (see architecture rationale), but for the steps in
     // ALWAYS_AUTOSAVE_STEPS, whose half-filled rows save too: a row is kept by what is on it,
     // never by the step being valid (3b spec §4, 3c3 B4 and B47). Review saves step 12's Form 101
     // answers (4i-i) while another step's gate holds it; disabled until a session exists.
-    enabled: !!session && (canProceed || ALWAYS_AUTOSAVE_STEPS.includes(currentStepKey ?? '')),
+    // Filing fee and Exempt property save once read, with nothing their boxes would have refused
+    enabled:
+      !!session &&
+      (ownStep ? ownStepReady : canProceed || ALWAYS_AUTOSAVE_STEPS.includes(currentStepKey ?? '')),
   });
 
   // What Continue waits for beyond the step's own checks (4c-R4): the Income step's lines 11 and
   // 13, the Expenses step's line 24, step 10's ten lines (CODE-15), step 11's sixteen (G7: a
   // detail never holds it), and what Complete waits for on Review: step 12's three gates (R-10).
   // Autosave keeps reading the step's checks alone, so typed amounts save while it waits.
-  const gate =
-    currentStepKey === 'income_info'
+  const gate = ownStep
+    ? ownStep.gate
+    : currentStepKey === 'income_info'
       ? scheduleIGate(scheduleIAnswers)
       : currentStepKey === 'expense_info'
         ? lineTwentyFourGate(scheduleIAnswers)
@@ -982,6 +1016,9 @@ export function IntakeWizard() {
 
   const handleNext = async () => {
     if (!session || pressInFlightRef.current || gate !== null) return;
+    // Filing fee and Exempt property: nothing is saved while unread or while a box holds what the
+    // server would refuse (the step says why), and never with nothing to send
+    if (ownStep && !ownStepReady) return;
     pressInFlightRef.current = true;
 
     try {
@@ -1044,7 +1081,23 @@ export function IntakeWizard() {
     if (!session || pressInFlightRef.current) return;
     pressInFlightRef.current = true;
     try {
-      if (!canProceed && !ALWAYS_AUTOSAVE_STEPS.includes(currentStepKey ?? '')) {
+      if (ownStep) {
+        // Still loading, or the read failed: nothing typed to lose, so leave without saving
+        if (ownStep.read !== 'done' || ownStep.body === null) {
+          navigate(`/documents?from=${currentStepKey}`);
+          return;
+        }
+        // A box holds what the server would refuse: stay, and focus the box that says why, else
+        // the step's own reason
+        if (!ownStep.canSave) {
+          const main = '#main-content';
+          (
+            document.querySelector<HTMLElement>(`${main} [aria-invalid="true"]`) ??
+            document.querySelector<HTMLElement>(`${main} [data-hold-reason]`)
+          )?.focus();
+          return;
+        }
+      } else if (!canProceed && !ALWAYS_AUTOSAVE_STEPS.includes(currentStepKey ?? '')) {
         document.querySelector<HTMLElement>('#main-content [aria-invalid="true"]')?.focus();
         return;
       }
@@ -1122,6 +1175,11 @@ export function IntakeWizard() {
 
     // Your Plans with no row has nothing to save
     if (body === null) return;
+
+    // Filing fee and Exempt property save through their own hooks, which place a refusal's reasons
+    // and return the copy the server now holds
+    if ('filing_fee' in body) return filingFeeStep.save(body);
+    if ('exemptions' in body) return exemptionsStep.save(body);
 
     // Review's body holds no list and no secret, so it needs none of the handling below. Like
     // Expenses' line 4 PATCH, its reply never sets `intention_exempt` (Ruling F1): a Review save
@@ -1612,6 +1670,20 @@ export function IntakeWizard() {
           />
         );
 
+      case 'filing_fee':
+        return (
+          <FilingFeeStep
+            step={filingFeeStep}
+            onGoToStep={(key) => {
+              const step = WIZARD_STEPS.find((wizardStep) => wizardStep.key === key);
+              if (step) moveToStep(step.number);
+            }}
+          />
+        );
+
+      case 'exemptions':
+        return <ExemptionsStep step={exemptionsStep} />;
+
       case 'review':
         return (
           <ReviewStep
@@ -1721,7 +1793,7 @@ export function IntakeWizard() {
       onAddDocuments={
         currentStepKey && currentStepKey !== 'debtor_info' ? handleAddDocuments : undefined
       }
-      canGoNext={canProceed && gate === null}
+      canGoNext={(ownStep ? ownStepReady : canProceed) && gate === null}
       canGoPrevious={currentStepNumber > 1}
       isLastStep={currentStepNumber === WIZARD_STEPS.length}
       sidebar={

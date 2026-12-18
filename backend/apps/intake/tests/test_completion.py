@@ -178,8 +178,8 @@ _MISSING = object()
 
 @pytest.mark.parametrize(
     "step",
-    [0, 13, -1, "3", 3.0, 2.5, True, None, _MISSING],
-    ids=["0", "13", "-1", "string", "float", "fraction", "bool", "null", "missing"],
+    [0, 15, -1, "3", 3.0, 2.5, True, None, _MISSING],
+    ids=["0", "15", "-1", "string", "float", "fraction", "bool", "null", "missing"],
 )
 def test_wizard_step_must_be_one_of_the_wizard_steps(filer, completed, step):
     # A step the wizard doesn't have is a client fault, not something the filer can fix.
@@ -194,24 +194,24 @@ def test_wizard_step_must_be_one_of_the_wizard_steps(filer, completed, step):
     assert (completed.status, completed.current_step) == ("completed", 9)
 
 
-def test_update_step_accepts_1_to_12_and_refuses_13(filer, completed):
-    # Review is step 12 since step 11 (The last few years, part 2) joined the wizard: Continue
-    # from step 11 must land on Review, and nothing past it is a step
+def test_update_step_accepts_1_to_14_and_refuses_15(filer, completed):
+    # Review is step 14 since Filing fee and Exempt property joined the wizard: Continue from
+    # step 13 must land on Review, and nothing past it is a step
     client, _ = filer
 
     accepted = client.post(
-        _session_url(completed, "update_step/"), {"current_step": 12}, format="json"
+        _session_url(completed, "update_step/"), {"current_step": 14}, format="json"
     )
     completed.refresh_from_db()
     assert accepted.status_code == 200
-    assert completed.current_step == 12
+    assert completed.current_step == 14
 
     refused = client.post(
-        _session_url(completed, "update_step/"), {"current_step": 13}, format="json"
+        _session_url(completed, "update_step/"), {"current_step": 15}, format="json"
     )
     completed.refresh_from_db()
     assert refused.status_code == 400
-    assert completed.current_step == 12
+    assert completed.current_step == 14
 
 
 def test_filer_who_leaves_every_expense_blank_can_complete(filer, district):

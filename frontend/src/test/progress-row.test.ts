@@ -3,7 +3,7 @@
  *
  * Each column must be as wide as "Complete" (92.52px at the 16px text floor) with about 3px to
  * spare, wherever the row shows. The row's `max-width` and the breakpoint below which the summary
- * takes its place are read from global.css, so a thirteenth step that outgrows them fails here.
+ * takes its place are read from global.css, so a fifteenth step that outgrows them fails here.
  */
 import { describe, expect, it } from 'vitest';
 import css from '../styles/global.css?raw';
@@ -43,7 +43,7 @@ function summaryBreakpoint(): number {
 }
 
 describe('the progress row', () => {
-  it('twelve steps fit the numbered row with room to spare', () => {
+  it('fourteen steps fit the numbered row with room to spare', () => {
     const maxWidth = numberOf(ruleBody('.wizard-progress'), 'max-width');
     expect((maxWidth - 32) / WIZARD_STEPS.length).toBeGreaterThanOrEqual(COMPLETE_WITH_SPARE);
   });

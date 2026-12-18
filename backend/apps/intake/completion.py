@@ -14,7 +14,7 @@ from .income import deductions_blank, schedule_i_line4
 
 # The wizard's last step is Review, step 12: the length of WIZARD_STEPS in
 # frontend/src/constants/wizardSteps.ts, which test_wizard_step_count_is_the_browsers pins.
-WIZARD_STEP_COUNT = 12
+WIZARD_STEP_COUNT = 14
 
 TAKE_HOME_PAY_NOT_ENTERED = (
     "Enter what is taken out of your pay on the Take-home pay step. "

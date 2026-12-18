@@ -4,7 +4,12 @@ import userEvent from '@testing-library/user-event';
 import { MemoryRouter, Routes, Route, useLocation, useNavigate } from 'react-router-dom';
 import { http, HttpResponse, delay } from 'msw';
 import { server } from '../../test/mocks/server';
-import { answeredAffairs, answeredProperty } from '../../test/mocks/handlers';
+import {
+  answeredAffairs,
+  answeredProperty,
+  mockExemptions,
+  mockFilingFee,
+} from '../../test/mocks/handlers';
 import { IntakeProvider, useIntake } from '../../context/IntakeContext';
 import IntakeWizard from '../IntakeWizard';
 import {
@@ -24,6 +29,7 @@ import {
 } from '../../constants/formText';
 import { ASSET_LINES } from '../../constants/assetLines';
 import { WIZARD_STEPS } from '../../constants/wizardSteps';
+import { UPL_WIZARD_DISCLAIMER } from '../../constants/upl';
 import { fill } from '../../components/wizard/steps/claims/claimNames';
 import {
   AFFAIRS2_L27_SOLE,
@@ -62,7 +68,10 @@ import {
   CODEBTOR_GAP_NO_NAME,
   CONTRACT_GAP_NO_NAME,
   DELETE_HIDDEN,
+  EXEMPTIONS_TITLE,
   EXPENSES_LEGACY_UTILITIES,
+  FEE_READ_FAILED,
+  FILING_FEE_TITLE,
   GUIDE_TITLE,
   UPLOAD_ADD_DOCUMENTS,
   UPLOAD_DEBTS_HINT,
@@ -80,6 +89,7 @@ import {
   PETITION_DETAIL_TOO_LONG_ROW,
   PETITION_GATE_EVICTION,
   PLANS_EXEMPT_LATER,
+  PLANS_EXEMPT_LISTED,
   PLANS_EXEMPT_NOT_NAMED,
   REPLACE_SAVED,
   REVIEW_DETAIL_COUNSELING_NOT_YET,
@@ -139,7 +149,7 @@ const sessionOnReview = {
   id: 1,
   user: 1,
   district: 1,
-  current_step: 12,
+  current_step: 14,
   status: 'in_progress' as const,
   created_at: '2026-01-20T10:00:00Z',
   updated_at: '2026-01-20T10:00:00Z',
@@ -174,6 +184,28 @@ const sessionAtStep1 = {
   financial_affairs: answeredAffairs,
   property_affairs: answeredProperty,
 };
+
+// Filing fee and Exempt property answered, so a walk through them can press Continue: each is
+// read by its own endpoint when its step shows. A test of the steps themselves serves its own.
+beforeEach(() => {
+  server.use(
+    http.get('http://localhost:8000/api/intake/sessions/:id/filing-fee/', () =>
+      HttpResponse.json({
+        ...mockFilingFee,
+        payment_choice: 'pay_in_full',
+      })
+    ),
+    http.get('http://localhost:8000/api/intake/sessions/:id/exemptions/', () =>
+      HttpResponse.json({
+        ...mockExemptions,
+        line_1: 'federal',
+        line_3: 'no',
+        funds_available: 'no',
+        no_claims: true,
+      })
+    )
+  );
+});
 
 function renderWizard(entry = '/intake') {
   localStorage.setItem('current_session_id', '1');
@@ -635,6 +667,8 @@ describe("IntakeWizard Complete's reasons", { timeout: 30_000 }, () => {
       'Your Plans',
       'The last few years, part 1',
       'The last few years, part 2',
+      'Filing fee',
+      'Exempt property',
       'Review & Results',
     ]) {
       const continueBtn = screen.getByRole('button', { name: 'Continue' });
@@ -666,7 +700,11 @@ describe("IntakeWizard Complete's reasons", { timeout: 30_000 }, () => {
     await pressComplete();
     await screen.findByText(NO_EXPENSES.message);
 
-    // Back past steps 11 and 10 and Your Plans to Codebtors
+    // Back past Exempt property, Filing fee, steps 11 and 10 and Your Plans to Codebtors
+    await userEvent.click(screen.getByRole('button', { name: 'Go Back' }));
+    await expectStep('Exempt property');
+    await userEvent.click(screen.getByRole('button', { name: 'Go Back' }));
+    await expectStep('Filing fee');
     await userEvent.click(screen.getByRole('button', { name: 'Go Back' }));
     await expectStep('The last few years, part 2');
     await userEvent.click(screen.getByRole('button', { name: 'Go Back' }));
@@ -686,6 +724,8 @@ describe("IntakeWizard Complete's reasons", { timeout: 30_000 }, () => {
       'Your Plans',
       'The last few years, part 1',
       'The last few years, part 2',
+      'Filing fee',
+      'Exempt property',
       'Review & Results',
     ]) {
       const continueBtn = await screen.findByRole('button', { name: 'Continue' });
@@ -700,6 +740,8 @@ describe("IntakeWizard Complete's reasons", { timeout: 30_000 }, () => {
       { current_step: 10 },
       { current_step: 11 },
       { current_step: 12 },
+      { current_step: 13 },
+      { current_step: 14 },
     ]);
     expect(await screen.findByText(REVIEW_NOTHING_MISSING)).toBeInTheDocument();
     expect(screen.queryByText(NO_EXPENSES.message)).not.toBeInTheDocument();
@@ -725,7 +767,11 @@ describe("IntakeWizard Complete's reasons", { timeout: 30_000 }, () => {
     await pressComplete();
     await screen.findByText(NO_EXPENSES.message);
 
-    // Back past steps 11 and 10 and Your Plans to Codebtors
+    // Back past Exempt property, Filing fee, steps 11 and 10 and Your Plans to Codebtors
+    await userEvent.click(screen.getByRole('button', { name: 'Go Back' }));
+    await expectStep('Exempt property');
+    await userEvent.click(screen.getByRole('button', { name: 'Go Back' }));
+    await expectStep('Filing fee');
     await userEvent.click(screen.getByRole('button', { name: 'Go Back' }));
     await expectStep('The last few years, part 2');
     await userEvent.click(screen.getByRole('button', { name: 'Go Back' }));
@@ -757,6 +803,8 @@ describe("IntakeWizard Complete's reasons", { timeout: 30_000 }, () => {
       'Your Plans',
       'The last few years, part 1',
       'The last few years, part 2',
+      'Filing fee',
+      'Exempt property',
       'Review & Results',
     ]) {
       const continueBtn = await screen.findByRole('button', { name: 'Continue' });
@@ -1085,7 +1133,7 @@ describe("IntakeWizard Complete's reasons", { timeout: 30_000 }, () => {
     await waitFor(() => expect(sent).toEqual(['gaps']));
 
     await userEvent.click(screen.getByRole('button', { name: 'Go Back' }));
-    await expectStep('The last few years, part 2');
+    await expectStep('Exempt property');
     const continueBtn = screen.getByRole('button', { name: 'Continue' });
     await waitFor(() => expect(continueBtn).toBeEnabled());
     await userEvent.click(continueBtn);
@@ -1661,6 +1709,8 @@ describe('IntakeWizard stepping back', { timeout: 30_000 }, () => {
     vi.useFakeTimers();
     try {
       for (const step of [
+        'Exempt property',
+        'Filing fee',
         'The last few years, part 2',
         'The last few years, part 1',
         'Your Plans',
@@ -3400,6 +3450,8 @@ describe('IntakeWizard a new debt after Complete', { timeout: 30_000 }, () => {
       'Your Plans',
       'The last few years, part 1',
       'The last few years, part 2',
+      'Filing fee',
+      'Exempt property',
       'Review & Results',
     ]) {
       const continueBtn = screen.getByRole('button', { name: 'Continue' });
@@ -3416,6 +3468,8 @@ describe('IntakeWizard a new debt after Complete', { timeout: 30_000 }, () => {
     vi.useFakeTimers();
     try {
       for (const step of [
+        'Exempt property',
+        'Filing fee',
         'The last few years, part 2',
         'The last few years, part 1',
         'Your Plans',
@@ -6064,6 +6118,10 @@ describe('IntakeWizard contracts and codebtors', { timeout: 15_000 }, () => {
     await userEvent.click(screen.getByRole('button', { name: /continue/i }));
     await expectStep('The last few years, part 2');
     await userEvent.click(screen.getByRole('button', { name: /continue/i }));
+    await expectStep('Filing fee');
+    await userEvent.click(screen.getByRole('button', { name: /continue/i }));
+    await expectStep('Exempt property');
+    await userEvent.click(screen.getByRole('button', { name: /continue/i }));
     await expectStep('Review & Results');
 
     expect(codebtorSaves).toEqual([
@@ -6090,7 +6148,7 @@ describe('IntakeWizard contracts and codebtors', { timeout: 15_000 }, () => {
   });
 
   it('shows the saved contracts and codebtors on Review to a filer who resumes there', async () => {
-    serveFiler(12, [storedLease], [storedCodebtor]);
+    serveFiler(14, [storedLease], [storedCodebtor]);
     renderWizard();
     await expectStep('Review & Results');
 
@@ -6195,6 +6253,8 @@ describe('IntakeWizard contracts and codebtors', { timeout: 15_000 }, () => {
       'Your Plans',
       'The last few years, part 1',
       'The last few years, part 2',
+      'Filing fee',
+      'Exempt property',
       'Review & Results',
     ]) {
       const next = await screen.findByRole('button', { name: 'Continue' });
@@ -8251,23 +8311,23 @@ describe('IntakeWizard Your Plans', { timeout: 30_000 }, () => {
     expect(stepUpdates).toEqual([]);
   });
 
-  it('Go Back from Review lands on step 11 and Continue sends 12', async () => {
-    serveFiler(12, {});
+  it('Go Back from Review lands on Exempt property and Continue sends 14', async () => {
+    serveFiler(14, {});
     renderWizard();
     await expectStep('Review & Results');
 
     await userEvent.click(screen.getByRole('button', { name: 'Go Back' }));
-    await expectStep('The last few years, part 2');
+    await expectStep('Exempt property');
     expect(stepUpdates).toEqual([]);
 
     await pressContinue();
     await expectStep('Review & Results');
-    expect(stepUpdates).toEqual([12]);
+    expect(stepUpdates).toEqual([14]);
   });
 
   it('a refusal naming plans opens Your Plans', async () => {
     // The forms dashboard links a refusal's step as ?step=<key>; the intake is complete, on Review
-    serveFiler(12, { status: 'completed', debts: [carLoan] });
+    serveFiler(14, { status: 'completed', debts: [carLoan] });
     renderWizard('/intake?step=plans');
 
     await expectStep('Your Plans');
@@ -8368,7 +8428,303 @@ describe('IntakeWizard Your Plans', { timeout: 30_000 }, () => {
     expect(within(row).getByText(PLANS_EXEMPT_LATER)).toBeInTheDocument();
     expect(within(row).queryByText(PLANS_EXEMPT_NOT_NAMED)).not.toBeInTheDocument();
   });
+
+  // The exempt state of a debt comes from each Exempt property save's reply (step 13), so a claim
+  // added there shows its sentence on Your Plans without a reload
+  it('Your Plans shows the exempt state a new claim gave', async () => {
+    serveFiler(13, { debts: [carLoan] });
+    server.use(
+      http.get('http://localhost:8000/api/intake/sessions/:id/exemptions/', () =>
+        HttpResponse.json({
+          line_1: 'federal',
+          line_3: 'no',
+          line_3_1: null,
+          funds_available: 'no',
+          no_claims: false,
+          claims: [],
+          items: [
+            {
+              id: 3,
+              name: '2019 Demo Sedan',
+              line_label: '3.1',
+              value: '9000.00',
+              description_fits: true,
+            },
+          ],
+          catalog: {
+            effective_date: '2026-01-01',
+            source_url: 'https://www.ilga.gov/',
+            laws: [
+              {
+                key: 'il_735_5_12_1001_c',
+                citation: '735 ILCS 5/12-1001(c)',
+                jurisdiction: 'illinois',
+                limit_text: 'Up to $3,600 in one motor vehicle.',
+              },
+            ],
+          },
+          catalog_gap: null,
+          intention_exempt: {},
+        })
+      ),
+      http.put('http://localhost:8000/api/intake/sessions/:id/exemptions/', async ({ request }) => {
+        const body = (await request.json()) as { claims: Record<string, unknown>[] };
+        return HttpResponse.json({
+          ...body,
+          claims: body.claims.map((claim, i) => ({ ...claim, id: 50 + i })),
+          items: [],
+          catalog: null,
+          catalog_gap: null,
+          intention_exempt: { '21': 'listed' },
+        });
+      })
+    );
+    renderWizard();
+    await expectStep('Exempt property');
+
+    fireEvent.click(await screen.findByRole('button', { name: /add a claim/i }));
+    fireEvent.change(field('claim_0_asset'), { target: { value: '3' } });
+    fireEvent.change(field('claim_0_law'), { target: { value: 'il_735_5_12_1001_c' } });
+    fireEvent.click(document.querySelector('input[name="claim_0_amount_kind"][value="dollars"]')!);
+    fireEvent.change(field('claim_0_amount'), { target: { value: '100' } });
+    await pressContinue();
+    await expectStep('Review & Results');
+
+    // Back past Exempt property, Filing fee and steps 11 and 10 to Your Plans
+    for (const title of [
+      'Exempt property',
+      'Filing fee',
+      'The last few years, part 2',
+      'The last few years, part 1',
+      'Your Plans',
+    ]) {
+      await userEvent.click(screen.getByRole('button', { name: 'Go Back' }));
+      await expectStep(title);
+    }
+    const row = screen.getByRole('group', { name: 'Demo Auto Credit' });
+    expect(within(row).getByText(PLANS_EXEMPT_LISTED)).toBeInTheDocument();
+  });
 });
+
+// ===========================================================================
+// Filing fee and Exempt property, steps 12 and 13 (DIG-623)
+// ===========================================================================
+
+describe('IntakeWizard Filing fee and Exempt property', { timeout: 30_000 }, () => {
+  const API = 'http://localhost:8000/api/intake/sessions/:id';
+  let requests: string[];
+
+  /** A filer on `step`; every write to the server is listed in `requests` */
+  function serveAt(step: number, overrides: Record<string, unknown> = {}) {
+    const saved = { ...sessionAtStep1, current_step: step, ...overrides };
+    server.use(
+      http.get(`${API}/`, () => HttpResponse.json(saved)),
+      http.patch(`${API}/`, () => {
+        requests.push('PATCH session');
+        return HttpResponse.json(saved);
+      }),
+      http.post(`${API}/update_step/`, async ({ request }) => {
+        const { current_step } = (await request.json()) as { current_step: number };
+        requests.push(`update_step ${current_step}`);
+        return HttpResponse.json({ session: { ...saved, current_step }, message: 'Step updated.' });
+      }),
+      http.get(`${API}/contracts/`, () => HttpResponse.json([])),
+      http.get(`${API}/codebtors/`, () => HttpResponse.json([])),
+      http.put(`${API}/filing-fee/`, () => {
+        requests.push('PUT filing-fee');
+        return HttpResponse.json({});
+      }),
+      http.put(`${API}/exemptions/`, () => {
+        requests.push('PUT exemptions');
+        return HttpResponse.json({});
+      })
+    );
+  }
+
+  beforeEach(() => {
+    requests = [];
+    server.use(
+      http.post(
+        'http://localhost:8000/api/audit/logs/',
+        () => new HttpResponse(null, { status: 201 })
+      )
+    );
+  });
+
+  it('typing on Filing fee survives Go Back and returning', async () => {
+    serveAt(12, { property_affairs: answeredProperty, petition_answers: LATER_PETITION_GATES });
+    renderWizard();
+    await expectStep('Filing fee');
+    fireEvent.click(await screen.findByRole('radio', { name: /installments/i }));
+
+    await userEvent.click(screen.getByRole('button', { name: 'Go Back' }));
+    await expectStep('The last few years, part 2');
+    await pressContinueButton();
+    await expectStep('Filing fee');
+
+    expect(await screen.findByRole('radio', { name: /installments/i })).toBeChecked();
+  });
+
+  it.each([
+    [12, 'Filing fee', 'filing-fee'],
+    [13, 'Exempt property', 'exemptions'],
+  ])(
+    'opening %i (%s) on a completed intake sends no request but reads',
+    async (step, title, endpoint) => {
+      serveAt(step, { status: 'completed' });
+      let reads = 0;
+      server.use(
+        http.get(`${API}/${endpoint}/`, () => {
+          reads += 1;
+          return HttpResponse.json(
+            endpoint === 'filing-fee'
+              ? {
+                  payment_choice: 'pay_in_full',
+                  information: null,
+                  information_gap: null,
+                  fee: null,
+                  fill_date: '2026-10-16',
+                  form_103a_filed: false,
+                }
+              : {
+                  line_1: null,
+                  line_3: null,
+                  line_3_1: null,
+                  funds_available: null,
+                  no_claims: false,
+                  claims: [],
+                  items: [],
+                  catalog: null,
+                  catalog_gap: null,
+                  intention_exempt: {},
+                }
+          );
+        })
+      );
+      renderWizard();
+      await expectStep(title);
+      await waitFor(() => expect(reads).toBe(1));
+      // Long enough for an autosave started as the step opened to reach the server
+      await idle(2500);
+      expect(requests).toEqual([]);
+    }
+  );
+
+  it('a failed filing-fee read leaves step 1 working', async () => {
+    serveAt(1, { debtor_info: null });
+    let feeReads = 0;
+    server.use(
+      http.get(`${API}/filing-fee/`, () => {
+        feeReads += 1;
+        return HttpResponse.json({ detail: 'broken' }, { status: 500 });
+      })
+    );
+    renderWizard();
+    await screen.findByRole('heading', { name: /your information/i, level: 2 });
+    await fillDebtorInfoFields();
+    await waitFor(() => expect(screen.getByRole('button', { name: 'Continue' })).toBeEnabled());
+    // A step that isn't on screen reads nothing
+    expect(feeReads).toBe(0);
+  });
+
+  it('shows the wizard disclaimer on the Filing fee step', async () => {
+    serveAt(12);
+    renderWizard();
+    expect(await screen.findByRole('heading', { name: FILING_FEE_TITLE })).toBeInTheDocument();
+    expect(screen.getByRole('note')).toHaveTextContent(UPL_WIZARD_DISCLAIMER);
+  });
+
+  it('Add documents leaves a step that is still loading, saving nothing', async () => {
+    serveAt(12);
+    server.use(
+      http.get(`${API}/filing-fee/`, async () => {
+        await delay('infinite');
+        return HttpResponse.json({});
+      })
+    );
+    renderWizard();
+    await expectStep('Filing fee');
+    await userEvent.click(screen.getByRole('link', { name: UPLOAD_ADD_DOCUMENTS }));
+
+    expect(await screen.findByText('DocumentUploadPage')).toBeInTheDocument();
+    expect(requests).toEqual([]);
+  });
+
+  it('Add documents stays on a step whose answers the server would refuse, and names where', async () => {
+    serveAt(12);
+    server.use(
+      http.get(`${API}/filing-fee/`, () =>
+        HttpResponse.json({
+          payment_choice: 'waiver',
+          income_change_answer: null,
+          income_change_explanation: '',
+          installments_explanation: '',
+          others_covered_answer: null,
+          others_covered_who: '',
+          expense_change_answer: null,
+          expense_change_explanation: '',
+          installments: null,
+          paid_anyone_answer: 'yes',
+          paid_whom: ['attorney'],
+          paid_other_name: '',
+          paid_amount: '',
+          promised_to_pay_answer: null,
+          promised_whom: null,
+          promised_other_name: '',
+          promised_amount: '',
+          someone_paid_answer: null,
+          someone_paid_whom: null,
+          someone_paid_other_name: '',
+          someone_paid_by: null,
+          someone_paid_by_other_name: '',
+          someone_paid_amount: '',
+          information: null,
+          information_gap: null,
+          fee: null,
+          fill_date: '2026-10-16',
+          form_103a_filed: false,
+        })
+      )
+    );
+    renderWizard();
+    await expectStep('Filing fee');
+    const amount = await screen.findByRole('textbox', { name: /how much/i });
+    fireEvent.change(amount, { target: { value: 'abc' } });
+    await userEvent.click(screen.getByRole('link', { name: UPLOAD_ADD_DOCUMENTS }));
+
+    expect(screen.queryByText('DocumentUploadPage')).not.toBeInTheDocument();
+    expect(requests).toEqual([]);
+  });
+
+  it('?step=exemptions opens that step and sends no update_step', async () => {
+    serveAt(14, { status: 'completed' });
+    renderWizard('/intake?step=exemptions');
+
+    expect(await screen.findByRole('heading', { name: EXEMPTIONS_TITLE })).toBeInTheDocument();
+    await idle(1000);
+    expect(requests).toEqual([]);
+  });
+
+  it('a failed read of Filing fee offers Try again and holds Continue', async () => {
+    serveAt(12);
+    server.use(
+      http.get(`${API}/filing-fee/`, () => HttpResponse.json({ detail: 'broken' }, { status: 500 }))
+    );
+    renderWizard();
+    await expectStep('Filing fee');
+
+    expect(
+      await screen.findByText(FEE_READ_FAILED, undefined, { timeout: 8000 })
+    ).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Continue' })).toBeDisabled();
+  });
+});
+
+async function pressContinueButton() {
+  const button = await screen.findByRole('button', { name: 'Continue' });
+  await waitFor(() => expect(button).toBeEnabled());
+  await userEvent.click(button);
+}
 
 // ===========================================================================
 // Step 10, The last few years, part 1 (forms step 4f-ii)
@@ -8548,8 +8904,12 @@ describe('IntakeWizard the last few years, part 1', { timeout: 30_000 }, () => {
     await userEvent.click(button);
     await expectStep('The last few years, part 2');
     await pressContinue();
+    await expectStep('Filing fee');
+    await pressContinue();
+    await expectStep('Exempt property');
+    await pressContinue();
     await expectStep('Review & Results');
-    expect(stepUpdates).toEqual([11, 12]);
+    expect(stepUpdates).toEqual([11, 12, 13, 14]);
   });
 
   it("a pick that writes a name past its box's cap is named on step 10 and never holds Continue", async () => {
@@ -8587,8 +8947,12 @@ describe('IntakeWizard the last few years, part 1', { timeout: 30_000 }, () => {
     await userEvent.click(button);
     await expectStep('The last few years, part 2');
     await pressContinue();
+    await expectStep('Filing fee');
+    await pressContinue();
+    await expectStep('Exempt property');
+    await pressContinue();
     await expectStep('Review & Results');
-    expect(stepUpdates).toEqual([11, 12]);
+    expect(stepUpdates).toEqual([11, 12, 13, 14]);
   });
 
   it('a visit to step 10 sends nothing', async () => {
@@ -8726,7 +9090,7 @@ describe('IntakeWizard the last few years, part 1', { timeout: 30_000 }, () => {
   });
 
   it("Review shows the day the answers were given, in the filer's own date", async () => {
-    serveAffairs(12, { ...answeredAffairs, answered_on: '2026-09-30' });
+    serveAffairs(14, { ...answeredAffairs, answered_on: '2026-09-30' });
     renderWizard();
     await expectStep('Review & Results');
 
@@ -8736,7 +9100,7 @@ describe('IntakeWizard the last few years, part 1', { timeout: 30_000 }, () => {
   });
 
   it('Review shows no date while step 10 was never answered', async () => {
-    serveAffairs(12, { answered_on: null, fill_year: 2026 });
+    serveAffairs(14, { answered_on: null, fill_year: 2026 });
     renderWizard();
     await expectStep('Review & Results');
 
@@ -8755,6 +9119,10 @@ describe('IntakeWizard the last few years, part 1', { timeout: 30_000 }, () => {
     await waitFor(() => expect(button).toBeEnabled());
     await userEvent.click(button);
     await expectStep('The last few years, part 2');
+    await pressContinue();
+    await expectStep('Filing fee');
+    await pressContinue();
+    await expectStep('Exempt property');
     await pressContinue();
     await expectStep('Review & Results');
 
@@ -9052,13 +9420,17 @@ describe('IntakeWizard the last few years, part 2', { timeout: 30_000 }, () => {
     await pressContinue();
     await expectStep('The last few years, part 2');
     await pressContinue();
+    await expectStep('Filing fee');
+    await pressContinue();
+    await expectStep('Exempt property');
+    await pressContinue();
     await expectStep('Review & Results');
 
     expect(bodies.map((body) => Object.keys(body))).toEqual([
       ['financial_affairs'],
       ['property_affairs'],
     ]);
-    expect(stepUpdates).toEqual([11, 12]);
+    expect(stepUpdates).toEqual([11, 12, 13, 14]);
   });
 
   // Any property_affairs save reopens a completed intake, so showing step 11 from loaded rows
@@ -9124,7 +9496,7 @@ describe('IntakeWizard the last few years, part 2', { timeout: 30_000 }, () => {
     const next = buttonNamed(document.body, 'Continue');
     await waitFor(() => expect(next).toBeEnabled());
     fireEvent.click(next);
-    await expectStep('Review & Results');
+    await expectStep('Filing fee');
 
     const sent = bodies.at(-1)!.property_affairs as Record<string, unknown>;
     for (const line of LINES) {
@@ -9151,7 +9523,7 @@ describe('IntakeWizard the last few years, part 2', { timeout: 30_000 }, () => {
     await waitFor(() => expect(button).toBeEnabled());
     expect(screen.queryByText(AFFAIRS_GATE_L13)).not.toBeInTheDocument();
     await userEvent.click(button);
-    await expectStep('Review & Results');
+    await expectStep('Filing fee');
     expect(stepUpdates).toEqual([12]);
   });
 
@@ -9181,7 +9553,7 @@ describe('IntakeWizard the last few years, part 2', { timeout: 30_000 }, () => {
     await waitFor(() => expect(button).toBeEnabled());
     expect(screen.queryByText(AFFAIRS_GATE_L28)).not.toBeInTheDocument();
     await userEvent.click(button);
-    await expectStep('Review & Results');
+    await expectStep('Filing fee');
     expect(stepUpdates).toEqual([12]);
   });
 
@@ -9201,7 +9573,7 @@ describe('IntakeWizard the last few years, part 2', { timeout: 30_000 }, () => {
     expect(screen.getByText(AFFAIRS_DETAIL_L13_NONE)).toBeInTheDocument();
     expect(screen.getByText(AFFAIRS_DETAIL_L27_BOXES)).toBeInTheDocument();
     await pressContinue();
-    await expectStep('Review & Results');
+    await expectStep('Filing fee');
     expect(stepUpdates).toEqual([12]);
   });
 
@@ -9244,6 +9616,10 @@ describe('IntakeWizard the last few years, part 2', { timeout: 30_000 }, () => {
     }
     expect(bodies).toHaveLength(2);
     await pressContinue();
+    await expectStep('Filing fee');
+    await pressContinue();
+    await expectStep('Exempt property');
+    await pressContinue();
     await expectStep('Review & Results');
     expect(screen.getByText(reviewDate('October 16, 2026'))).toBeInTheDocument();
 
@@ -9265,7 +9641,7 @@ describe('IntakeWizard the last few years, part 2', { timeout: 30_000 }, () => {
     ['only the part 1 answers are dated', '2026-09-30', null, 'September 30, 2026'],
   ])('Review shows the later of the two answered dates: %s', async (_, partOne, partTwo, shown) => {
     serveProperty(
-      12,
+      14,
       { ...answeredProperty, answered_on: partTwo },
       { ...answeredAffairs, answered_on: partOne }
     );
@@ -9295,6 +9671,10 @@ describe('IntakeWizard the last few years, part 2', { timeout: 30_000 }, () => {
     // Step 11's save changes no answer, so its reply leaves part 2 undated
     await pressContinue();
     await expectStep('The last few years, part 2');
+    await pressContinue();
+    await expectStep('Filing fee');
+    await pressContinue();
+    await expectStep('Exempt property');
     await pressContinue();
     await expectStep('Review & Results');
     expect(screen.getByText(reviewDate('October 16, 2026'))).toBeInTheDocument();

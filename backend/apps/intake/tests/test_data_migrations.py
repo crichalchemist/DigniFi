@@ -1566,3 +1566,54 @@ def test_the_retired_debt_and_asset_columns_are_gone():
         intake_models.AssetInfo._meta.get_field("amount_owed")
     assert not hasattr(intake_models.DebtInfo, "PRIORITY_CHOICES")
     assert intake_models.DebtInfo._meta.get_field("amount_owed")
+
+
+FEE_AND_EXEMPTIONS_SHIFT = [("intake", "0059_shift_current_step_for_fee_and_exemptions")]
+BEFORE_FEE_AND_EXEMPTIONS = [("intake", "0058_exemptionclaim_had_property")]
+
+
+def _run_the_fee_and_exemptions_shift(migrate):
+    """Sessions saved before steps 12 and 13, read after 0059; then rows on Filing fee (12), Exempt
+    property (13) and Review (14) read after undoing it."""
+    apps = migrate(BEFORE_FEE_AND_EXEMPTIONS)
+    IntakeSession = apps.get_model("intake", "IntakeSession")
+    first = _session(apps)
+    before = {
+        step: IntakeSession.objects.create(
+            user_id=first.user_id, district_id=first.district_id, current_step=step
+        )
+        for step in (3, 11, 12)
+    }
+    apps = migrate(FEE_AND_EXEMPTIONS_SHIFT)
+    IntakeSession = apps.get_model("intake", "IntakeSession")
+    after = {
+        step: IntakeSession.objects.get(pk=row.pk).current_step for step, row in before.items()
+    }
+    new = {
+        step: IntakeSession.objects.create(
+            user_id=first.user_id, district_id=first.district_id, current_step=step
+        )
+        for step in (12, 13, 14)
+    }
+    apps = migrate(BEFORE_FEE_AND_EXEMPTIONS)
+    IntakeSession = apps.get_model("intake", "IntakeSession")
+    undone = {step: IntakeSession.objects.get(pk=row.pk).current_step for step, row in new.items()}
+    undone_old = IntakeSession.objects.get(pk=before[11].pk).current_step
+    return after, undone, undone_old
+
+
+def test_review_moves_to_step_14_and_undoing_it_reads_12(migrate):
+    after, undone, undone_old = _run_the_fee_and_exemptions_shift(migrate)
+    assert after == {3: 3, 11: 11, 12: 14}
+    # Filing fee, Exempt property and Review all read as the old Review; 11 stays 11
+    assert undone == {12: 12, 13: 12, 14: 12}
+    assert undone_old == 11
+
+
+@pytest.mark.postgres
+@ON_POSTGRES
+def test_review_moves_to_step_14_and_undoing_it_reads_12_on_postgres(migrate):
+    after, undone, undone_old = _run_the_fee_and_exemptions_shift(migrate)
+    assert after == {3: 3, 11: 11, 12: 14}
+    assert undone == {12: 12, 13: 12, 14: 12}
+    assert undone_old == 11
