@@ -556,7 +556,7 @@ describe('ExemptionsPage claims', () => {
   });
 
   it('keeps the law and amount of a claim whose property left Schedule A/B, and says so', async () => {
-    serve(fullRecord({ claims: [claimOf({ id: 5, asset: null })] }));
+    serve(fullRecord({ claims: [claimOf({ id: 5, asset: null, item_gone: true })] }));
     renderPage();
     await ready();
     expect(screen.getByText(EXEMPTION_ITEM_GONE)).toBeInTheDocument();
@@ -756,7 +756,7 @@ describe('ExemptionsPage claims', () => {
   });
 
   it('calls a stored claim gone only when its property was gone as the page opened', async () => {
-    serve(fullRecord({ claims: [claimOf({ id: 5, asset: null })] }));
+    serve(fullRecord({ claims: [claimOf({ id: 5, asset: null, item_gone: true })] }));
     renderPage();
     await ready();
     await userEvent.click(radio(EXEMPTIONS_LINE_1_QUESTION, EXEMPTIONS_LINE_1_WORDS.federal));

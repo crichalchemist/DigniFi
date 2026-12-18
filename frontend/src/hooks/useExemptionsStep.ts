@@ -67,7 +67,7 @@ export interface ExemptionsView {
 const isRecord = (value: unknown): value is Record<string, unknown> =>
   typeof value === 'object' && value !== null && !Array.isArray(value);
 
-const claimRowOf = (claim: ExemptionClaim, items: ExemptionItem[]): ClaimRow => ({
+const claimRowOf = (claim: ExemptionClaim): ClaimRow => ({
   _key: `claim-${claim.id}`,
   id: claim.id,
   asset: claim.asset,
@@ -77,7 +77,7 @@ const claimRowOf = (claim: ExemptionClaim, items: ExemptionItem[]): ClaimRow => 
   amount_kind: claim.amount_kind,
   amount: claim.amount ?? '',
   short_description: claim.short_description ?? '',
-  itemGone: !items.some((item) => item.id === claim.asset),
+  itemGone: claim.item_gone === true,
 });
 
 // A claim as the PUT takes it: the typed law only while "Another law" is chosen, an amount only
@@ -135,7 +135,7 @@ function fromReply(reply: Exemptions): ExemptionsState {
       funds_available: reply.funds_available ?? null,
       no_claims: reply.no_claims,
     },
-    claims: reply.claims.map((claim) => claimRowOf(claim, reply.items)),
+    claims: reply.claims.map((claim) => claimRowOf(claim)),
     items: reply.items,
     catalog: reply.catalog,
     catalogGap: reply.catalog_gap,
@@ -152,11 +152,13 @@ function refresh(state: ExemptionsState, reply: Exemptions): ExemptionsState {
     items: reply.items,
     catalog: reply.catalog,
     catalogGap: reply.catalog_gap,
-    claims: state.claims.map((row) =>
-      row.asset !== null && !reply.items.some((item) => item.id === row.asset)
-        ? { ...row, asset: null, itemGone: true }
-        : row
-    ),
+    // A box holding part of a number belongs to the visit that typed it: read again, it is gone
+    claims: state.claims.map((row) => {
+      const shown = row.amountPartial ? { ...row, amountPartial: undefined } : row;
+      return shown.asset !== null && !reply.items.some((item) => item.id === shown.asset)
+        ? { ...shown, asset: null, itemGone: true }
+        : shown;
+    }),
   };
 }
 
@@ -314,7 +316,11 @@ export function useExemptionsStep(
   const changeClaim = useCallback(
     (next: ClaimRow) =>
       edit((s) =>
-        edited(s, { ...s, claims: s.claims.map((row) => (row._key === next._key ? next : row)) })
+        edited(s, {
+          ...s,
+          // The held row's id, not the render's: a reply may have given it one since
+          claims: s.claims.map((row) => (row._key === next._key ? { ...next, id: row.id } : row)),
+        })
       ),
     [edit]
   );
@@ -331,7 +337,6 @@ export function useExemptionsStep(
     if (sessionId === undefined) return;
     const mine = beginSave();
     const sent = body.exemptions.claims;
-    const sentItems = step.state?.items ?? [];
     patch((s) => ({ ...s, fitErrors: {}, message: null }));
     let reply: Exemptions;
     try {
@@ -347,11 +352,12 @@ export function useExemptionsStep(
       const newest = mine.isNewest();
       mine.failed();
       if (newest) {
-        const { fit, other } = readRefusal(caught, sent, sentItems);
         const sentByKey = new Map(sent.map((claim) => [claim._key, claim]));
         // A reason goes where it was sent for: a claim that would still send the same short
         // description or typed law. What changed since is sent again or held.
         patch((s) => {
+          // Judged on the latest state: the property list may have changed while the save ran
+          const { fit, other } = readRefusal(caught, sent, s.items);
           const kept: FitErrors = {};
           for (const [key, flags] of Object.entries(fit)) {
             const was = sentByKey.get(key);

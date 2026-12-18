@@ -24,6 +24,7 @@ EXEMPTION_GAP_ITEM_GONE = (
     "One claim is for property that is no longer on your property list."
     " Remove it or choose the property again."
 )
+EXEMPTION_GAP_CHOOSE_ITEM = "Choose the property for each new claim."
 EXEMPTION_GAP_LAW = "Choose the law for {name}."
 EXEMPTION_GAP_LAW_CHANGED = (
     "The list of laws has changed since you chose a law for {name}. Choose a law again."
@@ -43,7 +44,11 @@ def ordered_claims(claims: Iterable, items: Sequence) -> list:
 
 def _claim_gap(claim, item, law_keys: Collection[str]) -> str | None:
     if item is None:
-        return EXEMPTION_GAP_ITEM_GONE
+        return (
+            EXEMPTION_GAP_ITEM_GONE
+            if getattr(claim, "had_property", True)
+            else EXEMPTION_GAP_CHOOSE_ITEM
+        )
     name = item.name
     if claim.law is None and not (claim.other_law or "").strip():
         return EXEMPTION_GAP_LAW.format(name=name)

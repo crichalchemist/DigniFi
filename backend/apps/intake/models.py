@@ -2051,6 +2051,9 @@ class ExemptionClaim(models.Model):
     amount_kind = EncryptedCharField(max_length=20, null=True, blank=True)
     amount = EncryptedDecimalField(max_digits=12, decimal_places=2, null=True, blank=True)
     short_description = EncryptedTextField(null=True, blank=True)
+    # Told apart from a claim never given a property: both read as no asset (SET_NULL), only this
+    # one says "no longer on your property list". Every row stored before it had a property.
+    had_property = models.BooleanField(default=True, db_default=True)
     created_at = models.DateTimeField(auto_now_add=True)
     updated_at = models.DateTimeField(auto_now=True)
 

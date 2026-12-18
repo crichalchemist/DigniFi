@@ -58,7 +58,7 @@ type Answers = Pick<Exemptions, 'line_1' | 'line_3' | 'line_3_1' | 'funds_availa
 const LINE_1_CHOICES: ExemptionLine1[] = ['state_and_federal', 'federal'];
 const YES_NO: YesNo[] = ['no', 'yes'];
 
-const claimRowOf = (claim: ExemptionClaim, items: ExemptionItem[]): ClaimRow => ({
+const claimRowOf = (claim: ExemptionClaim): ClaimRow => ({
   _key: `claim-${claim.id}`,
   id: claim.id,
   asset: claim.asset,
@@ -68,7 +68,7 @@ const claimRowOf = (claim: ExemptionClaim, items: ExemptionItem[]): ClaimRow => 
   amount_kind: claim.amount_kind,
   amount: claim.amount ?? '',
   short_description: claim.short_description ?? '',
-  itemGone: !items.some((item) => item.id === claim.asset),
+  itemGone: claim.item_gone === true,
 });
 
 // A claim as the PUT takes it: the typed law only while "Another law" is chosen, an amount only
@@ -207,7 +207,7 @@ export function ExemptionsPage() {
       .then((loaded) => {
         if (cancelled) return;
         setSaved(loaded);
-        setClaims(loaded.claims.map((claim) => claimRowOf(claim, loaded.items)));
+        setClaims(loaded.claims.map((claim) => claimRowOf(claim)));
         setAnswers({
           line_1: loaded.line_1,
           line_3: loaded.line_3,

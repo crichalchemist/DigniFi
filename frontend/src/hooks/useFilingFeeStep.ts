@@ -254,8 +254,7 @@ export function useFilingFeeStep(
       edit((s) => {
         const next = { ...s, answers: { ...s.answers, [key]: value } };
         const amountErrors = { ...s.amountErrors };
-        const amount = (state: FilingFeeState) =>
-          paymentLinesBody(state.answers)[key as AmountKey];
+        const amount = (state: FilingFeeState) => paymentLinesBody(state.answers)[key as AmountKey];
         if (amount(s) !== amount(next)) delete amountErrors[key as AmountKey];
         return edited(s, { ...next, amountErrors });
       }),
@@ -302,7 +301,8 @@ export function useFilingFeeStep(
     const sentEntries = new Map(
       body.keys.map((key, i) => [key, JSON.stringify(sentRows?.[i])] as const)
     );
-    const sentAnswers = step.state?.answers;
+    // The amounts went as paymentLinesBody built them, trimmed
+    const sentAmounts = body.filing_fee;
     // The server's last reasons go as the next save is sent (Ruling 4h-16). A schedule sent may be
     // stored, landed or not, so what loaded stops counting now (R7b)
     const carriesSchedule = 'installments' in body.filing_fee;
@@ -337,7 +337,11 @@ export function useFilingFeeStep(
           }
           const kept: AmountErrors = {};
           for (const key of AMOUNT_KEYS) {
-            if (amounts[key] !== undefined && s.answers[key] === sentAnswers?.[key]) {
+            // As paymentLinesBody sends it, trimmed: typing a space changes nothing it sent
+            if (
+              amounts[key] !== undefined &&
+              paymentLinesBody(s.answers)[key] === sentAmounts[key]
+            ) {
               kept[key] = amounts[key];
             }
           }

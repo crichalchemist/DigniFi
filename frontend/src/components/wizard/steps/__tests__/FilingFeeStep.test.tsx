@@ -117,6 +117,12 @@ const ANDRES: FeeInstallment[] = [
   { amount: '84.50', on: '10/30/2026' },
   { amount: '84.50', on: '11/06/2026' },
 ];
+// Three payments that add up to the fee, so there is room to add a fourth row
+const THREE: FeeInstallment[] = [
+  { amount: '112.67', on: 'with_petition' },
+  { amount: '112.67', on: '10/23/2026' },
+  { amount: '112.66', on: '10/30/2026' },
+];
 // DeShawn's (owner H5): two weeks apart, the Friday after Thanksgiving a business day (H1)
 const DESHAWN: FeeInstallment[] = [
   { amount: '84.50', on: '10/30/2026' },
@@ -993,6 +999,76 @@ describe("Form 103A's schedule, under installments", () => {
       release();
       await new Promise((resolve) => setTimeout(resolve, 300));
       expect(screen.queryByText(FEE_AMOUNT_SHAPE)).not.toBeInTheDocument();
+      expect(screen.queryByText(FEE_SAVE_FAILED)).not.toBeInTheDocument();
+    });
+
+    it('keeps a Form 103B amount reason when the box is retyped to what it sent, trimmed, while the save was out', async () => {
+      let release!: () => void;
+      const held = new Promise<void>((resolve) => (release = resolve));
+      serve(record());
+      server.use(
+        http.put(URL, async () => {
+          await held;
+          return HttpResponse.json({ paid_amount: [FEE_AMOUNT_SHAPE] }, { status: 400 });
+        })
+      );
+      renderPage();
+      await userEvent.click(await choice('waiver'));
+      await userEvent.click(
+        within(group(WAIVER_LINE_17_QUESTION)).getByRole('radio', { name: 'Yes' })
+      );
+      const box = within(group(WAIVER_LINE_17_QUESTION)).getByRole('textbox', {
+        name: WAIVER_LINE_17_HOW_MUCH,
+      });
+      await userEvent.type(box, '150.00');
+      await pressContinue();
+      // A trailing space sends the same amount: the reason is still about it
+      await userEvent.type(box, ' ');
+      release();
+      expect(
+        await within(group(WAIVER_LINE_17_QUESTION)).findByText(FEE_AMOUNT_SHAPE)
+      ).toBeInTheDocument();
+      expect(screen.queryByText(FEE_SAVE_FAILED)).not.toBeInTheDocument();
+    });
+
+    it("keeps a row's reason when a blank payment row is added after the refusal", async () => {
+      serve(record({ payment_choice: 'installments', installments: THREE }));
+      refuse({ installments: { '1': [ROW_REFUSAL] } });
+      renderPage();
+      await choice('installments');
+      await pressContinue();
+      expect(await within(payment(2)).findByText(ROW_REFUSAL)).toBeInTheDocument();
+      await addPayment();
+      expect(within(payment(2)).getByText(ROW_REFUSAL)).toBeInTheDocument();
+    });
+
+    it("keeps the schedule's total reason when a blank payment row is added after the refusal", async () => {
+      serve(record({ payment_choice: 'installments', installments: THREE }));
+      refuse({ installments: [TOTAL_REFUSAL] });
+      renderPage();
+      await choice('installments');
+      await pressContinue();
+      expect(await screen.findByText(TOTAL_REFUSAL)).toBeInTheDocument();
+      await addPayment();
+      expect(screen.getByText(TOTAL_REFUSAL)).toBeInTheDocument();
+    });
+
+    it('places a reason when a blank payment row was added while the save was out', async () => {
+      let release!: () => void;
+      const held = new Promise<void>((resolve) => (release = resolve));
+      serve(record({ payment_choice: 'installments', installments: THREE }));
+      server.use(
+        http.put(URL, async () => {
+          await held;
+          return HttpResponse.json({ installments: { '1': [ROW_REFUSAL] } }, { status: 400 });
+        })
+      );
+      renderPage();
+      await choice('installments');
+      await pressContinue();
+      await addPayment();
+      release();
+      expect(await within(payment(2)).findByText(ROW_REFUSAL)).toBeInTheDocument();
       expect(screen.queryByText(FEE_SAVE_FAILED)).not.toBeInTheDocument();
     });
 

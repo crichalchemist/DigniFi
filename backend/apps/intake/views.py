@@ -613,10 +613,27 @@ class IntakeSessionViewSet(viewsets.ModelViewSet):
                 answers.save()
                 if claims is not None:
                     rows = []
+                    stored_claims = {
+                        c.pk: c for c in ExemptionClaim.objects.filter(session=session)
+                    }
+                    live_assets = set(
+                        AssetInfo.objects.filter(session=session).values_list("pk", flat=True)
+                    )
                     for claim in claims:
                         row = dict(claim)
                         if "asset" in row:
                             row["asset_id"] = row.pop("asset")
+                        old = stored_claims.get(row.get("id"))
+                        # An id naming no row of the session saves as a new claim, as no property
+                        sent = (
+                            row["asset_id"] if "asset_id" in row else getattr(old, "asset_id", None)
+                        )
+                        if sent in live_assets:
+                            row["had_property"] = True
+                        elif old is not None and old.asset_id is None and sent is None:
+                            row["had_property"] = old.had_property
+                        else:
+                            row["had_property"] = False
                         rows.append(row)
                     sent_claims = _save_rows_by_id(
                         session, ExemptionClaim, rows, scoped={"asset_id": AssetInfo}
@@ -648,6 +665,7 @@ class IntakeSessionViewSet(viewsets.ModelViewSet):
                             else str(Decimal(str(claim.amount)).quantize(Decimal("0.01")))
                         ),
                         "short_description": claim.short_description,
+                        "item_gone": claim.asset_id not in item_ids and claim.had_property,
                     }
                     for claim in stored
                 ],

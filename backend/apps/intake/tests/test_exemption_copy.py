@@ -89,6 +89,7 @@ def test_every_exemption_law_sentence_is_marked_draft_for_counsel():
         "EXEMPTION_GAP_NO_CLAIMS",
         "EXEMPTION_GAP_NO_ITEMS",
         "EXEMPTION_GAP_ITEM_GONE",
+        "EXEMPTION_GAP_CHOOSE_ITEM",
         "EXEMPTION_GAP_LAW",
         "EXEMPTION_GAP_LAW_CHANGED",
         "EXEMPTION_GAP_AMOUNT_KIND",

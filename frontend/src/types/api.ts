@@ -1247,6 +1247,8 @@ export interface ExemptionClaim {
   amount_kind: ExemptionAmountKind | null;
   amount: string | null;
   short_description: string | null;
+  // Reply only, never sent: a property was chosen and has left the list
+  item_gone?: boolean;
 }
 
 // A property the filer may claim, as the page shows it

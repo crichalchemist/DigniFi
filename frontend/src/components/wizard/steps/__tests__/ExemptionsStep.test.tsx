@@ -4,7 +4,7 @@
  * Continue waits on the first gap, a save that fails never sends them on, and what the step shows
  * is what the server holds.
  */
-import { act, fireEvent, screen, waitFor, within } from '@testing-library/react';
+import { act, fireEvent, renderHook, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { http, HttpResponse } from 'msw';
 import { server } from '../../../../test/mocks/server';
@@ -29,6 +29,8 @@ import {
   EXEMPTIONS_CLAIMS_HEADING,
   EXEMPTIONS_DESCRIPTION_DOESNT_FIT,
   EXEMPTIONS_DOLLAR_AMOUNT,
+  EXEMPTIONS_FEDERAL_LAWS,
+  EXEMPTIONS_ILLINOIS_LAWS,
   EXEMPTIONS_LAWS_HEADING,
   EXEMPTIONS_LINE_17_GAP,
   EXEMPTIONS_LINE_17_LEAD,
@@ -522,7 +524,7 @@ describe('ExemptionsStep claims', () => {
   });
 
   it('keeps the law and amount of a claim whose property left Schedule A/B, and says so', async () => {
-    serve(fullRecord({ claims: [claimOf({ id: 5, asset: null })] }));
+    serve(fullRecord({ claims: [claimOf({ id: 5, asset: null, item_gone: true })] }));
     renderPage();
     await ready();
     expect(screen.getByText(EXEMPTION_ITEM_GONE)).toBeInTheDocument();
@@ -722,7 +724,7 @@ describe('ExemptionsStep claims', () => {
   });
 
   it('calls a stored claim gone only when its property was gone as the page opened', async () => {
-    serve(fullRecord({ claims: [claimOf({ id: 5, asset: null })] }));
+    serve(fullRecord({ claims: [claimOf({ id: 5, asset: null, item_gone: true })] }));
     renderPage();
     await ready();
     await userEvent.click(radio(EXEMPTIONS_LINE_1_QUESTION, EXEMPTIONS_LINE_1_WORDS.federal));
@@ -1255,6 +1257,8 @@ describe('the step as the wizard times it', () => {
     await later(2500);
     await waitFor(() => expect(sent).toHaveLength(2));
     expect(exemptStates).toEqual([{ '1': 'listed' }]);
+    // The second save went out before the first reply: it carried no id
+    expect((sent[1].claims as ExemptionClaim[]).map((claim) => claim.id)).toEqual([null]);
 
     release();
     await later(500);
@@ -1306,9 +1310,128 @@ describe('the step as the wizard times it', () => {
     ]);
   });
 
+  it('a claim saved before its property was chosen is asked for it, never called gone', async () => {
+    // The server keeps what it was given: a claim never given a property reads back with none and
+    // item_gone false, which is not the same as a property that left the list
+    const stored: ExemptionClaim[] = [];
+    server.use(
+      http.get(URL, () => HttpResponse.json(fullRecord({ line_1: 'federal', claims: stored }))),
+      http.put(URL, async ({ request }) => {
+        const body = (await request.json()) as { claims: ExemptionClaim[] };
+        stored.splice(
+          0,
+          stored.length,
+          ...body.claims.map((claim) => ({ ...claim, id: claim.id ?? 100, item_gone: false }))
+        );
+        return HttpResponse.json(fullRecord({ line_1: 'federal', claims: [...stored] }));
+      })
+    );
+    renderPage();
+    await ready();
+    await userEvent.click(screen.getByRole('button', { name: EXEMPTIONS_ADD_CLAIM }));
+    await userEvent.selectOptions(claimBox('claim_0_law'), C);
+    await later(2500);
+    await waitFor(() => expect(stored).toHaveLength(1));
+    await hide();
+    await show();
+    await ready();
+    expect(claimGroups()).toHaveLength(1);
+    expect(screen.queryByText(EXEMPTION_ITEM_GONE)).not.toBeInTheDocument();
+    expect(screen.getByRole('status')).toHaveTextContent(EXEMPTION_GAP_CHOOSE_ITEM);
+  });
+
+  it('a reply that gave a row its id is not undone by an edit built from an older render', async () => {
+    serveIds(fullRecord());
+    const { result } = renderHook(() => useExemptionsStep(1, true, () => undefined));
+    await waitFor(() => expect(result.current.read).toBe('done'));
+    act(() => result.current.view.addClaim());
+    const older = result.current.view.state!.claims[0];
+    act(() => result.current.view.changeClaim({ ...older, asset: 11 }));
+    await act(async () => {
+      await result.current.save(result.current.body!);
+    });
+    expect(result.current.view.state!.claims[0].id).toBe(100);
+    // An input event that was built before the reply landed still holds id null
+    act(() => result.current.view.changeClaim({ ...older, asset: 11, law: C }));
+    expect(result.current.view.state!.claims[0]).toMatchObject({ id: 100, law: C });
+  });
+
+  it('a box holding part of a number is forgotten when the step is read again', async () => {
+    const sent = serveIds(
+      fullRecord({ line_1: 'federal', claims: [claimOf({ id: 1, asset: 11, amount: '500.00' })] })
+    );
+    renderPage();
+    await ready();
+    const box = claimBox('claim_0_amount');
+    Object.defineProperty(box, 'validity', { value: { badInput: true }, configurable: true });
+    fireEvent.change(box, { target: { value: '' } });
+    expect(screen.getByText(AMOUNT_NOT_A_NUMBER)).toBeInTheDocument();
+    await later(3000);
+    expect(sent).toEqual([]);
+    await hide();
+    await show();
+    await ready();
+    expect(screen.queryByText(AMOUNT_NOT_A_NUMBER)).not.toBeInTheDocument();
+    // Nothing holds the save any more: the empty amount is sent as it stands
+    await later(2500);
+    await waitFor(() => expect(sent).toHaveLength(1));
+  });
+
+  it('a claim added while the first save is on its way waits for its own id', async () => {
+    const saved = fullRecord();
+    const sent: Record<string, unknown>[] = [];
+    let release!: () => void;
+    const held = new Promise<void>((resolve) => (release = resolve));
+    server.use(
+      http.get(URL, () => HttpResponse.json(saved)),
+      http.put(URL, async ({ request }) => {
+        const body = (await request.json()) as Record<string, unknown>;
+        sent.push(body);
+        if (sent.length === 1) await held;
+        let next = 100;
+        const claims = (body.claims as ExemptionClaim[]).map((claim) => ({
+          ...claim,
+          id: claim.id ?? next++,
+        }));
+        return HttpResponse.json({ ...saved, ...body, claims });
+      })
+    );
+    renderPage();
+    await ready();
+    await userEvent.click(screen.getByRole('button', { name: EXEMPTIONS_ADD_CLAIM }));
+    await userEvent.selectOptions(claimBox('claim_0_asset'), '11');
+    await later(2500);
+    await waitFor(() => expect(sent).toHaveLength(1));
+    // The second claim is added before the debounce sends another save
+    await userEvent.click(screen.getByRole('button', { name: EXEMPTIONS_ADD_CLAIM }));
+    await userEvent.selectOptions(claimBox('claim_1_asset'), '12');
+    release();
+    await later(100);
+    await later(2500);
+    await waitFor(() => expect(sent).toHaveLength(2));
+    expect((sent[1].claims as ExemptionClaim[]).map((claim) => claim.id)).toEqual([100, null]);
+    expect(claimGroups()).toHaveLength(2);
+  });
+
+  it('draws its headings at the levels the wizard expects', async () => {
+    serve(fullRecord({ claims: [claimOf({ id: 1, asset: 11 })] }));
+    renderPage();
+    await ready();
+    for (const name of [
+      EXEMPTIONS_LAWS_HEADING,
+      EXEMPTIONS_CLAIMS_HEADING,
+      EXEMPTIONS_TOTALS_HEADING,
+    ]) {
+      expect(screen.getByRole('heading', { level: 4, name })).toBeInTheDocument();
+    }
+    for (const name of [EXEMPTIONS_ILLINOIS_LAWS, EXEMPTIONS_FEDERAL_LAWS]) {
+      expect(screen.getByRole('heading', { level: 5, name })).toBeInTheDocument();
+    }
+  });
+
   it('a claim whose property was removed shows its reason and the visit sends nothing', async () => {
     const sent = serveIds(
-      fullRecord({ line_1: 'federal', claims: [claimOf({ id: 5, asset: null })] })
+      fullRecord({ line_1: 'federal', claims: [claimOf({ id: 5, asset: null, item_gone: true })] })
     );
     renderPage();
     await ready();
