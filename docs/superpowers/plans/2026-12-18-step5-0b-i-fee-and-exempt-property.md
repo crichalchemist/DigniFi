@@ -317,7 +317,7 @@ Changes:
 - `PAGE_LINK_LABELS` drops both. 103A's and 103B's answer path and the line 8 link become `/intake?step=filing_fee`.
 - Routes: `/filing-fee` and `/fee-waiver` go to `/intake?step=filing_fee`, `/exemptions` to `/intake?step=exemptions`, each a `<Navigate … replace />`. `config/tests/test_urls.py` is unchanged: the server still serves these addresses.
 - `handleComplete` goes to `/means-test`, which already sends a filer it doesn't apply to on to `/forms`.
-- Words, in `copy.ts` and, where there is one, the server's copy. The first two rows are approved (spec §9). **The last two wait for the owner's approval; don't ship them before it is recorded here.**
+- Words, in `copy.ts` and, where there is one, the server's copy. All four are approved: the first two in spec §9, the last two by the owner on 2026-12-18.
 
 | Constant | New words |
 |---|---|
