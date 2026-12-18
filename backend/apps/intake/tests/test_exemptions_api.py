@@ -17,6 +17,7 @@ from rest_framework.test import APIClient
 from apps.districts.models import District, ExemptionCatalog
 from apps.forms.services.exemption_items import exemption_items
 from apps.intake.models import AssetInfo, ExemptionAnswers, ExemptionClaim, IntakeSession
+from apps.intake.tests.builders import complete_debt
 
 User = get_user_model()
 
@@ -550,3 +551,14 @@ def test_a_claim_follows_its_property_to_another_line(filer):
     assert claim["amount"] == "100.00"
     item = next(i for i in body["items"] if i["id"] == car.pk)
     assert item["line_label"] == "4.1"
+
+
+def test_the_reply_carries_each_secured_debts_exempt_state(filer):
+    """Your Plans shows whether a secured debt's property is claimed on Schedule C, so the
+    exemptions step hands the browser the new states with each save, as a session read does."""
+    client, session, car, _checking = filer
+    debt = complete_debt(session, is_secured=True, creditor_name="Demo Lender", secured_by=car)
+    put = _put(client, session, {"claims": [_claim(car)]})
+    assert put.status_code == 200
+    assert put.json()["intention_exempt"] == {str(debt.pk): "listed"}
+    assert client.get(_url(session)).json()["intention_exempt"] == {str(debt.pk): "listed"}

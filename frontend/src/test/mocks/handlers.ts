@@ -184,6 +184,7 @@ const mockExemptions: Exemptions = {
     ],
   },
   catalog_gap: null,
+  intention_exempt: {},
 };
 
 // Nothing answered yet. The information is Sarah's: a family of 1, below the limit.

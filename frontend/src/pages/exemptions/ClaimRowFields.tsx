@@ -1,4 +1,3 @@
-import { useState } from 'react';
 import { Button, FormField, FormSelect } from '../../components/common';
 import { REQUIRED_MARK } from '../../components/wizard/steps/assets/AssetRowFields';
 import { EXEMPTIONS_FAIR_MARKET_WORDS } from '../../constants/formText';
@@ -50,8 +49,6 @@ export function ClaimRowFields({
   otherLawError,
 }: Props) {
   const item = items.find((candidate) => candidate.id === row.asset);
-  // A box holding part of a number ('-') reads as empty, so the row can't show why Continue waits
-  const [partialAmount, setPartialAmount] = useState(false);
   const lawValue = row.otherLawChosen ? OTHER_LAW : (row.law ?? '');
 
   const changeLaw = (value: string) => {
@@ -119,8 +116,7 @@ export function ClaimRowFields({
                 checked={row.amount_kind === kind.value}
                 onChange={() => {
                   // The part-typed message belongs to the box, which a switch of kind unmounts
-                  setPartialAmount(false);
-                  onChange({ ...row, amount_kind: kind.value });
+                  onChange({ ...row, amount_kind: kind.value, amountPartial: false });
                 }}
               />
               {kind.label}
@@ -133,10 +129,28 @@ export function ClaimRowFields({
                 min="0"
                 step="0.01"
                 value={row.amount}
-                // onInput too: onChange skips a '' to '' change, such as the first '-'
-                onInput={(event) => setPartialAmount(event.currentTarget.validity.badInput)}
-                onChange={(event) => onChange({ ...row, amount: event.target.value })}
-                error={partialAmount ? AMOUNT_NOT_A_NUMBER : claimAmountError(row)}
+                // onInput too: onChange skips a '' to '' change, such as the first '-'. A box holding
+                // part of a number reads as empty, so the row keeps that to say why Continue waits.
+                onInput={(event) => {
+                  const partial = event.currentTarget.validity.badInput;
+                  if (partial !== Boolean(row.amountPartial)) {
+                    onChange({ ...row, amountPartial: partial });
+                  }
+                }}
+                onChange={(event) =>
+                  onChange({
+                    ...row,
+                    amount: event.target.value,
+                    amountPartial: event.target.validity.badInput,
+                  })
+                }
+                error={row.amountPartial ? AMOUNT_NOT_A_NUMBER : claimAmountError(row)}
+                // The step's Continue is held by this reason, so it can take focus (data-hold-reason)
+                errorProps={
+                  row.amountPartial || claimAmountError(row) !== undefined
+                    ? { tabIndex: -1, 'data-hold-reason': true }
+                    : undefined
+                }
               />
             )}
           </div>

@@ -1282,6 +1282,8 @@ export interface Exemptions {
   items: ExemptionItem[];
   catalog: ExemptionCatalog | null;
   catalog_gap: 'no_table' | null;
+  // Each secured debt's exempt state, in the session read's shape: Your Plans shows them
+  intention_exempt: Record<string, ExemptState>;
 }
 
 export type ExemptionsUpdate = Partial<

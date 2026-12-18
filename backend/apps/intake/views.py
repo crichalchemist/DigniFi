@@ -26,7 +26,7 @@ from apps.forms.services.exemption_items import exemption_items
 from .asset_lines import asset_step_gaps
 from .claims import claim_step_gaps
 from .completion import WIZARD_STEP_COUNT, Gap, completion_gaps
-from .exemptions import ordered_claims
+from .exemptions import exempt_states, ordered_claims
 from .filing_fee import fee_reply, filing_fee_information, form_103a_filed
 from .locking import lock_session
 from .means_page import means_page, save_means_answers
@@ -670,6 +670,10 @@ class IntakeSessionViewSet(viewsets.ModelViewSet):
                     }
                 ),
                 "catalog_gap": None if catalog is not None else "no_table",
+                # Your Plans shows these, so a save hands over the new ones (the session read's shape)
+                "intention_exempt": {
+                    str(pk): state for pk, state in exempt_states(session).items()
+                },
             }
         )
 

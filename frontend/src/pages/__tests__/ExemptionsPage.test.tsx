@@ -82,6 +82,7 @@ function record(overrides: Partial<Exemptions> = {}): Exemptions {
       ],
     },
     catalog_gap: null,
+    intention_exempt: {},
     ...overrides,
   };
 }

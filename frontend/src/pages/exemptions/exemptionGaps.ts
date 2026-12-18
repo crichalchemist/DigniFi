@@ -38,6 +38,8 @@ export type ClaimRow = {
    * the filer cleared is asked for like a new row's, never called gone.
    */
   itemGone: boolean;
+  /** The amount box holds part of a number ('-'), which reads as empty. Browser-only, never sent. */
+  amountPartial?: boolean;
 };
 
 /** The server's bound on a claim's amount: DecimalField(12, 2), at or above 0 */
