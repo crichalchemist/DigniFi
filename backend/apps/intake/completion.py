@@ -12,7 +12,7 @@ from .claim_rows import one_read_of_claims
 from .claims import claim_gap_parts
 from .income import deductions_blank, schedule_i_line4
 
-# The wizard's last step is Review, step 12: the length of WIZARD_STEPS in
+# The wizard's last step is Review: the length of WIZARD_STEPS in
 # frontend/src/constants/wizardSteps.ts, which test_wizard_step_count_is_the_browsers pins.
 WIZARD_STEP_COUNT = 14
 

@@ -70,6 +70,7 @@ import {
   DELETE_HIDDEN,
   EXEMPTIONS_TITLE,
   EXPENSES_LEGACY_UTILITIES,
+  FEE_NO_FEE,
   FEE_READ_FAILED,
   FILING_FEE_TITLE,
   GUIDE_TITLE,
@@ -373,7 +374,7 @@ const STEP_1_PETITION_KEYS = [
 
 describe('IntakeWizard handleComplete routing', { timeout: 30_000 }, () => {
   beforeEach(() => {
-    // POST (createSession) return step 12 (Review & Results — the last step)
+    // POST (createSession) return the last step (Review & Results — the last step)
     server.use(
       http.get('http://localhost:8000/api/intake/sessions/:id/', () =>
         HttpResponse.json(sessionOnReview)
@@ -1004,7 +1005,7 @@ describe("IntakeWizard Complete's reasons", { timeout: 30_000 }, () => {
 
     await userEvent.click(radio('aware_fraud', 'yes'));
 
-    // The list on screen still holds step 12's gate
+    // The list on screen still holds Review's gate
     expect(screen.queryByText(REVIEW_NOTHING_MISSING)).not.toBeInTheDocument();
     expect(screen.queryByText(REVIEW_NEXT_PAGES)).not.toBeInTheDocument();
     // Past the 2 s debounce the answer saves, and the read after the save finds nothing missing
@@ -1186,7 +1187,7 @@ describe("IntakeWizard Complete's reasons", { timeout: 30_000 }, () => {
         expect(screen.getByRole('button', { name: 'Go to Amounts Owed' })).toBeInTheDocument();
         expect(screen.queryByText(REVIEW_GAPS_UNAVAILABLE)).not.toBeInTheDocument();
       } else {
-        // Nothing is left once step 12's own entries are set aside, so Review says so (R-47)
+        // Nothing is left once Review's own entries are set aside, so Review says so (R-47)
         expect(screen.getByText(REVIEW_GAPS_UNAVAILABLE)).toBeInTheDocument();
       }
       expect(screen.queryByText(REVIEW_NOTHING_MISSING)).not.toBeInTheDocument();
@@ -1228,7 +1229,7 @@ describe("IntakeWizard Complete's reasons", { timeout: 30_000 }, () => {
 });
 
 // ===========================================================================
-// Review saves step 12's answers, and Complete waits for its three gates (forms step 4i-i)
+// Review saves its answers, and Complete waits for its three gates (forms step 4i-i)
 // ===========================================================================
 
 describe("IntakeWizard Review's own questions", { timeout: 30_000 }, () => {
@@ -8563,6 +8564,8 @@ describe('IntakeWizard Filing fee and Exempt property', { timeout: 30_000 }, () 
     await expectStep('Filing fee');
 
     expect(await screen.findByRole('radio', { name: /installments/i })).toBeChecked();
+    // Typing left within 2 s is saved once the step shows again
+    await waitFor(() => expect(requests).toContain('PUT filing-fee'), { timeout: 6000 });
   });
 
   it.each([
@@ -8693,6 +8696,143 @@ describe('IntakeWizard Filing fee and Exempt property', { timeout: 30_000 }, () 
     await userEvent.click(screen.getByRole('link', { name: UPLOAD_ADD_DOCUMENTS }));
 
     expect(screen.queryByText('DocumentUploadPage')).not.toBeInTheDocument();
+    expect(requests).toEqual([]);
+    // It names where: the box the step marks invalid takes focus
+    expect(amount).toHaveAttribute('aria-invalid', 'true');
+    expect(amount).toHaveFocus();
+  });
+
+  it("Add documents focuses the step's own reason when no box is marked invalid", async () => {
+    serveAt(12);
+    server.use(
+      http.get(`${API}/filing-fee/`, () =>
+        HttpResponse.json({
+          ...mockFilingFee,
+          payment_choice: 'installments',
+          // Payment 1 on a date it never names: a reason of the step's own check, on no box
+          installments: [{ amount: '338.00', on: '' }],
+          fee: {
+            amount: '338.00',
+            source_url: 'https://www.uscourts.gov/',
+            effective_date: '2023-12-01',
+          },
+        })
+      )
+    );
+    renderWizard();
+    await expectStep('Filing fee');
+    await screen.findByRole('textbox', { name: /on or before this date/i });
+    await userEvent.click(screen.getByRole('link', { name: UPLOAD_ADD_DOCUMENTS }));
+
+    expect(screen.queryByText('DocumentUploadPage')).not.toBeInTheDocument();
+    expect(requests).toEqual([]);
+    expect(document.querySelector('#main-content [aria-invalid="true"]')).toBeNull();
+    const reason = document.querySelector<HTMLElement>('#main-content [data-hold-reason]');
+    expect(reason).not.toBeNull();
+    expect(reason).toHaveFocus();
+  });
+
+  it('Add documents focuses the no-fee sentence when it alone holds a whole schedule', async () => {
+    serveAt(12);
+    server.use(
+      http.get(`${API}/filing-fee/`, () =>
+        HttpResponse.json({
+          ...mockFilingFee,
+          payment_choice: 'installments',
+          installments: [{ amount: '338.00', on: 'with_petition' }],
+          fee: null,
+        })
+      )
+    );
+    renderWizard();
+    await expectStep('Filing fee');
+    const sentence = await screen.findByText(FEE_NO_FEE);
+    await userEvent.click(screen.getByRole('link', { name: UPLOAD_ADD_DOCUMENTS }));
+
+    expect(screen.queryByText('DocumentUploadPage')).not.toBeInTheDocument();
+    expect(requests).toEqual([]);
+    expect(sentence).toHaveAttribute('data-hold-reason');
+    expect(sentence).toHaveFocus();
+  });
+
+  it('Filing fee saves a typed answer by itself after 2 seconds, to its own endpoint only', async () => {
+    serveAt(12);
+    const bodies: Record<string, unknown>[] = [];
+    server.use(
+      http.get(`${API}/filing-fee/`, () =>
+        HttpResponse.json({ ...mockFilingFee, payment_choice: null })
+      ),
+      http.put(`${API}/filing-fee/`, async ({ request }) => {
+        requests.push('PUT filing-fee');
+        bodies.push((await request.json()) as Record<string, unknown>);
+        return HttpResponse.json({});
+      })
+    );
+    renderWizard();
+    await expectStep('Filing fee');
+    fireEvent.click(await screen.findByRole('radio', { name: /installments/i }));
+    await idle(500);
+    expect(requests).toEqual([]);
+    await idle(2500);
+
+    expect(requests).toEqual(['PUT filing-fee']);
+    expect(bodies[0]).toMatchObject({ payment_choice: 'installments' });
+  });
+
+  it('Exempt property saves a typed answer by itself after 2 seconds, to its own endpoint only', async () => {
+    serveAt(13);
+    const bodies: Record<string, unknown>[] = [];
+    server.use(
+      http.get(`${API}/exemptions/`, () =>
+        HttpResponse.json({
+          ...mockExemptions,
+          line_1: null,
+          line_3: null,
+          line_3_1: null,
+          funds_available: null,
+          no_claims: false,
+          claims: [],
+        })
+      ),
+      http.put(`${API}/exemptions/`, async ({ request }) => {
+        requests.push('PUT exemptions');
+        bodies.push((await request.json()) as Record<string, unknown>);
+        return HttpResponse.json({});
+      })
+    );
+    renderWizard();
+    await expectStep('Exempt property');
+    await waitFor(() =>
+      expect(document.querySelector('input[name="exemptions_line_1"]')).not.toBeNull()
+    );
+    fireEvent.click(document.querySelector('input[name="exemptions_line_1"][value="federal"]')!);
+    await idle(500);
+    expect(requests).toEqual([]);
+    await idle(2500);
+
+    expect(requests).toEqual(['PUT exemptions']);
+    expect(bodies[0]).toMatchObject({ line_1: 'federal' });
+  });
+
+  it('Filing fee sends nothing while a box holds an amount the server would refuse', async () => {
+    serveAt(12);
+    server.use(
+      http.get(`${API}/filing-fee/`, () =>
+        HttpResponse.json({
+          ...mockFilingFee,
+          payment_choice: 'waiver',
+          paid_anyone_answer: 'yes',
+          paid_whom: ['attorney'],
+        })
+      )
+    );
+    renderWizard();
+    await expectStep('Filing fee');
+    fireEvent.change(await screen.findByRole('textbox', { name: /how much/i }), {
+      target: { value: 'abc' },
+    });
+    await idle(2500);
+
     expect(requests).toEqual([]);
   });
 

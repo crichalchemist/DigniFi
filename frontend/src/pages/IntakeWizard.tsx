@@ -922,7 +922,7 @@ export function IntakeWizard() {
         return propertyBody(propertyAffairs) as unknown as Partial<IntakeSession>;
 
       case 'review':
-        // Form 101 line 15, page 8's two awareness questions and the paid preparer: step 12's own
+        // Form 101 line 15, page 8's two awareness questions and the paid preparer: Review's own
         // keys alone, each null while unanswered (R-7)
         return {
           petition_answers: stepPetitionBody(petitionAnswers, REVIEW_ANSWER_KEYS),
@@ -973,7 +973,7 @@ export function IntakeWizard() {
     onSave: (body) => saveCurrentStepData(body),
     // Only autosave a complete, valid step (see architecture rationale), but for the steps in
     // ALWAYS_AUTOSAVE_STEPS, whose half-filled rows save too: a row is kept by what is on it,
-    // never by the step being valid (3b spec §4, 3c3 B4 and B47). Review saves step 12's Form 101
+    // never by the step being valid (3b spec §4, 3c3 B4 and B47). Review saves its Form 101
     // answers (4i-i) while another step's gate holds it; disabled until a session exists.
     // Filing fee and Exempt property save once read, with nothing their boxes would have refused
     enabled:
@@ -983,7 +983,7 @@ export function IntakeWizard() {
 
   // What Continue waits for beyond the step's own checks (4c-R4): the Income step's lines 11 and
   // 13, the Expenses step's line 24, step 10's ten lines (CODE-15), step 11's sixteen (G7: a
-  // detail never holds it), and what Complete waits for on Review: step 12's three gates (R-10).
+  // detail never holds it), and what Complete waits for on Review: its three gates (R-10).
   // Autosave keeps reading the step's checks alone, so typed amounts save while it waits.
   const gate = ownStep
     ? ownStep.gate
@@ -1128,7 +1128,7 @@ export function IntakeWizard() {
   };
 
   const handleComplete = async () => {
-    // Complete waits for step 12's three gates whatever presses it (R-9, PF-J14f)
+    // Complete waits for Review's three gates whatever presses it (R-9, PF-J14f)
     if (gate !== null) return;
     if (pressInFlightRef.current) return;
     pressInFlightRef.current = true;

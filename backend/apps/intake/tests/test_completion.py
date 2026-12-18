@@ -37,7 +37,7 @@ from apps.intake.affairs import (
     AFFAIRS_GATE_L13,
 )
 from apps.intake.claims import CLAIM_GAP_LEGACY_VEHICLE, CONTRACT_GAP_PAYMENT, CONTRACT_GAP_VEHICLE
-from apps.intake.completion import Gap, completion_gaps
+from apps.intake.completion import WIZARD_STEP_COUNT, Gap, completion_gaps
 from apps.intake.intentions import LEASE_GAP_NONE
 from apps.intake.models import (
     AssetInfo,
@@ -1142,9 +1142,9 @@ def test_a_refused_save_leaves_a_completed_intake_complete(filer, completed):
     assert _status(completed) == "completed"
 
 
-@pytest.mark.parametrize("step", [5, 12])
+@pytest.mark.parametrize("step", [5, WIZARD_STEP_COUNT])
 def test_moving_between_wizard_steps_after_complete_reopens_it(filer, completed, step):
-    # The last few years made the wizard twelve steps long: Review, the last, is step 12
+    # Review, the wizard's last step, reopens a completed intake like any other
     client, _ = filer
 
     response = client.post(

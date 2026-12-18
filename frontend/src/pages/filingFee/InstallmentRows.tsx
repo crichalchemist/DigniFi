@@ -105,6 +105,9 @@ export function InstallmentRows({
   const wholeGaps = gaps
     .filter((gap) => gap.row === null && !(fee === null && gap.message === FEE_NO_FEE))
     .map((gap) => gap.message);
+  // With no fee in force that sentence is the whole reason that holds the step, so it can take focus
+  const noFeeHolds =
+    fee === null && gaps.some((gap) => gap.row === null && gap.message === FEE_NO_FEE);
   const typed = (sent ?? []).map((row) => row.amount).filter((amount) => amount !== '');
   const total =
     typed.length > 0 && typed.every(isPlainAmount)
@@ -244,7 +247,7 @@ export function InstallmentRows({
           href={fee.source_url}
         />
       ) : (
-        <p>{FEE_NO_FEE}</p>
+        <p {...(noFeeHolds ? { tabIndex: -1, 'data-hold-reason': true } : {})}>{FEE_NO_FEE}</p>
       )}
       {[...wholeGaps, ...serverGaps.total].map((words, i) => (
         <p
