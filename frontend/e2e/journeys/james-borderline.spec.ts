@@ -78,15 +78,15 @@ test.describe('James Washington — Borderline', () => {
     await wizard.walkLastFewYears1(JAMES);
     await wizard.walkLastFewYears2(JAMES);
 
-    // Step 12: Review & Complete
+    // Step 12: Filing fee. James pays the fee in full.
+    await filingFee.answer(wizard, JAMES.filing_fee.payment_choice);
+
+    // Step 13: Exempt property
+    await exemptions.answer(wizard, JAMES.exemptions);
+
+    // Step 14: Review & Complete; the forms dashboard follows Complete
     await wizard.fillReview(JAMES.review);
     await wizard.completeIntake();
-
-    // James pays the fee in full, then the page continues to the exemptions page and the forms
-    // dashboard follows it.
-    await filingFee.answer(JAMES.filing_fee.payment_choice);
-    await exemptions.answer(JAMES.exemptions);
-    await page.waitForURL('**/forms');
 
     // Forms generated (passes means test). James pays in full, so Form 103B is not in his
     // packet; his car loan brings Form 108.

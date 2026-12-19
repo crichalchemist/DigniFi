@@ -363,7 +363,7 @@ describe('GapsNotice', () => {
     expect(missing.compareDocumentPosition(blank) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
   });
 
-  // Step 12's four blank-box details each leave a box blank, so they count; its too-long detail is
+  // Review's four blank-box details each leave a box blank, so they count; its too-long detail is
   // Schedule I's sentence filled with the preparer's name and three forms, so it does not (4i-i)
   it('step_12s_blank_box_details_count_and_its_too_long_detail_does_not', () => {
     const blanks = [

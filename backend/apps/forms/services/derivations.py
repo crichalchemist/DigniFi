@@ -675,7 +675,7 @@ def _spouse_street(answers: dict) -> str:
 
 
 # ---------------------------------------------------------------------------
-# Form 101 line 8 and Form 103B lines 4–9 and 17–19: the filing-fee page's answers
+# Form 101 line 8 and Form 103B lines 4–9 and 17–19: the Filing fee step's answers
 # ---------------------------------------------------------------------------
 
 
@@ -1270,25 +1270,25 @@ for _value in ("pay_in_full", "installments", "waiver"):
     _register(
         f"fee_choice_{_value}",
         _is(_fee_answer("payment_choice"), _value),
-        {"page": "/filing-fee"},
+        {"step": "filing_fee"},
     )
 
 # Form 103A's schedule (4h, Ruling 4h-6): the four payments' amounts and dates, payment 1's two
 # "when" boxes, each ticked only for the choice the filer made, and the total.
 for _n in range(1, MAX_PAYMENTS + 1):
-    _register(f"installment_amount_{_n}", _installment_amount(_n), {"page": "/filing-fee"})
-    _register(f"installment_date_{_n}", _installment_date(_n), {"page": "/filing-fee"})
+    _register(f"installment_amount_{_n}", _installment_amount(_n), {"step": "filing_fee"})
+    _register(f"installment_date_{_n}", _installment_date(_n), {"step": "filing_fee"})
 _register(
     "installment_with_petition",
     _is(lambda s: _installment_cell(s, 1, "on"), WITH_PETITION),
-    {"page": "/filing-fee"},
+    {"step": "filing_fee"},
 )
 _register(
     "installment_on_date",
     lambda s: "true" if is_mm_dd_yyyy(_installment_cell(s, 1, "on")) else "",
-    {"page": "/filing-fee"},
+    {"step": "filing_fee"},
 )
-_register("installment_total", _installment_total, {"page": "/filing-fee"})
+_register("installment_total", _installment_total, {"step": "filing_fee"})
 
 for _value in ("no", "yes"):
     _register(
@@ -2106,20 +2106,20 @@ RULE_FIXES: dict[str, dict[str, str]] = {
     "total_priority_other": {"step": "debts"},
     "total_priority_unsecured": {"step": "debts"},
     "total_summary_line_9": {"step": "debts"},
-    # The filing-fee page (3f spec §7)
-    "fee_waiver_income_change_explanation": {"page": "/filing-fee"},
-    "fee_waiver_installments_explanation": {"page": "/filing-fee"},
-    "fee_waiver_others_covered_who": {"page": "/filing-fee"},
-    "fee_waiver_expense_change_explanation": {"page": "/filing-fee"},
-    "fee_waiver_paid_other_name": {"page": "/filing-fee"},
-    "fee_waiver_promised_other_name": {"page": "/filing-fee"},
-    "fee_waiver_was_paid_other_name": {"page": "/filing-fee"},
-    "fee_waiver_paid_by_other_name": {"page": "/filing-fee"},
-    "fee_waiver_paid_amount": {"page": "/filing-fee"},
-    "fee_waiver_promised_amount": {"page": "/filing-fee"},
-    "fee_waiver_someone_paid_amount": {"page": "/filing-fee"},
-    # Schedule C line 2.1 adds the dollar claims the exemptions page asks (4i-c)
-    "schedule_c_column_c_total": {"page": "/exemptions"},
+    # The Filing fee step (3f spec §7)
+    "fee_waiver_income_change_explanation": {"step": "filing_fee"},
+    "fee_waiver_installments_explanation": {"step": "filing_fee"},
+    "fee_waiver_others_covered_who": {"step": "filing_fee"},
+    "fee_waiver_expense_change_explanation": {"step": "filing_fee"},
+    "fee_waiver_paid_other_name": {"step": "filing_fee"},
+    "fee_waiver_promised_other_name": {"step": "filing_fee"},
+    "fee_waiver_was_paid_other_name": {"step": "filing_fee"},
+    "fee_waiver_paid_by_other_name": {"step": "filing_fee"},
+    "fee_waiver_paid_amount": {"step": "filing_fee"},
+    "fee_waiver_promised_amount": {"step": "filing_fee"},
+    "fee_waiver_someone_paid_amount": {"step": "filing_fee"},
+    # Schedule C line 2.1 adds the dollar claims the Exempt property step asks (4i-c)
+    "schedule_c_column_c_total": {"step": "exemptions"},
     # No link. The district and its median income table come from DigniFi's own data.
     "district_name": {},
     "line13a_median_income": {},

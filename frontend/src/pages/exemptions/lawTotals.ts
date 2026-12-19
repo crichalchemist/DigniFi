@@ -1,5 +1,5 @@
 /**
- * What the filer entered under each law, for the totals on the exemptions page. Only adds and
+ * What the filer entered under each law, for the totals on the Exempt property step. Only adds and
  * counts: a total over a law's limit is the same as one under it (3g1 spec §5.4, C-LIMITS b).
  */
 import { parseAmount } from '../../utils/parseAmount';

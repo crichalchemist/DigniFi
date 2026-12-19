@@ -17,6 +17,7 @@ from django.test.utils import CaptureQueriesContext
 from rest_framework.test import APIClient
 
 from apps.districts.models import District
+from apps.forms.registry import FORM_101_NO_ESTIMATE
 from apps.intake import affairs, review
 from apps.intake.affairs import (
     AFFAIRS_DETAIL_L2_NONE,
@@ -34,6 +35,12 @@ from apps.intake.affairs import (
 from apps.intake.asset_lines import asset_step_gaps
 from apps.intake.claims import CLAIM_GAP_LEGACY_VEHICLE, claim_step_gaps
 from apps.intake.completion import WIZARD_STEP_COUNT, Gap, completion_gaps
+from apps.intake.exemptions import (
+    EXEMPTION_GAP_LINE_1,
+    EXEMPTION_GAP_LINE_3,
+    EXEMPTION_GAP_NO_ITEMS,
+)
+from apps.intake.fee_gaps import FEE_CHOICE_GAP
 from apps.intake.models import (
     DebtorInfo,
     ExpenseInfo,
@@ -61,6 +68,7 @@ from apps.intake.tests.builders import (
     answer_asset_lines,
     answer_financial_affairs,
     answer_household,
+    answer_installments,
     answer_petition,
     complete_debt,
 )
@@ -185,7 +193,7 @@ def test_the_gap_list_is_what_complete_refuses_in_the_same_order(filer, unfinish
     ]
     # The venue choice and the employment status are the details an untouched intake lists (steps
     # 1 and 2 ask them, and Form 101 and Schedule I print the lines blank) and line 15's
-    # counseling choice (step 12 asks it, and Form 101 prints line 15 blank), and Complete never
+    # counseling choice (Review asks it, and Form 101 prints line 15 blank), and Complete never
     # names them (4b-R4, 4c-R1, 4i-i).
     assert [str(g) for g in gaps if g.kind == Gap.DETAIL] == [
         DETAIL_VENUE,
@@ -500,8 +508,11 @@ def test_step_11s_gaps_come_after_step_10s(filer, unfinished):
     assert [listed[i][1] for i in step_11] == STEP_11_GATES
     assert step_11 == list(range(min(step_11), max(step_11) + 1))
     legacy = CLAIM_GAP_LEGACY_VEHICLE.format(typed="500.00", linked="0.00")
-    # Step 12's three gates and its line 15 detail sit between step 11 and the claims tail (4i-i)
-    assert listed[max(step_11) + 1 :] == [
+    # The Filing fee and Exempt property gates, then Review's three gates and its line 15 detail,
+    # sit between step 11 and the claims tail (4i-i, DIG-623)
+    after_11 = listed[max(step_11) + 1 :]
+    assert [step for step, _ in after_11[:5]] == ["filing_fee"] + ["exemptions"] * 4
+    assert after_11[5:] == [
         ("review", review.GATE_AWARE_CONSEQUENCES),
         ("review", review.GATE_AWARE_FRAUD),
         ("review", review.GATE_PAID_PREPARER),
@@ -584,18 +595,18 @@ def test_update_step_bound_follows_the_wizards_step_count(filer, completed, monk
     # The refusal above would pass with the constant's value written in as a literal; moving the
     # constant is what proves the view reads it. The patch target is the name views.py imports.
     client, _ = filer
-    monkeypatch.setattr("apps.intake.views.WIZARD_STEP_COUNT", 13)
+    monkeypatch.setattr("apps.intake.views.WIZARD_STEP_COUNT", 15)
 
     accepted = client.post(
-        _session_url(completed, "update_step/"), {"current_step": 13}, format="json"
+        _session_url(completed, "update_step/"), {"current_step": 15}, format="json"
     )
     refused = client.post(
-        _session_url(completed, "update_step/"), {"current_step": 14}, format="json"
+        _session_url(completed, "update_step/"), {"current_step": 16}, format="json"
     )
 
     assert accepted.status_code == 200
     assert refused.status_code == 400
-    assert refused.data == {"current_step": ["Must be a whole number from 1 to 13."]}
+    assert refused.data == {"current_step": ["Must be a whole number from 1 to 15."]}
 
 
 @pytest.fixture
@@ -644,3 +655,137 @@ def test_the_session_a_test_holds_reads_the_second_answer_petition_without_a_rel
     assert held["hazard_answer"] == "yes"
     assert "rents_residence" not in held
     assert held == _stored_petition(bare_session)
+
+
+def test_complete_names_every_missing_fee_and_exemption_answer_by_its_step(filer, unfinished):
+    client, _ = filer
+    errors = client.post(_session_url(unfinished, "complete/")).json()["errors"]
+    steps = [e["step"] for e in errors]
+    assert steps.count("filing_fee") == 1
+    assert [e["message"] for e in errors if e["step"] == "filing_fee"] == [FEE_CHOICE_GAP]
+    assert [e["message"] for e in errors if e["step"] == "exemptions"] == [
+        EXEMPTION_GAP_LINE_1,
+        EXEMPTION_GAP_NO_ITEMS,
+        EXEMPTION_GAP_LINE_3,
+        FORM_101_NO_ESTIMATE,
+    ]
+
+
+def test_the_new_gates_sit_after_step_11_and_before_review(filer, unfinished):
+    steps = [g.step for g in completion_gaps(unfinished)]
+    last_11 = max(i for i, step in enumerate(steps) if step == "last_few_years_2")
+    fee = steps.index("filing_fee")
+    exemptions = [i for i, step in enumerate(steps) if step == "exemptions"]
+    first_review = steps.index("review")
+    assert last_11 < fee < min(exemptions) <= max(exemptions) < first_review
+    assert exemptions == list(range(min(exemptions), max(exemptions) + 1))
+    assert all(
+        g.kind == Gap.GATE
+        for g in completion_gaps(unfinished)
+        if g.step in ("filing_fee", "exemptions")
+    )
+
+
+def test_a_completed_intake_lists_neither_step_even_with_no_answers(filer, district):
+    # Any edit reopens a completed intake, so these gaps are listed only before Complete.
+    _, user = filer
+    session = IntakeSession.objects.create(user=user, district=district, status="completed")
+    assert {g.step for g in completion_gaps(session)}.isdisjoint({"filing_fee", "exemptions"})
+
+
+def test_a_date_that_passes_after_complete_leaves_the_gaps_list_alone(
+    filer, completed, monkeypatch
+):
+    client, _ = filer
+    answer_installments(completed)
+    monkeypatch.setattr("apps.districts.dated_tables._today", lambda: date(2026, 12, 1))
+    steps = [g["step"] for g in client.get(_session_url(completed, "gaps/")).json()["gaps"]]
+    assert "filing_fee" not in steps
+    # The same session, in progress, does list the passed date as a gate
+    completed.status = "in_progress"
+    from apps.intake.fee_gaps import filing_fee_step_gaps
+
+    held = [g for g in completion_gaps(completed) if g.step == "filing_fee"]
+    assert held and all(g.kind == Gap.GATE for g in held)
+    assert [g.message for g in held] == [g.message for g in filing_fee_step_gaps(completed)]
+
+
+def test_a_filed_103a_with_past_dates_does_not_hold_complete(filer, district, monkeypatch):
+    from apps.forms.models import GeneratedForm
+    from apps.intake.fee_gaps import filing_fee_step_gaps
+
+    _, user = filer
+    session = IntakeSession.objects.create(user=user, district=district)
+    answer_installments(session)
+    monkeypatch.setattr("apps.districts.dated_tables._today", lambda: date(2026, 12, 1))
+    held = filing_fee_step_gaps(session)
+    assert held
+    assert {g.step for g in held} == {"filing_fee"}
+    GeneratedForm.objects.create(session=session, form_type="form_103a", status="filed")
+    assert filing_fee_step_gaps(session) == []
+
+
+def test_a_missing_fee_table_or_law_list_does_not_hold_complete(filer, district):
+    from apps.districts.models import ExemptionCatalog, FilingFeeSchedule
+    from apps.intake.fee_gaps import exemption_step_gaps, filing_fee_step_gaps
+    from apps.intake.models import AssetInfo, ExemptionClaim
+
+    _, user = filer
+    session = IntakeSession.objects.create(user=user, district=district)
+    asset = AssetInfo.objects.create(
+        session=session, ab_line="17", description="Demo Bank", current_value=Decimal("100")
+    )
+    asset.set_details({"kind": "checking"})
+    asset.save()
+    ExemptionClaim.objects.create(
+        session=session,
+        asset=asset,
+        law="il_735_5_12_1001_c",
+        amount_kind="dollars",
+        amount=Decimal("100.00"),
+        had_property=True,
+    )
+    IncomeInfo.objects.create(session=session, marital_status="not_married")
+    answer_household(session)
+    answer_installments(session)
+    FilingFeeSchedule.objects.all().delete()
+    assert filing_fee_step_gaps(session) == []
+
+    ExemptionCatalog.objects.all().delete()
+    assert [g.message for g in exemption_step_gaps(session)] == []
+
+
+def test_an_empty_schedule_does_not_hold_complete_with_no_fee_in_force(filer, district):
+    # With no fee in force the PUT refuses every schedule, so the step can't clear a gate (R17).
+    from apps.districts.models import FilingFeeSchedule
+    from apps.intake.fee_gaps import filing_fee_step_gaps
+
+    _, user = filer
+    session = IntakeSession.objects.create(user=user, district=district)
+    answer_installments(session, rows=[])
+    FilingFeeSchedule.objects.all().delete()
+    assert filing_fee_step_gaps(session) == []
+
+
+def test_a_past_dated_row_does_not_hold_complete_with_no_fee_in_force(filer, district, monkeypatch):
+    from apps.districts.models import FilingFeeSchedule
+    from apps.intake.fee_gaps import filing_fee_step_gaps
+
+    _, user = filer
+    session = IntakeSession.objects.create(user=user, district=district)
+    answer_installments(session)
+    monkeypatch.setattr("apps.districts.dated_tables._today", lambda: date(2026, 12, 1))
+    FilingFeeSchedule.objects.all().delete()
+    assert filing_fee_step_gaps(session) == []
+
+
+def test_the_waiver_branch_lists_its_lines_as_gates_on_an_unfinished_session(filer, district):
+    from apps.intake.fee_gaps import waiver_gaps
+    from apps.intake.models import FilingFee
+
+    _, user = filer
+    session = IntakeSession.objects.create(user=user, district=district)
+    fee = FilingFee.objects.create(session=session, payment_choice="waiver")
+    held = [g for g in completion_gaps(session) if g.step == "filing_fee"]
+    assert [g.message for g in held] == waiver_gaps(fee)
+    assert held and all(g.kind == Gap.GATE for g in held)

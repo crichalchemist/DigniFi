@@ -18,8 +18,6 @@ import { TermsPage } from './pages/TermsPage';
 import { IntakeWizard } from './pages/IntakeWizard';
 import { FormDashboard } from './pages/FormDashboard';
 import { DocumentUploadPage } from './pages/DocumentUploadPage';
-import { FilingFeePage } from './pages/FilingFeePage';
-import { ExemptionsPage } from './pages/ExemptionsPage';
 import { MeansTestPage } from './pages/MeansTestPage';
 import { Component, type ReactNode, type ErrorInfo } from 'react';
 
@@ -77,10 +75,19 @@ function App() {
                   <Route path="/intake" element={<IntakeWizard />} />
                   <Route path="/forms" element={<FormDashboard />} />
                   <Route path="/documents" element={<DocumentUploadPage />} />
-                  <Route path="/filing-fee" element={<FilingFeePage />} />
-                  <Route path="/exemptions" element={<ExemptionsPage />} />
+                  <Route
+                    path="/filing-fee"
+                    element={<Navigate to="/intake?step=filing_fee" replace />}
+                  />
+                  <Route
+                    path="/exemptions"
+                    element={<Navigate to="/intake?step=exemptions" replace />}
+                  />
                   <Route path="/means-test" element={<MeansTestPage />} />
-                  <Route path="/fee-waiver" element={<Navigate to="/filing-fee" replace />} />
+                  <Route
+                    path="/fee-waiver"
+                    element={<Navigate to="/intake?step=filing_fee" replace />}
+                  />
                   <Route path="/ask/:formType" element={<Navigate to="/forms" replace />} />
                   <Route path="/sofa" element={<Navigate to="/forms" replace />} />
                 </Route>

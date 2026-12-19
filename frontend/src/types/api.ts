@@ -823,7 +823,7 @@ export type Intention =
   | 'undecided';
 /** Form 108 Part 2's "Will the lease be assumed?", or undecided */
 export type Assumed = 'yes' | 'no' | 'undecided';
-/** Where a secured debt's property stands on the exemptions page (4e-R6) */
+/** Where a secured debt's property stands on the Exempt property step (4e-R6) */
 export type ExemptState = 'listed' | 'not_claiming' | 'later' | 'not_named' | 'no_property';
 
 /** Form 108's answers, keyed by the debt's or the lease's id as a string (R-SHAPE) */
@@ -1110,7 +1110,7 @@ export interface MeansInformation {
   line_36_product: string | null;
 }
 
-/** The page's GET body, and a PUT's reply */
+/** The step's GET body, and a PUT's reply */
 export interface MeansPage {
   /** Null when the server can't say whether Form 122A-2 applies (`applies_gap` says why) */
   applies: boolean | null;
@@ -1247,6 +1247,8 @@ export interface ExemptionClaim {
   amount_kind: ExemptionAmountKind | null;
   amount: string | null;
   short_description: string | null;
+  // Reply only, never sent: a property was chosen and has left the list
+  item_gone?: boolean;
 }
 
 // A property the filer may claim, as the page shows it
@@ -1282,6 +1284,8 @@ export interface Exemptions {
   items: ExemptionItem[];
   catalog: ExemptionCatalog | null;
   catalog_gap: 'no_table' | null;
+  // Each secured debt's exempt state, in the session read's shape: Your Plans shows them
+  intention_exempt: Record<string, ExemptState>;
 }
 
 export type ExemptionsUpdate = Partial<

@@ -6,9 +6,9 @@ the waiver answers for a return; Form 103A's schedule and Form 103B lines 17-19 
 way, stored only in shapes the forms can print. Every answer is filer data, so it is ciphertext
 in the table.
 The court's limit and the filer's own figure are shown beside the question as information
-only: when either can't be worked out the page says why, and the answer still saves. Saving
-never sends a completed intake back to be completed again, and another filer's session is
-never found.
+only: when either can't be worked out the page says why, and the answer still saves. A save
+sends a completed intake back to be completed again (the step is part of Complete), and
+another filer's session is never found.
 """
 
 import json
@@ -684,11 +684,11 @@ def test_the_largest_amount_the_server_takes_fits_its_box_on_form_103b(box):
     [{"payment_choice": "pay_in_full"}, {"installments": ANDRES_SCHEDULE}, LINE_17_PAID],
     ids=["line_8", "schedule", "line_17"],
 )
-def test_a_filing_fee_save_never_sends_a_completed_intake_back(sarah, body):
+def test_a_filing_fee_save_reopens_a_completed_intake(sarah, body):
     client, session = sarah
     assert _put(client, session, body).status_code == 200
     session.refresh_from_db()
-    assert session.status == "completed"
+    assert session.status == "in_progress"
 
 
 def test_an_intake_reopened_with_an_income_gap_shows_no_figures_and_still_saves_the_answer(sarah):

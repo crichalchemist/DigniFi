@@ -342,6 +342,32 @@ def test_an_edit_made_while_complete_runs_reopens_the_intake(ready):
     assert edit_waited, "the edit saved while Complete was checking"
 
 
+@pytest.mark.parametrize(
+    ("endpoint", "body"),
+    [("filing-fee", {"payment_choice": "pay_in_full"}), ("exemptions", {"line_1": "federal"})],
+)
+def test_a_fee_or_exemptions_save_made_while_complete_runs_reopens_the_intake(
+    ready, endpoint, body
+):
+    user, session = ready
+
+    with _complete_pauses_in_its_checks() as (checking, go_on):
+        completing, completed = _on_its_own_thread(
+            lambda: _client(user).post(_session_url(session, "complete/"))
+        )
+        assert checking.wait(WAIT)
+        saving, saved = _on_its_own_thread(
+            lambda: _client(user).put(_session_url(session, f"{endpoint}/"), body, format="json")
+        )
+        save_waited = _waits_on_a_lock(saving)
+        go_on.set()
+        assert _finished(completing, completed).status_code == 200
+        assert _finished(saving, saved).status_code == 200
+
+    assert IntakeSession.objects.get(pk=session.pk).status == "in_progress"
+    assert save_waited, "the save landed while Complete was checking"
+
+
 def test_a_pay_stub_read_while_complete_runs_reopens_the_intake(ready, settings, tmp_path):
     # A pay stub's findings reopen the intake before they write anything that waits on the
     # session row, so only the worker's own lock keeps them from landing inside Complete.

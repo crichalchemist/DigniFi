@@ -95,9 +95,7 @@ function refusalOf(err: unknown, generic: string): Refusal {
  */
 const PAGE_LINK_LABELS: Record<string, string> = {
   '/intake': 'Finish your intake',
-  '/filing-fee': 'Go to How you will pay the filing fee',
   '/documents': 'Go to Upload your documents',
-  '/exemptions': 'Go to The property you claim as exempt',
   '/means-test': 'Go to Form 122A-2: Chapter 7 Means Test Calculation',
 };
 
@@ -516,7 +514,7 @@ export function FormDashboard() {
   // card shows Answer Questions only with a refusal's link (I8)
   const answerPathOf = (formType: FormType): string | undefined => {
     if (formType === 'form_101a') return '/intake?step=contracts';
-    if (formType === 'form_103a' || formType === 'form_103b') return '/filing-fee';
+    if (formType === 'form_103a' || formType === 'form_103b') return '/intake?step=filing_fee';
     if (formType === 'form_122a1_supp') return '/intake?step=debts';
     if (formType === 'form_108') return '/intake?step=plans';
     if (formType === 'form_107') return '/intake?step=last_few_years_1';
@@ -808,7 +806,7 @@ export function FormDashboard() {
           )}
           {/* Form 101 line 8's own sentence, right after the answer whose option it follows (H8) */}
           {paymentChoice === 'installments' && <p>{LINE_8_INSTALLMENTS_ATTACH}</p>}
-          <Link to="/filing-fee" className="button button--primary">
+          <Link to="/intake?step=filing_fee" className="button button--primary">
             {paymentChoice ? FILING_FEE_CHANGE_LINK : FILING_FEE_CHOOSE_LINK}
           </Link>
         </section>

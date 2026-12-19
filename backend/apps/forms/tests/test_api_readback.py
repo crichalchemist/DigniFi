@@ -301,18 +301,12 @@ def _send_through_the_api(persona):
     response = client.patch(session_url, _sent({"property_affairs": sent}), format="json")
     assert response.status_code == 200, response.data
 
-    # Complete Intake, then the pages that follow it. Their saves keep the intake complete.
-    # No means-test call: Generate All works it out from the stored intake (spec §5.6).
-    response = client.post(f"{session_url}complete/")
-    assert response.status_code == 200, response.data
-    household_size = response.data["session"]["household"]["fee_waiver_household_size"]
-    assert household_size is not None
-    # The filing-fee page every filer passes after Complete: Form 101 line 8, and 103B's own
-    # questions for a waiver filer. It never reopens the intake.
+    # The Filing fee step: Form 101 line 8, and 103B's own questions for a waiver filer. Before
+    # Complete, which waits for it, and whose save would reopen a completed intake (DIG-623).
     response = client.put(f"{session_url}filing-fee/", _sent(data["filing_fee"]), format="json")
     assert response.status_code == 200, response.data
-    # Schedule C's page: its answers and claims in one PUT, as the page sends them. It never
-    # reopens the intake.
+    # The Exempt property step's answers and claims in one PUT, as the step sends them. Before
+    # Complete, which waits for it (DIG-623).
     exemptions = data["exemptions"]
     response = client.put(
         f"{session_url}exemptions/",
@@ -337,6 +331,13 @@ def _send_through_the_api(persona):
         format="json",
     )
     assert response.status_code == 200, response.data
+
+    # Complete Intake, then the means-test page, whose save keeps the intake complete. No
+    # means-test call before Generate All: it works the test out from the stored intake (§5.6).
+    response = client.post(f"{session_url}complete/")
+    assert response.status_code == 200, response.data
+    household_size = response.data["session"]["household"]["fee_waiver_household_size"]
+    assert household_size is not None
     # Form 122A-2's page, after the exemptions page: the persona's answers, each vehicle claim
     # keyed by its Schedule A/B row and each debt's answers sent under its id. It never reopens
     # the intake.

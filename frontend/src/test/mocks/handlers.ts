@@ -157,7 +157,7 @@ const mockMeansTestResult = {
 // Nothing answered, no property and two laws in force
 const mockMeansPage = meansPage();
 
-const mockExemptions: Exemptions = {
+export const mockExemptions: Exemptions = {
   line_1: null,
   line_3: null,
   line_3_1: null,
@@ -184,10 +184,11 @@ const mockExemptions: Exemptions = {
     ],
   },
   catalog_gap: null,
+  intention_exempt: {},
 };
 
 // Nothing answered yet. The information is Sarah's: a family of 1, below the limit.
-const mockFilingFee: FilingFee = {
+export const mockFilingFee: FilingFee = {
   payment_choice: null,
   income_change_answer: null,
   income_change_explanation: '',

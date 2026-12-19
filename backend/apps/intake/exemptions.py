@@ -1,12 +1,12 @@
 """
-Every gap Schedule C's exemptions page leaves, in page order (3g1 §5.5, P6, P14).
+Every gap Schedule C's Exempt property step leaves, in page order (3g1 §5.5, P6, P14).
 
 Pure: no model and nothing from apps.forms or apps.districts. The caller supplies the items
-(each with `id`, `name` and `description_fits`) and the keys of the laws in force. The page's
+(each with `id`, `name` and `description_fits`) and the keys of the laws in force. The step's
 `exemptionGaps.ts` copies this; each sentence is one literal in `copy.ts`, pinned by
 `test_exemption_copy.py`.
 
-Also each secured debt's exempt state for Form 108 (`exempt_states`, 4e-R6), from the page's
+Also each secured debt's exempt state for Form 108 (`exempt_states`, 4e-R6), from the step's
 own answers.
 """
 
@@ -24,6 +24,7 @@ EXEMPTION_GAP_ITEM_GONE = (
     "One claim is for property that is no longer on your property list."
     " Remove it or choose the property again."
 )
+EXEMPTION_GAP_CHOOSE_ITEM = "Choose the property for each new claim."
 EXEMPTION_GAP_LAW = "Choose the law for {name}."
 EXEMPTION_GAP_LAW_CHANGED = (
     "The list of laws has changed since you chose a law for {name}. Choose a law again."
@@ -43,7 +44,11 @@ def ordered_claims(claims: Iterable, items: Sequence) -> list:
 
 def _claim_gap(claim, item, law_keys: Collection[str]) -> str | None:
     if item is None:
-        return EXEMPTION_GAP_ITEM_GONE
+        return (
+            EXEMPTION_GAP_ITEM_GONE
+            if getattr(claim, "had_property", True)
+            else EXEMPTION_GAP_CHOOSE_ITEM
+        )
     name = item.name
     if claim.law is None and not (claim.other_law or "").strip():
         return EXEMPTION_GAP_LAW.format(name=name)
@@ -94,7 +99,7 @@ EXEMPT_BOX = {EXEMPT_LISTED: "yes", EXEMPT_NOT_CLAIMING: "no"}
 def exempt_states(session) -> dict[int, str]:
     """Each secured debt's exempt state, drafts included, by debt id.
 
-    In this order: "not claiming" on the exemptions page; no live link to property; the linked
+    In this order: "not claiming" on the Exempt property step; no live link to property; the linked
     row has a claim Schedule C prints (a claim on a row of this session with an A/B line, as
     exemption_items reads them); the page never answered and no claim; else not named.
     The debts are a fresh read, never a prefetch: a save's reply must see the debts it wrote.

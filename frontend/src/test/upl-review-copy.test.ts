@@ -1,5 +1,5 @@
 /**
- * UPL check on step 12's sentences (forms step 4i-i, T1)
+ * UPL check on Review's sentences (forms step 4i-i, T1)
  *
  * DigniFi gives legal information, never advice. Review asks Form 101 line 15, page 8's two
  * awareness questions and the paid preparer, and says what prints for everyone. Every sentence is
@@ -298,7 +298,7 @@ const EXACT_WORDS: [string, string][] = [
   ['REVIEW_PRINTS_FORM_107', 'Form 107'],
   [
     'REVIEW_PRINTS_LINE_17_NOTE',
-    'Line 17 then asks for your own estimate. You answer it after you complete your intake, on the page about the property you claim as exempt.',
+    'Line 17 then asks for your own estimate. It is the last question on the Exempt property step.',
   ],
   [
     'REVIEW_PRINTS_ATTACHED_PAGES',
@@ -307,7 +307,7 @@ const EXACT_WORDS: [string, string][] = [
   ['REVIEW_PRINTS_BY_HAND', 'If you attach pages yourself, change this box by hand.'],
   [
     'REVIEW_NEXT_PAGES',
-    'After you complete your intake, the next pages ask a few more questions, such as how you will pay the filing fee.',
+    'After you complete your intake, one more page may ask questions for Form 122A-2.',
   ],
   [
     'EXEMPTIONS_LINE_17_LEAD',
@@ -315,7 +315,7 @@ const EXACT_WORDS: [string, string][] = [
   ],
   [
     'EXEMPTIONS_LINE_17_GAP',
-    'Answer Form 101 line 17, the last question on the page about the property you claim as exempt.',
+    'Answer Form 101 line 17, the last question on the Exempt property step.',
   ],
   // Step 1's intro, rewritten in 4i-i (R-32): OC section 3's "Proposed" cell
   [

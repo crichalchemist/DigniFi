@@ -170,14 +170,14 @@ a {
   border-radius: var(--radius);
 }
 
-/* The title keeps the content column; the progress row below it is wider, so twelve step
+/* The title keeps the content column; the progress row below it is wider, so fourteen step
    names fit at the 16px text floor. The row takes over the column's bottom padding. */
 .wizard-header .wizard-container {
   padding-bottom: 0;
 }
 
 .wizard-progress {
-  max-width: 1179px;
+  max-width: 1370px;
   margin: 0 auto;
   padding: 0 var(--space-4) var(--space-6);
 }
@@ -382,10 +382,10 @@ a {
   background-color: var(--color-gold);
 }
 
-/* The numbered row needs twelve columns as wide as "Complete" (92.52px at the 16px floor) with
-   about 3px to spare for each (95.5px, measured: 1179px row), plus the row's and the header's
-   padding and a 17px scrollbar: 1243px. Narrower, the summary shows. */
-@media (max-width: 1242px) {
+/* The numbered row needs fourteen columns as wide as "Complete" (92.52px at the 16px floor) with
+   about 3px to spare for each (95.5px, measured: 1370px row), plus the row's and the header's
+   padding and a 17px scrollbar: 1434px. Narrower, the summary shows. */
+@media (max-width: 1433px) {
   .wizard-progress {
     padding: 0 1.5rem;
   }
@@ -1941,6 +1941,13 @@ a {
   max-width: 640px;
   margin: 0 auto;
   padding: var(--space-6) var(--space-4);
+}
+
+/* The law list's headings on the Exempt property step are h5, under an h4: as large as the h3
+   they were */
+.law-list-heading {
+  font-size: var(--text-h3);
+  font-weight: 500;
 }
 
 .filing-fee-error {

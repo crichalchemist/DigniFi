@@ -1,7 +1,7 @@
 """
-Review (step 12) judges its questions in the browser and the server judges them again, so a few
+Review judges its questions in the browser and the server judges them again, so a few
 things are typed on both sides: the seven gap sentences (copy.ts, mirrored from review.py), the
-keys step 12 names, the preparer's name label and the three forms' words (4i-i, T5a1). A
+keys Review names, the preparer's name label and the three forms' words (4i-i, T5a1). A
 sentence worded differently on one side tells the filer one thing on Review and another when
 Complete refuses.
 """

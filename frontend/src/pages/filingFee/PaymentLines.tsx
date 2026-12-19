@@ -229,7 +229,7 @@ export function PaymentLines({ answers, onChange, serverErrors }: PaymentLinesPr
 
   return (
     <>
-      <h2>{WAIVER_PART_4}</h2>
+      <h4>{WAIVER_PART_4}</h4>
       {LINES.map((line) => (
         <fieldset key={line.answer} className="form-field fee-waiver-question">
           <legend className="form-label">{line.question}</legend>
@@ -259,6 +259,12 @@ export function PaymentLines({ answers, onChange, serverErrors }: PaymentLinesPr
                 onChange={(e) => onChange(line.amount, e.target.value)}
                 error={
                   paymentAmountError(answers[line.amount]) ?? serverErrors[line.amount] ?? undefined
+                }
+                // The step's Continue is held by this reason, so it can take focus (data-hold-reason)
+                errorProps={
+                  paymentAmountError(answers[line.amount]) === null
+                    ? undefined
+                    : { tabIndex: -1, 'data-hold-reason': true }
                 }
               />
             </>

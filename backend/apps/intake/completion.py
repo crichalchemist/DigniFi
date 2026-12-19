@@ -12,9 +12,9 @@ from .claim_rows import one_read_of_claims
 from .claims import claim_gap_parts
 from .income import deductions_blank, schedule_i_line4
 
-# The wizard's last step is Review, step 12: the length of WIZARD_STEPS in
+# The wizard's last step is Review: the length of WIZARD_STEPS in
 # frontend/src/constants/wizardSteps.ts, which test_wizard_step_count_is_the_browsers pins.
-WIZARD_STEP_COUNT = 12
+WIZARD_STEP_COUNT = 14
 
 TAKE_HOME_PAY_NOT_ENTERED = (
     "Enter what is taken out of your pay on the Take-home pay step. "
@@ -79,7 +79,10 @@ def completion_gaps(session) -> list[Gap]:
     before the claims tail. Step 11's (property_affairs_step_gaps, 4g-ii) the same way, right after
     step 10's.
 
-    Step 12's (review_step_gaps, 4i-i): its three gates (GATE_AWARE_CONSEQUENCES,
+    The Filing fee and Exempt property steps' gates (filing_fee_step_gaps, exemption_step_gaps,
+    DIG-623) come after step 11's and before Review's, while the intake is not completed.
+
+    Review's (review_step_gaps, 4i-i): its three gates (GATE_AWARE_CONSEQUENCES,
     GATE_AWARE_FRAUD, GATE_PAID_PREPARER, step review), then its details, right after step 11's
     and before the claims tail.
     """
@@ -88,6 +91,7 @@ def completion_gaps(session) -> list[Gap]:
     # schedule_i.py, intentions.py and affairs.py import Gap inside their functions, and are
     # imported here the same way (4c-R2).
     from .affairs import affairs_step_gaps, property_affairs_step_gaps
+    from .fee_gaps import exemption_step_gaps, filing_fee_step_gaps
     from .intentions import claim_text_gaps, intention_step_gaps
     from .petition import petition_step_gaps
     from .review import review_step_gaps
@@ -175,7 +179,14 @@ def completion_gaps(session) -> list[Gap]:
     gaps.extend(affairs_step_gaps(session))
     # Step 11, The last few years, part 2 (4g-ii): after step 10, before the claims tail
     gaps.extend(property_affairs_step_gaps(session))
-    # Step 12, Review (4i-i): its three gates, then its details, after step 11, before the claims
+    # Filing fee and Exempt property (DIG-623), after step 11 and before Review. Only while the
+    # intake is not completed: any edit reopens a completed one, so only a passing day (a date
+    # in Form 103A's schedule, a replaced list of laws) could open these gaps on it, and each
+    # form's own `requires` still refuses its card then.
+    if session.status != "completed":
+        gaps.extend(filing_fee_step_gaps(session))
+        gaps.extend(exemption_step_gaps(session))
+    # Review (4i-i): its three gates, then its details, after step 11, before the claims
     # tail
     gaps.extend(review_step_gaps(session))
     gaps.extend(Gap(str(gap), gap.step, GATE) for gap in tail)

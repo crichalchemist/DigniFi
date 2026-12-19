@@ -18,6 +18,9 @@ import type { ClaimTextKey } from './claimTextLimits';
 
 export const WIZARD_TITLE = 'Bankruptcy Intake';
 
+// What the wizard and the two endpoint steps show while their read is on its way
+export const LOADING_YOUR_INFORMATION = 'Loading your information...';
+
 export const WIZARD_SUBTITLE =
   "We'll guide you through the information needed to understand your options.";
 
@@ -837,7 +840,7 @@ export const REVIEW_NOTHING_MISSING = 'Nothing is missing.';
 // Review's empty state, its second line (4i-i, I12): shown only with REVIEW_NOTHING_MISSING
 // DRAFT: counsel C-40
 export const REVIEW_NEXT_PAGES =
-  'After you complete your intake, the next pages ask a few more questions, such as how you will pay the filing fee.';
+  'After you complete your intake, one more page may ask questions for Form 122A-2.';
 export const REVIEW_GAPS_UNAVAILABLE =
   "We couldn't check what is still missing. Press Complete to try again.";
 
@@ -1058,7 +1061,7 @@ export const EXPENSE_HELP_HOME_MAINTENANCE = 'Repairs and yard work';
 export const EXPENSE_HELP_OTHER = 'Costs that fit none of the lines above';
 
 // ============================================================================
-// Filing fee page
+// Filing fee step
 // ============================================================================
 
 export const FILING_FEE_TITLE = 'How you will pay the filing fee';
@@ -1134,6 +1137,10 @@ export const FEE_ROW_DATE_SHAPE =
 export const FEE_ROW_DATE_PAST = 'The date for payment {n} is before today.';
 
 // DRAFT: counsel C-38
+export const FEE_PAST_DATE_FILED =
+  "If you already gave Form 103A to the court, mark it as filed on the Your Court Forms page. Its past dates won't stop you after that.";
+
+// DRAFT: counsel C-38
 export const FEE_ROW_DATE_LATE =
   "The date for payment {n} is more than 120 days after today. DigniFi counts from today because it doesn't know the day you will file.";
 
@@ -1160,7 +1167,7 @@ export const FEE_INSTALLMENT_INTRO =
 
 // DRAFT: counsel C-38
 export const FEE_INSTALLMENT_LATER =
-  'You can leave the payments for later. DigniFi prepares Form 103A once they are filled in.';
+  'You can leave the payments for later and go on to the next step. Fill them in before you press Complete.';
 
 // DRAFT: counsel C-38
 export const FEE_INSTALLMENT_ROW = 'Payment {n}';
@@ -1640,7 +1647,7 @@ export const REVIEW_UNNAMED_CONTRACT = 'Unnamed contract';
 
 export const REVIEW_UNNAMED_CODEBTOR = 'Unnamed codebtor';
 
-// Step 12, Review: Form 101's last questions (4i-i). Words from the owner's copy (I14); the
+// Review: Form 101's last questions (4i-i). Words from the owner's copy (I14); the
 // form's own words are in formText.ts. Page 8 has no Part number, so every comment says page 8.
 
 // The framing label above line 15's lead-in and over each choice's form-note panel
@@ -1716,7 +1723,7 @@ export const REVIEW_PRINTS_FORM_101_LINE = 'Form 101 line {n}';
 export const REVIEW_PRINTS_FORM_107 = 'Form 107';
 // DRAFT: counsel C-40
 export const REVIEW_PRINTS_LINE_17_NOTE =
-  'Line 17 then asks for your own estimate. You answer it after you complete your intake, on the page about the property you claim as exempt.';
+  'Line 17 then asks for your own estimate. It is the last question on the Exempt property step.';
 // DRAFT: counsel C-40
 export const REVIEW_PRINTS_ATTACHED_PAGES =
   'DigniFi answers this box from the pages it attaches. It prints Yes when DigniFi attaches a page, and No when it attaches none.';
@@ -1755,7 +1762,7 @@ export const NOT_SAVED_TRY_AGAIN = 'That was not saved. Try again.';
 export const LEGACY_REMOVE = 'Remove this figure';
 
 // ============================================================================
-// Exemptions page
+// Exempt property step
 // ============================================================================
 
 // DRAFT: counsel C-8
@@ -1873,7 +1880,7 @@ export const EXEMPTIONS_LINE_17_LEAD =
 // The hold reason, one literal with the server's FORM_101_NO_ESTIMATE (registry.py)
 // DRAFT: counsel C-45
 export const EXEMPTIONS_LINE_17_GAP =
-  'Answer Form 101 line 17, the last question on the page about the property you claim as exempt.';
+  'Answer Form 101 line 17, the last question on the Exempt property step.';
 
 // ============================================================================
 // Your Information: Form 101's questions (forms step 4b)
@@ -2155,14 +2162,14 @@ export const PLANS_UNDECIDED_INFO =
 // The label of the box under "Retain the property and [explain]:"
 // DRAFT: counsel C-37
 export const PLANS_EXPLAIN_LABEL = 'Your words for the form';
-// Each row's exempt box, from the exemptions page's answers (R-EXEMPT, 4e-R6)
+// Each row's exempt box, from the Exempt property step's answers (R-EXEMPT, 4e-R6)
 // DRAFT: counsel C-37
 export const PLANS_EXEMPT_LISTED = 'Your Schedule C lists this property.';
 // DRAFT: counsel C-37
 export const PLANS_EXEMPT_NOT_CLAIMING = "Your Schedule C doesn't list this property.";
 // DRAFT: counsel C-37
 export const PLANS_EXEMPT_LATER =
-  'You answer Schedule C after you finish these steps. This box follows your answers there.';
+  'You answer Schedule C on the Exempt property step. This box follows your answers there.';
 // DRAFT: counsel C-37
 export const PLANS_EXEMPT_NOT_NAMED =
   "Your Schedule C answers don't name this property, so this box prints blank.";

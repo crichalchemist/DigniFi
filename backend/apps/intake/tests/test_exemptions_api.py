@@ -4,7 +4,7 @@ GET and PUT /api/intake/sessions/{id}/exemptions/ (3g1 spec §5, P12-P15, P21, P
 Business intent: the filer's Schedule C answers (line 1, the property they claim, the law and
 amount for each, lines 3 and 3-1) are their own. A save changes only what it sends, a refused
 answer changes nothing, the list of laws and the property list are read for the page, and
-saving never sends a completed intake back to be completed again.
+a save sends a completed intake back to be completed again, since Complete waits for these answers.
 """
 
 from dataclasses import asdict
@@ -17,6 +17,7 @@ from rest_framework.test import APIClient
 from apps.districts.models import District, ExemptionCatalog
 from apps.forms.services.exemption_items import exemption_items
 from apps.intake.models import AssetInfo, ExemptionAnswers, ExemptionClaim, IntakeSession
+from apps.intake.tests.builders import complete_debt
 
 User = get_user_model()
 
@@ -135,14 +136,14 @@ def test_a_put_sets_only_the_answers_it_sends(filer):
     assert client.get(_url(session)).json()["line_1"] == "federal"
 
 
-def test_the_estimate_saves_and_reads_back_without_reopening_a_completed_intake(filer):
+def test_the_estimate_saves_and_reopens_a_completed_intake(filer):
     client, session, *_ = filer
     IntakeSession.objects.filter(pk=session.pk).update(status="completed")
     response = _put(client, session, {"funds_available": "yes"})
     assert response.status_code == 200
     assert response.json()["funds_available"] == "yes"
     assert client.get(_url(session)).json()["funds_available"] == "yes"
-    assert IntakeSession.objects.get(pk=session.pk).status == "completed"
+    assert IntakeSession.objects.get(pk=session.pk).status == "in_progress"
 
 
 def test_an_estimate_outside_yes_and_no_is_refused(filer):
@@ -489,11 +490,11 @@ def test_another_users_session_is_a_404(filer):
     assert _put(stranger, session, {"line_1": "federal"}).status_code == 404
 
 
-def test_saving_never_reopens_a_completed_intake(filer):
+def test_an_exemptions_save_reopens_a_completed_intake(filer):
     client, session, car, _checking = filer
     IntakeSession.objects.filter(pk=session.pk).update(status="completed")
     assert _put(client, session, {"line_1": "federal", "claims": [_claim(car)]}).status_code == 200
-    assert IntakeSession.objects.get(pk=session.pk).status == "completed"
+    assert IntakeSession.objects.get(pk=session.pk).status == "in_progress"
 
 
 def test_a_claim_for_a_removed_property_reads_with_no_property(filer):
@@ -550,3 +551,104 @@ def test_a_claim_follows_its_property_to_another_line(filer):
     assert claim["amount"] == "100.00"
     item = next(i for i in body["items"] if i["id"] == car.pk)
     assert item["line_label"] == "4.1"
+
+
+def test_the_reply_carries_each_secured_debts_exempt_state(filer):
+    """Your Plans shows whether a secured debt's property is claimed on Schedule C, so the
+    exemptions step hands the browser the new states with each save, as a session read does."""
+    client, session, car, _checking = filer
+    debt = complete_debt(session, is_secured=True, creditor_name="Demo Lender", secured_by=car)
+    put = _put(client, session, {"claims": [_claim(car)]})
+    assert put.status_code == 200
+    assert put.json()["intention_exempt"] == {str(debt.pk): "listed"}
+    assert client.get(_url(session)).json()["intention_exempt"] == {str(debt.pk): "listed"}
+
+
+def _sendable(claim, **changes):
+    """A reply's claim as a request takes it: item_gone is the server's, never sent."""
+    return {**{k: v for k, v in claim.items() if k != "item_gone"}, **changes}
+
+
+def _item_gone(client, session):
+    return [claim["item_gone"] for claim in client.get(_url(session)).json()["claims"]]
+
+
+def test_a_claim_never_given_a_property_is_not_called_gone(filer):
+    client, session, car, _checking = filer
+    body = {"claims": [{"law": LAW}, _claim(car), {"asset": None, "law": LAW}]}
+    replies = _put(client, session, body).json()["claims"]
+    assert [claim["item_gone"] for claim in replies] == [False, False, False]
+    assert _item_gone(client, session) == [False, False, False]
+
+
+def test_a_property_the_filer_cleared_is_not_called_gone(filer):
+    client, session, car, _checking = filer
+    claim = _put(client, session, {"claims": [_claim(car)]}).json()["claims"][0]
+    cleared = _sendable(claim, asset=None)
+    reply = _put(client, session, {"claims": [cleared]}).json()["claims"][0]
+    assert reply["item_gone"] is False
+    assert _item_gone(client, session) == [False]
+
+
+def test_an_id_naming_no_row_of_the_session_counts_as_no_property(filer):
+    client, session, _car, _checking = filer
+    reply = _put(client, session, {"claims": [{"asset": 999999, "law": LAW}]}).json()
+    assert reply["claims"][0]["asset"] is None
+    assert reply["claims"][0]["item_gone"] is False
+
+
+def test_a_removed_property_reads_gone_and_stays_gone_when_the_claim_is_saved_again(filer):
+    client, session, car, checking = filer
+    claim = _put(client, session, {"claims": [_claim(car)]}).json()["claims"][0]
+    assert claim["item_gone"] is False
+    saved = client.patch(
+        f"/api/intake/sessions/{session.pk}/",
+        {"assets": [{"id": checking.pk, "ab_line": "17", "description": "Demo Bank"}]},
+        format="json",
+    )
+    assert saved.status_code == 200, saved.content
+    assert _item_gone(client, session) == [True]
+    again = _put(client, session, {"claims": [_sendable(claim, asset=None)]}).json()["claims"][0]
+    assert again["item_gone"] is True
+    assert _item_gone(client, session) == [True]
+
+
+def test_a_gone_claim_says_gone_and_a_never_chosen_one_says_choose(filer):
+    from apps.intake.exemptions import (
+        EXEMPTION_GAP_CHOOSE_ITEM,
+        EXEMPTION_GAP_ITEM_GONE,
+        exemption_gaps,
+    )
+
+    client, session, car, _checking = filer
+    _put(client, session, {"line_1": "state_and_federal", "claims": [{"law": LAW}]})
+    gaps = exemption_gaps(session, exemption_items(session), {LAW})
+    assert EXEMPTION_GAP_CHOOSE_ITEM in gaps
+    assert EXEMPTION_GAP_ITEM_GONE not in gaps
+    ExemptionClaim.objects.filter(session=session).update(had_property=True)
+    gaps = exemption_gaps(session, exemption_items(session), {LAW})
+    assert EXEMPTION_GAP_ITEM_GONE in gaps
+
+
+def test_a_property_moved_to_another_session_stays_gone_when_the_claim_is_saved_again(filer):
+    client, session, car, _checking = filer
+    other = IntakeSession.objects.create(user=session.user, district=session.district)
+    claim = _put(client, session, {"claims": [_claim(car)]}).json()["claims"][0]
+    moved = client.patch(f"/api/intake/assets/{car.pk}/", {"session": other.pk}, format="json")
+    assert moved.status_code == 200, moved.content
+    got = client.get(_url(session)).json()["claims"][0]
+    assert got["item_gone"] is True
+    again = _put(client, session, {"claims": [_sendable(got)]}).json()["claims"][0]
+    assert again["item_gone"] is True
+    assert _item_gone(client, session) == [True]
+    assert claim["id"] == again["id"]
+
+
+def test_a_deleted_property_stays_gone_when_its_old_id_is_sent_again(filer):
+    client, session, car, _checking = filer
+    claim = _put(client, session, {"claims": [_claim(car)]}).json()["claims"][0]
+    old_id = car.pk
+    AssetInfo.objects.filter(pk=old_id).delete()
+    again = _put(client, session, {"claims": [_sendable(claim, asset=old_id)]}).json()["claims"][0]
+    assert again["item_gone"] is True
+    assert _item_gone(client, session) == [True]

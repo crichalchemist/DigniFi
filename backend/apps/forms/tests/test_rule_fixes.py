@@ -279,7 +279,7 @@ def test_every_fix_is_a_step_or_page_the_dashboard_links():
     # income not entered by source and an unfinished intake.
     preconditions = _precondition_fixes()
     assert preconditions  # Forms 101 and 121 need a debtor and an SSN
-    assert {"page": "/filing-fee"} in preconditions  # line 8 and 103B's own questions
+    assert {"step": "filing_fee"} in preconditions  # line 8 and 103B's own questions
     fixes = [
         *RULE_FIXES.values(),
         *(
@@ -308,8 +308,15 @@ def test_the_route_pattern_reads_every_route():
     if not FRONTEND.is_dir():
         pytest.skip("the frontend's source isn't here (compose's backend mounts backend/ only)")
     assert (
-        len(_routes()) >= 10
+        len(_routes()) >= 8
     ), "the route pattern read fewer routes than App.tsx serves; a <Route> line may have wrapped"
+
+
+def test_no_refusal_names_a_retired_page():
+    # The Filing fee and Exempt property steps are wizard steps: a refusal that still named
+    # their addresses would send the filer to a redirect instead of the step.
+    for clause, found in _named_steps_and_pages().items():
+        assert not found["page"] & {"/filing-fee", "/exemptions"}, clause
 
 
 def test_every_page_the_dashboard_links_is_a_route_the_app_serves():
@@ -409,8 +416,8 @@ def test_a_precondition_is_read_by_its_name_or_as_an_attribute(source, raises):
             )
         ],
         ("fee_waiver_noncash_kinds", {"step": "income_info"}),  # 103B line 3 reads 8f
-        ("fee_waiver_installments_explanation", {"page": "/filing-fee"}),
-        ("fee_waiver_others_covered_who", {"page": "/filing-fee"}),
+        ("fee_waiver_installments_explanation", {"step": "filing_fee"}),
+        ("fee_waiver_others_covered_who", {"step": "filing_fee"}),
         ("district_name", {}),  # the district list is DigniFi's
         ("line13a_median_income", {}),  # the median table is DigniFi's
         *[
@@ -443,8 +450,8 @@ def test_a_precondition_is_read_by_its_name_or_as_an_attribute(source, raises):
         ("schedule_i_line_11_amount", {"step": "income_info"}),
         ("schedule_i_line_12", {"step": "income_info"}),
         ("fee_waiver_line_8_amount", {"step": "income_info"}),
-        # 4i-c: Schedule C line 2.1 adds the dollar claims the exemptions page asks
-        ("schedule_c_column_c_total", {"page": "/exemptions"}),
+        # 4i-c: Schedule C line 2.1 adds the dollar claims the Exempt property step asks
+        ("schedule_c_column_c_total", {"step": "exemptions"}),
     ],
 )
 def test_a_rule_links_to_where_its_input_is_entered(rule, fix):

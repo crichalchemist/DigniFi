@@ -5,15 +5,15 @@
  * form's own limits, holding Continue with the reason beside the row (H3); under the waiver it
  * asks 103B lines 4, 5, 7, 9 and 17-19 (4h).
  */
-import { render, screen, waitFor, within } from '@testing-library/react';
+import { act, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { MemoryRouter, Routes, Route } from 'react-router-dom';
 import { http, HttpResponse } from 'msw';
 import { axe } from 'vitest-axe';
-import { server } from '../../test/mocks/server';
-import { IntakeProvider } from '../../context/IntakeContext';
-import { FilingFeePage } from '../FilingFeePage';
-import { FILING_FEE_TEXT_LIMITS } from '../../constants/filingFee';
+import { server } from '../../../../test/mocks/server';
+import { renderEndpointStep } from '../../../../test/endpointStepHarness';
+import { useFilingFeeStep } from '../../../../hooks/useFilingFeeStep';
+import { FilingFeeStep } from '../FilingFeeStep';
+import { FILING_FEE_TEXT_LIMITS } from '../../../../constants/filingFee';
 import {
   FEE_LAW_SENTENCE,
   FORM_103A_LINE_2,
@@ -47,7 +47,7 @@ import {
   WAIVER_PART_4,
   WAIVER_PAYER_CHOICES,
   WAIVER_SERVICE_CHOICES,
-} from '../../constants/formText';
+} from '../../../../constants/formText';
 import {
   COURT_ADMIN_ORDERS_URL,
   COURT_FEES_URL,
@@ -69,6 +69,7 @@ import {
   FEE_NO_FEE,
   FEE_NO_TABLE,
   FEE_OTHER_LINES_NOTE,
+  FEE_PAST_DATE_FILED,
   FEE_READ_FAILED,
   FEE_SAVE_FAILED,
   FEE_TERMS_FEES_PAGE,
@@ -76,17 +77,17 @@ import {
   FEE_TERMS_NOT_CHECKED,
   FEE_TERMS_READ,
   FEE_TERMS_RULE,
+  FILING_FEE_TITLE,
   FORM_103A_SAYS,
-} from '../../constants/copy';
-import { UPL_WIZARD_DISCLAIMER } from '../../constants/upl';
-import { fill } from '../../components/wizard/steps/assets/assetGaps';
+} from '../../../../constants/copy';
+import { fill } from '../assets/assetGaps';
 import type {
   FeeInstallment,
   FilingFee,
   FilingFeeAmount,
   FilingFeeInformation,
   PaymentChoice,
-} from '../../types/api';
+} from '../../../../types/api';
 
 const URL = 'http://localhost:8000/api/intake/sessions/:id/filing-fee/';
 
@@ -117,6 +118,12 @@ const ANDRES: FeeInstallment[] = [
   { amount: '84.50', on: '10/23/2026' },
   { amount: '84.50', on: '10/30/2026' },
   { amount: '84.50', on: '11/06/2026' },
+];
+// Three payments that add up to the fee, so there is room to add a fourth row
+const THREE: FeeInstallment[] = [
+  { amount: '112.67', on: 'with_petition' },
+  { amount: '112.67', on: '10/23/2026' },
+  { amount: '112.66', on: '10/30/2026' },
 ];
 // DeShawn's (owner H5): two weeks apart, the Friday after Thanksgiving a business day (H1)
 const DESHAWN: FeeInstallment[] = [
@@ -195,18 +202,7 @@ function refuse(body: Record<string, unknown>) {
 }
 
 function renderPage() {
-  localStorage.setItem('current_session_id', '1');
-  return render(
-    <MemoryRouter initialEntries={['/filing-fee']}>
-      <IntakeProvider>
-        <Routes>
-          <Route path="/filing-fee" element={<FilingFeePage />} />
-          <Route path="/exemptions" element={<div>The property you claim as exempt</div>} />
-          <Route path="/intake" element={<div>IntakeWizard</div>} />
-        </Routes>
-      </IntakeProvider>
-    </MemoryRouter>
-  );
+  return renderEndpointStep(useFilingFeeStep, FilingFeeStep);
 }
 
 const choice = (c: PaymentChoice) => screen.findByRole('radio', { name: PAYMENT_CHOICE_WORDS[c] });
@@ -246,12 +242,12 @@ async function payWithPetition(amount: string) {
   await userEvent.type(amountOf(1), amount);
 }
 
-describe('FilingFeePage', () => {
+describe('FilingFeeStep', () => {
   it('asks Form 101 line 8 in its own words with nothing chosen', async () => {
     serve(record());
     renderPage();
     expect(
-      await screen.findByRole('heading', { level: 1, name: 'How you will pay the filing fee' })
+      await screen.findByRole('heading', { level: 3, name: 'How you will pay the filing fee' })
     ).toBeInTheDocument();
     for (const c of ['pay_in_full', 'installments', 'waiver'] as const) {
       expect(await choice(c)).not.toBeChecked();
@@ -259,11 +255,15 @@ describe('FilingFeePage', () => {
     expect(screen.getByText(FEE_LAW_SENTENCE)).toBeInTheDocument();
   });
 
-  it("every filer sees the information-not-advice disclaimer beside the court's limit", async () => {
+  it('draws no page of its own: no main, h1, Continue or disclaimer, since the layout has them', async () => {
     serve(record());
     renderPage();
-    const note = await screen.findByRole('note');
-    expect(note).toHaveTextContent(UPL_WIZARD_DISCLAIMER);
+    await choice('waiver');
+    const step = screen.getByRole('main');
+    expect(within(step).queryByRole('heading', { level: 1 })).not.toBeInTheDocument();
+    expect(within(step).queryByRole('button', { name: 'Continue' })).not.toBeInTheDocument();
+    expect(within(step).queryByRole('note')).not.toBeInTheDocument();
+    expect(within(step).queryByRole('main')).not.toBeInTheDocument();
   });
 
   it("shows the court's limit and the family's own figure, and the court decides", async () => {
@@ -305,16 +305,14 @@ describe('FilingFeePage', () => {
 
   it('with an Income step gap shows no figure, links to the Income step, and still saves', async () => {
     const sent = serve(record({ information: null, information_gap: 'income' }));
-    renderPage();
+    const { goneTo } = renderPage();
     expect(await screen.findByText(FEE_INCOME_GAP)).toBeInTheDocument();
-    expect(screen.getByRole('link', { name: 'Go to Income' })).toHaveAttribute(
-      'href',
-      '/intake?step=income_info'
-    );
+    await userEvent.click(screen.getByRole('button', { name: 'Go to Income' }));
+    expect(goneTo).toEqual(['income_info']);
     expect(screen.getByRole('main').textContent).not.toMatch(/\$/);
     await userEvent.click(await choice('pay_in_full'));
     await pressContinue();
-    await screen.findByText('The property you claim as exempt');
+    await screen.findByText('moved on');
     expect(sent).toEqual([{ payment_choice: 'pay_in_full' }]);
   });
 
@@ -325,18 +323,18 @@ describe('FilingFeePage', () => {
     expect(screen.queryByText(/poverty line for a family of/)).not.toBeInTheDocument();
     await userEvent.click(await choice('waiver'));
     await pressContinue();
-    await screen.findByText('The property you claim as exempt');
+    await screen.findByText('moved on');
     expect(sent).toHaveLength(1);
   });
 
-  it('refuses Continue until the filer chooses, and sends nothing', async () => {
+  it('holds Continue until the filer chooses, says why, and sends nothing', async () => {
     const sent = serve(record());
     renderPage();
     await choice('pay_in_full');
-    await pressContinue();
-    expect(await screen.findByRole('alert')).toHaveTextContent(FEE_CHOICE_MISSING);
+    expect(continueButton()).toBeDisabled();
+    expect(screen.getByRole('status')).toHaveTextContent(FEE_CHOICE_MISSING);
     expect(sent).toHaveLength(0);
-    expect(screen.queryByText('The property you claim as exempt')).not.toBeInTheDocument();
+    expect(screen.queryByText('moved on')).not.toBeInTheDocument();
   });
 
   it('saves installments with no payment typed, and goes on to the exemptions page', async () => {
@@ -345,7 +343,7 @@ describe('FilingFeePage', () => {
     renderPage();
     await userEvent.click(await choice('installments'));
     await pressContinue();
-    await screen.findByText('The property you claim as exempt');
+    await screen.findByText('moved on');
     expect(sent).toEqual([{ payment_choice: 'installments', installments: null }]);
   });
 
@@ -379,7 +377,7 @@ describe('FilingFeePage', () => {
     await userEvent.click(within(group(WAIVER_LINE_7_QUESTION)).getByRole('radio', { name: 'No' }));
     await userEvent.click(within(group(WAIVER_LINE_9_QUESTION)).getByRole('radio', { name: 'No' }));
     await pressContinue();
-    await screen.findByText('The property you claim as exempt');
+    await screen.findByText('moved on');
     expect(sent).toEqual([
       {
         payment_choice: 'waiver',
@@ -400,7 +398,7 @@ describe('FilingFeePage', () => {
     renderPage();
     await userEvent.click(await choice('waiver'));
     await pressContinue();
-    await screen.findByText('The property you claim as exempt');
+    await screen.findByText('moved on');
     expect(sent).toEqual([
       {
         payment_choice: 'waiver',
@@ -433,7 +431,7 @@ describe('FilingFeePage', () => {
     );
     await userEvent.click(await choice('installments'));
     await pressContinue();
-    await screen.findByText('The property you claim as exempt');
+    await screen.findByText('moved on');
     expect(sent).toEqual([{ payment_choice: 'installments', installments: null }]);
   });
 
@@ -460,7 +458,7 @@ describe('FilingFeePage', () => {
     expect(screen.getByLabelText(WAIVER_LINE_5_QUESTION)).toHaveValue('I have no savings.');
     await userEvent.click(await choice('installments'));
     await pressContinue();
-    await screen.findByText('The property you claim as exempt');
+    await screen.findByText('moved on');
     expect(sent).toEqual([{ payment_choice: 'installments', installments: null }]);
   });
 
@@ -528,7 +526,7 @@ describe('FilingFeePage', () => {
     await userEvent.click(await choice('pay_in_full'));
     await pressContinue();
     expect(await screen.findByRole('alert')).toHaveTextContent(FEE_SAVE_FAILED);
-    expect(screen.queryByText('The property you claim as exempt')).not.toBeInTheDocument();
+    expect(screen.queryByText('moved on')).not.toBeInTheDocument();
     first.unmount();
 
     serve(record());
@@ -539,8 +537,109 @@ describe('FilingFeePage', () => {
     expect(await screen.findByRole('alert', {}, { timeout: 8000 })).toHaveTextContent(
       FEE_SAVE_FAILED
     );
-    expect(screen.queryByText('The property you claim as exempt')).not.toBeInTheDocument();
+    expect(screen.queryByText('moved on')).not.toBeInTheDocument();
   }, 15000);
+
+  // R20: a retry could land an older save after a newer one, and the older answers would stay
+  it('sends a failed save once, never again by itself, and shows the sentence until an edit changes what would be sent or the next save goes out', async () => {
+    serve(record());
+    let puts = 0;
+    server.use(
+      http.put(URL, async ({ request }) => {
+        puts += 1;
+        const body = (await request.json()) as Record<string, unknown>;
+        return puts === 1
+          ? HttpResponse.json({ detail: 'Demo' }, { status: 503 })
+          : HttpResponse.json({ ...record(), ...body });
+      })
+    );
+    renderPage();
+    await userEvent.click(await choice('pay_in_full'));
+    await pressContinue();
+    expect(await screen.findByText(FEE_SAVE_FAILED)).toBeInTheDocument();
+    expect(puts).toBe(1);
+
+    await userEvent.click(await choice('installments'));
+    expect(screen.queryByText(FEE_SAVE_FAILED)).not.toBeInTheDocument();
+    await userEvent.click(await choice('pay_in_full'));
+    await pressContinue();
+    await waitFor(() => expect(screen.queryByText(FEE_SAVE_FAILED)).not.toBeInTheDocument());
+    expect(puts).toBe(2);
+    // Longer than the first retry's backoff: no third PUT goes out
+    await new Promise((resolve) => setTimeout(resolve, 1200));
+    expect(puts).toBe(2);
+  }, 15000);
+
+  it('keeps the save-failed sentence when an edit leaves what would be sent equal, a blank payment row', async () => {
+    serve(record());
+    refuse({ payment_choice: ['bad'] });
+    renderPage();
+    await userEvent.click(await choice('installments'));
+    await pressContinue();
+    expect(await screen.findByText(FEE_SAVE_FAILED)).toBeInTheDocument();
+    await addPayment();
+    expect(screen.getByText(FEE_SAVE_FAILED)).toBeInTheDocument();
+  });
+
+  it('clears the save-failed sentence on any edit that changes what would be sent, since an answer put back sends no new save', async () => {
+    serve(record());
+    refuse({ payment_choice: ['bad'] });
+    renderPage();
+    const failed = () => screen.queryByText(FEE_SAVE_FAILED);
+
+    await userEvent.click(await choice('pay_in_full'));
+    await pressContinue();
+    expect(await screen.findByText(FEE_SAVE_FAILED)).toBeInTheDocument();
+    await userEvent.click(await choice('installments'));
+    expect(failed()).not.toBeInTheDocument();
+
+    await pressContinue();
+    expect(await screen.findByText(FEE_SAVE_FAILED)).toBeInTheDocument();
+    await userEvent.type(amountOf(1), '1');
+    expect(failed()).not.toBeInTheDocument();
+
+    await userEvent.click(await choice('waiver'));
+    await userEvent.click(
+      within(group(WAIVER_LINE_17_QUESTION)).getByRole('radio', { name: 'Yes' })
+    );
+    await pressContinue();
+    expect(await screen.findByText(FEE_SAVE_FAILED)).toBeInTheDocument();
+    await userEvent.type(
+      within(group(WAIVER_LINE_17_QUESTION)).getByRole('textbox', {
+        name: WAIVER_LINE_17_HOW_MUCH,
+      }),
+      '1'
+    );
+    expect(failed()).not.toBeInTheDocument();
+  });
+
+  it("draws no page column of its own inside the wizard's padded column", async () => {
+    serve(record());
+    const { container } = renderPage();
+    await choice('pay_in_full');
+    expect(container.querySelector('.filing-fee-page')).toBeNull();
+  });
+
+  it('while the answers are being read shows the heading and the loading sentence in the one status', async () => {
+    let release!: () => void;
+    const held = new Promise<void>((resolve) => (release = resolve));
+    server.use(
+      http.get(URL, async () => {
+        await held;
+        return HttpResponse.json(record());
+      })
+    );
+    renderPage();
+    expect(screen.getByRole('heading', { level: 3, name: FILING_FEE_TITLE })).toBeInTheDocument();
+    // A screen reader hears the wait: the sentence sits in the step's always-mounted status
+    expect(screen.getAllByRole('status')).toHaveLength(1);
+    expect(screen.getByRole('status')).toHaveTextContent('Loading your information...');
+    expect(screen.queryByText(FEE_LAW_SENTENCE)).not.toBeInTheDocument();
+    release();
+    await choice('pay_in_full');
+    expect(screen.queryByText('Loading your information...')).not.toBeInTheDocument();
+    expect(screen.getAllByRole('status')).toHaveLength(1);
+  });
 });
 
 describe("Form 103A's schedule, under installments", () => {
@@ -616,7 +715,7 @@ describe("Form 103A's schedule, under installments", () => {
       expect(screen.queryByText(PAST)).not.toBeInTheDocument();
       expect(continueButton()).toBeEnabled();
       await pressContinue();
-      await screen.findByText('The property you claim as exempt');
+      await screen.findByText('moved on');
       expect(sent).toEqual([{ payment_choice: 'installments' }]);
     });
 
@@ -629,6 +728,124 @@ describe("Form 103A's schedule, under installments", () => {
       expect(within(payment(2)).getByText(PAST)).toBeInTheDocument();
       expect(continueButton()).toBeDisabled();
       expect(sent).toEqual([]);
+    });
+
+    describe('the way out of a past date (S-A)', () => {
+      const WAY_OUT = (element: Element | null) => element?.textContent === FEE_PAST_DATE_FILED;
+      const wayOuts = () =>
+        screen.queryAllByText((_, element) => element?.tagName === 'P' && WAY_OUT(element));
+
+      it('names Mark as Filed once, with a link, under the first past payment', async () => {
+        // payments 2 and 3 are both before 2026-11-01
+        serve(
+          record({ payment_choice: 'installments', installments: ANDRES, fill_date: '2026-11-01' })
+        );
+        renderPage();
+        await choice('installments');
+        expect(
+          within(payment(3)).getByText(/The date for payment 3 is before today/)
+        ).toBeVisible();
+        expect(wayOuts()).toHaveLength(1);
+        const sentence = wayOuts()[0];
+        expect(within(payment(2)).getByText((_, e) => e === sentence)).toBeInTheDocument();
+        expect(
+          within(sentence as HTMLElement).getByRole('link', { name: 'Your Court Forms' })
+        ).toHaveAttribute('href', '/forms');
+        // Tied to the date box as the reason is
+        const ids = (dateOf(2).getAttribute('aria-describedby') ?? '').split(/\s+/);
+        expect(ids.some((id) => document.getElementById(id)?.contains(sentence as Element))).toBe(
+          true
+        );
+      });
+
+      it('is not shown for a date that is late', async () => {
+        serve(
+          record({
+            payment_choice: 'installments',
+            installments: [ANDRES[0], { amount: '84.50', on: '03/01/2027' }],
+          })
+        );
+        renderPage();
+        await choice('installments');
+        expect(within(payment(2)).getByText(/more than 120 days after today/)).toBeVisible();
+        expect(wayOuts()).toHaveLength(0);
+      });
+
+      it('is not shown for a weekend date', async () => {
+        serve(
+          record({
+            payment_choice: 'installments',
+            installments: [ANDRES[0], { amount: '84.50', on: '10/17/2026' }],
+          })
+        );
+        renderPage();
+        await choice('installments');
+        expect(within(payment(2)).getByText(/is a Saturday/)).toBeVisible();
+        expect(wayOuts()).toHaveLength(0);
+      });
+
+      it('is gone once the date is corrected', async () => {
+        serve(
+          record({ payment_choice: 'installments', installments: ANDRES, fill_date: '2026-10-24' })
+        );
+        renderPage();
+        await choice('installments');
+        expect(wayOuts()).toHaveLength(1);
+        await userEvent.clear(dateOf(2));
+        await userEvent.type(dateOf(2), '10/30/2026');
+        await userEvent.clear(dateOf(3));
+        await userEvent.type(dateOf(3), '11/06/2026');
+        await userEvent.clear(dateOf(4));
+        await userEvent.type(dateOf(4), '11/13/2026');
+        expect(wayOuts()).toHaveLength(0);
+      });
+
+      it('is not shown when Form 103A is filed and the schedule is as it loaded', async () => {
+        serve(filedPast());
+        renderPage();
+        await choice('installments');
+        expect(screen.queryByText(PAST)).not.toBeInTheDocument();
+        expect(wayOuts()).toHaveLength(0);
+      });
+
+      it('hides when an amount is edited and shows again when the loaded value is typed back', async () => {
+        serve(
+          record({ payment_choice: 'installments', installments: ANDRES, fill_date: '2026-10-24' })
+        );
+        renderPage();
+        await choice('installments');
+        expect(wayOuts()).toHaveLength(1);
+        await userEvent.clear(amountOf(1));
+        await userEvent.type(amountOf(1), '80.00');
+        expect(within(payment(2)).getByText(PAST)).toBeInTheDocument();
+        expect(wayOuts()).toHaveLength(0);
+        await userEvent.clear(amountOf(1));
+        await userEvent.type(amountOf(1), '84.50');
+        expect(wayOuts()).toHaveLength(1);
+      });
+
+      it('is not shown for a past date typed into a schedule that was never stored', async () => {
+        serve(record({ payment_choice: 'installments', fill_date: '2026-10-24' }));
+        renderPage();
+        await choice('installments');
+        await userEvent.click(
+          within(payment(1)).getByRole('radio', { name: FORM_103A_ON_OR_BEFORE })
+        );
+        await userEvent.type(dateOf(1), '10/01/2026');
+        await userEvent.type(amountOf(1), '84.50');
+        expect(within(payment(1)).getByText(/is before today/)).toBeVisible();
+        expect(wayOuts()).toHaveLength(0);
+      });
+
+      it('has no axe violations while it shows', async () => {
+        serve(
+          record({ payment_choice: 'installments', installments: ANDRES, fill_date: '2026-10-24' })
+        );
+        renderPage();
+        await choice('installments');
+        expect(wayOuts()).toHaveLength(1);
+        expect(await axe(schedule())).toHaveNoViolations();
+      });
     });
 
     it('names both figures on load when the fee has changed since the save', async () => {
@@ -653,7 +870,7 @@ describe("Form 103A's schedule, under installments", () => {
       renderPage();
       await choice('installments');
       await pressContinue();
-      await screen.findByText('The property you claim as exempt');
+      await screen.findByText('moved on');
       expect(sent).toEqual([{ payment_choice: 'installments', installments: ANDRES }]);
     });
 
@@ -688,7 +905,7 @@ describe("Form 103A's schedule, under installments", () => {
           const page = renderPage();
           await userEvent.click(await choice(moved));
           await pressContinue();
-          await screen.findByText('The property you claim as exempt');
+          await screen.findByText('moved on');
           expect(sent).toHaveLength(1);
           expect(sent[0]).not.toHaveProperty('installments');
           if (moved === 'pay_in_full') expect(sent[0]).toEqual({ payment_choice: 'pay_in_full' });
@@ -782,7 +999,7 @@ describe("Form 103A's schedule, under installments", () => {
       expect(follows(paragraph(FORM_103A_TOTAL_NOTE), refusal)).toBe(true);
       expect(follows(refusal, paragraph(FEE_120_DAYS))).toBe(true);
       expect(screen.queryByText(FEE_SAVE_FAILED)).not.toBeInTheDocument();
-      expect(screen.queryByText('The property you claim as exempt')).not.toBeInTheDocument();
+      expect(screen.queryByText('moved on')).not.toBeInTheDocument();
       expect(schedule()).toBeInTheDocument();
     });
 
@@ -896,7 +1113,127 @@ describe("Form 103A's schedule, under installments", () => {
       expect(screen.queryByText(ROW_REFUSAL)).not.toBeInTheDocument();
     });
 
-    it('keeps a whole-schedule server reason until the next save is sent', async () => {
+    it('places no reason beside a row edited while the save was out, and no save-failed sentence for it', async () => {
+      let release!: () => void;
+      const held = new Promise<void>((resolve) => (release = resolve));
+      serve(record({ payment_choice: 'installments', installments: ANDRES }));
+      server.use(
+        http.put(URL, async () => {
+          await held;
+          return HttpResponse.json({ installments: { '1': [ROW_REFUSAL] } }, { status: 400 });
+        })
+      );
+      renderPage();
+      await choice('installments');
+      await pressContinue();
+      // Held with a gap of its own, so nothing is sent again by itself
+      await userEvent.type(amountOf(2), '0');
+      release();
+      await waitFor(() => expect(screen.queryByText('moved on')).not.toBeInTheDocument());
+      await new Promise((resolve) => setTimeout(resolve, 300));
+      expect(screen.queryByText(ROW_REFUSAL)).not.toBeInTheDocument();
+      expect(screen.queryByText(FEE_SAVE_FAILED)).not.toBeInTheDocument();
+    });
+
+    it('places no reason beside a Form 103B amount typed over while the save was out', async () => {
+      let release!: () => void;
+      const held = new Promise<void>((resolve) => (release = resolve));
+      serve(record());
+      server.use(
+        http.put(URL, async () => {
+          await held;
+          return HttpResponse.json({ paid_amount: [FEE_AMOUNT_SHAPE] }, { status: 400 });
+        })
+      );
+      renderPage();
+      await userEvent.click(await choice('waiver'));
+      await userEvent.click(
+        within(group(WAIVER_LINE_17_QUESTION)).getByRole('radio', { name: 'Yes' })
+      );
+      const box = within(group(WAIVER_LINE_17_QUESTION)).getByRole('textbox', {
+        name: WAIVER_LINE_17_HOW_MUCH,
+      });
+      await userEvent.type(box, '150.00');
+      await pressContinue();
+      await userEvent.clear(box);
+      await userEvent.type(box, '151.00');
+      release();
+      await new Promise((resolve) => setTimeout(resolve, 300));
+      expect(screen.queryByText(FEE_AMOUNT_SHAPE)).not.toBeInTheDocument();
+      expect(screen.queryByText(FEE_SAVE_FAILED)).not.toBeInTheDocument();
+    });
+
+    it('keeps a Form 103B amount reason when the box is retyped to what it sent, trimmed, while the save was out', async () => {
+      let release!: () => void;
+      const held = new Promise<void>((resolve) => (release = resolve));
+      serve(record());
+      server.use(
+        http.put(URL, async () => {
+          await held;
+          return HttpResponse.json({ paid_amount: [FEE_AMOUNT_SHAPE] }, { status: 400 });
+        })
+      );
+      renderPage();
+      await userEvent.click(await choice('waiver'));
+      await userEvent.click(
+        within(group(WAIVER_LINE_17_QUESTION)).getByRole('radio', { name: 'Yes' })
+      );
+      const box = within(group(WAIVER_LINE_17_QUESTION)).getByRole('textbox', {
+        name: WAIVER_LINE_17_HOW_MUCH,
+      });
+      await userEvent.type(box, '150.00');
+      await pressContinue();
+      // A trailing space sends the same amount: the reason is still about it
+      await userEvent.type(box, ' ');
+      release();
+      expect(
+        await within(group(WAIVER_LINE_17_QUESTION)).findByText(FEE_AMOUNT_SHAPE)
+      ).toBeInTheDocument();
+      expect(screen.queryByText(FEE_SAVE_FAILED)).not.toBeInTheDocument();
+    });
+
+    it("keeps a row's reason when a blank payment row is added after the refusal", async () => {
+      serve(record({ payment_choice: 'installments', installments: THREE }));
+      refuse({ installments: { '1': [ROW_REFUSAL] } });
+      renderPage();
+      await choice('installments');
+      await pressContinue();
+      expect(await within(payment(2)).findByText(ROW_REFUSAL)).toBeInTheDocument();
+      await addPayment();
+      expect(within(payment(2)).getByText(ROW_REFUSAL)).toBeInTheDocument();
+    });
+
+    it("keeps the schedule's total reason when a blank payment row is added after the refusal", async () => {
+      serve(record({ payment_choice: 'installments', installments: THREE }));
+      refuse({ installments: [TOTAL_REFUSAL] });
+      renderPage();
+      await choice('installments');
+      await pressContinue();
+      expect(await screen.findByText(TOTAL_REFUSAL)).toBeInTheDocument();
+      await addPayment();
+      expect(screen.getByText(TOTAL_REFUSAL)).toBeInTheDocument();
+    });
+
+    it('places a reason when a blank payment row was added while the save was out', async () => {
+      let release!: () => void;
+      const held = new Promise<void>((resolve) => (release = resolve));
+      serve(record({ payment_choice: 'installments', installments: THREE }));
+      server.use(
+        http.put(URL, async () => {
+          await held;
+          return HttpResponse.json({ installments: { '1': [ROW_REFUSAL] } }, { status: 400 });
+        })
+      );
+      renderPage();
+      await choice('installments');
+      await pressContinue();
+      await addPayment();
+      release();
+      expect(await within(payment(2)).findByText(ROW_REFUSAL)).toBeInTheDocument();
+      expect(screen.queryByText(FEE_SAVE_FAILED)).not.toBeInTheDocument();
+    });
+
+    it('keeps a whole-schedule server reason until a row changes or the next save is sent', async () => {
       let puts = 0;
       let release!: () => void;
       const held = new Promise<void>((resolve) => (release = resolve));
@@ -916,14 +1253,15 @@ describe("Form 103A's schedule, under installments", () => {
       await choice('installments');
       await pressContinue();
       expect(await screen.findByText(TOTAL_REFUSAL)).toBeInTheDocument();
-      // A row edit leaves it beside the total: 10/26/2026 is a Monday
+      // A row edit takes it away, since a fixed row would otherwise sit under a stale total
+      // (autosave): 10/26/2026 is a Monday
       await userEvent.clear(dateOf(2));
       await userEvent.type(dateOf(2), '10/26/2026');
-      expect(screen.getByText(TOTAL_REFUSAL)).toBeInTheDocument();
+      expect(screen.queryByText(TOTAL_REFUSAL)).not.toBeInTheDocument();
       await pressContinue();
       expect(screen.queryByText(TOTAL_REFUSAL)).not.toBeInTheDocument();
       release();
-      await screen.findByText('The property you claim as exempt');
+      await screen.findByText('moved on');
     });
   });
 
@@ -933,7 +1271,7 @@ describe("Form 103A's schedule, under installments", () => {
       renderPage();
       await choice('installments');
       const inOrder = [
-        screen.getByRole('heading', { level: 2, name: FORM_103A_TITLE }),
+        screen.getByRole('heading', { level: 4, name: FORM_103A_TITLE }),
         paragraph(FORM_103A_PART_1),
         paragraph(FEE_INSTALLMENT_INTRO),
         paragraph(FEE_INSTALLMENT_LATER),
@@ -1097,7 +1435,7 @@ describe("Form 103A's schedule, under installments", () => {
         within(payment(1)).getByRole('radio', { name: FORM_103A_WITH_PETITION })
       );
       await pressContinue();
-      await screen.findByText('The property you claim as exempt');
+      await screen.findByText('moved on');
       expect(sent).toEqual([
         {
           payment_choice: 'installments',
@@ -1116,7 +1454,7 @@ describe("Form 103A's schedule, under installments", () => {
       ).not.toBeInTheDocument();
       expect(screen.getByRole('button', { name: FEE_INSTALLMENT_ADD })).toBeInTheDocument();
       await pressContinue();
-      await screen.findByText('The property you claim as exempt');
+      await screen.findByText('moved on');
       expect(sent).toEqual([{ payment_choice: 'installments', installments: null }]);
     });
   });
@@ -1159,7 +1497,7 @@ describe("Form 103A's schedule, under installments", () => {
       await addPayment();
       expect(payment(4)).toBeInTheDocument();
       await pressContinue();
-      await screen.findByText('The property you claim as exempt');
+      await screen.findByText('moved on');
       expect(sent).toEqual([
         {
           payment_choice: 'installments',
@@ -1249,7 +1587,7 @@ describe("Form 103A's schedule, under installments", () => {
       renderPage();
       await userEvent.click(await choice('waiver'));
       await pressContinue();
-      await screen.findByText('The property you claim as exempt');
+      await screen.findByText('moved on');
       expect(sent).toHaveLength(1);
       expect(sent[0]).not.toHaveProperty('installments');
     });
@@ -1350,7 +1688,7 @@ describe('Form 103B lines 17-19, under the waiver', () => {
     await userEvent.type(howMuch(WAIVER_LINE_19_QUESTION, WAIVER_LINE_19_HOW_MUCH), '75.00');
     await no(WAIVER_LINE_19_QUESTION);
     await pressContinue();
-    await screen.findByText('The property you claim as exempt');
+    await screen.findByText('moved on');
     expect(sent).toEqual([
       {
         payment_choice: 'waiver',
@@ -1435,9 +1773,308 @@ describe('Form 103B lines 17-19, under the waiver', () => {
     expect(continueButton()).toBeDisabled();
     await no(WAIVER_LINE_17_QUESTION);
     await pressContinue();
-    await screen.findByText('The property you claim as exempt');
+    await screen.findByText('moved on');
     expect(sent).toHaveLength(1);
     expect(sent[0]).toMatchObject({ paid_anyone_answer: 'no' });
     expect(sent[0]).not.toHaveProperty('paid_amount');
+  });
+});
+
+describe('the step as the wizard times it', () => {
+  const hide = () => userEvent.click(screen.getByRole('button', { name: 'Hide step' }));
+  const show = () => userEvent.click(screen.getByRole('button', { name: 'Show step' }));
+  // Fake time that still ticks, so MSW and user-event keep working while the debounce is stepped
+  const later = (ms: number) => act(() => vi.advanceTimersByTimeAsync(ms));
+
+  beforeEach(() => {
+    vi.useFakeTimers({ shouldAdvanceTime: true });
+  });
+  afterEach(() => {
+    vi.useRealTimers();
+  });
+
+  it('a visit sends nothing', async () => {
+    const sent = serve(record({ payment_choice: 'installments', installments: ANDRES }));
+    renderPage();
+    await choice('installments');
+    await later(3000);
+    await hide();
+    await show();
+    await choice('installments');
+    await later(3000);
+    expect(sent).toEqual([]);
+  });
+
+  it('a choice saves by itself after two seconds, and takes no focus', async () => {
+    const sent = serve(record());
+    renderPage();
+    const radio = await choice('pay_in_full');
+    await userEvent.click(radio);
+    await later(1500);
+    expect(sent).toEqual([]);
+    await later(1000);
+    await waitFor(() => expect(sent).toEqual([{ payment_choice: 'pay_in_full' }]));
+    expect(radio).toHaveFocus();
+    // What it saved is the loaded copy now: nothing more goes
+    await later(3000);
+    expect(sent).toHaveLength(1);
+  });
+
+  it('a half-typed schedule is not sent, and is still there after leaving and coming back', async () => {
+    const sent = serve(record());
+    renderPage();
+    await userEvent.click(await choice('installments'));
+    await payWithPetition('84.50');
+    await later(3000);
+    expect(continueButton()).toBeDisabled();
+    await hide();
+    await show();
+    await later(3000);
+    expect(within(payment(1)).getByRole('radio', { name: FORM_103A_WITH_PETITION })).toBeChecked();
+    expect(amountOf(1)).toHaveValue('84.50');
+    expect(continueButton()).toBeDisabled();
+    expect(sent).toEqual([]);
+  });
+
+  it('a refused save shows its reason beside the payment and Continue stays', async () => {
+    serve(record({ payment_choice: 'installments', installments: ANDRES }));
+    let puts = 0;
+    server.use(
+      http.put(URL, () => {
+        puts += 1;
+        return HttpResponse.json({ installments: { '0': [ROW_REFUSAL] } }, { status: 400 });
+      })
+    );
+    renderPage();
+    await choice('installments');
+    await pressContinue();
+    expect(await within(payment(1)).findByText(ROW_REFUSAL)).toBeInTheDocument();
+    expect(screen.queryByText('moved on')).not.toBeInTheDocument();
+    expect(screen.queryByText(FEE_SAVE_FAILED)).not.toBeInTheDocument();
+    expect(continueButton()).toBeEnabled();
+    // A refused body is not sent again by itself
+    await later(5000);
+    expect(puts).toBe(1);
+  });
+
+  it("the fee and the court's limit refresh on return while typing is kept", async () => {
+    serve(record({ payment_choice: 'installments' }));
+    renderPage();
+    await choice('installments');
+    await payWithPetition('84.50');
+    expect(screen.getByText(/\$1,995\.00 a month/)).toBeInTheDocument();
+    await hide();
+    serve(
+      record({
+        payment_choice: 'installments',
+        fee: { ...FEE, amount: '350.00' },
+        information: { ...SARAH, limit_monthly: '2100.00' },
+      })
+    );
+    await show();
+    expect(await screen.findByText(/\$2,100\.00 a month/)).toBeInTheDocument();
+    expect(paragraph(fill(FEE_AMOUNT, { fee: '$350.00' }))).toBeInTheDocument();
+    expect(within(payment(1)).getByRole('radio', { name: FORM_103A_WITH_PETITION })).toBeChecked();
+    expect(amountOf(1)).toHaveValue('84.50');
+  });
+
+  it('an overtaken save that fails leaves no reason on the step', async () => {
+    let puts = 0;
+    let release!: () => void;
+    const held = new Promise<void>((resolve) => (release = resolve));
+    const saved = record({ payment_choice: 'installments', installments: ANDRES });
+    serve(saved);
+    server.use(
+      http.put(URL, async () => {
+        puts += 1;
+        if (puts > 1) return HttpResponse.json(saved);
+        await held;
+        return HttpResponse.json({ installments: { '1': [ROW_REFUSAL] } }, { status: 400 });
+      })
+    );
+    renderPage();
+    await choice('installments');
+    await pressContinue();
+    // A second save goes out while the first is on its way, so the first is overtaken
+    await userEvent.clear(dateOf(2));
+    await userEvent.type(dateOf(2), '10/26/2026');
+    await pressContinue();
+    await screen.findByText('moved on');
+    release();
+    await later(500);
+    expect(puts).toBe(2);
+    expect(screen.queryByText(ROW_REFUSAL)).not.toBeInTheDocument();
+    expect(screen.queryByText(FEE_SAVE_FAILED)).not.toBeInTheDocument();
+  });
+
+  it('marks the reasons that hold Continue, for the wizard to focus', async () => {
+    const weekend = [ANDRES[0], { amount: '84.50', on: '10/17/2026' }, ...ANDRES.slice(2)];
+    serve(record({ payment_choice: 'installments', installments: weekend }));
+    const first = renderPage();
+    await choice('installments');
+    const reason = within(payment(2)).getByText(
+      'Form 103A asks for business days. 10/17/2026 is a Saturday.'
+    );
+    expect(reason.closest('[data-hold-reason]')).toHaveAttribute('tabindex', '-1');
+    first.unmount();
+
+    serve(record(EVERY_LINE_YES));
+    renderPage();
+    await choice('waiver');
+    const box = within(group(WAIVER_LINE_17_QUESTION)).getByRole('textbox', {
+      name: WAIVER_LINE_17_HOW_MUCH,
+    });
+    await userEvent.type(box, '12.345');
+    const amountReason = within(group(WAIVER_LINE_17_QUESTION)).getByText(FEE_AMOUNT_SHAPE);
+    expect(amountReason).toHaveAttribute('data-hold-reason');
+    expect(amountReason).toHaveAttribute('tabindex', '-1');
+  });
+});
+
+describe('Form 103A filed: what the screen shows is what the server holds', () => {
+  const later = (ms: number) => act(() => vi.advanceTimersByTimeAsync(ms));
+  beforeEach(() => {
+    vi.useFakeTimers({ shouldAdvanceTime: true });
+  });
+  afterEach(() => {
+    vi.useRealTimers();
+  });
+
+  const typeInto = async (box: HTMLElement, text: string) => {
+    await userEvent.clear(box);
+    await userEvent.type(box, text);
+  };
+
+  it('sends a schedule typed back to what loaded once a different one has been saved', async () => {
+    const sent = serve(
+      record({ payment_choice: 'installments', installments: ANDRES, form_103a_filed: true })
+    );
+    renderPage();
+    await choice('installments');
+    // A valid B: the first two payments trade a dollar
+    await typeInto(amountOf(1), '85.50');
+    await typeInto(amountOf(2), '83.50');
+    await later(2500);
+    await waitFor(() => expect(sent).toHaveLength(1));
+    expect(sent[0]).toHaveProperty('installments');
+    // A again: the server holds B, so A must go
+    await typeInto(amountOf(1), '84.50');
+    await typeInto(amountOf(2), '84.50');
+    await later(2500);
+    await waitFor(() => expect(sent).toHaveLength(2));
+    expect(sent[1]).toEqual({ payment_choice: 'installments', installments: ANDRES });
+  });
+
+  it('clears the stored schedule when every row is removed after a save that made it filed', async () => {
+    // Nothing stored; the save's reply says Form 103A is filed
+    const sent: Record<string, unknown>[] = [];
+    server.use(
+      http.get(URL, () => HttpResponse.json(record())),
+      http.put(URL, async ({ request }) => {
+        const body = (await request.json()) as Record<string, unknown>;
+        sent.push(body);
+        return HttpResponse.json(record({ ...body, form_103a_filed: true }));
+      })
+    );
+    renderPage();
+    await userEvent.click(await choice('installments'));
+    await payWithPetition('338.00');
+    await later(2500);
+    await waitFor(() => expect(sent).toHaveLength(1));
+    await removePayment(1);
+    await later(2500);
+    await waitFor(() => expect(sent).toHaveLength(2));
+    expect(sent[1]).toEqual({ payment_choice: 'installments', installments: null });
+  });
+
+  it('sends nothing more by itself after the schedule saved', async () => {
+    const sent: Record<string, unknown>[] = [];
+    server.use(
+      http.get(URL, () => HttpResponse.json(record())),
+      http.put(URL, async ({ request }) => {
+        const body = (await request.json()) as Record<string, unknown>;
+        sent.push(body);
+        return HttpResponse.json(record({ ...body, form_103a_filed: true }));
+      })
+    );
+    renderPage();
+    await userEvent.click(await choice('installments'));
+    await payWithPetition('338.00');
+    await later(2500);
+    await waitFor(() => expect(sent).toHaveLength(1));
+    await later(6000);
+    expect(sent).toHaveLength(1);
+  });
+
+  it('sends nothing more by itself after a stored filed schedule was changed and saved', async () => {
+    const sent = serve(
+      record({ payment_choice: 'installments', installments: ANDRES, form_103a_filed: true })
+    );
+    renderPage();
+    await choice('installments');
+    await typeInto(amountOf(1), '85.50');
+    await typeInto(amountOf(2), '83.50');
+    await later(2500);
+    await waitFor(() => expect(sent).toHaveLength(1));
+    await later(6000);
+    expect(sent).toHaveLength(1);
+  });
+
+  it('sends the schedule whole after a save of it failed, since a failed save may have been stored', async () => {
+    const sent: Record<string, unknown>[] = [];
+    server.use(
+      http.get(URL, () =>
+        HttpResponse.json(
+          record({ payment_choice: 'installments', installments: ANDRES, form_103a_filed: true })
+        )
+      ),
+      http.put(URL, async ({ request }) => {
+        sent.push((await request.json()) as Record<string, unknown>);
+        return HttpResponse.json({ payment_choice: ['bad'] }, { status: 400 });
+      })
+    );
+    renderPage();
+    await choice('installments');
+    await typeInto(amountOf(1), '85.50');
+    await typeInto(amountOf(2), '83.50');
+    await later(2500);
+    await waitFor(() => expect(sent).toHaveLength(1));
+    await typeInto(amountOf(1), '84.50');
+    await typeInto(amountOf(2), '84.50');
+    await userEvent.click(screen.getByRole('button', { name: 'Continue' }));
+    await waitFor(() => expect(sent.length).toBeGreaterThan(1));
+    expect(sent[sent.length - 1]).toEqual({ payment_choice: 'installments', installments: ANDRES });
+  });
+
+  it('sends A whole when A is retyped and Continue pressed while the save of B is still out', async () => {
+    let release!: () => void;
+    const held = new Promise<void>((resolve) => (release = resolve));
+    const sent: Record<string, unknown>[] = [];
+    const saved = record({
+      payment_choice: 'installments',
+      installments: ANDRES,
+      form_103a_filed: true,
+    });
+    server.use(
+      http.get(URL, () => HttpResponse.json(saved)),
+      http.put(URL, async ({ request }) => {
+        const body = (await request.json()) as Record<string, unknown>;
+        sent.push(body);
+        if (sent.length === 1) await held;
+        return HttpResponse.json({ ...saved, ...body });
+      })
+    );
+    renderPage();
+    await choice('installments');
+    await typeInto(amountOf(1), '85.50');
+    await typeInto(amountOf(2), '83.50');
+    await later(2500);
+    await waitFor(() => expect(sent).toHaveLength(1));
+    await typeInto(amountOf(1), '84.50');
+    await typeInto(amountOf(2), '84.50');
+    await userEvent.click(screen.getByRole('button', { name: 'Continue' }));
+    await waitFor(() => expect(sent).toHaveLength(2));
+    release();
+    expect(sent[1]).toEqual({ payment_choice: 'installments', installments: ANDRES });
   });
 });

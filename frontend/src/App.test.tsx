@@ -2,7 +2,7 @@
  * The site footer links to the source on every route (DigniFi is AGPL-3.0-or-later).
  */
 
-import { render, screen } from '@testing-library/react';
+import { render, screen, waitFor } from '@testing-library/react';
 import { axe } from 'vitest-axe';
 import App from './App';
 
@@ -21,7 +21,7 @@ describe('Source code link', () => {
 
   it('a signed-in filer can reach the source', async () => {
     localStorage.setItem('refresh_token', 'refresh-token');
-    renderAt('/filing-fee');
+    renderAt('/forms');
     await screen.findByRole('button', { name: 'Sign out' });
     expect(screen.getByRole('link', { name: 'Source code' })).toHaveAttribute('href', SOURCE_URL);
   });
@@ -51,13 +51,21 @@ describe('Source code link', () => {
 
 describe('Old links', () => {
   // §3, I16, I17: a retired page's old link (a bookmark, an old email, a history entry) still lands
-  it('an old link to the fee-waiver page opens the filing-fee page', async () => {
+  it.each([
+    ['the filing-fee page', '/filing-fee', 'How you will pay the filing fee'],
+    ['the fee-waiver page', '/fee-waiver', 'How you will pay the filing fee'],
+    ['the exemptions page', '/exemptions', 'The property you claim as exempt'],
+  ])('each old link opens its step: %s', async (_name, path, heading) => {
     localStorage.setItem('refresh_token', 'refresh-token');
-    renderAt('/fee-waiver');
-    expect(
-      await screen.findByRole('heading', { level: 1, name: 'How you will pay the filing fee' })
-    ).toBeInTheDocument();
-    expect(window.location.pathname).toBe('/filing-fee');
+    localStorage.setItem('current_session_id', '1');
+    const depth = window.history.length;
+    renderAt(path);
+    expect(await screen.findByRole('heading', { level: 3, name: heading })).toBeInTheDocument();
+    // The wizard drops the `step` it was linked to, in place: the filer is on /intake with a
+    // bare address, and the redirect and that drop add no history entry beyond renderAt's own
+    await waitFor(() => expect(window.location.search).toBe(''));
+    expect(window.location.pathname).toBe('/intake');
+    expect(window.history.length).toBe(depth + 1);
   });
 
   it.each([

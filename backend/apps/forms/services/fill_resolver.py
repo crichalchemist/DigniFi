@@ -654,11 +654,11 @@ def binding_fix(binding: str) -> dict[str, str]:
         match = _CLAIM_BINDING.match(binding)
         if match:
             # By list and attribute (4e-R10): Form 108's choices are Your Plans', its exempt box
-            # the exemptions page's, and a lease's name and words Contracts & Leases'.
+            # the Exempt property step's, and a lease's name and words Contracts & Leases'.
             if match[1] == "secured" and match[2] in _PLANS_CELLS:
                 return {"step": "plans"}
             if match[1] == "secured" and match[2] == "exempt":
-                return {"page": "/exemptions"}
+                return {"step": "exemptions"}
             if match[1] == "leases":
                 return {"step": "plans"} if match[2] == "assumed" else {"step": "contracts"}
             if match[1] == "contracts":
@@ -667,7 +667,7 @@ def binding_fix(binding: str) -> dict[str, str]:
                 return {"step": "codebtors"}
         return {"step": "debts"}
     if binding.startswith("exemptions."):
-        return {"page": "/exemptions"}
+        return {"step": "exemptions"}
     if binding.startswith(ANSWER_NAMESPACES):
         return {"step": record_step(binding)}
     if binding.startswith("means."):
