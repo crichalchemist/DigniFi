@@ -67,7 +67,7 @@ const APPROVED: Record<string, string> = {
   FEE_INSTALLMENT_INTRO:
     "Form 103A asks for the payments you propose. DigniFi doesn't fill them in for you.",
   FEE_INSTALLMENT_LATER:
-    'You can leave the payments for later. DigniFi prepares Form 103A once they are filled in.',
+    'You can leave the payments for later and go on to the next step. Fill them in before you press Complete.',
   FEE_INSTALLMENT_ROW: 'Payment {n}',
   FEE_INSTALLMENT_ADD: 'Add a payment',
   FEE_INSTALLMENT_REMOVE: 'Remove payment {n}',

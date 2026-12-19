@@ -1163,7 +1163,7 @@ export const FEE_INSTALLMENT_INTRO =
 
 // DRAFT: counsel C-38
 export const FEE_INSTALLMENT_LATER =
-  'You can leave the payments for later. DigniFi prepares Form 103A once they are filled in.';
+  'You can leave the payments for later and go on to the next step. Fill them in before you press Complete.';
 
 // DRAFT: counsel C-38
 export const FEE_INSTALLMENT_ROW = 'Payment {n}';
