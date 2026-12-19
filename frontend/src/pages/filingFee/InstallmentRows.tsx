@@ -71,10 +71,6 @@ interface InstallmentRowsProps {
 // Form 103A has four rows
 const MAX_ROWS = 4;
 const WITH_PETITION = 'with_petition';
-// The past-date reason with any payment number, as the server fills it
-const PAST_DATE_REASON = new RegExp(
-  `^${FEE_ROW_DATE_PAST.replace(/[.*+?^$()|[\]\\]/g, '\\$&').replace('{n}', '\\d+')}$`
-);
 // The sentence's words that link the dashboard
 const COURT_FORMS_PHRASE = 'Your Court Forms';
 
@@ -129,10 +125,11 @@ export function InstallmentRows({
   // The way out of a past date shows once, under the first payment whose reason is that one, and
   // only for the stored schedule, unchanged (R25). A server reason follows a sent schedule, which
   // ends that, so only this check's reasons are read.
-  const pastIndex =
-    hideReasons || !storedUnchanged
-      ? -1
-      : rows.findIndex((row) => PAST_DATE_REASON.test(rowGaps.get(row._key) ?? ''));
+  const pastGap = gaps.find(
+    ({ row, message }) =>
+      row !== null && message === fill(FEE_ROW_DATE_PAST, { n: String(row + 1) })
+  );
+  const pastKey = storedUnchanged && pastGap ? keys[pastGap.row!] : undefined;
   const [filedBefore, filedAfter] = FEE_PAST_DATE_FILED.split(COURT_FORMS_PHRASE);
 
   const change = (index: number, changes: Partial<InstallmentRow>) =>
@@ -231,7 +228,7 @@ export function InstallmentRows({
                     {words}
                   </p>
                 ))}
-                {index === pastIndex && (
+                {row._key === pastKey && (
                   <p>
                     {filedBefore}
                     <Link to="/forms">{COURT_FORMS_PHRASE}</Link>
