@@ -69,6 +69,7 @@ import {
   FEE_NO_FEE,
   FEE_NO_TABLE,
   FEE_OTHER_LINES_NOTE,
+  FEE_PAST_DATE_FILED,
   FEE_READ_FAILED,
   FEE_SAVE_FAILED,
   FEE_TERMS_FEES_PAGE,
@@ -727,6 +728,95 @@ describe("Form 103A's schedule, under installments", () => {
       expect(within(payment(2)).getByText(PAST)).toBeInTheDocument();
       expect(continueButton()).toBeDisabled();
       expect(sent).toEqual([]);
+    });
+
+    describe('the way out of a past date (S-A)', () => {
+      const WAY_OUT = (element: Element | null) => element?.textContent === FEE_PAST_DATE_FILED;
+      const wayOuts = () =>
+        screen.queryAllByText((_, element) => element?.tagName === 'P' && WAY_OUT(element));
+
+      it('names Mark as Filed once, with a link, under the first past payment', async () => {
+        // payments 2 and 3 are both before 2026-11-01
+        serve(
+          record({ payment_choice: 'installments', installments: ANDRES, fill_date: '2026-11-01' })
+        );
+        renderPage();
+        await choice('installments');
+        expect(
+          within(payment(3)).getByText(/The date for payment 3 is before today/)
+        ).toBeVisible();
+        expect(wayOuts()).toHaveLength(1);
+        const sentence = wayOuts()[0];
+        expect(within(payment(2)).getByText((_, e) => e === sentence)).toBeInTheDocument();
+        expect(
+          within(sentence as HTMLElement).getByRole('link', { name: 'Your Court Forms' })
+        ).toHaveAttribute('href', '/forms');
+        // Tied to the date box as the reason is
+        const ids = (dateOf(2).getAttribute('aria-describedby') ?? '').split(/\s+/);
+        expect(ids.some((id) => document.getElementById(id)?.contains(sentence as Element))).toBe(
+          true
+        );
+      });
+
+      it('is not shown for a date that is late', async () => {
+        serve(
+          record({
+            payment_choice: 'installments',
+            installments: [ANDRES[0], { amount: '84.50', on: '03/01/2027' }],
+          })
+        );
+        renderPage();
+        await choice('installments');
+        expect(within(payment(2)).getByText(/more than 120 days after today/)).toBeVisible();
+        expect(wayOuts()).toHaveLength(0);
+      });
+
+      it('is not shown for a weekend date', async () => {
+        serve(
+          record({
+            payment_choice: 'installments',
+            installments: [ANDRES[0], { amount: '84.50', on: '10/17/2026' }],
+          })
+        );
+        renderPage();
+        await choice('installments');
+        expect(within(payment(2)).getByText(/is a Saturday/)).toBeVisible();
+        expect(wayOuts()).toHaveLength(0);
+      });
+
+      it('is gone once the date is corrected', async () => {
+        serve(
+          record({ payment_choice: 'installments', installments: ANDRES, fill_date: '2026-10-24' })
+        );
+        renderPage();
+        await choice('installments');
+        expect(wayOuts()).toHaveLength(1);
+        await userEvent.clear(dateOf(2));
+        await userEvent.type(dateOf(2), '10/30/2026');
+        await userEvent.clear(dateOf(3));
+        await userEvent.type(dateOf(3), '11/06/2026');
+        await userEvent.clear(dateOf(4));
+        await userEvent.type(dateOf(4), '11/13/2026');
+        expect(wayOuts()).toHaveLength(0);
+      });
+
+      it('is not shown when Form 103A is filed and the schedule is as it loaded', async () => {
+        serve(filedPast());
+        renderPage();
+        await choice('installments');
+        expect(screen.queryByText(PAST)).not.toBeInTheDocument();
+        expect(wayOuts()).toHaveLength(0);
+      });
+
+      it('has no axe violations while it shows', async () => {
+        serve(
+          record({ payment_choice: 'installments', installments: ANDRES, fill_date: '2026-10-24' })
+        );
+        renderPage();
+        await choice('installments');
+        expect(wayOuts()).toHaveLength(1);
+        expect(await axe(schedule())).toHaveNoViolations();
+      });
     });
 
     it('names both figures on load when the fee has changed since the save', async () => {

@@ -8,6 +8,7 @@
 
 import { useState, type ComponentType } from 'react';
 import { render } from '@testing-library/react';
+import { MemoryRouter } from 'react-router-dom';
 import { useAutoSave } from '../hooks/useAutoSave';
 import type { EndpointStep } from '../hooks/useEndpointStep';
 
@@ -72,7 +73,9 @@ export function renderEndpointStep<Body, Step extends EndpointStep<Body>>(
 ) {
   const goneTo: string[] = [];
   const result = render(
-    <Harness<Body, Step> useStep={useStep} Component={Component} goneTo={goneTo} />
+    <MemoryRouter>
+      <Harness<Body, Step> useStep={useStep} Component={Component} goneTo={goneTo} />
+    </MemoryRouter>
   );
   return { ...result, goneTo };
 }

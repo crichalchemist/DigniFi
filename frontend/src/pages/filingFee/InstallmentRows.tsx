@@ -1,3 +1,4 @@
+import { Link } from 'react-router-dom';
 import { Button, FormField } from '../../components/common';
 import {
   COURT_ADMIN_ORDERS_URL,
@@ -12,6 +13,8 @@ import {
   FEE_INSTALLMENT_REMOVE,
   FEE_INSTALLMENT_ROW,
   FEE_NO_FEE,
+  FEE_PAST_DATE_FILED,
+  FEE_ROW_DATE_PAST,
   FEE_TERMS_FEES_PAGE,
   FEE_TERMS_JUDGE,
   FEE_TERMS_NOT_CHECKED,
@@ -66,6 +69,12 @@ interface InstallmentRowsProps {
 // Form 103A has four rows
 const MAX_ROWS = 4;
 const WITH_PETITION = 'with_petition';
+// The past-date reason with any payment number, as the server fills it
+const PAST_DATE_REASON = new RegExp(
+  `^${FEE_ROW_DATE_PAST.replace(/[.*+?^$()|[\]\\]/g, '\\$&').replace('{n}', '\\d+')}$`
+);
+// The sentence's words that link the dashboard
+const COURT_FORMS_PHRASE = 'Your Court Forms';
 
 /** An approved sentence whose words `phrase` link its source, a court page (OC §2.2) */
 function Linked({ sentence, phrase, href }: { sentence: string; phrase: string; href: string }) {
@@ -113,6 +122,16 @@ export function InstallmentRows({
     typed.length > 0 && typed.every(isPlainAmount)
       ? typed.reduce((sum, amount) => sum + cents(amount), 0)
       : null;
+
+  // The way out of a past date shows once, under the first payment whose reason is that one
+  const pastIndex = hideReasons
+    ? -1
+    : rows.findIndex((row) =>
+        [rowGaps.get(row._key), ...(serverGaps.byKey[row._key] ?? [])].some(
+          (words) => words !== undefined && PAST_DATE_REASON.test(words)
+        )
+      );
+  const [filedBefore, filedAfter] = FEE_PAST_DATE_FILED.split(COURT_FORMS_PHRASE);
 
   const change = (index: number, changes: Partial<InstallmentRow>) =>
     onRowsChange(rows.map((row, i) => (i === index ? { ...row, ...changes } : row)));
@@ -210,6 +229,13 @@ export function InstallmentRows({
                     {words}
                   </p>
                 ))}
+                {index === pastIndex && (
+                  <p>
+                    {filedBefore}
+                    <Link to="/forms">{COURT_FORMS_PHRASE}</Link>
+                    {filedAfter}
+                  </p>
+                )}
               </div>
             )}
             <Button

@@ -1137,6 +1137,10 @@ export const FEE_ROW_DATE_SHAPE =
 export const FEE_ROW_DATE_PAST = 'The date for payment {n} is before today.';
 
 // DRAFT: counsel C-38
+export const FEE_PAST_DATE_FILED =
+  "If you already gave Form 103A to the court, mark it as filed on the Your Court Forms page. Its past dates won't stop you after that.";
+
+// DRAFT: counsel C-38
 export const FEE_ROW_DATE_LATE =
   "The date for payment {n} is more than 120 days after today. DigniFi counts from today because it doesn't know the day you will file.";
 
