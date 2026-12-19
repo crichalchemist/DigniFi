@@ -69,6 +69,7 @@ export interface FilingFeeState {
 export interface FilingFeeView {
   state: FilingFeeState | null;
   filedAndUnchanged: boolean;
+  scheduleUnchanged: boolean;
   set: <K extends keyof FilingFeeAnswers>(key: K, value: FilingFeeAnswers[K]) => void;
   setLine: <K extends keyof FilingFeeAnswers>(key: K, value: FilingFeeAnswers[K]) => void;
   changeRows: (next: InstallmentRow[]) => void;
@@ -153,8 +154,14 @@ function refresh(state: FilingFeeState, reply: FilingFee): FilingFeeState {
 // nothing (Ruling 4h-FR1-3: any difference from what loaded, retyped values included, is a change
 // and is checked whole)
 function filedAndUnchanged(state: FilingFeeState): boolean {
+  return state.form103aFiled && scheduleUnchanged(state);
+}
+
+// The schedule is the stored one, as it loaded: loaded rows, and what would be sent equals them.
+// A sent save of the schedule ends it (loadedRows is null, R7b). The Mark as Filed sentence reads
+// this too (R25).
+function scheduleUnchanged(state: FilingFeeState): boolean {
   return (
-    state.form103aFiled &&
     state.loadedRows !== null &&
     JSON.stringify(sentInstallments(state.rows).sent) ===
       JSON.stringify(sentInstallments(state.loadedRows).sent)
@@ -375,6 +382,7 @@ export function useFilingFeeStep(
     view: {
       state,
       filedAndUnchanged: state !== null && filedAndUnchanged(state),
+      scheduleUnchanged: state !== null && scheduleUnchanged(state),
       set,
       setLine,
       changeRows,

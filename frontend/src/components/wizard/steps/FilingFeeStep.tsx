@@ -82,7 +82,8 @@ interface FilingFeeStepProps {
 }
 
 export function FilingFeeStep({ step, onGoToStep }: FilingFeeStepProps) {
-  const { state, filedAndUnchanged, set, setLine, changeRows, newKey } = step.view;
+  const { state, filedAndUnchanged, scheduleUnchanged, set, setLine, changeRows, newKey } =
+    step.view;
 
   const yesNoQuestion = (a: FilingFeeAnswers, q: WaiverQuestion) => (
     <fieldset className="form-field fee-waiver-question">
@@ -173,6 +174,7 @@ export function FilingFeeStep({ step, onGoToStep }: FilingFeeStepProps) {
               fillDate={state.fillDate}
               serverGaps={state.serverGaps}
               hideReasons={filedAndUnchanged}
+              storedUnchanged={scheduleUnchanged}
               newKey={newKey}
             />
           )}

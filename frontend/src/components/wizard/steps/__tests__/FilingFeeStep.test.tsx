@@ -808,6 +808,35 @@ describe("Form 103A's schedule, under installments", () => {
         expect(wayOuts()).toHaveLength(0);
       });
 
+      it('hides when an amount is edited and shows again when the loaded value is typed back', async () => {
+        serve(
+          record({ payment_choice: 'installments', installments: ANDRES, fill_date: '2026-10-24' })
+        );
+        renderPage();
+        await choice('installments');
+        expect(wayOuts()).toHaveLength(1);
+        await userEvent.clear(amountOf(1));
+        await userEvent.type(amountOf(1), '80.00');
+        expect(within(payment(2)).getByText(PAST)).toBeInTheDocument();
+        expect(wayOuts()).toHaveLength(0);
+        await userEvent.clear(amountOf(1));
+        await userEvent.type(amountOf(1), '84.50');
+        expect(wayOuts()).toHaveLength(1);
+      });
+
+      it('is not shown for a past date typed into a schedule that was never stored', async () => {
+        serve(record({ payment_choice: 'installments', fill_date: '2026-10-24' }));
+        renderPage();
+        await choice('installments');
+        await userEvent.click(
+          within(payment(1)).getByRole('radio', { name: FORM_103A_ON_OR_BEFORE })
+        );
+        await userEvent.type(dateOf(1), '10/01/2026');
+        await userEvent.type(amountOf(1), '84.50');
+        expect(within(payment(1)).getByText(/is before today/)).toBeVisible();
+        expect(wayOuts()).toHaveLength(0);
+      });
+
       it('has no axe violations while it shows', async () => {
         serve(
           record({ payment_choice: 'installments', installments: ANDRES, fill_date: '2026-10-24' })

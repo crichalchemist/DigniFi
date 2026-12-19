@@ -63,6 +63,8 @@ interface InstallmentRowsProps {
   serverGaps: ServerGaps;
   // Form 103A is filed and the schedule is as it loaded: no reason shows (FR-1 (c), H14)
   hideReasons?: boolean;
+  // The schedule is the stored one, as it loaded: only then does a past date name Mark as Filed (R25)
+  storedUnchanged?: boolean;
   newKey: () => string;
 }
 
@@ -103,6 +105,7 @@ export function InstallmentRows({
   fillDate,
   serverGaps,
   hideReasons = false,
+  storedUnchanged = false,
   newKey,
 }: InstallmentRowsProps) {
   const { sent, keys } = sentInstallments(rows);
@@ -123,14 +126,13 @@ export function InstallmentRows({
       ? typed.reduce((sum, amount) => sum + cents(amount), 0)
       : null;
 
-  // The way out of a past date shows once, under the first payment whose reason is that one
-  const pastIndex = hideReasons
-    ? -1
-    : rows.findIndex((row) =>
-        [rowGaps.get(row._key), ...(serverGaps.byKey[row._key] ?? [])].some(
-          (words) => words !== undefined && PAST_DATE_REASON.test(words)
-        )
-      );
+  // The way out of a past date shows once, under the first payment whose reason is that one, and
+  // only for the stored schedule, unchanged (R25). A server reason follows a sent schedule, which
+  // ends that, so only this check's reasons are read.
+  const pastIndex =
+    hideReasons || !storedUnchanged
+      ? -1
+      : rows.findIndex((row) => PAST_DATE_REASON.test(rowGaps.get(row._key) ?? ''));
   const [filedBefore, filedAfter] = FEE_PAST_DATE_FILED.split(COURT_FORMS_PHRASE);
 
   const change = (index: number, changes: Partial<InstallmentRow>) =>
