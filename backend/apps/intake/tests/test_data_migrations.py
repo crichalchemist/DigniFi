@@ -1617,3 +1617,54 @@ def test_review_moves_to_step_14_and_undoing_it_reads_12_on_postgres(migrate):
     assert after == {3: 3, 11: 11, 12: 14}
     assert undone == {12: 12, 13: 12, 14: 12}
     assert undone_old == 11
+
+
+MEANS_TEST_SHIFT = [("intake", "0060_shift_current_step_for_means_test")]
+BEFORE_MEANS_TEST = [("intake", "0059_shift_current_step_for_fee_and_exemptions")]
+
+
+def _run_the_means_test_shift(migrate):
+    """Sessions saved before step 14, read after 0060; then rows on Exempt property (13), Means
+    test (14) and Review (15) read after undoing it."""
+    apps = migrate(BEFORE_MEANS_TEST)
+    IntakeSession = apps.get_model("intake", "IntakeSession")
+    first = _session(apps)
+    before = {
+        step: IntakeSession.objects.create(
+            user_id=first.user_id, district_id=first.district_id, current_step=step
+        )
+        for step in (3, 13, 14)
+    }
+    apps = migrate(MEANS_TEST_SHIFT)
+    IntakeSession = apps.get_model("intake", "IntakeSession")
+    after = {
+        step: IntakeSession.objects.get(pk=row.pk).current_step for step, row in before.items()
+    }
+    new = {
+        step: IntakeSession.objects.create(
+            user_id=first.user_id, district_id=first.district_id, current_step=step
+        )
+        for step in (13, 14, 15)
+    }
+    apps = migrate(BEFORE_MEANS_TEST)
+    IntakeSession = apps.get_model("intake", "IntakeSession")
+    undone = {step: IntakeSession.objects.get(pk=row.pk).current_step for step, row in new.items()}
+    undone_old = IntakeSession.objects.get(pk=before[3].pk).current_step
+    return after, undone, undone_old
+
+
+def test_review_moves_to_step_15_and_undoing_it_reads_14(migrate):
+    after, undone, undone_old = _run_the_means_test_shift(migrate)
+    assert after == {3: 3, 13: 13, 14: 15}
+    # Means test and Review both read as the old Review; 13 stays 13
+    assert undone == {13: 13, 14: 14, 15: 14}
+    assert undone_old == 3
+
+
+@pytest.mark.postgres
+@ON_POSTGRES
+def test_review_moves_to_step_15_and_undoing_it_reads_14_on_postgres(migrate):
+    after, undone, undone_old = _run_the_means_test_shift(migrate)
+    assert after == {3: 3, 13: 13, 14: 15}
+    assert undone == {13: 13, 14: 14, 15: 14}
+    assert undone_old == 3

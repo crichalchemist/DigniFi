@@ -595,18 +595,18 @@ def test_update_step_bound_follows_the_wizards_step_count(filer, completed, monk
     # The refusal above would pass with the constant's value written in as a literal; moving the
     # constant is what proves the view reads it. The patch target is the name views.py imports.
     client, _ = filer
-    monkeypatch.setattr("apps.intake.views.WIZARD_STEP_COUNT", 15)
+    monkeypatch.setattr("apps.intake.views.WIZARD_STEP_COUNT", 16)
 
     accepted = client.post(
-        _session_url(completed, "update_step/"), {"current_step": 15}, format="json"
+        _session_url(completed, "update_step/"), {"current_step": 16}, format="json"
     )
     refused = client.post(
-        _session_url(completed, "update_step/"), {"current_step": 16}, format="json"
+        _session_url(completed, "update_step/"), {"current_step": 17}, format="json"
     )
 
     assert accepted.status_code == 200
     assert refused.status_code == 400
-    assert refused.data == {"current_step": ["Must be a whole number from 1 to 15."]}
+    assert refused.data == {"current_step": ["Must be a whole number from 1 to 16."]}
 
 
 @pytest.fixture
@@ -690,7 +690,9 @@ def test_a_completed_intake_lists_neither_step_even_with_no_answers(filer, distr
     # Any edit reopens a completed intake, so these gaps are listed only before Complete.
     _, user = filer
     session = IntakeSession.objects.create(user=user, district=district, status="completed")
-    assert {g.step for g in completion_gaps(session)}.isdisjoint({"filing_fee", "exemptions"})
+    assert {g.step for g in completion_gaps(session)}.isdisjoint(
+        {"filing_fee", "exemptions", "means_test"}
+    )
 
 
 def test_a_date_that_passes_after_complete_leaves_the_gaps_list_alone(
@@ -789,3 +791,66 @@ def test_the_waiver_branch_lists_its_lines_as_gates_on_an_unfinished_session(fil
     held = [g for g in completion_gaps(session) if g.step == "filing_fee"]
     assert [g.message for g in held] == waiver_gaps(fee)
     assert held and all(g.kind == Gap.GATE for g in held)
+
+
+def _above_median_in_progress(user):
+    from apps.eligibility.tests.means_cases import build_session
+
+    session = build_session(user, "above_median")
+    session.status = "in_progress"
+    session.save(update_fields=["status"])
+    return session
+
+
+def test_the_means_test_gates_sit_between_exempt_property_and_review(
+    filer, means_standards_2026, section_104_2025
+):
+    _, user = filer
+    session = _above_median_in_progress(user)
+    steps = [g.step for g in completion_gaps(session)]
+    assert "means_test" in steps
+    means = [i for i, step in enumerate(steps) if step == "means_test"]
+    assert means == list(range(min(means), max(means) + 1))
+    assert all(g.kind == Gap.GATE for g in completion_gaps(session) if g.step == "means_test")
+    after = steps[max(means) + 1 :]
+    assert "exemptions" not in after
+    assert (not after) or after[0] == "review" or "review" in after
+    before = steps[: min(means)]
+    assert "review" not in before
+
+
+def test_complete_refuses_a_missing_122a2_answer_by_step_means_test(
+    filer, means_standards_2026, section_104_2025
+):
+    client, user = filer
+    session = _above_median_in_progress(user)
+    errors = client.post(_session_url(session, "complete/")).json()["errors"]
+    assert any(e["step"] == "means_test" for e in errors)
+
+
+def test_a_completed_intake_lists_no_means_test_gate(filer, means_standards_2026, section_104_2025):
+    from apps.eligibility.tests.means_cases import build_session
+
+    _, user = filer
+    session = build_session(user, "above_median")
+    assert session.status == "completed"
+    assert "means_test" not in {g.step for g in completion_gaps(session)}
+
+
+def test_the_gaps_endpoint_leaves_the_means_test_table_untouched(
+    filer, means_standards_2026, section_104_2025
+):
+    from apps.eligibility.models import MeansTest
+
+    client, user = filer
+    session = _above_median_in_progress(user)
+    before = MeansTest.objects.count()
+
+    with CaptureQueriesContext(connection) as queries:
+        response = client.get(_session_url(session, "gaps/"))
+
+    assert response.status_code == 200
+    assert any(g["step"] == "means_test" for g in response.data["gaps"])
+    assert not _writes(queries)
+    assert MeansTest.objects.count() == before
+    assert getattr(session, "means_test", None) is None
