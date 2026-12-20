@@ -752,8 +752,8 @@ def test_an_unanswered_household_row_is_refused_in_the_income_steps_words_before
         reached.append("work_out")
         raise AssertionError("a 122A-2 figure was worked out")
 
-    monkeypatch.setattr("apps.eligibility.models.work_out", never)
-    monkeypatch.setattr("apps.eligibility.models.read_inputs", never)
+    monkeypatch.setattr("apps.eligibility.means_route.work_out", never)
+    monkeypatch.setattr("apps.eligibility.means_route.read_inputs", never)
 
     listed = api_client.get("/api/forms/packet/", {"session": above.pk})
     generated = api_client.post(
