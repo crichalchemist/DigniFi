@@ -43,7 +43,7 @@ function summaryBreakpoint(): number {
 }
 
 describe('the progress row', () => {
-  it('fourteen steps fit the numbered row with room to spare', () => {
+  it('fifteen steps fit the numbered row with room to spare', () => {
     const maxWidth = numberOf(ruleBody('.wizard-progress'), 'max-width');
     expect((maxWidth - 32) / WIZARD_STEPS.length).toBeGreaterThanOrEqual(COMPLETE_WITH_SPARE);
   });

@@ -127,7 +127,7 @@ export function WizardLayout({
             We'll guide you through the information needed to understand your options.
           </p>
         </div>
-        {/* Wider than the content column, so fourteen step names fit at the 16px text floor */}
+        {/* Wider than the content column, so fifteen step names fit at the 16px text floor */}
         <div className="wizard-progress">
           <ProgressIndicator steps={progressSteps} currentStep={currentStepNumber} />
         </div>

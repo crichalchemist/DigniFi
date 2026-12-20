@@ -841,10 +841,6 @@ export const REVIEW_SPOUSE_DEDUCTIONS = "Taken out of your spouse's pay, a month
 export const REVIEW_NO_ENTRIES = 'None';
 export const REVIEW_YES_NO: Record<YesNo, string> = { yes: 'Yes', no: 'No' };
 export const REVIEW_NOTHING_MISSING = 'Nothing is missing.';
-// Review's empty state, its second line (4i-i, I12): shown only with REVIEW_NOTHING_MISSING
-// DRAFT: counsel C-40
-export const REVIEW_NEXT_PAGES =
-  'After you complete your intake, one more page may ask questions for Form 122A-2.';
 export const REVIEW_GAPS_UNAVAILABLE =
   "We couldn't check what is still missing. Press Complete to try again.";
 

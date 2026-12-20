@@ -16,5 +16,6 @@ export const WIZARD_STEPS = [
   { number: 11, label: 'The last few years, part 2', key: 'last_few_years_2' },
   { number: 12, label: 'Filing fee', key: 'filing_fee' },
   { number: 13, label: 'Exempt property', key: 'exemptions' },
-  { number: 14, label: 'Review & Results', key: 'review' },
+  { number: 14, label: 'Means test', key: 'means_test' },
+  { number: 15, label: 'Review & Results', key: 'review' },
 ];

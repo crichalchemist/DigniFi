@@ -51,7 +51,7 @@ const LINK_PATTERNS: {
   {
     name: 'navigate(',
     pattern: /navigate\(\s*['"`](\/[^'"`$]*)/g,
-    sentinel: ['../pages/IntakeWizard.tsx', '/means-test'],
+    sentinel: ['../pages/IntakeWizard.tsx', '/forms'],
     floor: 15,
   },
   {
