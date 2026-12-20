@@ -11,9 +11,10 @@ import { server } from '../../test/mocks/server';
 import { PRIYA_ANSWERS, priyaPage, meansPage } from '../../test/fixtures/meansPage';
 import { useAutoSave } from '../useAutoSave';
 import { useMeansTestStep, type MeansStoppedOn } from '../useMeansTestStep';
-import { MEANS_NOT_AN_OPEN_DEBT } from '../../constants/copy';
+import { MEANS_NOT_AN_OPEN_DEBT, MEANS_TOO_LONG } from '../../constants/copy';
 import type { MeansPage, MeansTestUpdate } from '../../types/api';
-import type { PageState } from '../../pages/meansTest/pageState';
+import { firstMeansGap } from '../../pages/meansTest/meansTestGaps';
+import { gapStateOf, type PageState } from '../../pages/meansTest/pageState';
 
 const URL = 'http://localhost:8000/api/intake/sessions/:id/means-test/';
 const SESSION = 1;
@@ -362,7 +363,7 @@ describe('useMeansTestStep', () => {
     }
   );
 
-  it('a gone-row refusal reads the step again and keeps the typing', async () => {
+  it('a gone-row refusal on an autosave reads the step again, keeps the typing and moves no focus', async () => {
     const t = setup(richPage());
     await t.loaded();
     t.sim.refuse.set(0, { debts: [MEANS_NOT_AN_OPEN_DEBT] });
@@ -375,6 +376,8 @@ describe('useMeansTestStep', () => {
     expect(t.step().view.page?.outcome).toBe('no_presumption');
     expect(t.step().view.state?.answers.line_16).toBe('2301.00');
     expect(t.step().view.saveFailed).toBe(false);
+    // The re-read changed the result, but an autosave never moves focus (P2)
+    expect(t.step().view.resultFocus).toBe(0);
     // Autosave sends the refreshed answers again; the notice stays until the filer edits or presses
     await waitFor(() => expect(t.sim.puts).toHaveLength(2));
     expect(t.sim.puts[1].debts).toEqual([]);
@@ -382,13 +385,65 @@ describe('useMeansTestStep', () => {
     expect(t.step().view.notice).toBe('updated');
   });
 
-  it('a refused box keeps its sentence, and any other failure says the save failed', async () => {
+  it('a refusal that is no known box, and any other failure, says the save failed', async () => {
     const t = setup(richPage());
     await t.loaded();
     t.sim.refuse.set(0, { line_3_rows: { '0': { purpose: ['x'] } } });
     await t.answer('line_16', '2301.00');
     await waitFor(() => expect(t.step().view.saveFailed).toBe(true));
     expect(t.step().view.fieldErrors).toEqual({});
+  });
+
+  it('a refused box keeps its sentence and the save is not called failed', async () => {
+    const t = setup(richPage());
+    await t.loaded();
+    t.sim.refuse.set(0, { line_3_rows: { '0': { purpose: [MEANS_TOO_LONG] } } });
+    await t.answer('line_16', '2301.00');
+    await waitFor(() => expect(Object.keys(t.step().view.fieldErrors)).toHaveLength(1));
+    expect(t.step().view.fieldErrors).toEqual({ 'line_3:loaded-0': MEANS_TOO_LONG });
+    expect(t.step().view.saveFailed).toBe(false);
+  });
+
+  it('a press that stays on a gap clears the notice of an earlier press', async () => {
+    const t = setup(richPage());
+    await t.loaded();
+    t.sim.refuse.set(0, { debts: [MEANS_NOT_AN_OPEN_DEBT] });
+    await t.answer('line_16', '2301.00');
+    await waitFor(() => expect(t.step().view.notice).toBe('updated'));
+    await pause(60);
+    t.sim.tweak.set(1, (reply) => ({ ...reply, gap: 'A gap' }));
+    const leave = await t.press();
+    expect(leave.left).toBe(false);
+    expect(t.step().view.notice).toBeNull();
+    expect(t.step().view.page?.gap).toBe('A gap');
+  });
+
+  it("mayLeave stays when the browser's own copy has a gap and the reply has none", async () => {
+    const t = setup(richPage());
+    await t.loaded();
+    await t.edit((s) => ({ ...s, answers: { ...s.answers, line_16: null } }));
+    await waitFor(() => expect(t.sim.puts).toHaveLength(1));
+    await pause(60);
+    const { page, state } = t.step().view;
+    expect(firstMeansGap(gapStateOf(page!, state!))).not.toBeNull();
+    expect(page!.gap).toBeNull();
+    const leave = await t.press();
+    expect(leave.left).toBe(false);
+    expect(t.step().view.notice).toBeNull();
+  });
+
+  it('a reply that says the form no longer applies sends nothing more', async () => {
+    const t = setup(richPage());
+    await t.loaded();
+    t.sim.tweak.set(0, (reply) => ({ ...reply, applies: false, outcome: 'at_or_below_median' }));
+    await t.answer('line_16', '2301.00');
+    await waitFor(() => expect(t.step().movesOnWithoutSave).toBe(true));
+    await pause(150);
+    expect(t.sim.puts).toHaveLength(1);
+    expect(t.step().body).toBeNull();
+    // A save asked for with no body sends nothing
+    await act(async () => void (await t.step().save(null as never)));
+    expect(t.sim.puts).toHaveLength(1);
   });
 
   it('mayLeave stays on a gap, stops once on a changed result, then goes', async () => {

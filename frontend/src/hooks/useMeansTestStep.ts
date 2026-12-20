@@ -203,9 +203,6 @@ export function useMeansTestStep(
           savedAbove: aboveLine43(pageFromReply(reply)),
           notice: 'updated',
         }));
-        if (reply.applies === true && reply.outcome !== stoppedOn.current?.outcome) {
-          setResultFocus((count) => count + 1);
-        }
       } catch {
         patch((s) => ({ ...s, saveFailed: true }));
       }
@@ -216,7 +213,8 @@ export function useMeansTestStep(
 
   const save = async (body: MeansTestBody): Promise<MeansTestBody | void> => {
     const before = latest.current;
-    if (sessionId === undefined || before === null) return;
+    // No body, no questions: nothing to send
+    if (body === null || sessionId === undefined || before === null) return;
     // The controls hold still while a press saves, so this is what the body was built from
     const { page, state: sent } = before;
     const mine = beginSave();
@@ -252,9 +250,10 @@ export function useMeansTestStep(
       state: withLatestIntake(adoptRefs(s.state, sent, reply), reply),
       savedAbove: aboveLine43(landedState),
     }));
-    // A reply that says the form no longer applies has no body to hold: null is what bodyOf gives
+    // A reply that says the form no longer applies has no body to hold: null is what bodyOf gives,
+    // and returning it as well makes useAutoSave keep the same copy as the one landed here
     mine.landed(copy as MeansTestBody);
-    return copy ?? undefined;
+    return copy as MeansTestBody;
   };
 
   /**
@@ -271,11 +270,11 @@ export function useMeansTestStep(
     const gap =
       page.applies === true &&
       (firstMeansGap(gapStateOf(page, state)) !== null || page.gap !== null);
-    if (gap) return false;
-    patch((s) => ({ ...s, notice: differs ? 'changed' : null }));
-    if (!differs) return true;
-    stoppedOn.current = { sessionId, outcome: page.outcome };
-    return false;
+    // A press clears the last notice; only a stop on a changed result sets one
+    const stops = differs && !gap;
+    patch((s) => ({ ...s, notice: stops ? 'changed' : null }));
+    if (stops) stoppedOn.current = { sessionId, outcome: page.outcome };
+    return !gap && !stops;
   };
 
   const state = step.state;
