@@ -457,9 +457,10 @@ describe('The last few years, part 2', () => {
     }
   });
 
-  it("shows line 20's Other box only while Other is ticked, and keeps hidden words behind one line", async () => {
+  // One test a case: each renders the whole step, and three in one test passed vitest's 5 s limit (DIG-639)
+  it("shows line 20's Other box only while Other is ticked", async () => {
     const user = userEvent.setup();
-    const empty = render(<Harness initial={{ l20_answer: 'yes', l20_rows: [{ _key: 'a' }] }} />);
+    render(<Harness initial={{ l20_answer: 'yes', l20_rows: [{ _key: 'a' }] }} />);
     const account = row(20, 'Account 1');
     for (const [i, words] of formText.FORM_107_L20_KINDS.entries()) {
       const tick = within(account).getByRole('checkbox', { name: words });
@@ -472,9 +473,11 @@ describe('The last few years, part 2', () => {
     expect(within(account).queryByRole('textbox', { name: 'Other' })).toBeNull();
     await user.click(within(account).getByRole('checkbox', { name: 'Other' }));
     expect(within(account).getByRole('textbox', { name: 'Other' })).toBeInTheDocument();
-    empty.unmount();
+  });
 
-    const kept = render(
+  it("keeps line 20's Other words behind one line, and Show keeps the box while they are cleared", async () => {
+    const user = userEvent.setup();
+    render(
       <Harness
         initial={{
           l20_answer: 'yes',
@@ -492,9 +495,11 @@ describe('The last few years, part 2', () => {
     expect(
       within(row(20, 'Account 1')).getByRole('textbox', { name: 'Other' })
     ).toBeInTheDocument();
-    kept.unmount();
+  });
 
-    // Unticking Other never clears the words: they wait behind the line again (T5-OTHER)
+  // Unticking Other never clears the words: they wait behind the line again (T5-OTHER)
+  it("keeps line 20's Other words when Other is unticked", async () => {
+    const user = userEvent.setup();
     const unticked = vi.fn();
     render(
       <Harness
