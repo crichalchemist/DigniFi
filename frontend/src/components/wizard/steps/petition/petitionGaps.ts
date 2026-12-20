@@ -2,10 +2,10 @@
  * Continue's copy of the gates in `petition_step_gaps` (apps/intake/petition.py): the first yes/no
  * a step asks that is still unanswered, in the server's words and order (step 1's seven, the Assets
  * step's hazard, Amounts Owed's line 16 and Supp questions, Contracts & Leases' rent and eviction),
- * and of step 12's gates and details (`review_answer_gaps`, apps/intake/review.py). Steps 1-7's
+ * and of step 14's gates and details (`review_answer_gaps`, apps/intake/review.py). Steps 1-7's
  * details never hold Continue (spec §5.7), so only their gates are copied; Review lists those
  * details from the server. test_petition_frontend_copy.py pins the sentences and the row nouns,
- * test_review_frontend_copy.py step 12's.
+ * test_review_frontend_copy.py step 14's.
  */
 import {
   PETITION_GATE_DEBT_NATURE,
@@ -162,7 +162,7 @@ export function debtNatureGap(answers: PetitionAnswers): string | null {
 }
 
 /**
- * The keys step 12 asks, in PETITION_STEP_OF_KEY's order; the exigent choice's explanation is never asked (I6).
+ * The keys step 14 asks, in PETITION_STEP_OF_KEY's order; the exigent choice's explanation is never asked (I6).
  * Pinned to the server by test_review_frontend_copy.py.
  */
 export const REVIEW_ANSWER_KEYS = [
@@ -180,7 +180,7 @@ const blank = (value: string | null | undefined) =>
   value === null || value === undefined || value.trim() === '';
 
 /**
- * Step 12's open gaps (review.py's `review_answer_gaps`), in the server's order: the three gates,
+ * Step 14's open gaps (review.py's `review_answer_gaps`), in the server's order: the three gates,
  * line 15's detail, then the preparer's name. The too-long detail is judged on length alone, since
  * the browser can't run `check()` (R-15).
  */

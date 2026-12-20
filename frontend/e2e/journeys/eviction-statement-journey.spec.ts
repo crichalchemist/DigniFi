@@ -95,12 +95,10 @@ test.describe('Eviction statement — Form 101A', () => {
     await wizard.walkLastFewYears1(RENTER);
     await wizard.walkLastFewYears2(RENTER);
 
+    await filingFee.answer(wizard, RENTER.filing_fee.payment_choice);
+    await exemptions.answer(wizard, RENTER.exemptions);
     await wizard.fillReview(RENTER.review);
     await wizard.completeIntake();
-
-    await filingFee.answer(RENTER.filing_fee.payment_choice);
-    await exemptions.answer(RENTER.exemptions);
-    await page.waitForURL('**/forms');
 
     // James's 16 forms (Form 108 among them, for his car loan) and Form 101A
     await dashboard.generateAllForms(17);

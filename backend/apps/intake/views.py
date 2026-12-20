@@ -26,7 +26,7 @@ from apps.forms.services.exemption_items import exemption_items
 from .asset_lines import asset_step_gaps
 from .claims import claim_step_gaps
 from .completion import WIZARD_STEP_COUNT, Gap, completion_gaps
-from .exemptions import ordered_claims
+from .exemptions import exempt_states, ordered_claims
 from .filing_fee import fee_reply, filing_fee_information, form_103a_filed
 from .locking import lock_session
 from .means_page import means_page, save_means_answers
@@ -500,11 +500,12 @@ class IntakeSessionViewSet(viewsets.ModelViewSet):
         """GET or PUT /api/intake/sessions/{id}/filing-fee/ (3f spec §6.5).
 
         In any status. A PUT checks what it sends before it takes the session lock, then sets
-        only those answers, and never reopens a completed intake: how the fee is paid is not
-        intake data. Both reply with every answer (the schedule and the tick lists as lists),
-        information and information_gap, fee (the Chapter 7 fee in force, or null while none
-        is), fill_date (the day the page checks the schedule against, ISO) and form_103a_filed
-        (true when this session's Form 103A is marked filed; reply only, never an answer).
+        only those answers, and reopens a completed intake when it carries any, since Complete
+        waits for the Filing fee step (DIG-623). Both reply with every answer (the schedule and
+        the tick lists as lists), information and information_gap, fee (the Chapter 7 fee in
+        force, or null while none is), fill_date (the day the page checks the schedule against,
+        ISO) and form_103a_filed (true when this session's Form 103A is marked filed; reply
+        only, never an answer).
         """
         session = self.get_object()  # another user's session is a 404
         if request.method == "PUT":
@@ -519,6 +520,8 @@ class IntakeSessionViewSet(viewsets.ModelViewSet):
                     else:
                         setattr(row, name, value)
                 row.save()
+                if serializer.validated_data:
+                    session.reopen()
         row = FilingFee.objects.filter(session=session).first() or FilingFee(session=session)
         information, gap = filing_fee_information(session)
         return Response(
@@ -537,11 +540,11 @@ class IntakeSessionViewSet(viewsets.ModelViewSet):
         """GET or PUT /api/intake/sessions/{id}/exemptions/ (3g1 spec §5).
 
         In any status. A PUT sets only the answers it sends (and clears 3-1 once line 3 is No)
-        and saves the whole claim list when it sends one, under the session lock, and never reopens a completed intake: Schedule C's
-        answers are not intake data. The PUT also saves Form 101 line 17's estimate (I5), which
-        Form 101's `requires` reads live, so it never reopens a completed intake either. Both
-        reply with the answers, the claims, the property list and the list of laws in force (or
-        why there is none).
+        and saves the whole claim list when it sends one, under the session lock. A save that
+        carries any key reopens a completed intake, since Complete waits for the Exempt property
+        step (DIG-623); a refused save and an empty body reopen nothing. The PUT also saves Form
+        101 line 17's estimate (I5). Both reply with the answers, the claims, the property list
+        and the list of laws in force (or why there is none).
         """
         session = self.get_object()  # another user's session is a 404
         try:
@@ -613,14 +616,31 @@ class IntakeSessionViewSet(viewsets.ModelViewSet):
                 answers.save()
                 if claims is not None:
                     rows = []
+                    stored_claims = {
+                        c.pk: c for c in ExemptionClaim.objects.filter(session=session)
+                    }
+                    listed = {item.id for item in exemption_items(session)}
                     for claim in claims:
                         row = dict(claim)
                         if "asset" in row:
                             row["asset_id"] = row.pop("asset")
+                        old = stored_claims.get(row.get("id"))
+                        # An id naming no row of the session saves as a new claim, as no property
+                        sent = (
+                            row["asset_id"] if "asset_id" in row else getattr(old, "asset_id", None)
+                        )
+                        if sent in listed:
+                            row["had_property"] = True
+                        elif old is not None and old.asset_id not in listed:
+                            row["had_property"] = old.had_property
+                        else:
+                            row["had_property"] = False
                         rows.append(row)
                     sent_claims = _save_rows_by_id(
                         session, ExemptionClaim, rows, scoped={"asset_id": AssetInfo}
                     )
+                if data:
+                    session.reopen()
         session = IntakeSession.objects.get(pk=session.pk)
         answers = ExemptionAnswers.objects.filter(session=session).first()
         items = exemption_items(session)
@@ -648,6 +668,7 @@ class IntakeSessionViewSet(viewsets.ModelViewSet):
                             else str(Decimal(str(claim.amount)).quantize(Decimal("0.01")))
                         ),
                         "short_description": claim.short_description,
+                        "item_gone": claim.asset_id not in item_ids and claim.had_property,
                     }
                     for claim in stored
                 ],
@@ -670,6 +691,10 @@ class IntakeSessionViewSet(viewsets.ModelViewSet):
                     }
                 ),
                 "catalog_gap": None if catalog is not None else "no_table",
+                # Your Plans shows these, so a save hands over the new ones (the session read's shape)
+                "intention_exempt": {
+                    str(pk): state for pk, state in exempt_states(session).items()
+                },
             }
         )
 

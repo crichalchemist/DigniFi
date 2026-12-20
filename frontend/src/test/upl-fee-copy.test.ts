@@ -54,6 +54,8 @@ const APPROVED: Record<string, string> = {
   FEE_ROW_DATE_MISSING: 'Type the date for payment {n}.',
   FEE_ROW_DATE_SHAPE: 'A date is written as MM/DD/YYYY. Check the date for payment {n}.',
   FEE_ROW_DATE_PAST: 'The date for payment {n} is before today.',
+  FEE_PAST_DATE_FILED:
+    "If you already gave Form 103A to the court, mark it as filed on the Your Court Forms page. Its past dates won't stop you after that.",
   FEE_ROW_DATE_LATE:
     "The date for payment {n} is more than 120 days after today. DigniFi counts from today because it doesn't know the day you will file.",
   FEE_BUSINESS_DAY_WEEKEND: 'Form 103A asks for business days. {date} is a {weekday}.',
@@ -67,7 +69,7 @@ const APPROVED: Record<string, string> = {
   FEE_INSTALLMENT_INTRO:
     "Form 103A asks for the payments you propose. DigniFi doesn't fill them in for you.",
   FEE_INSTALLMENT_LATER:
-    'You can leave the payments for later. DigniFi prepares Form 103A once they are filled in.',
+    'You can leave the payments for later and go on to the next step. Fill them in before you press Complete.',
   FEE_INSTALLMENT_ROW: 'Payment {n}',
   FEE_INSTALLMENT_ADD: 'Add a payment',
   FEE_INSTALLMENT_REMOVE: 'Remove payment {n}',
@@ -114,6 +116,7 @@ const PLACEHOLDERS: Record<string, string[]> = {
   FEE_ROW_DATE_MISSING: ['n'],
   FEE_ROW_DATE_SHAPE: ['n'],
   FEE_ROW_DATE_PAST: ['n'],
+  FEE_PAST_DATE_FILED: [],
   FEE_ROW_DATE_LATE: ['n'],
   FEE_BUSINESS_DAY_WEEKEND: ['date', 'weekday'],
   FEE_BUSINESS_DAY_HOLIDAY: ['date', 'holiday'],
@@ -139,8 +142,8 @@ const PLACEHOLDERS: Record<string, string[]> = {
 
 describe("The fee page's sentences are the owner's approved words", () => {
   it('checks the 29 word constants of OC section 2 and the Part 3 note', () => {
-    // 14 from Tasks 3-4, 15 from this task, so a table that lost a name can't pass quietly
-    expect(Object.keys(APPROVED)).toHaveLength(30);
+    // 14 from Tasks 3-4, 15 from Task 4h, one from DIG-623, so a table that lost a name can't pass quietly
+    expect(Object.keys(APPROVED)).toHaveLength(31);
   });
 
   it.each(Object.entries(APPROVED))('%s is the owner words', (name, words) => {

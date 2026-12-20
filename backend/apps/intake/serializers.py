@@ -1840,7 +1840,7 @@ def _in_form_order(choices: tuple[str, ...], ticks: list[str] | None) -> list[st
 
 
 class FilingFeeSerializer(serializers.Serializer):
-    """The filing-fee page's answers (3f spec §6.5): Form 101 line 8, Form 103A's schedule and
+    """The Filing fee step's answers (3f spec §6.5): Form 101 line 8, Form 103A's schedule and
     Form 103B's own lines. A PUT sets only the keys it sends. DRF drops an unknown key
     silently, so validate() refuses it by name: a page that sent an answer under the wrong
     name gets a 400 instead of losing it. Each schedule row and each tick list is checked for
@@ -1913,7 +1913,7 @@ class FilingFeeSerializer(serializers.Serializer):
         required=False,
     )
     # Checked as sent, untrimmed (R1-7), and with no max_length, so DRF's own length sentence
-    # never reaches the page: _fee_amount refuses in the page's words (4h-13).
+    # never reaches the step: _fee_amount refuses in the step's words (4h-13).
     paid_amount = serializers.CharField(allow_blank=True, required=False, trim_whitespace=False)
     promised_amount = serializers.CharField(allow_blank=True, required=False, trim_whitespace=False)
     someone_paid_amount = serializers.CharField(
@@ -1998,8 +1998,8 @@ NO_CLAIMS_AND_CLAIMS_REFUSAL = "You can't be claiming no property and also claim
 
 
 class ExemptionClaimSerializer(serializers.Serializer):
-    """One claim on Schedule C's page (3g1 spec §5.3). Every answer may be missing, for the
-    page's gaps to name; only a value no answer can have is refused. The catalog's law keys
+    """One claim on the Exempt property step (3g1 spec §5.3). Every answer may be missing, for the
+    step's gaps to name; only a value no answer can have is refused. The catalog's law keys
     come in through the context (`law_keys`), so a law not on the list in force is a 400."""
 
     id = serializers.IntegerField(required=False, allow_null=True)

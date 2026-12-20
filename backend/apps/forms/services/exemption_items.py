@@ -2,7 +2,7 @@
 prints in its portion box, and whether its name fits Schedule C's description box (3g1 B6, B12,
 B13, B16).
 
-Worked out from A/B's own schema and index, so the line a filer sees on the exemptions page is
+Worked out from A/B's own schema and index, so the line a filer sees on the Exempt property step is
 the one printed on A/B, a sheet's number included.
 
 It also says what Schedule C prints (3g2): `exemption_rows` turns the filer's claims into the rows
@@ -152,7 +152,7 @@ def _law_words(text: str) -> str:
 def law_lines(text: str) -> tuple[str, str, str, str]:
     """A law across Schedule C's four law lines (R4): each line the longest run of whole words
     left that fits it. A law with words left over goes whole on line 1, which check() refuses on
-    every row, as fits_law and the exemptions page do (PL-16), so no line prints below a blank
+    every row, as fits_law and the Exempt property step do (PL-16), so no line prints below a blank
     one."""
     words = _law_words(text)
     lines, rest = split_into_boxes(words, SCHEDULE_C, LAW_LINE, 4)

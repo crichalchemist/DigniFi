@@ -21,7 +21,7 @@ export function chicagoToday(now: Date = new Date()): { year: number; month: num
 
 /**
  * The first business day on or after Chicago's day plus `days`, as MM/DD/YYYY: the date a journey
- * types for a Form 103A payment (R-9). It uses the page's own rule, and throws past +120 days.
+ * types for a Form 103A payment (R-9). It uses the Filing fee step's own rule, and throws past +120 days.
  */
 export function businessDayAfter(days: number, now: Date = new Date()): string {
   const { year, month, day } = chicagoToday(now);

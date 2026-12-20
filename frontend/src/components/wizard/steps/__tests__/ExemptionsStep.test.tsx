@@ -1,24 +1,27 @@
 /**
- * The exemptions page (3g1 spec §5.4). Business intent: the filer answers Schedule C's line 1,
- * line 3 and "not claiming" in the form's words, nothing is chosen for them, Continue waits on the
- * first gap, and a save that fails never sends them on.
+ * The exempt property step (3g1 spec §5.4, wizard step 13). Business intent: the filer answers
+ * Schedule C's line 1, line 3 and "not claiming" in the form's words, nothing is chosen for them,
+ * Continue waits on the first gap, a save that fails never sends them on, and what the step shows
+ * is what the server holds.
  */
-import { fireEvent, render, screen, within } from '@testing-library/react';
+import { readFileSync } from 'node:fs';
+import { resolve } from 'node:path';
+import { act, fireEvent, renderHook, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { MemoryRouter, Routes, Route } from 'react-router-dom';
 import { http, HttpResponse } from 'msw';
-import { server } from '../../test/mocks/server';
-import { IntakeProvider } from '../../context/IntakeContext';
-import { ExemptionsPage } from '../ExemptionsPage';
+import { server } from '../../../../test/mocks/server';
+import { renderEndpointStep } from '../../../../test/endpointStepHarness';
+import { useExemptionsStep } from '../../../../hooks/useExemptionsStep';
+import { ExemptionsStep } from '../ExemptionsStep';
 import {
   EXEMPTIONS_LINE_1_QUESTION,
   EXEMPTIONS_LINE_1_WORDS,
   EXEMPTIONS_LINE_3_QUESTION,
   EXEMPTIONS_LINE_3_1_QUESTION,
   FORM_101_LINE_17,
-} from '../../constants/formText';
-import { AMOUNT_NEGATIVE, AMOUNT_NOT_A_NUMBER, AMOUNT_TOO_LARGE } from '../../constants/copy';
-import { EXEMPTIONS_FAIR_MARKET_WORDS } from '../../constants/formText';
+} from '../../../../constants/formText';
+import { AMOUNT_NEGATIVE, AMOUNT_NOT_A_NUMBER, AMOUNT_TOO_LARGE } from '../../../../constants/copy';
+import { EXEMPTIONS_FAIR_MARKET_WORDS } from '../../../../constants/formText';
 import {
   EXEMPTIONS_ADD_CLAIM,
   EXEMPTIONS_ANOTHER_LAW,
@@ -27,7 +30,10 @@ import {
   EXEMPTIONS_CLAIM_NUMBER,
   EXEMPTIONS_CLAIMS_HEADING,
   EXEMPTIONS_DESCRIPTION_DOESNT_FIT,
+  EXEMPTIONS_INTRO,
   EXEMPTIONS_DOLLAR_AMOUNT,
+  EXEMPTIONS_FEDERAL_LAWS,
+  EXEMPTIONS_ILLINOIS_LAWS,
   EXEMPTIONS_LAWS_HEADING,
   EXEMPTIONS_LINE_17_GAP,
   EXEMPTIONS_LINE_17_LEAD,
@@ -54,9 +60,15 @@ import {
   EXEMPTION_LAW_SUMMARIES,
   EXEMPTION_NO_LIMIT,
   EXEMPTION_TOTAL_FAIR_MARKET,
-} from '../../constants/copy';
-import { UPL_EXEMPTION_DISCLAIMER } from '../../constants/upl';
-import type { ExemptionClaim, ExemptionItem, ExemptionLaw, Exemptions } from '../../types/api';
+} from '../../../../constants/copy';
+import { UPL_EXEMPTION_DISCLAIMER } from '../../../../constants/upl';
+import type {
+  ExemptionClaim,
+  ExemptionItem,
+  ExemptionLaw,
+  Exemptions,
+  ExemptState,
+} from '../../../../types/api';
 
 const URL = 'http://localhost:8000/api/intake/sessions/:id/exemptions/';
 
@@ -82,6 +94,7 @@ function record(overrides: Partial<Exemptions> = {}): Exemptions {
       ],
     },
     catalog_gap: null,
+    intention_exempt: {},
     ...overrides,
   };
 }
@@ -102,40 +115,19 @@ function serve(saved: Exemptions, putStatus = 200) {
   return sent;
 }
 
-/** Serve `saved`, holding each PUT until the returned function is called */
-function serveHeld(saved: Exemptions) {
-  let release = () => {};
-  const held = new Promise<void>((resolve) => {
-    release = resolve;
-  });
-  server.use(
-    http.get(URL, () => HttpResponse.json(saved)),
-    http.put(URL, async () => {
-      await held;
-      return HttpResponse.json(saved);
-    })
-  );
-  return () => release();
-}
+// What reached the caller after each save: Your Plans shows these
+let exemptStates: Record<string, ExemptState>[] = [];
 
 function renderPage() {
-  localStorage.setItem('current_session_id', '1');
-  return render(
-    <MemoryRouter initialEntries={['/exemptions']}>
-      <IntakeProvider>
-        <Routes>
-          <Route path="/exemptions" element={<ExemptionsPage />} />
-          <Route
-            path="/means-test"
-            element={<div>Form 122A-2: Chapter 7 Means Test Calculation</div>}
-          />
-        </Routes>
-      </IntakeProvider>
-    </MemoryRouter>
+  exemptStates = [];
+  return renderEndpointStep(
+    (sessionId: number | undefined, shown: boolean) =>
+      useExemptionsStep(sessionId, shown, () => (states) => exemptStates.push(states)),
+    ExemptionsStep
   );
 }
 
-// The h1 shows before the read returns, so wait for a line 1 radio first
+// The loading sentence shows before the read returns, so wait for a line 1 radio first
 const ready = () => screen.findByRole('radio', { name: EXEMPTIONS_LINE_1_WORDS.federal });
 const group = (question: string) =>
   screen.getByRole('group', { name: (name) => name.startsWith(question) });
@@ -143,19 +135,40 @@ const radio = (question: string, name: string) =>
   within(group(question)).getByRole('radio', { name });
 const pressContinue = () => userEvent.click(screen.getByRole('button', { name: 'Continue' }));
 
-describe('ExemptionsPage', () => {
+describe('ExemptionsStep', () => {
   it('shows nothing to answer until the saved answers are read, and offers Try again when the read fails', async () => {
     server.use(http.get(URL, () => HttpResponse.json({ detail: 'Bad request' }, { status: 400 })));
     renderPage();
-    expect(
-      await screen.findByRole('heading', { level: 1, name: EXEMPTIONS_TITLE })
-    ).toBeInTheDocument();
+    // Until the read answers, the heading and the loading sentence show, the sentence in the
+    // step's one status so a screen reader hears the wait
+    expect(screen.getByRole('heading', { level: 3, name: EXEMPTIONS_TITLE })).toBeInTheDocument();
+    expect(screen.getAllByRole('status')).toHaveLength(1);
+    expect(screen.getByRole('status')).toHaveTextContent('Loading your information...');
+    expect(screen.queryByText(EXEMPTIONS_INTRO)).not.toBeInTheDocument();
+    expect(await screen.findByText(EXEMPTIONS_INTRO)).toBeInTheDocument();
     expect(screen.queryByRole('radio')).not.toBeInTheDocument();
     expect(await screen.findByRole('alert')).toHaveTextContent(EXEMPTIONS_READ_FAILED);
+    expect(screen.queryByText('Loading your information...')).not.toBeInTheDocument();
 
     serve(record());
     await userEvent.click(screen.getByRole('button', { name: 'Try again' }));
     expect(await ready()).toBeInTheDocument();
+  });
+
+  // Q-C, Q-D: the wizard pads and centres its own column, and the law list's h5s are as large as
+  // the h3s they were
+  it('draws no page column of its own, and sizes the law list headings as the h3 was', async () => {
+    serve(record());
+    const { container } = renderPage();
+    await ready();
+    expect(container.querySelector('.filing-fee-page')).toBeNull();
+    const headings = Array.from(container.querySelectorAll('h5'));
+    expect(headings).toHaveLength(2);
+    for (const heading of headings) expect(heading).toHaveClass('law-list-heading');
+    const css = readFileSync(resolve(__dirname, '../../../../styles/global.css'), 'utf8');
+    expect(css).toMatch(
+      /\.law-list-heading\s*\{[^}]*font-size:\s*var\(--text-h3\);[^}]*font-weight:\s*500;/
+    );
   });
 
   it("asks line 1 in the form's words with neither choice selected", async () => {
@@ -215,7 +228,7 @@ describe('ExemptionsPage', () => {
       screen.queryByRole('group', { name: (n) => n.startsWith(EXEMPTIONS_LINE_3_1_QUESTION) })
     ).not.toBeInTheDocument();
     await pressContinue();
-    await screen.findByText('Form 122A-2: Chapter 7 Means Test Calculation');
+    await screen.findByText('moved on');
     expect(sent[0].line_3_1).toBeNull();
   });
 
@@ -274,7 +287,7 @@ describe('ExemptionsPage', () => {
     );
     expect(screen.getByRole('button', { name: 'Continue' })).toBeEnabled();
     await pressContinue();
-    await screen.findByText('Form 122A-2: Chapter 7 Means Test Calculation');
+    await screen.findByText('moved on');
     expect(sent[0]).toMatchObject({ funds_available: 'no' });
   });
 
@@ -334,7 +347,7 @@ describe('ExemptionsPage', () => {
     await userEvent.click(screen.getByRole('button', { name: EXEMPTIONS_NOT_CLAIMING_BUTTON }));
     await userEvent.click(radio(EXEMPTIONS_LINE_3_QUESTION, 'No'));
     await pressContinue();
-    await screen.findByText('Form 122A-2: Chapter 7 Means Test Calculation');
+    await screen.findByText('moved on');
     expect(sent).toEqual([
       {
         line_1: 'state_and_federal',
@@ -356,32 +369,8 @@ describe('ExemptionsPage', () => {
     await userEvent.click(radio(EXEMPTIONS_LINE_3_QUESTION, 'No'));
     await pressContinue();
     expect(await screen.findByRole('alert')).toHaveTextContent(EXEMPTIONS_SAVE_FAILED);
-    expect(
-      screen.queryByText('Form 122A-2: Chapter 7 Means Test Calculation')
-    ).not.toBeInTheDocument();
+    expect(screen.queryByText('moved on')).not.toBeInTheDocument();
     expect(screen.queryByText('Statement of Financial Affairs')).not.toBeInTheDocument();
-  });
-
-  it('holds "not claiming" and the line answers still while the save is on its way', async () => {
-    // An answer changed after Continue would be lost when the page moves on
-    const release = serveHeld(record());
-    renderPage();
-    await ready();
-    await userEvent.click(radio(EXEMPTIONS_LINE_1_QUESTION, EXEMPTIONS_LINE_1_WORDS.federal));
-    await userEvent.click(screen.getByRole('button', { name: EXEMPTIONS_NOT_CLAIMING_BUTTON }));
-    await userEvent.click(radio(EXEMPTIONS_LINE_3_QUESTION, 'Yes'));
-    await userEvent.click(radio(EXEMPTIONS_LINE_3_1_QUESTION, 'No'));
-    await pressContinue();
-    for (const control of [
-      radio(EXEMPTIONS_LINE_1_QUESTION, EXEMPTIONS_LINE_1_WORDS.state_and_federal),
-      screen.getByRole('button', { name: EXEMPTIONS_NOT_CLAIMING_BUTTON }),
-      radio(EXEMPTIONS_LINE_3_QUESTION, 'No'),
-      radio(EXEMPTIONS_LINE_3_1_QUESTION, 'Yes'),
-    ]) {
-      expect(control).toBeDisabled();
-    }
-    release();
-    await screen.findByText('Form 122A-2: Chapter 7 Means Test Calculation');
   });
 
   it('says so in place of the laws when no list of laws is in force', async () => {
@@ -438,7 +427,7 @@ const optionTexts = (select: HTMLElement) =>
   Array.from((select as HTMLSelectElement).options).map((option) => option.text);
 const numbered = (template: string, n: number) => template.replace('{n}', String(n));
 
-describe('ExemptionsPage claims', () => {
+describe('ExemptionsStep claims', () => {
   it('lists every law once, Illinois then federal, with its summary and limit', async () => {
     serve(fullRecord());
     renderPage();
@@ -555,7 +544,7 @@ describe('ExemptionsPage claims', () => {
   });
 
   it('keeps the law and amount of a claim whose property left Schedule A/B, and says so', async () => {
-    serve(fullRecord({ claims: [claimOf({ id: 5, asset: null })] }));
+    serve(fullRecord({ claims: [claimOf({ id: 5, asset: null, item_gone: true })] }));
     renderPage();
     await ready();
     expect(screen.getByText(EXEMPTION_ITEM_GONE)).toBeInTheDocument();
@@ -602,7 +591,7 @@ describe('ExemptionsPage claims', () => {
     ).not.toBeInTheDocument();
     expect(screen.getByLabelText(EXEMPTIONS_PROPERTY_LABEL)).toHaveValue('11');
     await pressContinue();
-    await screen.findByText('Form 122A-2: Chapter 7 Means Test Calculation');
+    await screen.findByText('moved on');
     expect((sent[0].claims as ExemptionClaim[]).map((claim) => claim.id)).toEqual([1]);
   });
 
@@ -686,7 +675,7 @@ describe('ExemptionsPage claims', () => {
     await ready();
     await answerLines();
     await pressContinue();
-    await screen.findByText('Form 122A-2: Chapter 7 Means Test Calculation');
+    await screen.findByText('moved on');
     expect(sent[0].claims).toEqual([
       {
         id: 7,
@@ -720,7 +709,7 @@ describe('ExemptionsPage claims', () => {
     expect(screen.getByRole('heading', { name: EXEMPTIONS_CLAIMS_HEADING })).toBeInTheDocument();
     await answerLines();
     await pressContinue();
-    await screen.findByText('Form 122A-2: Chapter 7 Means Test Calculation');
+    await screen.findByText('moved on');
     expect(sent[0].claims).toEqual([
       {
         id: 9,
@@ -747,7 +736,7 @@ describe('ExemptionsPage claims', () => {
     expect(totals.getByText('Amounts entered under this law: $0.00')).toBeInTheDocument();
     expect(totals.getByText(EXEMPTION_TOTAL_FAIR_MARKET.replace('{n}', '1'))).toBeInTheDocument();
     await pressContinue();
-    await screen.findByText('Form 122A-2: Chapter 7 Means Test Calculation');
+    await screen.findByText('moved on');
     expect((sent[0].claims as ExemptionClaim[])[0]).toMatchObject({
       amount_kind: 'fair_market_value',
       amount: null,
@@ -755,7 +744,7 @@ describe('ExemptionsPage claims', () => {
   });
 
   it('calls a stored claim gone only when its property was gone as the page opened', async () => {
-    serve(fullRecord({ claims: [claimOf({ id: 5, asset: null })] }));
+    serve(fullRecord({ claims: [claimOf({ id: 5, asset: null, item_gone: true })] }));
     renderPage();
     await ready();
     await userEvent.click(radio(EXEMPTIONS_LINE_1_QUESTION, EXEMPTIONS_LINE_1_WORDS.federal));
@@ -772,33 +761,9 @@ describe('ExemptionsPage claims', () => {
     expect(screen.queryByText(EXEMPTION_ITEM_GONE)).not.toBeInTheDocument();
     expect(screen.getByRole('status')).toHaveTextContent(EXEMPTION_GAP_CHOOSE_ITEM);
   });
-
-  it('holds every claim control still while the save is on its way', async () => {
-    // An edit made after Continue would be dropped when the page moves on, and a refusal could
-    // land on a row the filer had removed
-    const release = serveHeld(
-      fullRecord({ claims: [claimOf({ id: 1, asset: 11, law: C, amount: '3600.00' })] })
-    );
-    renderPage();
-    await ready();
-    await answerLines();
-    await pressContinue();
-    for (const control of [
-      screen.getByLabelText(EXEMPTIONS_PROPERTY_LABEL),
-      screen.getByLabelText(EXEMPTIONS_LAW_LABEL),
-      screen.getByRole('radio', { name: EXEMPTIONS_FAIR_MARKET_WORDS }),
-      screen.getByRole('spinbutton'),
-      screen.getByRole('button', { name: numbered(EXEMPTIONS_REMOVE_CLAIM, 1) }),
-      screen.getByRole('button', { name: EXEMPTIONS_ADD_CLAIM }),
-    ]) {
-      expect(control).toBeDisabled();
-    }
-    release();
-    await screen.findByText('Form 122A-2: Chapter 7 Means Test Calculation');
-  });
 });
 
-describe('ExemptionsPage new claims, from the controls to the request', () => {
+describe('ExemptionsStep new claims, from the controls to the request', () => {
   const claimBox = (name: string) =>
     document.querySelector(`[name="${name}"]`) as HTMLInputElement | HTMLSelectElement;
 
@@ -813,7 +778,7 @@ describe('ExemptionsPage new claims, from the controls to the request', () => {
     await userEvent.click(screen.getByRole('radio', { name: EXEMPTIONS_DOLLAR_AMOUNT }));
     await userEvent.type(claimBox('claim_0_amount'), '2500.5');
     await pressContinue();
-    await screen.findByText('Form 122A-2: Chapter 7 Means Test Calculation');
+    await screen.findByText('moved on');
     expect(sent[0].claims).toEqual([
       {
         id: null,
@@ -852,7 +817,7 @@ describe('ExemptionsPage new claims, from the controls to the request', () => {
     await userEvent.type(claimBox('claim_0_other_law'), '  Demo Law 5 ');
     await userEvent.click(screen.getByRole('radio', { name: EXEMPTIONS_FAIR_MARKET_WORDS }));
     await pressContinue();
-    await screen.findByText('Form 122A-2: Chapter 7 Means Test Calculation');
+    await screen.findByText('moved on');
     expect(sent[0].claims).toEqual([
       {
         id: null,
@@ -885,7 +850,7 @@ describe('ExemptionsPage new claims, from the controls to the request', () => {
     // jsdom keeps both as typed, as a browser's number box does
     expect([first.value, second.value]).toEqual(['100.000', '-0']);
     await pressContinue();
-    await screen.findByText('Form 122A-2: Chapter 7 Means Test Calculation');
+    await screen.findByText('moved on');
     const amounts = (sent[0].claims as ExemptionClaim[]).map((claim) => claim.amount);
     expect(amounts).toEqual(['100.00', '0.00']);
   });
@@ -903,7 +868,7 @@ describe('ExemptionsPage new claims, from the controls to the request', () => {
     await answerLines();
     await userEvent.selectOptions(claimBox('claim_0_asset'), '11');
     await pressContinue();
-    await screen.findByText('Form 122A-2: Chapter 7 Means Test Calculation');
+    await screen.findByText('moved on');
     expect((sent[0].claims as ExemptionClaim[])[0]).toMatchObject({
       asset: 11,
       short_description: null,
@@ -922,12 +887,12 @@ describe('ExemptionsPage new claims, from the controls to the request', () => {
     await userEvent.selectOptions(claimBox('claim_0_law'), C);
     await userEvent.click(screen.getByRole('radio', { name: EXEMPTIONS_FAIR_MARKET_WORDS }));
     await pressContinue();
-    await screen.findByText('Form 122A-2: Chapter 7 Means Test Calculation');
+    await screen.findByText('moved on');
     expect((sent[0].claims as ExemptionClaim[])[0]).toMatchObject({ law: C, other_law: '' });
   });
 });
 
-describe('ExemptionsPage refusals of a text Schedule C cannot hold', () => {
+describe('ExemptionsStep refusals of a text Schedule C cannot hold', () => {
   function serveRefusal(saved: Exemptions, body: Record<string, unknown>) {
     server.use(
       http.get(URL, () => HttpResponse.json(saved)),
@@ -959,9 +924,7 @@ describe('ExemptionsPage refusals of a text Schedule C cannot hold', () => {
     expect(await screen.findByText(EXEMPTIONS_DESCRIPTION_DOESNT_FIT)).toBeInTheDocument();
     expect(box).toHaveAccessibleDescription(EXEMPTIONS_DESCRIPTION_DOESNT_FIT);
     expect(screen.queryByText(EXEMPTIONS_SAVE_FAILED)).not.toBeInTheDocument();
-    expect(
-      screen.queryByText('Form 122A-2: Chapter 7 Means Test Calculation')
-    ).not.toBeInTheDocument();
+    expect(screen.queryByText('moved on')).not.toBeInTheDocument();
     expect(screen.queryByText('Statement of Financial Affairs')).not.toBeInTheDocument();
 
     // Changing that box takes the sentence away
@@ -1054,6 +1017,39 @@ describe('ExemptionsPage refusals of a text Schedule C cannot hold', () => {
     expect(screen.queryByText(EXEMPTIONS_DESCRIPTION_DOESNT_FIT)).not.toBeInTheDocument();
     expect(screen.queryByText(EXEMPTIONS_OTHER_LAW_DOESNT_FIT)).not.toBeInTheDocument();
   });
+
+  // R20: a retry could land an older save after a newer one, and the older answers would stay
+  it('sends a failed save once, never again by itself, and shows the sentence until an edit changes what would be sent or the next save goes out', async () => {
+    const saved = fullRecord();
+    let puts = 0;
+    server.use(
+      http.get(URL, () => HttpResponse.json(saved)),
+      http.put(URL, async ({ request }) => {
+        puts += 1;
+        const body = (await request.json()) as Record<string, unknown>;
+        return puts === 1
+          ? HttpResponse.json({ detail: 'Demo' }, { status: 503 })
+          : HttpResponse.json({ ...saved, ...body });
+      })
+    );
+    renderPage();
+    await ready();
+    await answerLines();
+    await pressContinue();
+    expect(await screen.findByRole('alert')).toHaveTextContent(EXEMPTIONS_SAVE_FAILED);
+    expect(puts).toBe(1);
+
+    await userEvent.click(
+      radio(EXEMPTIONS_LINE_1_QUESTION, EXEMPTIONS_LINE_1_WORDS.state_and_federal)
+    );
+    expect(screen.queryByText(EXEMPTIONS_SAVE_FAILED)).not.toBeInTheDocument();
+    await pressContinue();
+    await waitFor(() => expect(puts).toBe(2));
+    expect(screen.queryByText(EXEMPTIONS_SAVE_FAILED)).not.toBeInTheDocument();
+    // Longer than the first retry's backoff: no third PUT goes out
+    await new Promise((resolve) => setTimeout(resolve, 1200));
+    expect(puts).toBe(2);
+  }, 15000);
 });
 
 // The 25 rows of districts 0007_exemption_catalog_2026's LAWS_2026
@@ -1216,3 +1212,487 @@ const LAWS: ExemptionLaw[] = [
     limit_text: '',
   },
 ];
+
+// ---------------------------------------------------------------------------------------------
+// The step as the wizard times it (DIG-623)
+// ---------------------------------------------------------------------------------------------
+
+describe('the step as the wizard times it', () => {
+  const hide = () => userEvent.click(screen.getByRole('button', { name: 'Hide step' }));
+  const show = () => userEvent.click(screen.getByRole('button', { name: 'Show step' }));
+  // Fake time that still ticks, so MSW and user-event keep working while the debounce is stepped
+  const later = (ms: number) => act(() => vi.advanceTimersByTimeAsync(ms));
+  const claimBox = (name: string) =>
+    document.querySelector(`[name="${name}"]`) as HTMLInputElement | HTMLSelectElement;
+  const claimGroups = () => screen.queryAllByRole('group', { name: /^Claim \d+$/ });
+
+  beforeEach(() => {
+    vi.useFakeTimers({ shouldAdvanceTime: true });
+  });
+  afterEach(() => {
+    vi.useRealTimers();
+  });
+
+  /** Serve `saved`; a PUT replies with the claims as sent, each new one given the next id */
+  function serveIds(saved: Exemptions, states: Record<string, ExemptState> = {}) {
+    const sent: Record<string, unknown>[] = [];
+    let nextId = 100;
+    server.use(
+      http.get(URL, () => HttpResponse.json(saved)),
+      http.put(URL, async ({ request }) => {
+        const body = (await request.json()) as Record<string, unknown>;
+        sent.push(body);
+        const claims = (body.claims as ExemptionClaim[]).map((claim) => ({
+          ...claim,
+          id: claim.id ?? nextId++,
+        }));
+        return HttpResponse.json({ ...saved, ...body, claims, intention_exempt: states });
+      })
+    );
+    return sent;
+  }
+
+  it('a half-filled claim saves and keeps one row', async () => {
+    const sent = serveIds(fullRecord());
+    renderPage();
+    await ready();
+    await userEvent.click(screen.getByRole('button', { name: EXEMPTIONS_ADD_CLAIM }));
+    await userEvent.selectOptions(claimBox('claim_0_asset'), '11');
+    await later(2500);
+    await waitFor(() => expect(sent).toHaveLength(1));
+    expect((sent[0].claims as ExemptionClaim[]).map((claim) => claim.id)).toEqual([null]);
+
+    await userEvent.selectOptions(claimBox('claim_0_law'), C);
+    await later(2500);
+    await waitFor(() => expect(sent).toHaveLength(2));
+    expect((sent[1].claims as ExemptionClaim[]).map((claim) => [claim.id, claim.law])).toEqual([
+      [100, C],
+    ]);
+    expect(claimGroups()).toHaveLength(1);
+    // What the reply gave is the saved copy: nothing more goes
+    await later(3000);
+    expect(sent).toHaveLength(2);
+  });
+
+  it('two saves of a new claim that overlap leave one row', async () => {
+    // The first reply lands after the second and changes nothing: the second save sent the claim
+    // with no id too, so the server replaced the row the first created
+    const saved = fullRecord();
+    const sent: Record<string, unknown>[] = [];
+    let release!: () => void;
+    const held = new Promise<void>((resolve) => (release = resolve));
+    server.use(
+      http.get(URL, () => HttpResponse.json(saved)),
+      http.put(URL, async ({ request }) => {
+        const body = (await request.json()) as Record<string, unknown>;
+        sent.push(body);
+        const first = sent.length === 1;
+        if (first) await held;
+        const claims = (body.claims as ExemptionClaim[]).map((claim) => ({
+          ...claim,
+          id: claim.id ?? (first ? 100 : 200),
+        }));
+        return HttpResponse.json({
+          ...saved,
+          ...body,
+          claims,
+          intention_exempt: { '1': first ? 'later' : 'listed' },
+        });
+      })
+    );
+    renderPage();
+    await ready();
+    await userEvent.click(screen.getByRole('button', { name: EXEMPTIONS_ADD_CLAIM }));
+    await userEvent.selectOptions(claimBox('claim_0_asset'), '11');
+    await later(2500);
+    await waitFor(() => expect(sent).toHaveLength(1));
+    await userEvent.selectOptions(claimBox('claim_0_law'), C);
+    await later(2500);
+    await waitFor(() => expect(sent).toHaveLength(2));
+    await waitFor(() => expect(exemptStates).toEqual([{ '1': 'listed' }]));
+    // The second save went out before the first reply: it carried no id
+    expect((sent[1].claims as ExemptionClaim[]).map((claim) => claim.id)).toEqual([null]);
+
+    release();
+    await later(500);
+    // Neither the older id nor the older states reached the step
+    expect(exemptStates).toEqual([{ '1': 'listed' }]);
+    await userEvent.click(screen.getByRole('radio', { name: EXEMPTIONS_DOLLAR_AMOUNT }));
+    await later(2500);
+    await waitFor(() => expect(sent).toHaveLength(3));
+    expect((sent[2].claims as ExemptionClaim[]).map((claim) => claim.id)).toEqual([200]);
+    expect(claimGroups()).toHaveLength(1);
+  });
+
+  it('an empty claim row is not sent', async () => {
+    const sent = serveIds(fullRecord());
+    renderPage();
+    await ready();
+    await userEvent.click(screen.getByRole('button', { name: EXEMPTIONS_ADD_CLAIM }));
+    await userEvent.click(radio(EXEMPTIONS_LINE_1_QUESTION, EXEMPTIONS_LINE_1_WORDS.federal));
+    await later(2500);
+    await waitFor(() => expect(sent).toHaveLength(1));
+    expect(sent[0].claims).toEqual([]);
+    // The row is still on the screen, asking for its property
+    expect(claimGroups()).toHaveLength(1);
+    expect(screen.getByRole('status')).toHaveTextContent(EXEMPTION_GAP_CHOOSE_ITEM);
+  });
+
+  it('a stored claim stays in the body when its row is emptied', async () => {
+    // The server deletes a stored claim that is missing from the list
+    const sent = serveIds(
+      fullRecord({ line_1: 'federal', claims: [claimOf({ id: 4, asset: 11, law: B })] })
+    );
+    renderPage();
+    await ready();
+    await userEvent.selectOptions(claimBox('claim_0_asset'), '');
+    await userEvent.selectOptions(claimBox('claim_0_law'), '');
+    await userEvent.click(screen.getByRole('radio', { name: EXEMPTIONS_FAIR_MARKET_WORDS }));
+    await later(2500);
+    await waitFor(() => expect(sent).toHaveLength(1));
+    expect(sent[0].claims).toEqual([
+      {
+        id: 4,
+        asset: null,
+        law: null,
+        other_law: '',
+        amount_kind: 'fair_market_value',
+        amount: null,
+        short_description: null,
+      },
+    ]);
+  });
+
+  it('a claim saved before its property was chosen is asked for it, never called gone', async () => {
+    // The server keeps what it was given: a claim never given a property reads back with none and
+    // item_gone false, which is not the same as a property that left the list
+    const stored: ExemptionClaim[] = [];
+    server.use(
+      http.get(URL, () => HttpResponse.json(fullRecord({ line_1: 'federal', claims: stored }))),
+      http.put(URL, async ({ request }) => {
+        const body = (await request.json()) as { claims: ExemptionClaim[] };
+        stored.splice(
+          0,
+          stored.length,
+          ...body.claims.map((claim) => ({ ...claim, id: claim.id ?? 100, item_gone: false }))
+        );
+        return HttpResponse.json(fullRecord({ line_1: 'federal', claims: [...stored] }));
+      })
+    );
+    renderPage();
+    await ready();
+    await userEvent.click(screen.getByRole('button', { name: EXEMPTIONS_ADD_CLAIM }));
+    await userEvent.selectOptions(claimBox('claim_0_law'), C);
+    await later(2500);
+    await waitFor(() => expect(stored).toHaveLength(1));
+    await hide();
+    await show();
+    await ready();
+    expect(claimGroups()).toHaveLength(1);
+    expect(screen.queryByText(EXEMPTION_ITEM_GONE)).not.toBeInTheDocument();
+    expect(screen.getByRole('status')).toHaveTextContent(EXEMPTION_GAP_CHOOSE_ITEM);
+  });
+
+  it('a reply that gave a row its id is not undone by an edit built from an older render', async () => {
+    serveIds(fullRecord());
+    const { result } = renderHook(() => useExemptionsStep(1, true, () => () => undefined));
+    await waitFor(() => expect(result.current.read).toBe('done'));
+    act(() => result.current.view.addClaim());
+    const older = result.current.view.state!.claims[0];
+    act(() => result.current.view.changeClaim({ ...older, asset: 11 }));
+    await act(async () => {
+      await result.current.save(result.current.body!);
+    });
+    expect(result.current.view.state!.claims[0].id).toBe(100);
+    // An input event that was built before the reply landed still holds id null
+    act(() => result.current.view.changeClaim({ ...older, asset: 11, law: C }));
+    expect(result.current.view.state!.claims[0]).toMatchObject({ id: 100, law: C });
+  });
+
+  it('a box holding part of a number is forgotten when the step is read again', async () => {
+    const sent = serveIds(
+      fullRecord({ line_1: 'federal', claims: [claimOf({ id: 1, asset: 11, amount: '500.00' })] })
+    );
+    renderPage();
+    await ready();
+    const box = claimBox('claim_0_amount');
+    Object.defineProperty(box, 'validity', { value: { badInput: true }, configurable: true });
+    fireEvent.change(box, { target: { value: '' } });
+    expect(screen.getByText(AMOUNT_NOT_A_NUMBER)).toBeInTheDocument();
+    await later(3000);
+    expect(sent).toEqual([]);
+    await hide();
+    await show();
+    await ready();
+    expect(screen.queryByText(AMOUNT_NOT_A_NUMBER)).not.toBeInTheDocument();
+    // Nothing holds the save any more: the empty amount is sent as it stands
+    await later(2500);
+    await waitFor(() => expect(sent).toHaveLength(1));
+  });
+
+  it('a part-typed amount does not hold Continue after a visit whose read fails', async () => {
+    const saved = fullRecord({
+      line_1: 'federal',
+      line_3: 'no',
+      claims: [claimOf({ id: 1, asset: 11, law: C, amount: '500.00' })],
+    });
+    const sent = serveIds(saved);
+    renderPage();
+    await ready();
+    const box = claimBox('claim_0_amount');
+    Object.defineProperty(box, 'validity', { value: { badInput: true }, configurable: true });
+    fireEvent.change(box, { target: { value: '' } });
+    expect(screen.getByText(AMOUNT_NOT_A_NUMBER)).toBeInTheDocument();
+    await hide();
+    server.use(http.get(URL, () => HttpResponse.json({ detail: 'Bad request' }, { status: 400 })));
+    await show();
+    // The read fails; the step keeps what it held, and its box mounts afresh
+    await later(4000);
+    // The box mounted afresh: what it held is gone, and nothing holds the save
+    expect(screen.queryByText(AMOUNT_NOT_A_NUMBER)).not.toBeInTheDocument();
+    await later(2500);
+    await waitFor(() => expect(sent).toHaveLength(1));
+  });
+
+  it('a read landing while the filer has just typed a minus does not release the hold', async () => {
+    serveIds(fullRecord({ claims: [claimOf({ id: 1, asset: 11, amount: '500.00' })] }));
+    const { result, rerender } = renderHook(
+      ({ shown }) => useExemptionsStep(1, shown, () => () => undefined),
+      { initialProps: { shown: true } }
+    );
+    await waitFor(() => expect(result.current.read).toBe('done'));
+    act(() =>
+      result.current.view.changeClaim({
+        ...result.current.view.state!.claims[0],
+        amount: '',
+        amountPartial: true,
+      })
+    );
+    rerender({ shown: false });
+    rerender({ shown: true });
+    await waitFor(() => expect(result.current.read).toBe('done'));
+    await later(100);
+    expect(result.current.view.state!.claims[0].amountPartial).toBe(true);
+  });
+
+  it('a claim with no id whose property left the list is asked for it, never called gone', async () => {
+    serveIds(fullRecord());
+    const { result, rerender } = renderHook(
+      ({ shown }) => useExemptionsStep(1, shown, () => () => undefined),
+      { initialProps: { shown: true } }
+    );
+    await waitFor(() => expect(result.current.read).toBe('done'));
+    act(() => result.current.view.addClaim());
+    act(() =>
+      result.current.view.changeClaim({ ...result.current.view.state!.claims[0], asset: 11 })
+    );
+    serveIds(fullRecord({ items: ITEMS.slice(1) }));
+    rerender({ shown: false });
+    rerender({ shown: true });
+    await waitFor(() => expect(result.current.view.state!.claims[0].asset).toBeNull());
+    expect(result.current.view.state!.claims[0].itemGone).toBe(false);
+  });
+
+  it('a claim added while the first save is on its way waits for its own id', async () => {
+    const saved = fullRecord();
+    const sent: Record<string, unknown>[] = [];
+    let release!: () => void;
+    const held = new Promise<void>((resolve) => (release = resolve));
+    server.use(
+      http.get(URL, () => HttpResponse.json(saved)),
+      http.put(URL, async ({ request }) => {
+        const body = (await request.json()) as Record<string, unknown>;
+        sent.push(body);
+        if (sent.length === 1) await held;
+        let next = 100;
+        const claims = (body.claims as ExemptionClaim[]).map((claim) => ({
+          ...claim,
+          id: claim.id ?? next++,
+        }));
+        return HttpResponse.json({ ...saved, ...body, claims });
+      })
+    );
+    renderPage();
+    await ready();
+    await userEvent.click(screen.getByRole('button', { name: EXEMPTIONS_ADD_CLAIM }));
+    await userEvent.selectOptions(claimBox('claim_0_asset'), '11');
+    await later(2500);
+    await waitFor(() => expect(sent).toHaveLength(1));
+    // The second claim is added before the debounce sends another save
+    await userEvent.click(screen.getByRole('button', { name: EXEMPTIONS_ADD_CLAIM }));
+    await userEvent.selectOptions(claimBox('claim_1_asset'), '12');
+    release();
+    await later(100);
+    await later(2500);
+    await waitFor(() => expect(sent).toHaveLength(2));
+    expect((sent[1].claims as ExemptionClaim[]).map((claim) => claim.id)).toEqual([100, null]);
+    expect(claimGroups()).toHaveLength(2);
+  });
+
+  it('draws its headings at the levels the wizard expects', async () => {
+    serve(fullRecord({ claims: [claimOf({ id: 1, asset: 11 })] }));
+    renderPage();
+    await ready();
+    for (const name of [
+      EXEMPTIONS_LAWS_HEADING,
+      EXEMPTIONS_CLAIMS_HEADING,
+      EXEMPTIONS_TOTALS_HEADING,
+    ]) {
+      expect(screen.getByRole('heading', { level: 4, name })).toBeInTheDocument();
+    }
+    for (const name of [EXEMPTIONS_ILLINOIS_LAWS, EXEMPTIONS_FEDERAL_LAWS]) {
+      expect(screen.getByRole('heading', { level: 5, name })).toBeInTheDocument();
+    }
+  });
+
+  it('a claim whose property was removed shows its reason and the visit sends nothing', async () => {
+    const sent = serveIds(
+      fullRecord({ line_1: 'federal', claims: [claimOf({ id: 5, asset: null, item_gone: true })] })
+    );
+    renderPage();
+    await ready();
+    expect(screen.getByText(EXEMPTION_ITEM_GONE)).toBeInTheDocument();
+    expect(screen.getByRole('status')).toHaveTextContent(EXEMPTION_GAP_ITEM_GONE);
+    await later(3000);
+    await hide();
+    await show();
+    await ready();
+    await later(3000);
+    expect(sent).toEqual([]);
+  });
+
+  it('nothing is sent when the read fails, however long the step shows', async () => {
+    let puts = 0;
+    server.use(
+      http.get(URL, () => HttpResponse.json({ detail: 'Bad request' }, { status: 400 })),
+      http.put(URL, () => {
+        puts += 1;
+        return HttpResponse.json({});
+      })
+    );
+    renderPage();
+    expect(await screen.findByRole('alert')).toHaveTextContent(EXEMPTIONS_READ_FAILED);
+    await later(10000);
+    expect(puts).toBe(0);
+    expect(screen.getByRole('button', { name: 'Continue' })).toBeDisabled();
+    expect(screen.queryByRole('radio')).not.toBeInTheDocument();
+  });
+
+  it('an edit made while a save is on its way is kept', async () => {
+    const saved = fullRecord();
+    const sent: Record<string, unknown>[] = [];
+    let release!: () => void;
+    const held = new Promise<void>((resolve) => (release = resolve));
+    server.use(
+      http.get(URL, () => HttpResponse.json(saved)),
+      http.put(URL, async ({ request }) => {
+        sent.push((await request.json()) as Record<string, unknown>);
+        if (sent.length === 1) await held;
+        return HttpResponse.json(saved);
+      })
+    );
+    renderPage();
+    await ready();
+    await userEvent.click(radio(EXEMPTIONS_LINE_1_QUESTION, EXEMPTIONS_LINE_1_WORDS.federal));
+    await later(2500);
+    await waitFor(() => expect(sent).toHaveLength(1));
+    // The reply below says line 3 is unanswered, but the filer has answered since
+    await userEvent.click(radio(EXEMPTIONS_LINE_3_QUESTION, 'No'));
+    release();
+    await later(500);
+    expect(radio(EXEMPTIONS_LINE_3_QUESTION, 'No')).toBeChecked();
+    expect(radio(EXEMPTIONS_LINE_1_QUESTION, EXEMPTIONS_LINE_1_WORDS.federal)).toBeChecked();
+    await later(2500);
+    await waitFor(() => expect(sent).toHaveLength(2));
+    expect(sent[1]).toMatchObject({ line_1: 'federal', line_3: 'no' });
+  });
+
+  it('the exempt states reach the caller after a save', async () => {
+    serveIds(fullRecord({ line_1: 'federal', line_3: 'no', no_claims: true }), { '7': 'listed' });
+    renderPage();
+    await ready();
+    await pressContinue();
+    await screen.findByText('moved on');
+    expect(exemptStates).toEqual([{ '7': 'listed' }]);
+  });
+
+  it('a claim whose property left the list while typing is kept and called gone', async () => {
+    serveIds(fullRecord({ claims: [claimOf({ id: 3, asset: 11, law: B })] }));
+    renderPage();
+    await ready();
+    await userEvent.click(radio(EXEMPTIONS_LINE_1_QUESTION, EXEMPTIONS_LINE_1_WORDS.federal));
+    await hide();
+    // The property is gone from Schedule A/B by the time the step shows again
+    serveIds(fullRecord({ items: ITEMS.slice(1), claims: [claimOf({ id: 3, asset: null })] }));
+    await show();
+    await ready();
+    expect(radio(EXEMPTIONS_LINE_1_QUESTION, EXEMPTIONS_LINE_1_WORDS.federal)).toBeChecked();
+    expect(screen.getByText(EXEMPTION_ITEM_GONE)).toBeInTheDocument();
+    expect(claimBox('claim_0_asset')).toHaveValue('');
+  });
+
+  it('a box holding part of a number holds Continue and sends nothing', async () => {
+    const sent = serveIds(
+      fullRecord({
+        line_1: 'federal',
+        line_3: 'no',
+        claims: [claimOf({ id: 1, asset: 11, amount: null })],
+      })
+    );
+    renderPage();
+    await ready();
+    const box = claimBox('claim_0_amount');
+    Object.defineProperty(box, 'validity', { value: { badInput: true }, configurable: true });
+    fireEvent.input(box);
+    expect(screen.getByText(AMOUNT_NOT_A_NUMBER)).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Continue' })).toBeDisabled();
+    await later(5000);
+    expect(sent).toEqual([]);
+  });
+
+  it('marks the reasons that hold Continue, for the wizard to focus', async () => {
+    serveIds(fullRecord({ claims: [claimOf({ id: 1, asset: 11, law: C, amount: '3600.00' })] }));
+    renderPage();
+    await ready();
+    await userEvent.click(radio(EXEMPTIONS_LINE_1_QUESTION, EXEMPTIONS_LINE_1_WORDS.federal));
+    const gap = screen.getByRole('status').querySelector('[data-hold-reason]');
+    expect(gap).toHaveAttribute('tabindex', '-1');
+    expect(gap).toHaveTextContent(EXEMPTION_GAP_LINE_3);
+    fireEvent.change(screen.getByRole('spinbutton'), { target: { value: '-5' } });
+    const reason = screen.getByText(AMOUNT_NEGATIVE);
+    expect(reason).toHaveAttribute('data-hold-reason');
+    expect(reason).toHaveAttribute('tabindex', '-1');
+  });
+
+  it('keeps a refused description sentence off a claim whose words changed while the save was out', async () => {
+    const saved = fullRecord({
+      items: [
+        ITEMS[0],
+        { ...ITEMS[3], name: 'Bed, couch, table, kitchenware', description_fits: false },
+      ],
+      claims: [claimOf({ id: 2, asset: 14, short_description: 'Bed, couch' })],
+    });
+    let release!: () => void;
+    const held = new Promise<void>((resolve) => (release = resolve));
+    server.use(
+      http.get(URL, () => HttpResponse.json(saved)),
+      http.put(URL, async () => {
+        await held;
+        return HttpResponse.json(
+          { claims: { '0': { short_description: ["This description doesn't fit in its box."] } } },
+          { status: 400 }
+        );
+      })
+    );
+    renderPage();
+    await ready();
+    await userEvent.click(radio(EXEMPTIONS_LINE_1_QUESTION, EXEMPTIONS_LINE_1_WORDS.federal));
+    await later(2500);
+    await userEvent.type(claimBox('claim_0_short_description'), 's');
+    release();
+    await later(500);
+    // The words changed, so the sentence about the old ones belongs nowhere: the save-failed
+    // sentence says it failed, and the edit that followed has its own save to come
+    expect(screen.queryByText(EXEMPTIONS_DESCRIPTION_DOESNT_FIT)).not.toBeInTheDocument();
+  });
+});

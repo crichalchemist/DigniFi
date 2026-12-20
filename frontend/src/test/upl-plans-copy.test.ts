@@ -112,7 +112,7 @@ describe("Your Plans' sentences are the owner's approved words", () => {
     PLANS_EXEMPT_LISTED: 'Your Schedule C lists this property.',
     PLANS_EXEMPT_NOT_CLAIMING: "Your Schedule C doesn't list this property.",
     PLANS_EXEMPT_LATER:
-      'You answer Schedule C after you finish these steps. This box follows your answers there.',
+      'You answer Schedule C on the Exempt property step. This box follows your answers there.',
     PLANS_EXEMPT_NOT_NAMED:
       "Your Schedule C answers don't name this property, so this box prints blank.",
     PLANS_EXEMPT_NO_PROPERTY:

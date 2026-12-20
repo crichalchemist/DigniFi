@@ -173,6 +173,59 @@ describe('the polish request', () => {
   });
 });
 
+// R20: withRetry could send an older save again after a newer one was stored, and the older
+// answers would stay, so the two saves that replace stored answers go through the single-attempt
+// fetch (one token refresh, no retry).
+describe.each([
+  [
+    'the filing-fee save',
+    () => api.intake.filingFee.put(1, {}),
+    '/api/intake/sessions/1/filing-fee/',
+  ],
+  [
+    'the exemptions save',
+    () => api.intake.exemptions.put(1, { claims: [] }),
+    '/api/intake/sessions/1/exemptions/',
+  ],
+])('%s', (_name, put, path) => {
+  it('is never retried', async () => {
+    let puts = 0;
+    server.use(
+      http.put(`http://localhost:8000${path}`, () => {
+        puts += 1;
+        return HttpResponse.json({ detail: 'Demo' }, { status: 503 });
+      })
+    );
+    await expect(put()).rejects.toBeInstanceOf(APIClientError);
+    expect(puts).toBe(1);
+  });
+
+  it('is sent once more after a 401 and a refreshed token', async () => {
+    let puts = 0;
+    let refreshes = 0;
+    server.use(
+      http.put(`http://localhost:8000${path}`, () => {
+        puts += 1;
+        return puts === 1
+          ? HttpResponse.json({ detail: 'expired' }, { status: 401 })
+          : HttpResponse.json({ ok: true });
+      }),
+      http.post('http://localhost:8000/api/token/refresh/', () => {
+        refreshes += 1;
+        return HttpResponse.json({ access: 'refreshed-access-token' });
+      })
+    );
+    setRefreshToken('mock-refresh-token');
+    try {
+      await put();
+      expect(refreshes).toBe(1);
+      expect(puts).toBe(2);
+    } finally {
+      setAccessToken(null);
+    }
+  });
+});
+
 // Review reads what is missing from the server's one list (step 4a); the read changes nothing, so
 // it is a GET.
 describe('the gap list request', () => {

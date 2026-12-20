@@ -1,4 +1,4 @@
-// Form 103A's payment schedule, checked against the form's own limits: the page's copy of
+// Form 103A's payment schedule, checked against the form's own limits: the step's copy of
 // backend/apps/intake/installments.py, held to the same filled sentences by
 // installmentGapCases.json. The page runs it on every change and holds Continue while a gap
 // stands (H3); the server runs its copy in the PUT and again at every prepare (H2). The server's

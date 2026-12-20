@@ -1,6 +1,6 @@
 """Form 103A's payment schedule, checked against the form's own limits (forms step 4h).
 
-One check, in the form's order, in three places (H2, H3): the fee page runs the browser's copy,
+One check, in the form's order, in three places (H2, H3): the Filing fee step runs the browser's copy,
 frontend/src/pages/filingFee/installmentGaps.ts, beside each row; the filing-fee PUT runs this one
 as its backstop; Form 103A's `requires` runs it again at every prepare. It reads no session or
 row: the rows, the fill date and the fee come in, and the gaps go out. One case file,
@@ -22,7 +22,7 @@ from apps.forms.services.answer_records import is_mm_dd_yyyy, is_plain_amount
 from .business_days import why_not_business_day
 from .claims import format_figure
 
-# The schedule's sentences, the page's own words (copy.ts holds the same, pinned equal to these).
+# The schedule's sentences, the step's own words (copy.ts holds the same, pinned equal to these).
 # DRAFT: counsel C-38
 FEE_ROW_AMOUNT_MISSING = "Type an amount for payment {n}."
 # DRAFT: counsel C-38

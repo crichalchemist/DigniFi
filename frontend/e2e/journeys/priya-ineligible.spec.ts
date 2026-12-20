@@ -86,18 +86,17 @@ test.describe('Priya Sharma — Above the Median', () => {
     await wizard.walkLastFewYears1(PRIYA);
     await wizard.walkLastFewYears2(PRIYA);
 
-    await wizard.fillReview(PRIYA.review);
-    await wizard.completeIntake();
-
-    // Every filer reaches the filing-fee page; Priya reads the court's limit first
+    // Every filer reaches the Filing fee step; Priya reads the court's limit first
     await filingFee.waitForLoad();
     await expect(filingFee.limitSentence(4, '$4,125.00')).toBeVisible();
-    const pageText = await page.textContent('body');
+    const pageText = await page.locator('.step-content').textContent();
     expect(pageText?.toLowerCase()).not.toContain('error');
-    await filingFee.answer(PRIYA.filing_fee.payment_choice);
+    await filingFee.answer(wizard, PRIYA.filing_fee.payment_choice);
+    await exemptions.answer(wizard, PRIYA.exemptions);
 
-    // Above the median, the exemptions page continues to Form 122A-2's page
-    await exemptions.answer(PRIYA.exemptions, '**/means-test');
+    // Above the median, Complete goes to Form 122A-2's page
+    await wizard.fillReview(PRIYA.review);
+    await wizard.completeIntake('**/means-test');
     await meansTest.waitForLoad();
     await meansTest.answer(PRIYA.means_test!);
     // With her answers in, the rows, line 25's boxes and line 36's payment are on the page

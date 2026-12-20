@@ -92,9 +92,11 @@ WAIVER = {
 
 
 def _filing_fee(api_client, session, body):
-    """Save on the filing-fee page, as the filer does after Complete (it never reopens)."""
+    """Save on the Filing fee step, then press Complete again: the save reopens a completed
+    intake (DIG-623), and these tests prepare forms from a completed one."""
     resp = api_client.put(f"/api/intake/sessions/{session.id}/filing-fee/", body, format="json")
     assert resp.status_code == status.HTTP_200_OK, resp.data
+    IntakeSession.objects.filter(pk=session.pk).update(status="completed")
 
 
 # ── Fixtures ──────────────────────────────────────────────────────────
@@ -218,7 +220,7 @@ class TestGenerateEndpoint:
         assert resp.data == {
             "form_type": "form_101",
             "error": "Choose how you will pay the filing fee.",
-            "page": "/filing-fee",
+            "step": "filing_fee",
         }
 
     def test_line_4_moved_back_to_no_keeps_its_explanation_off_103b(
@@ -432,11 +434,11 @@ class TestGenerateEndpoint:
                 },
             ),
             (
-                ValueTooLong("form_101", "Type of assistance", {"page": "/filing-fee"}),
+                ValueTooLong("form_101", "Type of assistance", {"step": "filing_fee"}),
                 {
                     "error": "“Type of assistance” is too long to fit on the court form, "
                     "even in small print. Shorten it.",
-                    "page": "/filing-fee",
+                    "step": "filing_fee",
                 },
             ),
         ],
@@ -669,7 +671,7 @@ class TestGenerateAllEndpoint:
             {
                 "form_type": "form_101",
                 "error": "Choose how you will pay the filing fee.",
-                "page": "/filing-fee",
+                "step": "filing_fee",
             }
         ]
         assert resp.data["total_generated"] == 14
@@ -688,7 +690,7 @@ class TestGenerateAllEndpoint:
         assert not GeneratedForm.objects.filter(session=session, form_type="form_103b").exists()
         # Installments with no schedule typed yet: 103A asks for the payments on the fee page
         assert moved.data["errors"] == [
-            {"form_type": "form_103a", "error": FORM_103A_NO_SCHEDULE, "page": "/filing-fee"}
+            {"form_type": "form_103a", "error": FORM_103A_NO_SCHEDULE, "step": "filing_fee"}
         ]
 
         _filing_fee(api_client, session, {"payment_choice": "waiver"})  # only line 8 sent
@@ -807,7 +809,7 @@ class TestGenerateAllEndpoint:
             {
                 "form_type": "form_101",
                 "error": "Choose how you will pay the filing fee.",
-                "page": "/filing-fee",
+                "step": "filing_fee",
             }
         ]
         assert resp.data["total_generated"] == 14
@@ -1668,7 +1670,7 @@ def test_filed_form_survives_leaving_the_packet(api_client, session_with_debtor)
     filed_values = json.loads(form.field_values)
 
     # The filer corrects their first name and completes the intake again, then chooses to pay
-    # in full (the filing-fee PUT never reopens).
+    # in full (the filing-fee save reopens the intake; `_filing_fee` completes it again).
     session_url = f"/api/intake/sessions/{session.id}/"
     renamed = api_client.patch(session_url, {"debtor_info": {"first_name": "Janet"}}, format="json")
     assert renamed.status_code == 200
@@ -2155,3 +2157,100 @@ def test_the_ui_spec_endpoint_is_gone(api_client, unauth_client):
     # The view had permission_classes = [], so the anonymous client is checked too.
     assert api_client.get("/api/forms/schema/form_101/ui-spec/").status_code == 404
     assert unauth_client.get("/api/forms/schema/form_101/ui-spec/").status_code == 404
+
+
+class TestStepsAnsweredAfterComplete:
+    """Complete waits for the Filing fee and Exempt property steps, but a completed intake's
+    gates are not re-listed: each form's own `requires` still refuses its card (DIG-623)."""
+
+    URL = "/api/forms/generate_all/"
+
+    def test_a_date_that_passes_after_complete_holds_back_form_103a_alone(
+        self, api_client, session_with_debtor, monkeypatch
+    ):
+        session = session_with_debtor
+        _filing_fee(
+            api_client,
+            session,
+            {"payment_choice": "installments", "installments": default_installments()},
+        )
+        monkeypatch.setattr("apps.districts.dated_tables._today", lambda: date(2026, 10, 24))
+
+        gaps = api_client.get(f"/api/intake/sessions/{session.id}/gaps/").json()["gaps"]
+        resp = api_client.post(self.URL, {"session_id": session.id}, format="json")
+
+        assert "filing_fee" not in [g["step"] for g in gaps]
+        assert resp.status_code == status.HTTP_200_OK
+        assert [e["form_type"] for e in resp.data["errors"]] == ["form_103a"]
+        assert resp.data["errors"][0]["step"] == "filing_fee"
+        assert resp.data["generated"]
+
+    def test_a_law_list_replaced_after_complete_holds_back_schedule_c_alone(
+        self, api_client, session_with_debtor
+    ):
+        from apps.districts.models import ExemptionCatalog, ExemptionLaw
+        from apps.intake.completion import completion_gaps
+        from apps.intake.exemptions import EXEMPTION_GAP_LAW_CHANGED
+        from apps.intake.fee_gaps import exemption_step_gaps
+        from apps.intake.models import ExemptionClaim
+
+        session = session_with_debtor
+        asset = AssetInfo.objects.create(
+            session=session, ab_line="17", description="Demo Bank", current_value=Decimal("100")
+        )
+        asset.set_details({"kind": "checking"})
+        asset.save()
+        ExemptionClaim.objects.create(
+            session=session,
+            asset=asset,
+            law="il_735_5_12_1001_c",
+            amount_kind="dollars",
+            amount=Decimal("100.00"),
+            had_property=True,
+        )
+        answer_asset_lines(session, yes=["17"])
+        session.exemption_answers.no_claims = False
+        session.exemption_answers.save()
+        # A Public Act replaced the list: a newer list is in force whose laws leave out the
+        # claim's key
+        newer = ExemptionCatalog.objects.create(
+            effective_date=date(2026, 10, 1), source_url="https://example.test/act"
+        )
+        ExemptionLaw.objects.create(
+            catalog=newer,
+            key="demo_other_law",
+            position=1,
+            jurisdiction="illinois",
+            citation="Demo law",
+            source_url="https://example.test/act",
+        )
+
+        gaps = api_client.get(f"/api/intake/sessions/{session.id}/gaps/").json()["gaps"]
+        resp = api_client.post(self.URL, {"session_id": session.id}, format="json")
+
+        # The status is what keeps /gaps/ clear: the step's own gaps are not empty
+        assert exemption_step_gaps(session)
+        assert "exemptions" not in [g["step"] for g in gaps]
+        assert resp.status_code == status.HTTP_200_OK, resp.data
+        assert [(e["form_type"], e.get("step")) for e in resp.data["errors"]] == [
+            ("schedule_c", "exemptions")
+        ]
+        assert len(resp.data["generated"]) > 5
+        session.status = "in_progress"
+        assert EXEMPTION_GAP_LAW_CHANGED.format(name="Demo Bank") in [
+            g.message for g in completion_gaps(session) if g.step == "exemptions"
+        ]
+
+    def test_an_intake_completed_before_these_steps_still_generates_its_other_forms(
+        self, api_client, session_with_debtor
+    ):
+        session = session_with_debtor
+        FilingFee.objects.filter(session=session).delete()
+        session.exemption_answers.delete()
+
+        resp = api_client.post(self.URL, {"session_id": session.id}, format="json")
+
+        assert resp.status_code == status.HTTP_200_OK, resp.data
+        refused = {e["form_type"]: e.get("step") for e in resp.data["errors"]}
+        assert refused == {"form_101": "filing_fee", "schedule_c": "exemptions"}
+        assert len(resp.data["generated"]) > 5

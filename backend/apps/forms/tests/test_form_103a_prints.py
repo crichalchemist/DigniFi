@@ -84,7 +84,7 @@ def printed(session) -> dict[str, str]:
 def test_a_refused_box_sends_the_filer_to_the_filing_fee_page():
     # The schedule is typed on /filing-fee, so a refusal of any of its boxes links there.
     assert {name: RULE_FIXES[name] for name in RULES} == dict.fromkeys(
-        RULES, {"page": "/filing-fee"}
+        RULES, {"step": "filing_fee"}
     )
 
 
@@ -267,7 +267,7 @@ def test_a_schedule_stored_after_another_choice_prints_through_the_same_session(
 
 # ── In the packet, and held back until its schedule stands (H2) ──────
 
-PAGE = "/filing-fee"
+STEP = "filing_fee"
 # Payment 2 of Andrés's schedule is 10/23/2026, so on Saturday 10/24 it has passed.
 STALE_DAY = date(2026, 10, 24)
 
@@ -294,9 +294,11 @@ def _finished_session(generated_form_factory):
 
 
 def _save_fee(client, session, body):
-    """Save on the filing-fee page, which checks the schedule against today and the fee."""
+    """Save on the Filing fee step, which checks the schedule against today and the fee, then
+    press Complete again: the save reopens a completed intake (DIG-623)."""
     resp = client.put(f"/api/intake/sessions/{session.id}/filing-fee/", body, format="json")
     assert resp.status_code == status.HTTP_200_OK, resp.data
+    IntakeSession.objects.filter(pk=session.pk).update(status="completed")
 
 
 @pytest.mark.parametrize("choice", [None, "pay_in_full", "waiver", "installments"])
@@ -316,7 +318,7 @@ def test_installments_with_no_schedule_asks_for_the_payments(session, stored):
             fee.save()
     session = IntakeSession.objects.get(pk=session.pk)
 
-    assert _refused(session) == (FORM_103A_NO_SCHEDULE, None, PAGE)
+    assert _refused(session) == (FORM_103A_NO_SCHEDULE, STEP, None)
 
 
 @pytest.mark.parametrize(
@@ -332,13 +334,13 @@ def test_installments_with_no_schedule_asks_for_the_payments(session, stored):
 )
 def test_a_stored_schedule_of_the_wrong_shape_asks_for_the_payments(session, stored):
     # Only a stored value can take a shape the PUT refuses (T9(c)): it is no schedule, refused in
-    # the page's words with the page that asks it, never a server error.
+    # the step's words with the step that asks it, never a server error.
     fee = answer_installments(session, [])
     fee.set_json("installments", stored)
     fee.save()
     session = IntakeSession.objects.get(pk=session.pk)
 
-    assert _refused(session) == (FORM_103A_NO_SCHEDULE, None, PAGE)
+    assert _refused(session) == (FORM_103A_NO_SCHEDULE, STEP, None)
 
 
 @pytest.mark.parametrize(
@@ -378,7 +380,7 @@ def test_a_stored_schedule_breaking_any_rule_holds_103a_back_with_its_reason(
     # changed) meets the same rules at every prepare, in the same words.
     answer_installments(session, rows=_schedule_with(index, **cells))
 
-    assert _refused(session) == (sentence, None, PAGE)
+    assert _refused(session) == (sentence, STEP, None)
 
 
 def test_a_broken_row_is_named_before_a_missing_fee(session):
@@ -388,8 +390,8 @@ def test_a_broken_row_is_named_before_a_missing_fee(session):
 
     assert _refused(session) == (
         "Form 103A asks for business days. 10/17/2026 is a Saturday.",
+        STEP,
         None,
-        PAGE,
     )
 
 
@@ -404,13 +406,13 @@ def test_a_fee_changed_since_the_save_names_both_figures(session):
     assert _refused(session) == (
         "Your payments add up to $338.00. Form 103A asks for a total equal to the entire fee, "
         "$350.00.",
+        STEP,
         None,
-        PAGE,
     )
 
 
 def test_no_fee_in_force_refuses_103a_with_no_page(api_client_authed, generated_form_factory):
-    # R1-3: the fee page can't fix a missing fee, so the refusal links nowhere, in its own words.
+    # R1-3: the Filing fee step can't fix a missing fee, so the refusal links nowhere, in its own words.
     session = _finished_session(generated_form_factory)
     _save_fee(
         api_client_authed,
@@ -481,7 +483,7 @@ def test_a_schedule_saved_valid_is_refused_once_one_of_its_dates_has_passed(
     refusal = {
         "form_type": "form_103a",
         "error": "The date for payment 2 is before today.",
-        "page": PAGE,
+        "step": STEP,
     }
 
     if caller == "generate_all":

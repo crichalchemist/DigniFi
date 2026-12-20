@@ -1,20 +1,20 @@
 /**
- * Filing Fee Page Object — Form 101 line 8, "How you will pay the fee", which every filer
- * answers after Complete, with Form 103A's payments under installments and 103B lines 4, 5, 7, 9
- * and 17-19 under the waiver. Continues to /exemptions.
+ * Filing Fee Page Object — wizard step 12, Form 101 line 8, "How you will pay the fee", which
+ * every filer answers before Review, with Form 103A's payments under installments and 103B lines
+ * 4, 5, 7, 9 and 17-19 under the waiver. Continues to Exempt property.
  */
 
 import { expect, type Page } from '@playwright/test';
 import { businessDayAfter } from '../fixtures/fillDate';
+import type { WizardPage } from './wizard.page';
 import type { PaymentChoice, PersonaInstallment, PersonaWaiverAnswers } from '../fixtures/personas';
 
 export class FilingFeePage {
   constructor(private page: Page) {}
 
-  /** The page shows its choices only once the saved answers are read */
+  /** The step shows its choices only once the saved answers are read */
   async waitForLoad() {
-    await this.page.waitForURL('**/filing-fee');
-    await expect(this.page.locator('h1')).toHaveText('How you will pay the filing fee');
+    await expect(this.page.locator('.step-title')).toHaveText('Filing fee');
     await expect(this.page.locator('input[name="payment_choice"]').first()).toBeVisible();
   }
 
@@ -27,9 +27,10 @@ export class FilingFeePage {
 
   /**
    * Choose, type Form 103A's payments under installments, answer 103B's questions under the
-   * waiver, and continue to the exemptions page
+   * waiver, and continue to Exempt property
    */
   async answer(
+    wizard: WizardPage,
     choice: PaymentChoice,
     waiver?: PersonaWaiverAnswers,
     schedule?: PersonaInstallment[]
@@ -67,7 +68,6 @@ export class FilingFeePage {
         .locator('textarea[name="installments_explanation"]')
         .fill(waiver.installments_explanation);
     }
-    await this.page.getByRole('button', { name: 'Continue', exact: true }).click();
-    await this.page.waitForURL('**/exemptions');
+    await wizard.nextStep();
   }
 }

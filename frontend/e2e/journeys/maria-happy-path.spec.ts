@@ -81,7 +81,28 @@ test.describe('Maria Torres — Happy Path', () => {
     await wizard.walkLastFewYears1(MARIA);
     await wizard.walkLastFewYears2(MARIA);
 
-    // Step 12: Review & Complete
+    // Step 12: Filing fee. Maria asks for the waiver (3f spec §10)
+    await filingFee.answer(wizard, MARIA.filing_fee.payment_choice, MARIA.filing_fee.waiver);
+
+    // Going back from Exempt property shows her waiver answers again, as the step reads them on
+    // every show, and Continue takes her forward again
+    await exemptions.waitForLoad();
+    await page.getByRole('button', { name: 'Go Back' }).click();
+    await filingFee.waitForLoad();
+    await expect(
+      page.locator(`input[name="payment_choice"][value="${MARIA.filing_fee.payment_choice}"]`)
+    ).toBeChecked();
+    await expect(
+      page.locator(
+        `input[name="income_change_answer"][value="${MARIA.filing_fee.waiver!.income_change_answer}"]`
+      )
+    ).toBeChecked();
+    await wizard.nextStep();
+
+    // Step 13: Exempt property
+    await exemptions.answer(wizard, MARIA.exemptions);
+
+    // Step 14: Review & Complete
     await wizard.fillReview(MARIA.review);
 
     // The signing and filing guide on Review names Form 103B, her waiver form, as in her packet
@@ -90,14 +111,6 @@ test.describe('Maria Torres — Happy Path', () => {
       fill(GUIDE_WHEN_IN_PACKET, { form: GUIDE_SIGN_PLACES.form_103b })
     );
     await wizard.completeIntake();
-
-    // Every filer answers Form 101 line 8 after Complete; Maria asks for the waiver (3f spec §10)
-    await filingFee.answer(MARIA.filing_fee.payment_choice, MARIA.filing_fee.waiver);
-    await exemptions.answer(MARIA.exemptions);
-
-    // The filing-fee page continues to the exemptions page (DIG-149), and the forms dashboard
-    // follows it.
-    await page.waitForURL('**/forms');
 
     // Dashboard — generate all forms
     await dashboard.generateAllForms(16); // 15 forms + Form 103B (she asks for the waiver)

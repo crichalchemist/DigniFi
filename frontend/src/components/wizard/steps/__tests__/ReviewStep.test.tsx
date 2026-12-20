@@ -66,8 +66,8 @@ import type { PetitionAnswers } from '../../../../types/api';
 // can arrive partially filled (a row the user started but never named), so the
 // component must never render the raw `undefined`/`NaN` that an unguarded
 // template literal would produce. These tests pin those null-guards.
-// Step 12's answers, all given: no step-12 gate or detail is open, so a test about another part of
-// Review sees the page it saw before step 12 was asked (R-39, PL-11)
+// Review's answers, all given: no Review gate or detail is open, so a test about another part of
+// Review sees the page it saw before Review asked them (R-39, PL-11)
 const ANSWERED_REVIEW: PetitionAnswers = {
   credit_counseling: 'certificate',
   aware_consequences: 'yes',
@@ -960,7 +960,7 @@ it('Review names the later day either of Form 107’s records changed', () => {
   expect(laterIsoDate(null, null)).toBeNull();
 });
 
-// Step 12's questions, the two regions that speak about them and the print note (4i-i, T5a2)
+// Review's questions, the two regions that speak about them and the print note (4i-i, T5a2)
 describe('ReviewStep step 12', () => {
   const STEP_12_GATE = {
     message: REVIEW_GATE_AWARE_FRAUD,
@@ -1095,7 +1095,7 @@ describe('ReviewStep step 12', () => {
       }
       if (expected.status === 'loading') expect(topRegion).toBeEmptyDOMElement();
 
-      // Step 12's own region: the live gaps, or nothing
+      // Review's own region: the live gaps, or nothing
       expect(Array.from(stepRegion.querySelectorAll('li')).map((li) => li.textContent)).toEqual(
         LIVE_SENTENCE[expected.live]
       );
@@ -1188,7 +1188,7 @@ describe('ReviewStep step 12', () => {
     const guide = screen.getByRole('group', { name: GUIDE_TITLE });
     const prints = screen.getByRole('heading', { name: REVIEW_PRINTS_HEADING });
     const disclaimer = container.querySelector('[role="note"]') as HTMLElement;
-    // The top region, the read-only sections, then the questions, the step-12 region, the signing
+    // The top region, the read-only sections, then the questions, the Review region, the signing
     // and filing guide, the print note and the disclaimer (R-23)
     const order = [top, codebtors, answeredOn, line15, stepRegion, guide, prints, disclaimer];
     for (let i = 0; i < order.length - 1; i += 1) expect(after(order[i], order[i + 1])).toBe(true);

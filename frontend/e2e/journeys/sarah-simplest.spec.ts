@@ -75,11 +75,7 @@ test.describe('Sarah Chen — Simplest Case', () => {
     await wizard.walkLastFewYears1(SARAH);
     await wizard.walkLastFewYears2(SARAH);
 
-    // Step 12: Review & Complete
-    await wizard.fillReview(SARAH.review);
-    await wizard.completeIntake();
-
-    // The page shows the court's limit and her own figure as information, never a verdict (§6.2)
+    // Step 12: Filing fee. The step shows the court's limit and her own figure as information, never a verdict (§6.2)
     await filingFee.waitForLoad();
     await expect(filingFee.limitSentence(1, '$1,995.00')).toBeVisible();
     await expect(
@@ -88,12 +84,14 @@ test.describe('Sarah Chen — Simplest Case', () => {
       )
     ).toBeVisible();
     await expect(page.locator('main')).not.toContainText(/qualif|eligib/i);
-    await filingFee.answer(SARAH.filing_fee.payment_choice, SARAH.filing_fee.waiver);
-    await exemptions.answer(SARAH.exemptions);
+    await filingFee.answer(wizard, SARAH.filing_fee.payment_choice, SARAH.filing_fee.waiver);
 
-    // The filing-fee page continues to the exemptions page (DIG-149), and the forms dashboard
-    // follows it.
-    await page.waitForURL('**/forms');
+    // Step 13: Exempt property
+    await exemptions.answer(wizard, SARAH.exemptions);
+
+    // Step 14: Review & Complete; the forms dashboard follows Complete
+    await wizard.fillReview(SARAH.review);
+    await wizard.completeIntake();
 
     // Generate all forms
     await dashboard.generateAllForms(16); // 15 forms + Form 103B (she asks for the waiver)

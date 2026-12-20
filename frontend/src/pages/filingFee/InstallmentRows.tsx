@@ -1,3 +1,4 @@
+import { Link } from 'react-router-dom';
 import { Button, FormField } from '../../components/common';
 import {
   COURT_ADMIN_ORDERS_URL,
@@ -12,6 +13,8 @@ import {
   FEE_INSTALLMENT_REMOVE,
   FEE_INSTALLMENT_ROW,
   FEE_NO_FEE,
+  FEE_PAST_DATE_FILED,
+  FEE_ROW_DATE_PAST,
   FEE_TERMS_FEES_PAGE,
   FEE_TERMS_JUDGE,
   FEE_TERMS_NOT_CHECKED,
@@ -60,12 +63,16 @@ interface InstallmentRowsProps {
   serverGaps: ServerGaps;
   // Form 103A is filed and the schedule is as it loaded: no reason shows (FR-1 (c), H14)
   hideReasons?: boolean;
+  // The schedule is the stored one, as it loaded: only then does a past date name Mark as Filed (R25)
+  storedUnchanged?: boolean;
   newKey: () => string;
 }
 
 // Form 103A has four rows
 const MAX_ROWS = 4;
 const WITH_PETITION = 'with_petition';
+// The sentence's words that link the dashboard
+const COURT_FORMS_PHRASE = 'Your Court Forms';
 
 /** An approved sentence whose words `phrase` link its source, a court page (OC §2.2) */
 function Linked({ sentence, phrase, href }: { sentence: string; phrase: string; href: string }) {
@@ -82,7 +89,7 @@ function Linked({ sentence, phrase, href }: { sentence: string; phrase: string; 
 }
 
 /**
- * Form 103A's payment schedule on the filing-fee page, under "installments" (R-33): the form's
+ * Form 103A's payment schedule on the Filing fee step, under "installments" (R-33): the form's
  * words, each row with its first gap beside it, the total and the fee, the court's terms as
  * information (never compared with the rows, R-46), then the form's Part 2. The schedule is checked
  * on every render against the server's day and fee, as the server checks it (H3).
@@ -94,6 +101,7 @@ export function InstallmentRows({
   fillDate,
   serverGaps,
   hideReasons = false,
+  storedUnchanged = false,
   newKey,
 }: InstallmentRowsProps) {
   const { sent, keys } = sentInstallments(rows);
@@ -105,18 +113,31 @@ export function InstallmentRows({
   const wholeGaps = gaps
     .filter((gap) => gap.row === null && !(fee === null && gap.message === FEE_NO_FEE))
     .map((gap) => gap.message);
+  // With no fee in force that sentence is the whole reason that holds the step, so it can take focus
+  const noFeeHolds =
+    fee === null && gaps.some((gap) => gap.row === null && gap.message === FEE_NO_FEE);
   const typed = (sent ?? []).map((row) => row.amount).filter((amount) => amount !== '');
   const total =
     typed.length > 0 && typed.every(isPlainAmount)
       ? typed.reduce((sum, amount) => sum + cents(amount), 0)
       : null;
 
+  // The way out of a past date shows once, under the first payment whose reason is that one, and
+  // only for the stored schedule, unchanged (R25). A server reason follows a sent schedule, which
+  // ends that, so only this check's reasons are read.
+  const pastGap = gaps.find(
+    ({ row, message }) =>
+      row !== null && message === fill(FEE_ROW_DATE_PAST, { n: String(row + 1) })
+  );
+  const pastKey = storedUnchanged && pastGap ? keys[pastGap.row!] : undefined;
+  const [filedBefore, filedAfter] = FEE_PAST_DATE_FILED.split(COURT_FORMS_PHRASE);
+
   const change = (index: number, changes: Partial<InstallmentRow>) =>
     onRowsChange(rows.map((row, i) => (i === index ? { ...row, ...changes } : row)));
 
   return (
     <section className="installment-schedule" aria-labelledby="installment-schedule-title">
-      <h2 id="installment-schedule-title">{FORM_103A_TITLE}</h2>
+      <h4 id="installment-schedule-title">{FORM_103A_TITLE}</h4>
       <p>{FORM_103A_PART_1}</p>
       <p>{FEE_INSTALLMENT_INTRO}</p>
       <p>{FEE_INSTALLMENT_LATER}</p>
@@ -197,12 +218,23 @@ export function InstallmentRows({
               onChange={(e) => change(index, { amount: e.target.value })}
             />
             {reason && (
-              <div id={reasonId}>
+              <div
+                id={reasonId}
+                // A reason of the step's own check holds Continue, so it can take focus
+                {...(rowGaps.has(row._key) ? { tabIndex: -1, 'data-hold-reason': true } : {})}
+              >
                 {reasons.map((words, i) => (
                   <p key={i} className="form-error">
                     {words}
                   </p>
                 ))}
+                {row._key === pastKey && (
+                  <p>
+                    {filedBefore}
+                    <Link to="/forms">{COURT_FORMS_PHRASE}</Link>
+                    {filedAfter}
+                  </p>
+                )}
               </div>
             )}
             <Button
@@ -240,10 +272,14 @@ export function InstallmentRows({
           href={fee.source_url}
         />
       ) : (
-        <p>{FEE_NO_FEE}</p>
+        <p {...(noFeeHolds ? { tabIndex: -1, 'data-hold-reason': true } : {})}>{FEE_NO_FEE}</p>
       )}
       {[...wholeGaps, ...serverGaps.total].map((words, i) => (
-        <p key={i} className="form-error">
+        <p
+          key={i}
+          className="form-error"
+          {...(i < wholeGaps.length ? { tabIndex: -1, 'data-hold-reason': true } : {})}
+        >
           {words}
         </p>
       ))}

@@ -3,8 +3,8 @@
 Business intent: forms are prepared only from an intake the filer completed, because only
 then does an empty list mean "the filer said none". The browser can't claim that state
 (DIG-151). Changing intake data after Complete sets the intake back to in progress, so the
-filer presses Complete again, which re-runs its checks. The filing fee, exemptions and means-test
-pages are not intake data and never reopen it.
+filer presses Complete again, which re-runs its checks. The filing fee and exemptions saves
+reopen it too, since Complete waits for those steps (DIG-623); only the means-test page's doesn't.
 """
 
 from datetime import date
@@ -20,6 +20,7 @@ from apps.eligibility.cmi import SPOUSE_LEGACY_RENTAL as SPOUSE_LEGACY
 from apps.eligibility.cmi import income_step_gaps
 from apps.eligibility.services import MeansTestCalculator
 from apps.forms.models import GeneratedForm
+from apps.forms.registry import FORM_101_NO_ESTIMATE
 from apps.forms.schema import load_schema
 from apps.forms.services.fill_resolver import resolve
 from apps.intake import affairs, review
@@ -37,7 +38,14 @@ from apps.intake.affairs import (
     AFFAIRS_GATE_L13,
 )
 from apps.intake.claims import CLAIM_GAP_LEGACY_VEHICLE, CONTRACT_GAP_PAYMENT, CONTRACT_GAP_VEHICLE
-from apps.intake.completion import Gap, completion_gaps
+from apps.intake.completion import WIZARD_STEP_COUNT, Gap, completion_gaps
+from apps.intake.exemptions import (
+    EXEMPTION_GAP_LINE_1,
+    EXEMPTION_GAP_LINE_3,
+    EXEMPTION_GAP_NO_CLAIMS,
+    EXEMPTION_GAP_NO_ITEMS,
+)
+from apps.intake.fee_gaps import FEE_CHOICE_GAP
 from apps.intake.intentions import LEASE_GAP_NONE
 from apps.intake.models import (
     AssetInfo,
@@ -178,8 +186,8 @@ _MISSING = object()
 
 @pytest.mark.parametrize(
     "step",
-    [0, 13, -1, "3", 3.0, 2.5, True, None, _MISSING],
-    ids=["0", "13", "-1", "string", "float", "fraction", "bool", "null", "missing"],
+    [0, 15, -1, "3", 3.0, 2.5, True, None, _MISSING],
+    ids=["0", "15", "-1", "string", "float", "fraction", "bool", "null", "missing"],
 )
 def test_wizard_step_must_be_one_of_the_wizard_steps(filer, completed, step):
     # A step the wizard doesn't have is a client fault, not something the filer can fix.
@@ -194,24 +202,24 @@ def test_wizard_step_must_be_one_of_the_wizard_steps(filer, completed, step):
     assert (completed.status, completed.current_step) == ("completed", 9)
 
 
-def test_update_step_accepts_1_to_12_and_refuses_13(filer, completed):
-    # Review is step 12 since step 11 (The last few years, part 2) joined the wizard: Continue
-    # from step 11 must land on Review, and nothing past it is a step
+def test_update_step_accepts_1_to_14_and_refuses_15(filer, completed):
+    # Review is step 14 since Filing fee and Exempt property joined the wizard: Continue from
+    # step 13 must land on Review, and nothing past it is a step
     client, _ = filer
 
     accepted = client.post(
-        _session_url(completed, "update_step/"), {"current_step": 12}, format="json"
+        _session_url(completed, "update_step/"), {"current_step": 14}, format="json"
     )
     completed.refresh_from_db()
     assert accepted.status_code == 200
-    assert completed.current_step == 12
+    assert completed.current_step == 14
 
     refused = client.post(
-        _session_url(completed, "update_step/"), {"current_step": 13}, format="json"
+        _session_url(completed, "update_step/"), {"current_step": 15}, format="json"
     )
     completed.refresh_from_db()
     assert refused.status_code == 400
-    assert completed.current_step == 12
+    assert completed.current_step == 14
 
 
 def test_filer_who_leaves_every_expense_blank_can_complete(filer, district):
@@ -596,7 +604,14 @@ def test_complete_lists_every_gap_in_wizard_order(filer, district):
         {"step": "last_few_years_1", "message": AFFAIRS_GATE_L12},
         # Step 11's lines, after step 10's and in the form's order (4g-ii).
         *[{"step": "last_few_years_2", "message": gate} for gate in STEP_11_GATES],
-        # Step 12's three gates, after step 11's and before the claims tail (4i-i)
+        # The Filing fee and Exempt property steps, after step 11's lines and before Review's
+        # gates (DIG-623): nothing starts answered
+        {"step": "filing_fee", "message": FEE_CHOICE_GAP},
+        {"step": "exemptions", "message": EXEMPTION_GAP_LINE_1},
+        {"step": "exemptions", "message": EXEMPTION_GAP_NO_ITEMS},
+        {"step": "exemptions", "message": EXEMPTION_GAP_LINE_3},
+        {"step": "exemptions", "message": FORM_101_NO_ESTIMATE},
+        # Review's three gates, after step 11's and before the claims tail (4i-i)
         {"step": "review", "message": review.GATE_AWARE_CONSEQUENCES},
         {"step": "review", "message": review.GATE_AWARE_FRAUD},
         {"step": "review", "message": review.GATE_PAID_PREPARER},
@@ -656,7 +671,14 @@ def test_complete_lists_every_gap_in_wizard_order(filer, district):
             )
         ],
         *[("last_few_years_2", Gap.GATE, gate) for gate in STEP_11_GATES],
-        # Step 12's three gates, then its line 15 detail, before the claims tail (4i-i)
+        # The Filing fee and Exempt property steps, before Review's gates (DIG-623)
+        ("filing_fee", Gap.GATE, FEE_CHOICE_GAP),
+        ("exemptions", Gap.GATE, EXEMPTION_GAP_LINE_1),
+        # The debts above made property, so the list asks for a claim, not "no property"
+        ("exemptions", Gap.GATE, EXEMPTION_GAP_NO_CLAIMS),
+        ("exemptions", Gap.GATE, EXEMPTION_GAP_LINE_3),
+        ("exemptions", Gap.GATE, FORM_101_NO_ESTIMATE),
+        # Review's three gates, then its line 15 detail, before the claims tail (4i-i)
         ("review", Gap.GATE, review.GATE_AWARE_CONSEQUENCES),
         ("review", Gap.GATE, review.GATE_AWARE_FRAUD),
         ("review", Gap.GATE, review.GATE_PAID_PREPARER),
@@ -681,8 +703,8 @@ def test_complete_lists_every_gap_in_wizard_order(filer, district):
     answer_petition(session, debt_nature="business")
     listed = [(g.step, g.kind, str(g)) for g in completion_gaps(session)]
 
-    # answer_petition above gave step 12 its defaults too, so step 12 lists nothing here (4i-i)
-    assert listed[-20:] == [
+    # answer_petition above gave Review its defaults too, so Review lists nothing here (4i-i)
+    assert listed[-25:] == [
         ("plans", Gap.DETAIL, LEASE_GAP_NONE.format(name="Demo Leasing")),
         (
             "plans",
@@ -691,6 +713,11 @@ def test_complete_lists_every_gap_in_wizard_order(filer, district):
         ),
         ("last_few_years_1", Gap.GATE, AFFAIRS_GATE_L6_STALE),
         *[("last_few_years_2", Gap.GATE, gate) for gate in STEP_11_GATES],
+        ("filing_fee", Gap.GATE, FEE_CHOICE_GAP),
+        ("exemptions", Gap.GATE, EXEMPTION_GAP_LINE_1),
+        ("exemptions", Gap.GATE, EXEMPTION_GAP_NO_CLAIMS),
+        ("exemptions", Gap.GATE, EXEMPTION_GAP_LINE_3),
+        ("exemptions", Gap.GATE, FORM_101_NO_ESTIMATE),
         (
             "debts",
             Gap.GATE,
@@ -1142,9 +1169,9 @@ def test_a_refused_save_leaves_a_completed_intake_complete(filer, completed):
     assert _status(completed) == "completed"
 
 
-@pytest.mark.parametrize("step", [5, 12])
+@pytest.mark.parametrize("step", [5, WIZARD_STEP_COUNT])
 def test_moving_between_wizard_steps_after_complete_reopens_it(filer, completed, step):
-    # The last few years made the wizard twelve steps long: Review, the last, is step 12
+    # Review, the wizard's last step, reopens a completed intake like any other
     client, _ = filer
 
     response = client.post(
@@ -1302,17 +1329,16 @@ def test_a_filer_with_a_completed_intake_and_a_debt_still_deletes(filer, complet
     assert not DebtInfo.objects.filter(session_id=completed.pk).exists()
 
 
-def test_the_filing_fee_leaves_a_completed_intake_complete_and_a_petition_answer_reopens_it(
-    filer, completed
-):
+def test_the_filing_fee_and_a_petition_answer_each_reopen_a_completed_intake(filer, completed):
     client, _ = filer
 
     filing_fee = client.put(
         _session_url(completed, "filing-fee/"), {"payment_choice": "waiver"}, format="json"
     )
     assert filing_fee.status_code == 200
-    assert _status(completed) == "completed"
+    assert _status(completed) == "in_progress"
 
+    IntakeSession.objects.filter(pk=completed.pk).update(status="completed")
     petition = client.patch(
         _session_url(completed),
         {"petition_answers": {"mailing_answer": "no"}},

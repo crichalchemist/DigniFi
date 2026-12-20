@@ -1,6 +1,6 @@
-"""What Review (wizard step 12) still lacks from the filer (forms step 4i-i).
+"""What Review still lacks from the filer (forms step 4i-i).
 
-Step 12 asks Form 101 line 15 (credit counseling), page 8's two awareness questions and the
+Review asks Form 101 line 15 (credit counseling), page 8's two awareness questions and the
 paid preparer with a name. These save into `PetitionAnswers`. The three yes/no questions are
 gates (Complete refuses while one is open) and every other gap is a detail. The browser's copy
 is `openReviewGaps` in `frontend/src/components/wizard/steps/petition/petitionGaps.ts`;
@@ -45,7 +45,7 @@ DETAIL_PREPARER_NAME = "Type the name of the person you paid or agreed to pay."
 
 
 def review_answer_gaps(answers: Mapping, too_wide: Mapping = MappingProxyType({})) -> list:
-    """Step 12's gaps from its answers, in order: the three gates (the awareness questions, then
+    """Review's gaps from its answers, in order: the three gates (the awareness questions, then
     the paid preparer), line 15's detail, then the preparer's name. Pure: `too_wide` is what
     `petition_fit.too_long` found for `preparer_name`, passed in; it reads only the class
     constants. A name is measured only under Yes, and only when not blank once trimmed."""
@@ -100,7 +100,7 @@ def review_answer_gaps(answers: Mapping, too_wide: Mapping = MappingProxyType({}
 
 
 def review_step_gaps(session) -> list:
-    """Step 12's gaps for a session: its `PetitionAnswers` (`{}` with no record), the preparer's
+    """Review's gaps for a session: its `PetitionAnswers` (`{}` with no record), the preparer's
     name measured where it prints only while it shows (R-14), then `review_answer_gaps`."""
     from apps.forms.services import petition_fit
 

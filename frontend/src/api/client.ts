@@ -517,7 +517,9 @@ export const intakeAPI = {
       sessionId: number,
       body: Partial<Omit<FilingFee, 'information' | 'information_gap' | 'fee' | 'fill_date'>>
     ): Promise<FilingFee> =>
-      apiFetch<FilingFee>(`/intake/sessions/${sessionId}/filing-fee/`, {
+      // apiFetchOnce, never apiFetch (R20): withRetry could send an older save again after a newer
+      // one was stored, and the older answers would stay. One token refresh, no retry.
+      apiFetchOnce<FilingFee>(`/intake/sessions/${sessionId}/filing-fee/`, {
         method: 'PUT',
         body: JSON.stringify(body),
       }),
@@ -530,7 +532,9 @@ export const intakeAPI = {
     get: async (sessionId: number): Promise<Exemptions> =>
       apiFetch<Exemptions>(`/intake/sessions/${sessionId}/exemptions/`),
     put: async (sessionId: number, body: ExemptionsUpdate): Promise<Exemptions> =>
-      apiFetch<Exemptions>(`/intake/sessions/${sessionId}/exemptions/`, {
+      // apiFetchOnce, never apiFetch (R20): withRetry could send an older save again after a newer
+      // one was stored, and the older answers would stay. One token refresh, no retry.
+      apiFetchOnce<Exemptions>(`/intake/sessions/${sessionId}/exemptions/`, {
         method: 'PUT',
         body: JSON.stringify(body),
       }),

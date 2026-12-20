@@ -69,7 +69,7 @@ You ARE Sarah Chen. Navigate DigniFi as she would.
 | Personal care (line 10, "Personal care products and services")                                                                            | $30                                                                                                                     |
 | Entertainment (line 13, "Entertainment, clubs, recreation, newspapers, magazines, and books")                                             | $20                                                                                                                     |
 | Every other new Schedule J line (4b, 14, 16)                                                                                              | $0                                                                                                                      |
-| How you will pay the fee (after Complete, Form 101 line 8)                                                                                | I request that my fee be waived                                                                                         |
+| How you will pay the fee (the Filing fee step, Form 101 line 8)                                                                           | I request that my fee be waived                                                                                         |
 | 103B line 4 ("Do you expect your family's average monthly net income to increase or decrease by more than 10% during the next 6 months?") | No                                                                                                                      |
 | 103B line 5 ("Tell the court why you are unable to pay the filing fee in installments within 120 days.")                                  | "I have no savings. My pay covers rent, food and my bus pass, and what is left each month goes to bills I already owe." |
 | 103B line 7 ("Do these expenses cover anyone who is not included in your family as reported in line 1?")                                  | No                                                                                                                      |
@@ -107,11 +107,11 @@ Amounts Owed: debts primarily consumer; not a disabled veteran; not a Reservist 
 
 **The last few years, part 2 (step 11, Form 107):** Every line (13 to 28): No. Demo Credit Counseling waived its fee, so nothing was paid for line 16. These are Sarah's own answers for the demo.
 
-**Review (step 12, Form 101 line 15 and page 8):** Step 12: line 15, a briefing and a certificate (received about three weeks before the fill date). The two awareness questions, about the consequences of filing and about bankruptcy fraud: Yes and Yes. Paid or agreed to pay someone who is not an attorney to help fill out the forms: No. These are Sarah's own answers for the demo. <!-- The paid-preparer No is production-blocking until counsel answers C-43 (DIG-590). -->
+**Exemptions (Schedule C, on the Exempt property step, after the Filing fee step):** You press "I'm not claiming any property as exempt" and claim nothing. Line 1: You are claiming state and federal nonbankruptcy exemptions. Line 3: No.
 
-**Exemptions (Schedule C, on the page after the filing-fee page):** You press "I'm not claiming any property as exempt" and claim nothing. Line 1: You are claiming state and federal nonbankruptcy exemptions. Line 3: No.
+**Exempt property step (Form 101 line 17):** No.
 
-**Exemptions page (Form 101 line 17):** No.
+**Review (step 14, Form 101 line 15 and page 8):** Step 14: line 15, a briefing and a certificate (received about three weeks before the fill date). The two awareness questions, about the consequences of filing and about bankruptcy fraud: Yes and Yes. Paid or agreed to pay someone who is not an attorney to help fill out the forms: No. These are Sarah's own answers for the demo. <!-- The paid-preparer No is production-blocking until counsel answers C-43 (DIG-590). -->
 
 ## What to Watch For
 

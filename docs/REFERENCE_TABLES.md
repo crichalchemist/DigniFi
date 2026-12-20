@@ -60,7 +60,7 @@ The fix is to load the new table, as above. If the U.S. Trustee hasn't posted it
 
 ## HHS poverty guidelines
 
-A judge may waive the Chapter 7 filing fee only for a family whose income is less than 150% of the poverty guideline for its size (28 U.S.C. § 1930(f)(1)). DigniFi shows that limit, a month, on the "How you will pay the filing fee" page, beside Form 101 line 8, as information. It never compares the filer's income with it. The table is national: DigniFi stores the figures for the 48 contiguous states and the District of Columbia, which cover the Northern District of Illinois.
+A judge may waive the Chapter 7 filing fee only for a family whose income is less than 150% of the poverty guideline for its size (28 U.S.C. § 1930(f)(1)). DigniFi shows that limit, a month, on the Filing fee step of the intake wizard, beside Form 101 line 8, as information. It never compares the filer's income with it. The table is national: DigniFi stores the figures for the 48 contiguous states and the District of Columbia, which cover the Northern District of Illinois.
 
 ### Where it is posted
 
@@ -103,7 +103,7 @@ A judge may waive the Chapter 7 filing fee only for a family whose income is les
 
 From the day after the last row's `valid_through` until the new row's migration is applied:
 
-- **Filers** see, on the "How you will pay the filing fee" page, a sentence saying DigniFi doesn't have the current poverty figures. They see no limit, never an old one. Their answer still saves, and no form is refused.
+- **Filers** see, on the Filing fee step of the intake wizard, a sentence saying DigniFi doesn't have the current poverty figures. They see no limit, never an old one. Their answer still saves, and no form is refused.
 - **Logs and Sentry** get one error line per lookup, naming only the table and the date: `No HHS poverty guidelines table in force on 2027-02-01 for district -`.
 - **The E2E journeys** fail where they check the limit, in CI too, since they run on the real date. The 2026 row ends on January 31, 2027, two months before the median table's March 31, 2027.
 
@@ -113,7 +113,7 @@ The fix is to add the new row, as above. If HHS hasn't published the new guideli
 
 ## Chapter 7 filing fee
 
-The installment schedule on the "How you will pay the filing fee" page and Form 103A add up to the Chapter 7 filing fee. The fee is one national figure, so the table has no district. It is stored as `FilingFeeSchedule`, one row per fee, each loaded by a data migration.
+The installment schedule on the Filing fee step of the intake wizard and Form 103A add up to the Chapter 7 filing fee. The fee is one national figure, so the table has no district. It is stored as `FilingFeeSchedule`, one row per fee, each loaded by a data migration.
 
 ### Where it is posted
 
@@ -133,7 +133,7 @@ The court's page shows two date columns: the schedule edition (12/01/23) and a c
 
 The Judicial Conference's fees change on December 1. Open the court's page each December 1 and compare its total with the row in force.
 
-The same day, open the three court pages the fee page links by name and check that each address still loads. They are `COURT_ADMIN_ORDERS_URL`, `COURT_FEES_URL` and `COURT_INSTALLMENT_INFO_URL` in `frontend/src/constants/copy.ts`.
+The same day, open the three court pages the Filing fee step links by name and check that each address still loads. They are `COURT_ADMIN_ORDERS_URL`, `COURT_FEES_URL` and `COURT_INSTALLMENT_INFO_URL` in `frontend/src/constants/copy.ts`.
 
 ### The words that name what DigniFi read
 
@@ -203,7 +203,7 @@ The Judicial Conference's fees change on December 1. Each December 1, and at eac
 
 ## Illinois and federal exemption laws
 
-The exemptions page (`/exemptions`, after the filing-fee page) lists the Illinois and federal laws a filer may cite for the property they claim as exempt on Schedule C, each with its citation and the law's own limit sentence. DigniFi never chooses a law or an amount for the filer. The list is Illinois and federal law that applies across the whole state, so it has no district. It holds 25 laws.
+The Exempt property step of the intake wizard (step 13, after the Filing fee step) lists the Illinois and federal laws a filer may cite for the property they claim as exempt on Schedule C, each with its citation and the law's own limit sentence. DigniFi never chooses a law or an amount for the filer. The list is Illinois and federal law that applies across the whole state, so it has no district. It holds 25 laws.
 
 ### Where it is posted
 
@@ -232,7 +232,7 @@ The exemptions page (`/exemptions`, after the filing-fee page) lists the Illinoi
 ### What a missed change looks like
 
 - The old figures stay shown. Nothing refuses, which is why the owner watches for Acts.
-- Before the first version is loaded, the exemptions page shows `EXEMPTIONS_NO_TABLE`: "DigniFi doesn't have the exemption laws for today's date yet, so it can't prepare Schedule C." Schedule C is refused in the same words (`NO_EXEMPTION_CATALOG`), but only for a filer whose claims name a law from the list: a filer who claims nothing, or only types their own law, is not refused.
+- Before the first version is loaded, the Exempt property step shows `EXEMPTIONS_NO_TABLE`: "DigniFi doesn't have the exemption laws for today's date yet, so it can't prepare Schedule C." Schedule C is refused in the same words (`NO_EXEMPTION_CATALOG`), but only for a filer whose claims name a law from the list: a filer who claims nothing, or only types their own law, is not refused.
 
 ---
 
