@@ -344,9 +344,13 @@ def test_an_edit_made_while_complete_runs_reopens_the_intake(ready):
 
 @pytest.mark.parametrize(
     ("endpoint", "body"),
-    [("filing-fee", {"payment_choice": "pay_in_full"}), ("exemptions", {"line_1": "federal"})],
+    [
+        ("filing-fee", {"payment_choice": "pay_in_full"}),
+        ("exemptions", {"line_1": "federal"}),
+        ("means-test", {"line_16": "0.00"}),
+    ],
 )
-def test_a_fee_or_exemptions_save_made_while_complete_runs_reopens_the_intake(
+def test_a_fee_exemptions_or_means_test_save_made_while_complete_runs_reopens_the_intake(
     ready, endpoint, body
 ):
     user, session = ready

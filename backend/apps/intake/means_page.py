@@ -1,5 +1,5 @@
-"""The 122A-2 page's read and save. The answers are not intake data: nothing here reopens a
-completed intake."""
+"""The 122A-2 page's read and save. A save reopens a completed intake, since Complete waits for
+this step (DIG-623); a read never does."""
 
 import copy
 from collections.abc import Mapping
@@ -347,7 +347,8 @@ def save_means_answers(session, data: Mapping) -> None:
 
     Under the session's lock, checks every reference against the stored rows before any write,
     then writes the page keys, each debt's own answers and the day the debt answers changed.
-    Never reopens a completed intake.
+    Reopens a completed intake when `data` holds any key, after every check has passed, since
+    Complete waits for this step (DIG-623).
     """
     with transaction.atomic():
         # the view's session carries prefetched assets and debts read before the lock
@@ -422,6 +423,9 @@ def save_means_answers(session, data: Mapping) -> None:
         merge_row_errors(errors, shown_box_refusals(merged, waiting, together))
         if errors:
             raise serializers.ValidationError(errors)
+
+        if data:
+            session.reopen()
 
         # Did a debt answer change? Compared before anything is written (H34).
         changed = False

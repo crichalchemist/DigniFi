@@ -1,6 +1,6 @@
 # ruff: noqa: F811
 """The 122A-2 page reads and saves its answers for the filer alone, under the session's lock, and
-never reopens a completed intake."""
+a save reopens a completed intake, since Complete waits for this step (DIG-623)."""
 
 from dataclasses import dataclass
 from datetime import date
@@ -560,11 +560,31 @@ def test_a_debts_only_save_creates_the_record(filer):
 
 
 @pytest.mark.django_db
-def test_a_save_never_reopens_a_completed_intake(filer):
+def test_a_save_reopens_a_completed_intake_because_complete_waits_for_this_step(filer):
     assert filer.session.status == "completed"
 
     assert _put(filer, {"line_16": "1.00"}).status_code == 200
 
+    assert _fresh(filer.session).status == "in_progress"
+
+
+@pytest.mark.django_db
+def test_a_save_of_an_answer_equal_to_the_stored_one_still_reopens(filer):
+    assert _put(filer, {"line_16": "1.00"}).status_code == 200
+    IntakeSession.objects.filter(pk=filer.session.pk).update(status="completed")
+
+    assert _put(filer, {"line_16": "1.00"}).status_code == 200
+
+    assert _fresh(filer.session).status == "in_progress"
+
+
+@pytest.mark.django_db
+def test_an_empty_or_refused_save_reopens_nothing(filer):
+    assert _put(filer, {}).status_code == 200
+    assert _fresh(filer.session).status == "completed"
+
+    refused = _put(filer, {"debts": [{**_debt_body(filer.loan), "id": 999999}]})
+    assert refused.status_code == 400
     assert _fresh(filer.session).status == "completed"
 
 

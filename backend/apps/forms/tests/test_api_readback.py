@@ -332,15 +332,15 @@ def _send_through_the_api(persona):
     )
     assert response.status_code == 200, response.data
 
-    # Complete Intake, then the means-test page, whose save keeps the intake complete. No
+    # Complete Intake, then the means-test page, whose save reopens it (so Complete again). No
     # means-test call before Generate All: it works the test out from the stored intake (§5.6).
     response = client.post(f"{session_url}complete/")
     assert response.status_code == 200, response.data
     household_size = response.data["session"]["household"]["fee_waiver_household_size"]
     assert household_size is not None
     # Form 122A-2's page, after the exemptions page: the persona's answers, each vehicle claim
-    # keyed by its Schedule A/B row and each debt's answers sent under its id. It never reopens
-    # the intake.
+    # keyed by its Schedule A/B row and each debt's answers sent under its id. The save reopens
+    # the intake, so Complete is pressed again after it.
     if "means_test" in data:
         answers = data["means_test"]["answers"]
         body = {
@@ -362,6 +362,8 @@ def _send_through_the_api(persona):
             ],
         }
         response = client.put(f"{session_url}means-test/", body, format="json")
+        assert response.status_code == 200, response.data
+        response = client.post(f"{session_url}complete/")
         assert response.status_code == 200, response.data
 
     generated = client.post("/api/forms/generate_all/", {"session_id": session_id}, format="json")

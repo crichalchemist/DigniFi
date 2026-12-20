@@ -62,8 +62,8 @@ class IntakeSession(models.Model):
         """Set a completed intake back to in progress, because its intake data changed.
 
         The filer then presses Complete again, which re-runs the completion checks (spec
-        §5.3). The filing fee and exemptions PUTs call it, since Complete waits for those two
-        steps (DIG-623); the means-test page is not intake data and never calls it.
+        §5.3). The filing fee, exemptions and means-test PUTs call it, since Complete waits for
+        those three steps (DIG-623); the polish endpoint stores nothing and never calls it.
 
         The database decides, not this copy: an upload loads the session seconds before it
         reopens it, and the filer may have pressed Complete meanwhile. The copy is updated too,

@@ -1079,7 +1079,10 @@ def test_the_spouses_rows_reach_no_other_form(api_client, above):
         format="json",
     )
     assert put.status_code == 200, put.data
-    assert _fresh(above).status == "completed"
+    # the save reopens the intake (Complete waits for this step); this fixture's Complete is
+    # refused, so the status is put back as the fixture left it
+    assert _fresh(above).status == "in_progress"
+    IntakeSession.objects.filter(pk=above.pk).update(status="completed")
     with_rows = snapshot()
 
     assert with_rows == without
@@ -1579,7 +1582,7 @@ def test_a_stale_presumption_row_routes_by_the_recalculated_outcome(api_client, 
     # R-ROUTE: the forms views work the means test out again before the packet is read, so a
     # presumption stored before the filer answered business never keeps 122A-2 or box 2.
     _stale_presumption(above)
-    # never a session PATCH, which reopens the intake
+    # never a session PATCH or a means-test PUT, which reopen the intake
     answer_petition(above, debt_nature="business")
     answer_financial_affairs(above, l6_answer="no")  # line 6 for the question line 16 now asks
     assert _fresh(above).status == "completed"

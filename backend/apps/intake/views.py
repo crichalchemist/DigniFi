@@ -703,8 +703,9 @@ class IntakeSessionViewSet(viewsets.ModelViewSet):
         """GET or PUT /api/intake/sessions/{id}/means-test/ (3h2 spec §8.4).
 
         In any status. A PUT checks the shapes outside the lock, then `save_means_answers`
-        checks every reference under it and writes; it never reopens a completed intake. Both
-        reply with the page's body, worked out after the write, outside the lock.
+        checks every reference under it and writes and, when the body carries any key, reopens
+        a completed intake (DIG-623). Both reply with the page's body, worked out after the
+        write, outside the lock.
         """
         session = self.get_object()  # another user's session is a 404
         if request.method == "PUT":
