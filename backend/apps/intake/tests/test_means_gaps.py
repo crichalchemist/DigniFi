@@ -9,6 +9,7 @@ from django.test.utils import CaptureQueriesContext
 from apps.districts.dated_tables import fill_date
 from apps.districts.means_standards import MeansStandards
 from apps.eligibility.means_inputs import page_answers, read_inputs, read_tables
+from apps.eligibility.means_lines import MeansTableKeyMissing
 from apps.eligibility.models import MeansTest
 from apps.eligibility.tests.means_cases import CASES, build_session
 from apps.intake.means_gaps import means_test_step_gaps
@@ -60,18 +61,31 @@ def test_no_gap_while_the_income_step_has_one(user):
     assert means_test_step_gaps(session) == []
 
 
-def test_no_gap_for_a_missing_median_or_122a2_table_or_table_key(user, monkeypatch):
+def test_no_gap_for_a_missing_median_table(user):
+    session = build_session(user, "above_median")
+    session.district.median_incomes.all().delete()
+
+    assert means_test_step_gaps(session) == []
+
+
+def test_no_gap_for_a_missing_122a2_table(user):
     assert means_test_step_gaps(build_session(user, "no_122a2_table")) == []
 
     session = build_session(user, "above_median")
     MeansStandards.objects.all().delete()
     assert means_test_step_gaps(session) == []
 
-    from apps.eligibility.means_lines import MeansTableKeyMissing
+
+def test_no_gap_for_a_missing_table_key(user, monkeypatch):
+    session = build_session(user, "above_median")
 
     def missing(*args, **kwargs):
         raise MeansTableKeyMissing("a part")
 
+    monkeypatch.setattr("apps.intake.means_gaps.read_tables", missing)
+    assert means_test_step_gaps(session) == []
+
+    # and from the route itself
     monkeypatch.setattr("apps.intake.means_gaps.means_route", missing)
     assert means_test_step_gaps(session) == []
 

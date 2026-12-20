@@ -23,10 +23,33 @@ def _same_but_the_clock(details: dict) -> dict:
     return {key: value for key, value in details.items() if key != "calculated_at"}
 
 
+# case -> (outcome, open_on, tables_gap is set)
+ROUTES = {
+    "below_median": ("at_or_below_median", None, False),
+    "not_consumer": ("not_consumer", None, False),
+    "veteran_exemption": ("veteran_exemption", None, False),
+    "military_exclusion": ("military_exclusion", None, False),
+    "open_on_debts": ("cannot_work_out", "debts", False),
+    "no_122a2_table": ("cannot_work_out", None, True),
+    # above the median with 122A-2 unanswered: nothing to work out yet
+    "above_median": ("cannot_work_out", None, False),
+    "worked_out": (None, None, False),  # answered: presumption or no_presumption
+}
+
+
 @pytest.mark.parametrize("case", CASES)
 def test_calculate_and_means_route_agree(user, case):
     session = build_session(user, case)
     route = means_route(session, session.district)
+
+    outcome, open_on, tables_gap = ROUTES[case]
+    if outcome is None:
+        assert route.outcome in ("presumption", "no_presumption")
+        assert route.above_median
+    else:
+        assert route.outcome == outcome
+    assert route.details["open_on"] == open_on
+    assert (route.details["tables_gap"] is not None) == tables_gap
 
     stored = MeansTest(session=session, district=session.district)
     outcome = stored.calculate()

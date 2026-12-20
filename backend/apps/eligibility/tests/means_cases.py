@@ -7,7 +7,12 @@ from django.core.management import call_command
 
 from apps.districts.models import District, Section104Amounts
 from apps.intake.models import DebtorInfo, IncomeInfo, IntakeSession
-from apps.intake.tests.builders import answer_household, answer_petition, finish_intake
+from apps.intake.tests.builders import (
+    answer_household,
+    answer_means_test,
+    answer_petition,
+    finish_intake,
+)
 
 CASES = (
     "below_median",
@@ -17,6 +22,7 @@ CASES = (
     "open_on_debts",
     "no_122a2_table",
     "above_median",
+    "worked_out",
 )
 
 
@@ -60,6 +66,8 @@ def build_session(user, name: str) -> IntakeSession:
         )
     elif name == "open_on_debts":
         answer_petition(session, debt_nature=None)
+    elif name == "worked_out":
+        answer_means_test(session)
     elif name == "no_122a2_table":
         Section104Amounts.objects.all().delete()
     return session
