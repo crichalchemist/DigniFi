@@ -162,7 +162,7 @@ describe("the spouse's vehicles and loans", () => {
     serve(meansPage());
     const { unmount } = renderPage();
     await ready();
-    expect(screen.getByRole('heading', { level: 2, name: MEANS_SPOUSE_TITLE })).toBeInTheDocument();
+    expect(screen.getByRole('heading', { level: 4, name: MEANS_SPOUSE_TITLE })).toBeInTheDocument();
     unmount();
 
     serve({ ...meansPage(), married_together: false });

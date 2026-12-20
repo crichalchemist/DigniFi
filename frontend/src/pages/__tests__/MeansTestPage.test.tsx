@@ -615,12 +615,11 @@ describe('MeansTestPage', () => {
     renderPage();
     await ready();
 
-    const link = within(result()).getByRole('link', { name: MEANS_DEBTS_STEP_PHRASE });
-    expect(link).toHaveAttribute('href', '/intake?step=debts');
-    // The link is a part of the sentence, which reads whole
+    const link = within(result()).getByRole('button', { name: MEANS_DEBTS_STEP_PHRASE });
+    // The button is a part of the sentence, which reads whole
     expect(link.parentElement!.textContent).toBe(MEANS_OUTCOME_ANSWER_DEBTS);
     expect(within(result()).queryByText(MEANS_OUTCOME_ANSWER_PAGE)).not.toBeInTheDocument();
-    expect(within(result()).getAllByRole('link')).toHaveLength(1);
+    expect(within(result()).getAllByRole('button')).toHaveLength(1);
   });
 
   it('the link to line 43 shows only with a presumption, and #line-43 focuses its legend', async () => {

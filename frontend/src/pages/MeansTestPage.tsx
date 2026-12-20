@@ -531,7 +531,12 @@ export function MeansTestPage() {
   return (
     <main className="filing-fee-page means-test-page">
       <h1>{FORM_122A2_TITLE}</h1>
-      <MeansResult page={page} linkToLine43={linkToLine43} ref={resultRef} />
+      <MeansResult
+        page={page}
+        linkToLine43={linkToLine43}
+        onGoToDebts={() => navigate('/intake?step=debts')}
+        ref={resultRef}
+      />
       <p>{MEANS_PAGE_INTRO}</p>
       <p>{MEANS_PAGE_AGES}</p>
       <UPLDisclaimer text={UPL_WIZARD_DISCLAIMER} variant="inline" />

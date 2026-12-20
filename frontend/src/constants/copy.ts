@@ -254,7 +254,11 @@ export const MEANS_PAGE_SAVE_FAILED = "We couldn't save your answers just now. P
 
 // DRAFT: counsel C-24
 export const MEANS_PAGE_UPDATED =
-  'Your intake changed after this page opened. The page now shows your latest answers. Check them, then press Continue again.';
+  'Your intake changed after this step opened. The step now shows your latest answers. Check them, then press Continue again.';
+
+// DRAFT: counsel C-49
+export const MEANS_STEP_NO_QUESTIONS =
+  'With the answers you have given, this step has no questions for you.';
 
 // DRAFT: counsel C-24
 export const MEANS_BESIDE_YOU = 'You entered {amount} on Schedule {form} line {line}.';

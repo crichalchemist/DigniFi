@@ -49,9 +49,13 @@ interface MeansStepState {
   fieldErrors: Record<string, string>;
   notice: Notice | null;
   saveFailed: boolean;
+  /** Continue has been pressed and went through a save: a gap may be shown for an empty step */
+  pressed: boolean;
 }
 
 export interface MeansStepView {
+  /** The session the step reads and saves (line 43's polish request names it) */
+  sessionId: number | undefined;
   /** Null until the read lands */
   page: MeansPage | null;
   state: PageState | null;
@@ -62,6 +66,8 @@ export interface MeansStepView {
   setFieldError: (key: string, message: string) => void;
   notice: Notice | null;
   saveFailed: boolean;
+  /** A press has been made: a step nobody began says nothing about a gap until then */
+  pressed: boolean;
   savedAbove: string | null;
   /** Goes up when the result should take focus: the component focuses it */
   resultFocus: number;
@@ -135,6 +141,7 @@ export function useMeansTestStep(
       fieldErrors: NO_ERRORS,
       notice: null,
       saveFailed: false,
+      pressed: false,
     }),
     // A read over unsaved typing: the typing stays over the server's latest intake
     refresh: (held, reply) => ({
@@ -272,7 +279,7 @@ export function useMeansTestStep(
       (firstMeansGap(gapStateOf(page, state)) !== null || page.gap !== null);
     // A press clears the last notice; only a stop on a changed result sets one
     const stops = differs && !gap;
-    patch((s) => ({ ...s, notice: stops ? 'changed' : null }));
+    patch((s) => ({ ...s, pressed: true, notice: stops ? 'changed' : null }));
     if (stops) stoppedOn.current = { sessionId, outcome: page.outcome };
     return !gap && !stops;
   };
@@ -289,6 +296,7 @@ export function useMeansTestStep(
     movesOnWithoutSave: step.read === 'done' && state !== null && state.page.applies !== true,
     mayLeave,
     view: {
+      sessionId,
       page: state?.page ?? null,
       state: state?.state ?? null,
       edit,
@@ -297,6 +305,7 @@ export function useMeansTestStep(
       setFieldError,
       notice: state?.notice ?? null,
       saveFailed: state?.saveFailed ?? false,
+      pressed: state?.pressed ?? false,
       savedAbove: state?.savedAbove ?? null,
       resultFocus,
       nextKey,

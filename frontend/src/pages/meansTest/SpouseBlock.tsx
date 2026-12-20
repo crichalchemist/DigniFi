@@ -144,7 +144,7 @@ export function SpouseBlock({
 
   return (
     <div className="means-line">
-      <h2>{MEANS_SPOUSE_TITLE}</h2>
+      <h4>{MEANS_SPOUSE_TITLE}</h4>
       {/* The form's own reason for asking (spec 8.12); they show again before lines 16 to 21 */}
       <p className="form-help-text">{FORM_122A2_PART_2_YOU}</p>
       <p className="form-help-text">{FORM_122A2_PART_2_LINE_3}</p>
