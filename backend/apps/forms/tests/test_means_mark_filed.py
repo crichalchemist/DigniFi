@@ -192,7 +192,7 @@ def test_a_stale_122a1_row_with_its_partner_filed_is_held_by_the_pages_gap(
 
     assert (resp.status_code, resp.data) == (
         422,
-        {"form_type": "form_122a1", "error": LINE_16, "page": "/means-test"},
+        {"form_type": "form_122a1", "error": LINE_16, "step": "means_test"},
     )
     row.refresh_from_db()
     assert (row.status, row.field_values) == ("generated", stored)

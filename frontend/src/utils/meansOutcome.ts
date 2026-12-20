@@ -13,7 +13,6 @@ import {
   MEANS_OUTCOME_BELOW,
   MEANS_OUTCOME_ANSWER_DEBTS,
   MEANS_OUTCOME_ANSWER_PAGE,
-  MEANS_OUTCOME_ANSWER_SIDEBAR,
   MEANS_OUTCOME_MILITARY,
   MEANS_OUTCOME_NOT_CONSUMER,
   MEANS_OUTCOME_NO_PRESUMPTION,
@@ -54,11 +53,9 @@ export function meansOutcomeSentences(
             forHousehold(MEANS_OUTCOME_ABOVE),
             tablesGap
               ? MEANS_TABLE_MISSING
-              : place === 'sidebar'
-                ? MEANS_OUTCOME_ANSWER_SIDEBAR
-                : openOn === 'debts'
-                  ? MEANS_OUTCOME_ANSWER_DEBTS
-                  : MEANS_OUTCOME_ANSWER_PAGE,
+              : place !== 'sidebar' && openOn === 'debts'
+                ? MEANS_OUTCOME_ANSWER_DEBTS
+                : MEANS_OUTCOME_ANSWER_PAGE,
             MEANS_OUTCOME_REASSURANCE,
           ];
     case 'no_presumption':

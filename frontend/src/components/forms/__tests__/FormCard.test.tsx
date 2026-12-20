@@ -129,12 +129,12 @@ describe('FormCard', () => {
     const user = userEvent.setup();
     render(
       <MemoryRouter>
-        <FormCard {...defaultProps} formType="form_122a2" answerPath="/means-test" />
+        <FormCard {...defaultProps} formType="form_122a2" answerPath="/intake?step=means_test" />
         <Where />
       </MemoryRouter>
     );
     await user.click(screen.getByRole('button', { name: 'Answer Questions' }));
-    expect(screen.getByTestId('where')).toHaveTextContent('/means-test');
+    expect(screen.getByTestId('where')).toHaveTextContent('/intake?step=means_test');
   });
 
   it('a pending card with no destination offers Generate and no Answer Questions', () => {
@@ -168,7 +168,7 @@ describe('FormCard', () => {
         <FormCard
           {...defaultProps}
           formType="form_122a2"
-          answerPath="/means-test"
+          answerPath="/intake?step=means_test"
           refusal={refusal}
         />
         <Where />

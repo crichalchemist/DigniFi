@@ -18,7 +18,7 @@ import { TermsPage } from './pages/TermsPage';
 import { IntakeWizard } from './pages/IntakeWizard';
 import { FormDashboard } from './pages/FormDashboard';
 import { DocumentUploadPage } from './pages/DocumentUploadPage';
-import { MeansTestPage } from './pages/MeansTestPage';
+import { MeansTestRedirect } from './components/routing/MeansTestRedirect';
 import { Component, type ReactNode, type ErrorInfo } from 'react';
 
 /** Catch render errors so the whole app doesn't go blank. */
@@ -83,7 +83,7 @@ function App() {
                     path="/exemptions"
                     element={<Navigate to="/intake?step=exemptions" replace />}
                   />
-                  <Route path="/means-test" element={<MeansTestPage />} />
+                  <Route path="/means-test" element={<MeansTestRedirect />} />
                   <Route
                     path="/fee-waiver"
                     element={<Navigate to="/intake?step=filing_fee" replace />}

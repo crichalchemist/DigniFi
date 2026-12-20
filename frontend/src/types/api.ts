@@ -972,7 +972,7 @@ export interface MeansTestResult {
 }
 
 // ============================================================================
-// The Form 122A-2 page (3h2): GET and PUT .../means-test/
+// The Means test step (3h2, a page until DIG-623): GET and PUT .../means-test/
 // Amounts are two-place decimal strings or null; null is unanswered.
 // ============================================================================
 

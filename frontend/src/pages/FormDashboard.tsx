@@ -96,7 +96,6 @@ function refusalOf(err: unknown, generic: string): Refusal {
 const PAGE_LINK_LABELS: Record<string, string> = {
   '/intake': 'Finish your intake',
   '/documents': 'Go to Upload your documents',
-  '/means-test': 'Go to Form 122A-2: Chapter 7 Means Test Calculation',
 };
 
 /**
@@ -509,8 +508,8 @@ export function FormDashboard() {
   const staleAnswers =
     meansDebtsAnswered !== null &&
     meansDebtsAnswered.answered_on.slice(0, 7) !== meansDebtsAnswered.now.slice(0, 7);
-  const meansLink = fixLink({ page: '/means-test' });
-  // The six destinations of the forms whose questions sit on a step or a page; any other pending
+  const meansLink = fixLink({ step: 'means_test' });
+  // The six destinations of the forms whose questions sit on a wizard step; any other pending
   // card shows Answer Questions only with a refusal's link (I8)
   const answerPathOf = (formType: FormType): string | undefined => {
     if (formType === 'form_101a') return '/intake?step=contracts';
@@ -519,7 +518,7 @@ export function FormDashboard() {
     if (formType === 'form_108') return '/intake?step=plans';
     if (formType === 'form_107') return '/intake?step=last_few_years_1';
     return formType === 'form_122a2' || (formType === 'form_122a1' && has122a2)
-      ? '/means-test'
+      ? '/intake?step=means_test'
       : undefined;
   };
   // The sentence that points to the page, with the page's name as the link
@@ -749,7 +748,7 @@ export function FormDashboard() {
               return (
                 <p key={sentence}>
                   {answerBefore}
-                  <Link to="/means-test">{MEANS_PAGE_PHRASE}</Link>
+                  <Link to="/intake?step=means_test">{MEANS_PAGE_PHRASE}</Link>
                   {answerAfter}
                 </p>
               );
@@ -767,7 +766,7 @@ export function FormDashboard() {
           })}
           {outcome === 'presumption' && outcomeSentences.length > 0 && (
             <p>
-              <Link to="/means-test#line-43">{MEANS_LINE_43_LINK}</Link>
+              <Link to="/intake?step=means_test#line-43">{MEANS_LINE_43_LINK}</Link>
             </p>
           )}
           {outcomeSentences.length > 0 && <p>{UPL_MEANS_TEST_DISCLAIMER}</p>}

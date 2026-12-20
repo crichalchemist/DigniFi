@@ -206,15 +206,11 @@ export const MEANS_FILED_BOX_2_NOW_SUPP =
 // The Form 122A-2 page (3h2)
 
 // DRAFT: counsel C-24
-export const MEANS_OUTCOME_ANSWER_SIDEBAR =
-  "Its result can't be worked out until you answer the questions on the Form 122A-2 page, once you finish your intake.";
-
-// DRAFT: counsel C-24
 export const MEANS_OUTCOME_ANSWER_PAGE =
-  "Its result can't be worked out until you answer the questions on the Form 122A-2 page.";
+  "Its result can't be worked out until you answer the questions on the Means test step.";
 
 // DRAFT: counsel C-24
-export const MEANS_PAGE_PHRASE = 'the Form 122A-2 page';
+export const MEANS_PAGE_PHRASE = 'the Means test step';
 
 // DRAFT: counsel C-39
 export const MEANS_OUTCOME_ANSWER_DEBTS =
@@ -228,7 +224,7 @@ export const MEANS_LINE_43_LINK = 'Go to line 43, special circumstances';
 
 // DRAFT: counsel C-24
 export const MEANS_STALE_ANSWERS =
-  "You answered the questions about your secured debts in {month}. If you've made payments since, check your answers on the Form 122A-2 page.";
+  "You answered the questions about your secured debts in {month}. If you've made payments since, check your answers on the Means test step.";
 
 // DRAFT: counsel C-24
 export const MEANS_RESULT_CHANGED =

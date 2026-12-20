@@ -121,7 +121,6 @@ const NAMES = [
   'MEANS_NOT_A_COUNTED_DEBT',
   'MEANS_NOT_A_LINE_11_VEHICLE',
   'MEANS_NOT_AN_OPEN_DEBT',
-  'MEANS_OUTCOME_ANSWER_SIDEBAR',
   'MEANS_OUTCOME_ANSWER_PAGE',
   'MEANS_PAGE_PHRASE',
   'MEANS_LINE_43_LINK',
@@ -553,18 +552,14 @@ const EXACT_WORDS: [string, string][] = [
   ],
   // The page's own words (3h2)
   [
-    'MEANS_OUTCOME_ANSWER_SIDEBAR',
-    "Its result can't be worked out until you answer the questions on the Form 122A-2 page, once you finish your intake.",
-  ],
-  [
     'MEANS_OUTCOME_ANSWER_PAGE',
-    "Its result can't be worked out until you answer the questions on the Form 122A-2 page.",
+    "Its result can't be worked out until you answer the questions on the Means test step.",
   ],
-  ['MEANS_PAGE_PHRASE', 'the Form 122A-2 page'],
+  ['MEANS_PAGE_PHRASE', 'the Means test step'],
   ['MEANS_LINE_43_LINK', 'Go to line 43, special circumstances'],
   [
     'MEANS_STALE_ANSWERS',
-    "You answered the questions about your secured debts in {month}. If you've made payments since, check your answers on the Form 122A-2 page.",
+    "You answered the questions about your secured debts in {month}. If you've made payments since, check your answers on the Means test step.",
   ],
   [
     'MEANS_RESULT_CHANGED',

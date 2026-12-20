@@ -137,7 +137,7 @@ def _seeded():
                 if form_type == "form_122a2" and form_type not in forms:
                     # 122A-2 outside a below-median persona's packet refuses with the page's
                     # first gap: these tests judge printing, so it resolves below the gate.
-                    assert (str(exc), exc.page) == (FIRST_GAP[persona], "/means-test"), persona
+                    assert (str(exc), exc.step) == (FIRST_GAP[persona], "means_test"), persona
                     values[form_type] = resolve(load_schema(form_type), session)
                 elif form_type in forms:
                     raise

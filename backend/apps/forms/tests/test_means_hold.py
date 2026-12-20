@@ -272,7 +272,7 @@ def test_an_above_median_filers_122a1_and_122a2_never_print_incomplete(
     api_client, above, monkeypatch
 ):
     # a filer who never saw the page is refused with the page's first gap
-    _both_forms_refuse(api_client, above, LINE_16, "/means-test")
+    _both_forms_refuse(api_client, above, LINE_16, step="means_test")
 
     # every answer given: both forms print, on every path
     answer_means_test(above)
@@ -280,26 +280,28 @@ def test_an_above_median_filers_122a1_and_122a2_never_print_incomplete(
 
     # line 43 unanswered, or Yes with a circumstance missing its explanation or its amount
     answer_means_test(above, line_43_answer=None)
-    _both_forms_refuse(api_client, above, MEANS_GAP_LINE_43, "/means-test")
+    _both_forms_refuse(api_client, above, MEANS_GAP_LINE_43, step="means_test")
     answer_means_test(
         above,
         line_43_answer="yes",
         line_43_circumstances=[{"explanation": None, "amount": "10.00"}],
     )
-    _both_forms_refuse(api_client, above, MEANS_GAP_LINE_43_EXPLANATION.format(n=1), "/means-test")
+    _both_forms_refuse(
+        api_client, above, MEANS_GAP_LINE_43_EXPLANATION.format(n=1), step="means_test"
+    )
     answer_means_test(
         above,
         line_43_answer="yes",
         line_43_circumstances=[{"explanation": "Demo", "amount": None}],
     )
-    _both_forms_refuse(api_client, above, MEANS_GAP_LINE_43_AMOUNT.format(n=1), "/means-test")
+    _both_forms_refuse(api_client, above, MEANS_GAP_LINE_43_AMOUNT.format(n=1), step="means_test")
 
     # a secured debt added after the page was answered (a complete line 6 row: _prepare runs the
     # Assets and claims steps' gaps before the gate)
     answer_means_test(above)
     lender = _item_row(above, "Demo Lender")
     _both_forms_refuse(
-        api_client, above, MEANS_GAP_PAYMENTS_LEFT.format(name="Demo Lender"), "/means-test"
+        api_client, above, MEANS_GAP_PAYMENTS_LEFT.format(name="Demo Lender"), step="means_test"
     )
 
     # the § 104 set ended before the fill date (restored afterwards: a deleted set can't come back)
@@ -380,7 +382,7 @@ def test_an_above_median_filers_122a1_and_122a2_never_print_incomplete(
     answer_means_test(above, **_line_3(SPOUSE_WAGES))
     _both_forms_print(api_client, above)
     answer_means_test(above, **_line_3("1800.01"))
-    _both_forms_refuse(api_client, above, CAP_GAP, "/means-test")
+    _both_forms_refuse(api_client, above, CAP_GAP, step="means_test")
 
     # a stale row marked filed stores its fresh document, and its download prints it (H42):
     # the rows above were generated with line 16 at 0.00
@@ -494,7 +496,7 @@ def test_a_line_43_left_unfinished_holds_both_forms_with_its_own_sentence(
     api_client, above, over, sentence
 ):
     answer_means_test(above, **over)
-    _both_forms_refuse(api_client, above, sentence, "/means-test")
+    _both_forms_refuse(api_client, above, sentence, step="means_test")
 
 
 @pytest.mark.django_db
@@ -517,7 +519,7 @@ def test_a_rise_above_the_median_refuses_both_forms_though_the_old_122a1_row_sta
     ):
         assert (resp.status_code, resp.data) == (
             422,
-            {"form_type": "form_122a1", "error": LINE_16, "page": "/means-test"},
+            {"form_type": "form_122a1", "error": LINE_16, "step": "means_test"},
         )
 
 
@@ -533,7 +535,7 @@ def test_an_above_median_filers_unfiled_122a2_row_refuses_on_regenerate_and_down
     ):
         assert (resp.status_code, resp.data) == (
             422,
-            {"form_type": "form_122a2", "error": LINE_16, "page": "/means-test"},
+            {"form_type": "form_122a2", "error": LINE_16, "step": "means_test"},
         )
 
 
@@ -866,7 +868,7 @@ def test_marking_a_stale_122a1_filed_above_the_median_with_its_partner_filed_is_
 
     assert (resp.status_code, resp.data) == (
         422,
-        {"form_type": "form_122a1", "error": LINE_16, "page": "/means-test"},
+        {"form_type": "form_122a1", "error": LINE_16, "step": "means_test"},
     )
     row.refresh_from_db()
     assert row.status == "generated"
@@ -910,7 +912,7 @@ def test_a_filed_pair_row_with_nothing_stored_is_refused_by_the_hold_above_the_m
 
     assert (resp.status_code, resp.data) == (
         422,
-        {"form_type": form_type, "error": LINE_16, "page": "/means-test"},
+        {"form_type": form_type, "error": LINE_16, "step": "means_test"},
     )
 
 
@@ -929,7 +931,7 @@ def test_a_secured_debt_added_after_the_page_was_answered_raises_its_gap(above):
         with pytest.raises(PreconditionMissing) as refused:
             build_field_values(form_type, _fresh(above))
         assert str(refused.value) == "Enter how many payments you have left to Demo Mortgage Co."
-        assert refused.value.page == "/means-test"
+        assert refused.value.step == "means_test"
 
 
 @pytest.mark.django_db
@@ -944,7 +946,7 @@ def test_a_figure_above_its_cap_holds_both_forms_and_at_it_does_not(api_client, 
         "amounts for 1 person."
     )
     assert cap == Decimal("30.00")
-    _both_forms_refuse(api_client, above, cap_gap, "/means-test")
+    _both_forms_refuse(api_client, above, cap_gap, step="means_test")
 
     # a figure at the cap is not MISSING: both forms print
     answer_means_test(above, line_30_answer="yes", line_30_amount=str(cap))
@@ -961,7 +963,7 @@ def test_an_unanswered_line_43_leaves_a_worked_out_result_as_it_is(api_client, a
     unanswered = MeansTestCalculator(_fresh(above)).calculate()["outcome"]
 
     assert unanswered == answered
-    _both_forms_refuse(api_client, above, "Answer the question on line 43.", "/means-test")
+    _both_forms_refuse(api_client, above, "Answer the question on line 43.", step="means_test")
 
 
 def _worked_out(session):
@@ -1171,7 +1173,7 @@ def test_the_per_row_mark_refuses_one_form_of_the_pair(api_client, session_with_
     )
     assert (generated.status_code, generated.data) == (
         422,
-        {"form_type": "form_122a1", "error": LINE_16, "page": "/means-test"},
+        {"form_type": "form_122a1", "error": LINE_16, "step": "means_test"},
     )
     row.refresh_from_db()
     assert row.status == "generated"
@@ -1202,7 +1204,7 @@ def test_a_form_whose_partner_is_filed_is_still_held_by_its_gap(api_client, abov
 
     assert (marked.status_code, marked.data) == (
         422,
-        {"form_type": "form_122a1", "error": LINE_16, "page": "/means-test"},
+        {"form_type": "form_122a1", "error": LINE_16, "step": "means_test"},
     )
     row.refresh_from_db()
     assert row.status == "generated"
@@ -1328,7 +1330,7 @@ def test_a_refusal_of_either_form_leaves_both_rows_unchanged(api_client, above, 
 
     assert (refused.status_code, refused.data) == (
         422,
-        {"form_type": "form_122a2", "error": MEANS_GAP_LINE_43, "page": "/means-test"},
+        {"form_type": "form_122a2", "error": MEANS_GAP_LINE_43, "step": "means_test"},
     )
     assert _as_stored(above) == before
     assert set(before) == {"form_122a1"}
@@ -1780,3 +1782,28 @@ def test_122a1s_partner_is_never_both_forms(session_with_debtor, outcome, cmi, p
 
     assert views._means_partner(session) == partner
     assert not {"form_122a2", "form_122a1_supp"} <= set(packet(session))
+
+
+@pytest.mark.django_db
+def test_a_new_median_that_puts_a_completed_filer_above_it_refuses_only_the_122a_pair(
+    api_client, session_with_debtor
+):
+    # DIG-623: the Means test step comes before Complete, so a median table that takes effect
+    # after the filer finished leaves the pair refusing on the step; every other form still prints
+    before = _generate_all(api_client, session_with_debtor)
+    assert before["errors"] == []
+    assert not {f["form_type"] for f in before["generated"]} & set(PAIR[1:])
+
+    newest = session_with_debtor.district.median_incomes.latest("effective_date")
+    newest.pk = None
+    newest.effective_date = fill_date()
+    newest.valid_through = None
+    for size in range(1, 9):
+        setattr(newest, f"family_size_{size}", Decimal("20000.00"))
+    newest.save()
+
+    after = _generate_all(api_client, session_with_debtor)
+    assert {e["form_type"]: e for e in after["errors"]} == _refusals(LINE_16, step="means_test")
+    generated = {f["form_type"] for f in after["generated"]}
+    assert not generated & set(PAIR)
+    assert generated >= {f["form_type"] for f in before["generated"]} - set(PAIR)

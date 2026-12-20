@@ -1530,7 +1530,7 @@ class TestMeansTestWorkedOutAgain:
         assert ("form_122a2" in listed.data["form_types"]) is above_median
         # Above the median the pair is held (3h1): both forms refuse together.
         assert generated.data["errors"] == (
-            [{"form_type": t, "error": LINE_16, "page": "/means-test"} for t in HELD]
+            [{"form_type": t, "error": LINE_16, "step": "means_test"} for t in HELD]
             if above_median
             else []
         )
@@ -1540,7 +1540,7 @@ class TestMeansTestWorkedOutAgain:
             assert single.data == {
                 "form_type": "form_122a2",
                 "error": LINE_16,
-                "page": "/means-test",
+                "step": "means_test",
             }
         # The stored result is the one worked out from the filer's current income.
         assert MeansTest.objects.get(session=session).calculated_cmi == Decimal(wages)

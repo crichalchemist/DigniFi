@@ -2959,17 +2959,17 @@ describe('FormDashboard', () => {
         )
       ).toBeInTheDocument();
       expect(region).toHaveTextContent(
-        "Its result can't be worked out until you answer the questions on the Form 122A-2 page."
+        "Its result can't be worked out until you answer the questions on the Means test step."
       );
     });
 
-    it("links the Form 122A-2 page inside the sentence when the result can't be worked out yet", async () => {
+    it("links the Means test step inside the sentence when the result can't be worked out yet", async () => {
       packetWith({ outcome: 'cannot_work_out', family_size: 3, tables_gap: null });
       renderFormDashboard();
 
       const region = await screen.findByRole('status', { name: RESULT });
       const link = within(region).getByRole('link', { name: MEANS_PAGE_PHRASE });
-      expect(link).toHaveAttribute('href', '/means-test');
+      expect(link).toHaveAttribute('href', '/intake?step=means_test');
       // The link is a part of the sentence, which reads whole
       expect(link.parentElement).toHaveTextContent(MEANS_OUTCOME_ANSWER_PAGE);
       expect(link.parentElement!.textContent).toBe(MEANS_OUTCOME_ANSWER_PAGE);
@@ -2987,7 +2987,7 @@ describe('FormDashboard', () => {
 
       const region = await screen.findByRole('status', { name: RESULT });
       const link = within(region).getByRole('link', { name: MEANS_LINE_43_LINK });
-      expect(link).toHaveAttribute('href', '/means-test#line-43');
+      expect(link).toHaveAttribute('href', '/intake?step=means_test#line-43');
       const text = region.textContent!;
       expect(text.indexOf(MEANS_LINE_43_LINK)).toBeGreaterThan(
         text.indexOf(PRESUMPTION_INSTRUCTIONS)
@@ -3007,7 +3007,7 @@ describe('FormDashboard', () => {
     );
 
     describe('the stale-answers notice', () => {
-      const LINK = 'Go to Form 122A-2: Chapter 7 Means Test Calculation';
+      const LINK = 'Go to Means test';
 
       it('shows the stale-answers notice with a link when the answers are from an earlier month', async () => {
         packetWith({ means_debts_answered: { answered_on: '2026-09-30', now: '2026-10-16' } });
@@ -3018,7 +3018,7 @@ describe('FormDashboard', () => {
         expect(notice).toHaveTextContent(MEANS_STALE_ANSWERS.replace('{month}', 'September 2026'));
         expect(within(notice).getByRole('link', { name: LINK })).toHaveAttribute(
           'href',
-          '/means-test'
+          '/intake?step=means_test'
         );
       });
 
@@ -3108,15 +3108,15 @@ describe('FormDashboard', () => {
         return screen.getByTestId('where');
       }
 
-      it("the pending 122A-2 card's Answer Questions goes to the Form 122A-2 page", async () => {
+      it("the pending 122A-2 card's Answer Questions goes to the Means test step", async () => {
         expect(
           await answerQuestionsOf('Form 122A-2 - Means Test Expenses', PAIR)
-        ).toHaveTextContent('/means-test');
+        ).toHaveTextContent('/intake?step=means_test');
       });
 
-      it('the pending 122A-1 card goes to the Form 122A-2 page while 122A-2 is in the packet', async () => {
+      it('the pending 122A-1 card goes to the Means test step while 122A-2 is in the packet', async () => {
         expect(await answerQuestionsOf('Form 122A-1 - Means Test', PAIR)).toHaveTextContent(
-          '/means-test'
+          '/intake?step=means_test'
         );
       });
 
@@ -3432,7 +3432,7 @@ describe('FormDashboard', () => {
     describe('marking the pair filed together', () => {
       const CARD_1 = 'Form 122A-1 - Means Test';
       const CARD_2 = 'Form 122A-2 - Means Test Expenses';
-      const PAGE_LINK = 'Go to Form 122A-2: Chapter 7 Means Test Calculation';
+      const PAGE_LINK = 'Go to Means test';
 
       async function pressAndConfirmBoth(pressedCard: string) {
         const card = await screen.findByRole('article', { name: pressedCard });
@@ -3453,7 +3453,7 @@ describe('FormDashboard', () => {
           server.use(
             http.post('http://localhost:8000/api/forms/mark_pair_filed/', () =>
               HttpResponse.json(
-                { form_type: named, error: MEANS_GAP_LINE_43, page: '/means-test' },
+                { form_type: named, error: MEANS_GAP_LINE_43, step: 'means_test' },
                 { status: 422 }
               )
             )
@@ -3466,7 +3466,7 @@ describe('FormDashboard', () => {
           expect(await within(namedEl).findByText(MEANS_GAP_LINE_43)).toBeInTheDocument();
           expect(within(namedEl).getByRole('link', { name: PAGE_LINK })).toHaveAttribute(
             'href',
-            '/means-test'
+            '/intake?step=means_test'
           );
           const pressed = screen.getByRole('article', { name: pressedCard });
           expect(within(pressed).queryByText(MEANS_GAP_LINE_43)).not.toBeInTheDocument();
@@ -3513,7 +3513,7 @@ describe('FormDashboard', () => {
             presses += 1;
             return presses === 1
               ? HttpResponse.json(
-                  { form_type: 'form_122a2', error: MEANS_GAP_LINE_43, page: '/means-test' },
+                  { form_type: 'form_122a2', error: MEANS_GAP_LINE_43, step: 'means_test' },
                   { status: 422 }
                 )
               : HttpResponse.json({ forms: [], message: 'marked' });
@@ -3795,7 +3795,7 @@ describe('FormDashboard', () => {
       });
     });
 
-    it('links a pair refusal that names the Form 122A-2 page to it', async () => {
+    it('links a pair refusal that names the Means test step to it', async () => {
       packetWith({ outcome: 'cannot_work_out', family_size: 4 });
       server.use(
         http.post('http://localhost:8000/api/forms/generate_all/', () =>
@@ -3805,7 +3805,7 @@ describe('FormDashboard', () => {
               {
                 form_type: 'form_122a2',
                 error: 'Enter the amount for line 16. Enter 0 if you have none.',
-                page: '/means-test',
+                step: 'means_test',
               },
             ],
             total_generated: 0,
@@ -3822,9 +3822,9 @@ describe('FormDashboard', () => {
       );
       const block = refusal.closest('[role="status"]') as HTMLElement;
       const link = within(block).getByRole('link', {
-        name: 'Go to Form 122A-2: Chapter 7 Means Test Calculation',
+        name: 'Go to Means test',
       });
-      expect(link).toHaveAttribute('href', '/means-test');
+      expect(link).toHaveAttribute('href', '/intake?step=means_test');
     });
 
     // Step 4d: Form 122A-1Supp takes Form 122A-2's place beside Form 122A-1 under the three
@@ -4005,7 +4005,7 @@ describe('FormDashboard', () => {
         expect(within(region).queryByText(MEANS_SUPP_PAIR_NOTICE)).not.toBeInTheDocument();
       });
 
-      // 4d-R27: an open answer on Amounts Owed holds the result; the Form 122A-2 page can't fix it
+      // 4d-R27: an open answer on Amounts Owed holds the result; the Means test step can't fix it
       it('sends a result that waits on Amounts Owed to that step', async () => {
         packetWith({
           outcome: 'cannot_work_out',
@@ -4022,7 +4022,7 @@ describe('FormDashboard', () => {
         expect(link.parentElement!.textContent).toBe(MEANS_OUTCOME_ANSWER_DEBTS);
         expect(within(region).queryByText(MEANS_OUTCOME_ANSWER_PAGE)).not.toBeInTheDocument();
         for (const each of within(region).getAllByRole('link')) {
-          expect(each).not.toHaveAttribute('href', '/means-test');
+          expect(each).not.toHaveAttribute('href', '/intake?step=means_test');
         }
         expect(within(region).getAllByRole('link')).toHaveLength(1);
       });

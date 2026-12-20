@@ -5,7 +5,7 @@ import { server } from '../../../test/mocks/server';
 import { MeansTestPreview } from '../MeansTestPreview';
 import {
   MEANS_OUTCOME_ANSWER_DEBTS,
-  MEANS_OUTCOME_ANSWER_SIDEBAR,
+  MEANS_OUTCOME_ANSWER_PAGE,
   MEANS_OUTCOME_MILITARY,
   MEANS_OUTCOME_NO_PRESUMPTION,
   MEANS_OUTCOME_PRESUMPTION,
@@ -194,7 +194,7 @@ describe('MeansTestPreview with a result', () => {
       'cannot_work_out',
       [
         'Your income is above the median for a household of 4, so Form 122A-2 applies.',
-        "Its result can't be worked out until you answer the questions on the Form 122A-2 page, once you finish your intake.",
+        "Its result can't be worked out until you answer the questions on the Means test step.",
         "Being above the median doesn't mean a presumption of abuse applies.",
       ],
     ],
@@ -279,7 +279,7 @@ describe('MeansTestPreview with a result', () => {
   });
 
   // 4d-R14 (B34): the sidebar names no Amounts Owed dependency, whatever open_on says
-  it('keeps the 122A-2 page sentence in the sidebar while the result waits on Amounts Owed', async () => {
+  it('keeps the Means test step sentence in the sidebar while the result waits on Amounts Owed', async () => {
     const { container } = await openPreviewWith({
       outcome: 'cannot_work_out',
       tables_gap: null,
@@ -287,7 +287,7 @@ describe('MeansTestPreview with a result', () => {
     });
 
     const text = container.querySelector('.means-test-preview-indicator-text')!.textContent!;
-    expect(text).toContain(MEANS_OUTCOME_ANSWER_SIDEBAR);
+    expect(text).toContain(MEANS_OUTCOME_ANSWER_PAGE);
     expect(text).not.toContain(MEANS_OUTCOME_ANSWER_DEBTS);
     expect(text).not.toContain('Amounts Owed');
   });
