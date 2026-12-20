@@ -6,7 +6,7 @@
  * what the filer types meanwhile is sent next.
  */
 
-import { useEffect, useMemo, useRef, type ReactNode } from 'react';
+import { useEffect, useMemo, useRef, type ReactNode, type Ref } from 'react';
 import { Button, FormField, FormSelect } from '../../../common';
 import {
   FORM_122A2_LINE_11,
@@ -80,7 +80,6 @@ import {
 } from '../../../../pages/meansTest/pageState';
 import { SpouseBlock } from '../../../../pages/meansTest/SpouseBlock';
 import { YesNoThenDetails } from '../../YesNoThenDetails';
-import { useResultFocus } from './useResultFocus';
 import type { MeansDebtAnswers, MeansPage, YesNo } from '../../../../types/api';
 
 type AmountKey = {
@@ -134,6 +133,8 @@ interface MeansQuestionsProps {
   onGoToStep: (key: string) => void;
   focusLine43: boolean;
   onLine43Focused: () => void;
+  /** The result block's ref: the step owns it and focuses it when a press brings a new result */
+  resultRef: Ref<HTMLElement>;
 }
 
 export function MeansQuestions({
@@ -143,9 +144,9 @@ export function MeansQuestions({
   onGoToStep,
   focusLine43,
   onLine43Focused,
+  resultRef,
 }: MeansQuestionsProps) {
   const { edit, fieldErrors, clearFieldError, setFieldError, nextKey } = view;
-  const resultRef = useResultFocus(view.resultFocus);
   const line43Ref = useRef<HTMLLegendElement>(null);
 
   // The wizard asked for line 43 (a link to #line-43): bring its legend into view and focus it once

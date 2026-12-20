@@ -4,8 +4,8 @@
  * waits for the read, `canSave` and the step's `gate`, saves with `saveNow` and then says it
  * moved on; two buttons hide and show the step, as leaving and coming back to it do. A step that
  * has `movesOnWithoutSave` moves on with no save while it says so, and one that has `mayLeave`
- * moves on only when `mayLeave` says yes after the save, as the wizard asks them. Mock only the
- * network (MSW).
+ * moves on only when `mayLeave` says yes: after the save, or with no save when the step has no
+ * questions, as the wizard asks them. Mock only the network (MSW).
  */
 
 import { useRef, useState, type ComponentType, type MutableRefObject } from 'react';
@@ -80,6 +80,7 @@ function Harness<Body, Step extends EndpointStep<Body> & LeavingStep>({
         disabled={step.read !== 'done' || !step.canSave || step.gate !== null}
         onClick={async () => {
           if (step.movesOnWithoutSave) {
+            if (step.mayLeave && !step.mayLeave()) return;
             setMovedOn(true);
             return;
           }

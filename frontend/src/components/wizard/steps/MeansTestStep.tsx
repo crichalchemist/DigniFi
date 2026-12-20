@@ -84,6 +84,7 @@ export function MeansTestStep({
           onGoToStep={onGoToStep}
           focusLine43={focusLine43}
           onLine43Focused={onLine43Focused}
+          resultRef={resultRef}
         />
       )}
 

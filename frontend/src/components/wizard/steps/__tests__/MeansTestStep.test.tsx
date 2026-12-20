@@ -322,6 +322,40 @@ describe('MeansTestStep', () => {
     expect(field('means_line_17').value).toBe('7');
   });
 
+  it.each([
+    ['applies false', { applies: false as const }],
+    ['applies null', { applies: null as const, applies_gap: 'Enter your income.' }],
+  ])(
+    'a result that changed under a step with no questions (%s) stops Continue once',
+    async (_name, over) => {
+      let reads = 0;
+      server.use(
+        http.get(URL, () => {
+          reads += 1;
+          return HttpResponse.json({
+            ...meansPage(),
+            ...over,
+            outcome: reads === 1 ? 'at_or_below_median' : 'no_presumption',
+          });
+        })
+      );
+      renderPage();
+      await ready();
+      await userEvent.click(screen.getByRole('button', { name: 'Hide step' }));
+      await userEvent.click(screen.getByRole('button', { name: 'Show step' }));
+      await waitFor(() => expect(reads).toBe(2));
+      await ready();
+
+      await pressContinue();
+      expect(await within(gapRegion()).findByText(MEANS_RESULT_CHANGED)).toBeInTheDocument();
+      if (over.applies === false) expect(result()).toHaveFocus();
+      expect(screen.queryByText(DASHBOARD)).toBeNull();
+
+      await pressContinue();
+      await screen.findByText(DASHBOARD);
+    }
+  );
+
   it('typing kept across hide and show', async () => {
     const sent = serve(priyaPage());
     renderPage();
