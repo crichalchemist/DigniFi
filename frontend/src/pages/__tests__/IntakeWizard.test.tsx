@@ -10509,6 +10509,36 @@ describe('IntakeWizard Means test', { timeout: 30_000 }, () => {
     expect(document.activeElement?.tagName).not.toBe('LEGEND');
   });
 
+  it('a gap only the browser sees keeps the filer on Means test after a save whose reply has none', async () => {
+    const unanswered = priyaPage();
+    unanswered.answers = { ...unanswered.answers, line_3_answer: null };
+    page = () => unanswered;
+    serveAt(14);
+    renderWizard();
+    await expectStep('Means test');
+    await pressContinueButton();
+    await waitFor(() => expect(requests).toContain('PUT means-test'));
+    await act(() => new Promise((resolve) => setTimeout(resolve, 300)));
+    expect(stepTitle()).toHaveTextContent('Means test');
+    expect(requests).not.toContain('update_step 15');
+  });
+
+  it('#line-43 on a link to another step never focuses line 43 on a later Means test visit', async () => {
+    page = () => priyaPage();
+    serveAt(1, { debtor_info: null });
+    // Asking for line 43 scrolls its fieldset into view and focuses its legend
+    const scrolled = vi.fn();
+    Element.prototype.scrollIntoView = scrolled;
+    renderWizard('/intake?step=exemptions#line-43');
+    await expectStep('Exempt property');
+    await pressContinueButton();
+    await expectStep('Means test');
+    await waitFor(() => expect(document.getElementById('line-43')).not.toBeNull());
+    await act(() => new Promise((resolve) => setTimeout(resolve, 200)));
+    expect(scrolled).not.toHaveBeenCalled();
+    expect(document.activeElement?.tagName).not.toBe('LEGEND');
+  });
+
   it('opening Means test on a completed intake sends nothing', async () => {
     page = () => priyaPage();
     serveAt(14, { status: 'completed' });

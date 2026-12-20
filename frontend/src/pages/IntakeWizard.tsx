@@ -549,7 +549,11 @@ export function IntakeWizard() {
   // Read once at mount, beside `?step=`: a link to `/intake?step=means_test#line-43` asks the
   // Means test step to focus line 43 once. Kept in a ref, since the address drops `?step=` in place.
   const location = useLocation();
-  const line43HashRef = useRef(location.hash === '#line-43');
+  // It counts only when the wizard opened on Means test from such a link, and only until the first
+  // Means test read lands, whatever that read shows.
+  const line43HashRef = useRef(
+    location.hash === '#line-43' && searchParams.get('step') === 'means_test'
+  );
   const onLine43Focused = useCallback(() => {
     line43HashRef.current = false;
   }, []);
@@ -743,6 +747,12 @@ export function IntakeWizard() {
     stepsRead && currentStepKey === 'means_test',
     meansStoppedOnRef
   );
+  // The child's focus effect has run by the time this one does, so a read that lands clears the hash
+  useEffect(() => {
+    if (currentStepKey === 'means_test' && meansTestStep.read === 'done') {
+      line43HashRef.current = false;
+    }
+  }, [currentStepKey, meansTestStep.read]);
   const ownStep =
     stepsRead && currentStepKey === 'filing_fee'
       ? filingFeeStep

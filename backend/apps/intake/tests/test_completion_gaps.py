@@ -807,16 +807,22 @@ def test_the_means_test_gates_sit_between_exempt_property_and_review(
 ):
     _, user = filer
     session = _above_median_in_progress(user)
+    # Leave the Filing fee, Exempt property and Review answers open, so each step lists gates
+    session.filing_fee.delete()
+    session.exemption_answers.delete()
+    answer_petition(session, aware_consequences=None)
+    session = IntakeSession.objects.get(pk=session.pk)
     steps = [g.step for g in completion_gaps(session)]
-    assert "means_test" in steps
-    means = [i for i, step in enumerate(steps) if step == "means_test"]
+    positions = {
+        step: [i for i, found in enumerate(steps) if found == step]
+        for step in ("filing_fee", "exemptions", "means_test", "review")
+    }
+    assert all(positions.values()), positions
+    means = positions["means_test"]
     assert means == list(range(min(means), max(means) + 1))
     assert all(g.kind == Gap.GATE for g in completion_gaps(session) if g.step == "means_test")
-    after = steps[max(means) + 1 :]
-    assert "exemptions" not in after
-    assert (not after) or after[0] == "review" or "review" in after
-    before = steps[: min(means)]
-    assert "review" not in before
+    assert max(positions["filing_fee"] + positions["exemptions"]) < min(means)
+    assert max(means) < min(positions["review"])
 
 
 def test_complete_refuses_a_missing_122a2_answer_by_step_means_test(
