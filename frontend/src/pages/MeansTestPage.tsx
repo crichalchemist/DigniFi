@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
 import { useIntake } from '../context/IntakeContext';
-import { api, APIClientError } from '../api/client';
+import { api } from '../api/client';
 import { Button, FormField, FormSelect } from '../components/common';
 import { UPLDisclaimer } from '../components/compliance';
 import { UPL_WIZARD_DISCLAIMER } from '../constants/upl';
@@ -34,9 +34,6 @@ import {
 } from '../constants/formText';
 import {
   MEANS_ADD_ROW,
-  MEANS_EXPLANATION_LETTER,
-  MEANS_EXPLANATION_TOO_LONG,
-  MEANS_LETTER,
   MEANS_LINE_27_NOTE,
   MEANS_LINE_35,
   MEANS_LINE_36_LIMITS,
@@ -45,9 +42,6 @@ import {
   MEANS_LINE_36_OTHER_RULES,
   MEANS_LINE_36_PRODUCT,
   MEANS_LINE_36_TOTALS,
-  MEANS_NOT_A_COUNTED_DEBT,
-  MEANS_NOT_A_LINE_11_VEHICLE,
-  MEANS_NOT_AN_OPEN_DEBT,
   MEANS_PAGE_AGES,
   MEANS_PAGE_INTRO,
   MEANS_PAGE_LOADING,
@@ -58,7 +52,6 @@ import {
   MEANS_RESULT_CHANGED,
   MEANS_ROW_LEGEND,
   MEANS_SPOUSE_VEHICLE_LEGEND,
-  MEANS_TOO_LONG,
 } from '../constants/copy';
 import { formatIsoDate } from '../utils/formatIsoDate';
 import { AmountBox } from './meansTest/AmountBox';
@@ -67,15 +60,16 @@ import { Line43 } from './meansTest/Line43';
 import { DebtQuestions, type DebtItem } from './meansTest/DebtQuestions';
 import { MeansResult } from './meansTest/MeansResult';
 import { debtLines, slotCandidates } from './meansTest/meansRows';
+import { MAX_LIST_ROWS } from './meansTest/limits';
 import { firstMeansGap } from './meansTest/meansTestGaps';
 import { dollars } from './meansTest/money';
 import { planProduct } from './meansTest/meansProduct';
+import { namesARowThatHasGone, readRefusal } from './meansTest/refusals';
 import {
   aboveLine43,
   adoptRefs,
   debtName,
   debtPrefix,
-  explanationKey,
   fromReply,
   gapStateOf,
   line11Vehicles,
@@ -93,9 +87,6 @@ import {
 import { SpouseBlock } from './meansTest/SpouseBlock';
 import { YesNoThenDetails } from '../components/wizard/YesNoThenDetails';
 import type { MeansDebtAnswers, MeansPage, YesNo } from '../types/api';
-
-/** The server refuses a list of more than 10 rows (MAX_ROWS in apps/intake/means_test.py) */
-const MAX_LIST_ROWS = 10;
 
 type AmountKey = {
   [K in keyof PageAnswers]: PageAnswers[K] extends string | null ? K : never;
@@ -138,137 +129,6 @@ function anythingAnswered(state: PageState): boolean {
     Object.values(state.answers).some(given) ||
     state.debts.some((debt) => debtKeys.some((key) => given(debt[key])))
   );
-}
-
-/** The sentences the server gives a box it refuses: a letter it can't print, or the length (F10) */
-const BOX_REFUSALS: unknown[] = [MEANS_TOO_LONG, MEANS_LETTER];
-/** The two sentences the server gives for an explanation it refuses */
-const EXPLANATION_REFUSALS: unknown[] = [MEANS_EXPLANATION_TOO_LONG, MEANS_EXPLANATION_LETTER];
-
-// The lists whose text boxes the server measures: each box's sentence key by the row's `_key`, and
-// the sentences that box can be refused with
-const FIT_BOXES: Record<
-  string,
-  {
-    rows: (sent: PageState) => { _key: string }[];
-    boxes: Record<string, (key: string) => string>;
-    sentences: unknown[];
-  }
-> = {
-  line_3_rows: {
-    rows: (sent) => sent.answers.line_3_rows,
-    boxes: { purpose: (key) => `line_3:${key}` },
-    sentences: BOX_REFUSALS,
-  },
-  spouse_vehicles: {
-    rows: (sent) => sent.answers.spouse_vehicles,
-    boxes: { description: (key) => `spouse_vehicle:${key}:description` },
-    sentences: BOX_REFUSALS,
-  },
-  spouse_loans: {
-    rows: (sent) => sent.answers.spouse_loans,
-    boxes: {
-      creditor: (key) => `spouse_loan:${key}:creditor`,
-      property: (key) => `spouse_loan:${key}:property`,
-    },
-    sentences: BOX_REFUSALS,
-  },
-  line_43_circumstances: {
-    rows: (sent) => sent.answers.line_43_circumstances,
-    boxes: { explanation: explanationKey },
-    sentences: EXPLANATION_REFUSALS,
-  },
-};
-
-/** Whether the page draws that box of that row, under the answers sent, as its JSX does (F1) */
-function boxIsDrawn(
-  list: string,
-  field: string,
-  index: number,
-  page: MeansPage,
-  sent: PageState
-): boolean {
-  const { answers } = sent;
-  const together = page.married_together;
-  if (list === 'line_3_rows') return together && answers.line_3_answer === 'yes';
-  if (list === 'spouse_vehicles') return together && answers.spouse_vehicles_answer === 'yes';
-  if (list === 'line_43_circumstances') return answers.line_43_answer === 'yes';
-  if (list !== 'spouse_loans' || !together || answers.spouse_loans_answer !== 'yes') return false;
-  const loan = answers.spouse_loans[index];
-  if (field === 'creditor') return loan.on_amounts_owed === 'no';
-  return loan.secured_by === 'home' || loan.secured_by === 'other';
-}
-
-/**
- * What a failed save says about the boxes sent. `fields` holds the boxes a 400 refuses for not
- * printing, keyed by `FIT_BOXES` (`line_3:<_key>`, `spouse_vehicle:<_key>:description`, ...).
- * `other` is true for any other failure, or a box the page doesn't draw: only the save sentence
- * says it.
- */
-function readRefusal(
-  caught: unknown,
-  sent: PageState,
-  page: MeansPage
-): { fields: Record<string, string>; other: boolean } {
-  if (!(caught instanceof APIClientError) || caught.statusCode !== 400 || !caught.body) {
-    return { fields: {}, other: true };
-  }
-  const fields: Record<string, string> = {};
-  let other = false;
-  for (const [name, value] of Object.entries(caught.body)) {
-    const list = FIT_BOXES[name];
-    if (list === undefined || !isRecord(value)) {
-      other = true;
-      continue;
-    }
-    for (const [index, errors] of Object.entries(value)) {
-      const row = list.rows(sent)[Number(index)];
-      if (row === undefined || !isRecord(errors)) {
-        other = true;
-        continue;
-      }
-      for (const [field, messages] of Object.entries(errors)) {
-        const box = list.boxes[field];
-        const first = Array.isArray(messages) ? messages[0] : undefined;
-        if (
-          box !== undefined &&
-          list.sentences.includes(first) &&
-          boxIsDrawn(name, field, Number(index), page, sent)
-        ) {
-          fields[box(row._key)] = String(first);
-        } else {
-          other = true;
-        }
-      }
-    }
-  }
-  return { fields, other };
-}
-
-// The server's three sentences for a reference to a row the intake no longer has (apps/intake/
-// means_page.py; test_means_test_copy.py pins each). DEBT_NAMED_TWICE and NOT_IN_THIS_SAVE are not
-// among them: the page reads nothing again for those.
-const GONE_ROW_SENTENCES = [
-  MEANS_NOT_A_COUNTED_DEBT,
-  MEANS_NOT_A_LINE_11_VEHICLE,
-  MEANS_NOT_AN_OPEN_DEBT,
-];
-
-function holdsAGoneRowSentence(value: unknown): boolean {
-  if (typeof value === 'string') return GONE_ROW_SENTENCES.includes(value);
-  if (Array.isArray(value)) return value.some(holdsAGoneRowSentence);
-  if (isRecord(value)) return Object.values(value).some(holdsAGoneRowSentence);
-  return false;
-}
-
-/**
- * Whether a 400 names a row the intake no longer has (a debt, a vehicle, or a debt or vehicle a
- * spouse loan names), as after an edit in another tab: the page then reads the intake again (F7).
- * The body is read for the server's sentences wherever they sit, never for the shape of its keys.
- */
-function namesARowThatHasGone(caught: unknown): boolean {
-  if (!(caught instanceof APIClientError) || caught.statusCode !== 400) return false;
-  return holdsAGoneRowSentence(caught.body);
 }
 
 /**

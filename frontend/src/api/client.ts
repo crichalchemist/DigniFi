@@ -547,7 +547,9 @@ export const intakeAPI = {
     get: async (sessionId: number): Promise<MeansPage> =>
       apiFetch<MeansPage>(`/intake/sessions/${sessionId}/means-test/`),
     put: async (sessionId: number, body: MeansTestUpdate): Promise<MeansPage> =>
-      apiFetch<MeansPage>(`/intake/sessions/${sessionId}/means-test/`, {
+      // apiFetchOnce, never apiFetch (R20): withRetry could send an older save again after a newer
+      // one was stored, and the older answers would stay. One token refresh, no retry.
+      apiFetchOnce<MeansPage>(`/intake/sessions/${sessionId}/means-test/`, {
         method: 'PUT',
         body: JSON.stringify(body),
       }),
