@@ -45,13 +45,10 @@ export class WizardPage {
     await this.page.waitForTimeout(500);
   }
 
-  /**
-   * Complete goes to Form 122A-2's page, which replaces itself with /forms when the form doesn't
-   * apply, so a filer below the median ends on /forms and an above-median one passes '**\/means-test'
-   */
-  async completeIntake(next = '**/forms') {
+  /** Complete goes to the forms dashboard; Form 122A-2's questions are step 14, before Review */
+  async completeIntake() {
     await this.page.getByRole('button', { name: /complete intake/i }).click();
-    await this.page.waitForURL(next);
+    await this.page.waitForURL('**/forms');
   }
 
   async getCurrentStep(): Promise<string> {
@@ -894,7 +891,7 @@ export class WizardPage {
     await this.nextStep();
   }
 
-  // ── Step 14: Review ─────────────────────────────────────────────
+  // ── Step 15: Review ─────────────────────────────────────────────
 
   /**
    * Form 101 line 15, page 8's two awareness questions and the paid preparer (4i-i), each control

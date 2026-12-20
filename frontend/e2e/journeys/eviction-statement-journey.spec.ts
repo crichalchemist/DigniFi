@@ -16,6 +16,7 @@ import { WizardPage } from '../pages/wizard.page';
 import { DocumentsPage } from '../pages/documents.page';
 import { FilingFeePage } from '../pages/filing-fee.page';
 import { ExemptionsPage } from '../pages/exemptions.page';
+import { MeansTestPage } from '../pages/means-test.page';
 import { DashboardPage } from '../pages/dashboard.page';
 
 // Spec-local ID, so this registration never collides with another spec's in the same worker
@@ -41,6 +42,7 @@ test.describe('Eviction statement — Form 101A', () => {
     const documents = new DocumentsPage(page);
     const filingFee = new FilingFeePage(page);
     const exemptions = new ExemptionsPage(page);
+    const meansTest = new MeansTestPage(page);
     const dashboard = new DashboardPage(page);
 
     const email = `eviction.e2e+${RUN_ID}@test.dignifi.org`;
@@ -97,6 +99,10 @@ test.describe('Eviction statement — Form 101A', () => {
 
     await filingFee.answer(wizard, RENTER.filing_fee.payment_choice);
     await exemptions.answer(wizard, RENTER.exemptions);
+
+    // Step 14: Means test. Below the median, the step has no questions
+    await meansTest.noQuestions();
+    await wizard.nextStep();
     await wizard.fillReview(RENTER.review);
     await wizard.completeIntake();
 
