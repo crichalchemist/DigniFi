@@ -169,7 +169,7 @@ dignifi/
 - Filing fee (Form 101 line 8): the filer chooses how to pay. An installments answer adds Form 103A, filled from the payment schedule the filer types on the Filing fee step of the intake wizard. A waiver request adds Form 103B, filled from the intake. The court's limit (150% of the HHS poverty guideline) and the filer's own Form 103B figure are shown as information (28 U.S.C. § 1930(f)).
 - 21 court forms (Form 101 through Schedules A/B–J, and the court's List of Creditors); each filer's packet holds 15–19 of them
 - PDF download — each form's schema fills its official AO court template via pypdf
-- UPL confirmation modal gates all form generation
+- A UPL acknowledgment on the Review step, which Complete waits for, comes before any form is generated
 - Post-task usability survey (3 Likert + 2 open text)
 - Fire-and-forget analytics via AuditLog API
 - WCAG 2.1 AA accessibility (ARIA labels, keyboard nav, skip links)
