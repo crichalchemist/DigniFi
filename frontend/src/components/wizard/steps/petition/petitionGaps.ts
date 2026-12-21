@@ -172,6 +172,7 @@ export const REVIEW_ANSWER_KEYS = [
   'aware_fraud',
   'paid_preparer',
   'preparer_name',
+  'upl_acknowledged',
 ] as const;
 
 export type ReviewGap = { kind: 'gate' | 'detail'; message: string };

@@ -1,4 +1,4 @@
-import { render, screen, waitFor, act, fireEvent, within } from '@testing-library/react';
+import { render, cleanup, screen, waitFor, act, fireEvent, within } from '@testing-library/react';
 import { vi } from 'vitest';
 import userEvent from '@testing-library/user-event';
 import { MemoryRouter, Routes, Route, useLocation, useNavigate } from 'react-router-dom';
@@ -1279,7 +1279,7 @@ describe("IntakeWizard Complete's reasons", { timeout: 30_000 }, () => {
 
 describe("IntakeWizard Review's own questions", { timeout: 30_000 }, () => {
   const SESSION = 'http://localhost:8000/api/intake/sessions/:id/';
-  // A Review save's six keys, each null until answered (R-7)
+  // A Review save's seven keys, each null until answered (R-7)
   const NO_REVIEW_ANSWERS = {
     credit_counseling: null,
     not_required_reason: null,
@@ -1287,6 +1287,7 @@ describe("IntakeWizard Review's own questions", { timeout: 30_000 }, () => {
     aware_fraud: null,
     paid_preparer: null,
     preparer_name: null,
+    upl_acknowledged: null,
   };
 
   type Kind = 'gaps' | 'patch' | 'complete' | 'means';
@@ -1356,6 +1357,32 @@ describe("IntakeWizard Review's own questions", { timeout: 30_000 }, () => {
     expect(kindsOf(sent)).toEqual(['gaps', 'means']);
   });
 
+  it('a_review_visit_sends_nothing_with_the_acknowledgment_stored_or_absent', async () => {
+    const stored = serveReview({
+      ...LATER_PETITION_GATES,
+      ...ANSWERED_REVIEW,
+      upl_acknowledged: 'yes',
+    });
+    renderWizard();
+    await screen.findByRole('button', { name: /complete intake/i });
+    expect(document.querySelector('input[name="upl_acknowledged"]')).toBeChecked();
+    await idle(2_500);
+    expect(kindsOf(stored)).not.toContain('patch');
+    cleanup();
+
+    const answers: Record<string, unknown> = {
+      ...LATER_PETITION_GATES,
+      ...ANSWERED_REVIEW,
+    };
+    delete answers.upl_acknowledged;
+    const absent = serveReview(answers);
+    renderWizard();
+    await screen.findByRole('button', { name: /complete intake/i });
+    expect(document.querySelector('input[name="upl_acknowledged"]')).not.toBeChecked();
+    await idle(2_500);
+    expect(kindsOf(absent)).not.toContain('patch');
+  });
+
   // Review autosaves like the steps whose half-filled answers save (R-8), even while another
   // step's gate makes it invalid
   it('an answer checked on review autosaves after the debounce', async () => {
@@ -1378,6 +1405,7 @@ describe("IntakeWizard Review's own questions", { timeout: 30_000 }, () => {
         aware_fraud: 'yes',
         paid_preparer: 'no',
         preparer_name: null,
+        upl_acknowledged: null,
       },
     });
     expect(kindsOf(sent)).not.toContain('complete');
@@ -1479,6 +1507,7 @@ describe("IntakeWizard Review's own questions", { timeout: 30_000 }, () => {
         aware_fraud: 'yes',
         paid_preparer: 'yes',
         preparer_name: 'Demo Typing Service',
+        upl_acknowledged: null,
       },
     });
   });

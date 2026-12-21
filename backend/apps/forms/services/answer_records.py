@@ -106,6 +106,7 @@ PETITION_STEP_OF_KEY = {
             "aware_fraud",
             "paid_preparer",
             "preparer_name",
+            "upl_acknowledged",
         ),
         "review",
     ),

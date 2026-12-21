@@ -12,6 +12,8 @@ import type { ReactNode } from 'react';
 import { FormField } from '../../../common';
 import { YesNoThenDetails } from '../../YesNoThenDetails';
 import { WhatDoesThisMean } from '../../WhatDoesThisMean';
+import { REQUIRED_MARK } from '../assets/AssetRowFields';
+import { UPL_FORM_GENERATION_CONFIRMATION } from '../../../../constants/upl';
 import {
   FORM_101_SAYS,
   HIDDEN_ANSWERS,
@@ -259,6 +261,20 @@ export function ReviewQuestions({ answers, onChange }: ReviewQuestionsProps) {
         </YesNoThenDetails>
         <p className="form-help-text">{REVIEW_PREPARER_PRINTS}</p>
       </section>
+
+      <div className="review-acknowledgment">
+        <label className="ab-choice">
+          <input
+            type="checkbox"
+            name="upl_acknowledged"
+            value="yes"
+            aria-required="true"
+            checked={answers.upl_acknowledged === 'yes'}
+            onChange={(e) => set({ upl_acknowledged: e.target.checked ? 'yes' : null })}
+          />
+          {UPL_FORM_GENERATION_CONFIRMATION} {REQUIRED_MARK}
+        </label>
+      </div>
     </div>
   );
 }

@@ -1123,6 +1123,8 @@ def _petition_text_ok(value) -> bool:
 
 
 def _petition_value_ok(key: str, value) -> bool:
+    if key in PetitionAnswers.TICK_KEYS:
+        return value == "yes"
     if key in PetitionAnswers.YES_NO_KEYS:
         return isinstance(value, str) and value in ("yes", "no")
     if key in PetitionAnswers.CHOICE_KEYS:

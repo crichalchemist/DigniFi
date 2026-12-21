@@ -1175,13 +1175,24 @@ describe('ReviewStep step 12', () => {
     const codebtors = screen.getByRole('heading', { name: /^Codebtors/ });
     const answeredOn = screen.getByText(/October 9, 2026/);
     const line15 = screen.getByRole('group', { name: FORM_101_LINE_15 });
+    const acknowledgment = container.querySelector('input[name="upl_acknowledged"]') as HTMLElement;
     const stepRegion = screen.getByRole('status');
     const guide = screen.getByRole('group', { name: GUIDE_TITLE });
     const prints = screen.getByRole('heading', { name: REVIEW_PRINTS_HEADING });
     const disclaimer = container.querySelector('[role="note"]') as HTMLElement;
     // The top region, the read-only sections, then the questions, the Review region, the signing
     // and filing guide, the print note and the disclaimer (R-23)
-    const order = [top, codebtors, answeredOn, line15, stepRegion, guide, prints, disclaimer];
+    const order = [
+      top,
+      codebtors,
+      answeredOn,
+      line15,
+      acknowledgment,
+      stepRegion,
+      guide,
+      prints,
+      disclaimer,
+    ];
     for (let i = 0; i < order.length - 1; i += 1) expect(after(order[i], order[i + 1])).toBe(true);
   });
 

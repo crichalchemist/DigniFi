@@ -760,6 +760,7 @@ export interface PetitionAnswers {
   aware_fraud?: YesNo | null;
   paid_preparer?: YesNo | null;
   preparer_name?: string | null;
+  upl_acknowledged?: 'yes' | null;
   other_names?: OtherNameRow[] | null;
   other_business_names?: OtherBusinessNameRow[] | null;
   prior_cases?: PriorCaseRow[] | null;
