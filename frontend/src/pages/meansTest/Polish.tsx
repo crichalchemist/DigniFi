@@ -155,9 +155,9 @@ export function Polish({
       )}
       {asking && (
         <div role="group" aria-labelledby={headingId} className="polish-consent">
-          <h3 id={headingId} ref={heading} tabIndex={-1}>
+          <h5 id={headingId} ref={heading} tabIndex={-1}>
             {MEANS_POLISH_CONSENT_HEADING}
-          </h3>
+          </h5>
           <p>{MEANS_POLISH_CONSENT_WHAT}</p>
           <p>{MEANS_POLISH_CONSENT_RETENTION}</p>
           <p>{MEANS_POLISH_CONSENT_KEEP}</p>

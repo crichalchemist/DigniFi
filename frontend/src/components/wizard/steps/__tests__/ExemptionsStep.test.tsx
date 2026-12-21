@@ -337,7 +337,7 @@ describe('ExemptionsStep', () => {
     expect(screen.getByRole('status')).toHaveTextContent(EXEMPTION_GAP_LINE_1);
   });
 
-  it('saves the answers and continues to the Form 122A-2 page', async () => {
+  it('saves the answers and continues to the Means test step', async () => {
     const sent = serve(record());
     renderPage();
     await ready();

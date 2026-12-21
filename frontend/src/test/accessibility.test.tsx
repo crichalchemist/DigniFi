@@ -20,7 +20,9 @@ import { RegisterPage } from '../pages/RegisterPage';
 import { LandingPage } from '../pages/LandingPage';
 import { FormDashboard } from '../pages/FormDashboard';
 import { IntakeWizard } from '../pages/IntakeWizard';
-import { MeansTestPage } from '../pages/MeansTestPage';
+import { MeansTestStep } from '../components/wizard/steps/MeansTestStep';
+import { useMeansTestStep, type MeansTestBody } from '../hooks/useMeansTestStep';
+import { renderEndpointStep } from './endpointStepHarness';
 import { priyaPage } from './fixtures/meansPage';
 import { ExpenseInfoStep } from '../components/wizard/steps/ExpenseInfoStep';
 import { ReviewStep } from '../components/wizard/steps/ReviewStep';
@@ -71,6 +73,14 @@ function withIntakeProvider(ui: React.ReactElement) {
 function withWizardAt(step: string) {
   window.history.pushState({}, '', `/intake?step=${step}`);
   return withIntakeProvider(<IntakeWizard />);
+}
+
+// The Means test step as the wizard mounts it (its stand-in, with the real hook and autosave)
+function withMeansStep() {
+  return renderEndpointStep<MeansTestBody, ReturnType<typeof useMeansTestStep>>(
+    useMeansTestStep,
+    MeansTestStep
+  );
 }
 
 // Exclude color-contrast rule since jsdom doesn't compute styles accurately
@@ -464,13 +474,13 @@ describe('Accessibility: Pages', () => {
     expect(results).toHaveNoViolations();
   });
 
-  it("MeansTestPage with Priya's answers has no violations", async () => {
+  it("Means test step with Priya's answers has no violations", async () => {
     server.use(
       http.get('http://localhost:8000/api/intake/sessions/:id/means-test/', () =>
         HttpResponse.json(priyaPage())
       )
     );
-    const { container } = withIntakeProvider(<MeansTestPage />);
+    const { container } = withMeansStep();
 
     // Nothing is drawn until the read returns
     await waitFor(() => {
@@ -481,7 +491,7 @@ describe('Accessibility: Pages', () => {
     expect(results).toHaveNoViolations();
   });
 
-  describe('MeansTestPage line 43 polish', () => {
+  describe('Means test step line 43 polish', () => {
     // Priya's page with line 43 Yes and one circumstance holding words to rewrite
     async function renderLine43() {
       const page = priyaPage();
@@ -502,7 +512,7 @@ describe('Accessibility: Pages', () => {
           HttpResponse.json(page)
         )
       );
-      const view = withIntakeProvider(<MeansTestPage />);
+      const view = withMeansStep();
       await waitFor(() => {
         expect(
           view.container.querySelector('textarea[name="means_line_43_0_explanation"]')
@@ -513,7 +523,7 @@ describe('Accessibility: Pages', () => {
     const pressButton = (name: RegExp | string) =>
       userEvent.click(screen.getByRole('button', { name }));
 
-    it('MeansTestPage with the polish consent panel open has no violations', async () => {
+    it('Means test step with the polish consent panel open has no violations', async () => {
       const { container } = await renderLine43();
       await pressButton(new RegExp(`^${MEANS_POLISH_BUTTON}`));
       expect(screen.getByRole('group', { name: MEANS_POLISH_CONSENT_HEADING })).toBeInTheDocument();
@@ -522,7 +532,7 @@ describe('Accessibility: Pages', () => {
       expect(results).toHaveNoViolations();
     });
 
-    it('MeansTestPage with a rewrite pending has no violations', async () => {
+    it('Means test step with a rewrite pending has no violations', async () => {
       const { container } = await renderLine43();
       await pressButton(new RegExp(`^${MEANS_POLISH_BUTTON}`));
       await pressButton(MEANS_POLISH_SEND);
@@ -532,7 +542,7 @@ describe('Accessibility: Pages', () => {
       expect(results).toHaveNoViolations();
     });
 
-    it("MeansTestPage with an approved rewrite's sentence and button has no violations", async () => {
+    it("Means test step with an approved rewrite's sentence and button has no violations", async () => {
       const { container } = await renderLine43();
       await pressButton(new RegExp(`^${MEANS_POLISH_BUTTON}`));
       await pressButton(MEANS_POLISH_SEND);
@@ -545,7 +555,7 @@ describe('Accessibility: Pages', () => {
     });
   });
 
-  it("MeansTestPage with a spouse vehicle, a spouse loan and Kestrel's questions has no violations", async () => {
+  it("Means test step with a spouse vehicle, a spouse loan and Kestrel's questions has no violations", async () => {
     // Three cars with a loan or lease, so the Vehicle 1 and 2 selects show; the spouse's loan is on 33d
     const page = priyaPage();
     page.vehicles = [
@@ -582,7 +592,7 @@ describe('Accessibility: Pages', () => {
         HttpResponse.json(page)
       )
     );
-    const { container } = withIntakeProvider(<MeansTestPage />);
+    const { container } = withMeansStep();
 
     await waitFor(() => {
       expect(container.querySelector('select[name="means_vehicle_1"]')).not.toBeNull();
@@ -597,7 +607,7 @@ describe('Accessibility: Pages', () => {
     expect(results).toHaveNoViolations();
   });
 
-  it('MeansTestPage with two line 43 circumstances under Yes has no violations', async () => {
+  it('Means test step with two line 43 circumstances under Yes has no violations', async () => {
     const page = priyaPage();
     page.answers.line_43_answer = 'yes';
     page.answers.line_43_circumstances = [
@@ -624,7 +634,7 @@ describe('Accessibility: Pages', () => {
         HttpResponse.json(page)
       )
     );
-    const { container } = withIntakeProvider(<MeansTestPage />);
+    const { container } = withMeansStep();
 
     await waitFor(() => {
       expect(

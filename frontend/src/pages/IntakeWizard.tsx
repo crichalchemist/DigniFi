@@ -5,13 +5,15 @@
  * and handles data persistence to backend API.
  */
 
-import { useState, useEffect, useMemo, useRef, useLayoutEffect } from 'react';
+import { useState, useEffect, useMemo, useRef, useLayoutEffect, useCallback } from 'react';
 import { useAutoSave } from '../hooks/useAutoSave';
 import { useFilingFeeStep } from '../hooks/useFilingFeeStep';
 import type { FilingFeeBody } from '../hooks/useFilingFeeStep';
 import { useExemptionsStep } from '../hooks/useExemptionsStep';
 import type { ExemptionsBody } from '../hooks/useExemptionsStep';
-import { useNavigate, useSearchParams } from 'react-router-dom';
+import { useMeansTestStep } from '../hooks/useMeansTestStep';
+import type { MeansStoppedOn, MeansTestBody } from '../hooks/useMeansTestStep';
+import { useLocation, useNavigate, useSearchParams } from 'react-router-dom';
 import { useIntake } from '../context/IntakeContext';
 import { api, APIClientError } from '../api/client';
 import { trackEvent } from '../utils/analytics';
@@ -50,6 +52,7 @@ import { LastFewYears1Step } from '../components/wizard/steps/LastFewYears1Step'
 import { LastFewYears2Step } from '../components/wizard/steps/LastFewYears2Step';
 import { FilingFeeStep } from '../components/wizard/steps/FilingFeeStep';
 import { ExemptionsStep } from '../components/wizard/steps/ExemptionsStep';
+import { MeansTestStep } from '../components/wizard/steps/MeansTestStep';
 import { laterIsoDate } from '../components/wizard/steps/ReviewStep';
 import {
   affairsBody,
@@ -361,7 +364,8 @@ type StepBody =
     }
   | { codebtors: CodebtorRow[]; claim_answers: ClaimAnswers }
   | FilingFeeBody
-  | ExemptionsBody;
+  | ExemptionsBody
+  | MeansTestBody;
 
 /** A row as the server takes it, without the browser's own keys (every key starting with `_`) */
 function withoutKey<Row extends object>(row: Row): Partial<Row> {
@@ -542,6 +546,17 @@ export function IntakeWizard() {
   const [linkedStep] = useState(
     () => WIZARD_STEPS.find((step) => step.key === searchParams.get('step'))?.number
   );
+  // Read once at mount, beside `?step=`: a link to `/intake?step=means_test#line-43` asks the
+  // Means test step to focus line 43 once. Kept in a ref, since the address drops `?step=` in place.
+  const location = useLocation();
+  // It counts only when the wizard opened on Means test from such a link, and only until the first
+  // Means test read lands, whatever that read shows.
+  const line43HashRef = useRef(
+    location.hash === '#line-43' && searchParams.get('step') === 'means_test'
+  );
+  const onLine43Focused = useCallback(() => {
+    line43HashRef.current = false;
+  }, []);
   const [sessionRead, setSessionRead] = useState<'pending' | 'failed' | 'done'>('pending');
   const [readAttempt, setReadAttempt] = useState(0);
 
@@ -725,15 +740,35 @@ export function IntakeWizard() {
       return (states) => applyExemptStates(ticket, states);
     }
   );
+  // The result the filer last stopped on at Means test: it outlives the hook's held state (P1)
+  const meansStoppedOnRef = useRef<MeansStoppedOn | null>(null);
+  const meansTestStep = useMeansTestStep(
+    session?.id,
+    stepsRead && currentStepKey === 'means_test',
+    meansStoppedOnRef
+  );
+  // The child's focus effect has run by the time this one does, so a read that lands clears the hash
+  useEffect(() => {
+    if (currentStepKey === 'means_test' && meansTestStep.read === 'done') {
+      line43HashRef.current = false;
+    }
+  }, [currentStepKey, meansTestStep.read]);
   const ownStep =
     stepsRead && currentStepKey === 'filing_fee'
       ? filingFeeStep
       : stepsRead && currentStepKey === 'exemptions'
         ? exemptionsStep
-        : null;
+        : stepsRead && currentStepKey === 'means_test'
+          ? meansTestStep
+          : null;
   // Read, valid and with something to send: what Continue and autosave wait for on those steps
+  // Means test is also ready with no body where the form doesn't apply: Continue then moves on
+  // without a save (autosave still needs a body).
   const ownStepReady =
-    ownStep !== null && ownStep.read === 'done' && ownStep.canSave && ownStep.body !== null;
+    ownStep !== null &&
+    ownStep.read === 'done' &&
+    ownStep.canSave &&
+    (ownStep.body !== null || (ownStep === meansTestStep && meansTestStep.movesOnWithoutSave));
 
   // Reads the gap list. The read when Review shows and the one after a refused Complete clear the
   // list first, so Review shows it loading; the read after a Review save is quiet, keeping the list
@@ -993,7 +1028,9 @@ export function IntakeWizard() {
     // Filing fee and Exempt property save once read, with nothing their boxes would have refused
     enabled:
       !!session &&
-      (ownStep ? ownStepReady : canProceed || ALWAYS_AUTOSAVE_STEPS.includes(currentStepKey ?? '')),
+      (ownStep
+        ? ownStepReady && ownStep.body !== null
+        : canProceed || ALWAYS_AUTOSAVE_STEPS.includes(currentStepKey ?? '')),
   });
 
   // What Continue waits for beyond the step's own checks (4c-R4): the Income step's lines 11 and
@@ -1031,16 +1068,26 @@ export function IntakeWizard() {
 
   const handleNext = async () => {
     if (!session || pressInFlightRef.current || gate !== null) return;
-    // Filing fee and Exempt property: nothing is saved while unread or while a box holds what the
-    // server would refuse (the step says why), and never with nothing to send
+    // Filing fee, Exempt property and Means test: nothing is saved while unread or while a box
+    // holds what the server would refuse (the step says why), and never with nothing to send
     if (ownStep && !ownStepReady) return;
     pressInFlightRef.current = true;
 
     try {
-      // Save the current step immediately (flushes any pending debounce). If it
-      // fails, do NOT advance — the WizardLayout indicator shows the error.
-      const saved = await saveNow();
-      if (!saved) return;
+      if (ownStep === meansTestStep) {
+        // Where the form doesn't apply, or the server can't say, there is nothing to save. Either
+        // way the step may stop the press once on a changed result or an open gap (P2).
+        if (!meansTestStep.movesOnWithoutSave) {
+          const savedMeans = await saveNow();
+          if (!savedMeans) return;
+        }
+        if (!meansTestStep.mayLeave()) return;
+      } else {
+        // Save the current step immediately (flushes any pending debounce). If it
+        // fails, do NOT advance — the WizardLayout indicator shows the error.
+        const saved = await saveNow();
+        if (!saved) return;
+      }
 
       // Below Part 7 Continue stays on the step, with no update_step. canProceed stays as it is:
       // the step is still mounted and reports the next Part's validity only when it differs.
@@ -1097,7 +1144,8 @@ export function IntakeWizard() {
     pressInFlightRef.current = true;
     try {
       if (ownStep) {
-        // Still loading, or the read failed: nothing typed to lose, so leave without saving
+        // Still loading, or the read failed: nothing typed to lose, so leave without saving. Means
+        // test with no body (the form doesn't apply) has nothing to save either.
         if (ownStep.read !== 'done' || ownStep.body === null) {
           navigate(`/documents?from=${currentStepKey}`);
           return;
@@ -1164,9 +1212,8 @@ export function IntakeWizard() {
           session_id: session?.id,
         });
         await calculateMeansTest();
-        // The means test page sends a filer it doesn't apply to on to the forms; nothing routes
-        // on the means test's result here
-        navigate('/means-test');
+        // Step 14 has asked every Form 122A-2 question; nothing routes on the means test's result
+        navigate('/forms');
       } catch (error) {
         // The filer stays on Review, where WizardLayout shows the reason the context recorded
         // (DIG-150). Review reads the server's list again after any failure, so it lists what is
@@ -1195,6 +1242,7 @@ export function IntakeWizard() {
     // and return the copy the server now holds
     if ('filing_fee' in body) return filingFeeStep.save(body);
     if ('exemptions' in body) return exemptionsStep.save(body);
+    if ('means_test' in body) return meansTestStep.save(body);
 
     // Review's body holds no list and no secret, so it needs none of the handling below. Like
     // Expenses' line 4 PATCH, its reply never sets `intention_exempt` (Ruling F1): a Review save
@@ -1702,6 +1750,19 @@ export function IntakeWizard() {
       case 'exemptions':
         return <ExemptionsStep step={exemptionsStep} />;
 
+      case 'means_test':
+        return (
+          <MeansTestStep
+            step={meansTestStep}
+            onGoToStep={(key) => {
+              const step = WIZARD_STEPS.find((wizardStep) => wizardStep.key === key);
+              if (step) moveToStep(step.number);
+            }}
+            focusLine43={line43HashRef.current}
+            onLine43Focused={onLine43Focused}
+          />
+        );
+
       case 'review':
         return (
           <ReviewStep
@@ -1812,12 +1873,15 @@ export function IntakeWizard() {
       canGoNext={(ownStep ? ownStepReady : canProceed) && gate === null}
       canGoPrevious={currentStepNumber > 1}
       isLastStep={currentStepNumber === WIZARD_STEPS.length}
+      // The Means test step shows the result itself, so it has no sidebar (P8)
       sidebar={
-        <MeansTestPreview
-          sessionId={session.id}
-          currentStep={currentStepNumber}
-          routeAnswersSaved={routeAnswersSaved}
-        />
+        currentStepKey === 'means_test' ? undefined : (
+          <MeansTestPreview
+            sessionId={session.id}
+            currentStep={currentStepNumber}
+            routeAnswersSaved={routeAnswersSaved}
+          />
+        )
       }
       saveStatus={saveStatus}
       lastSavedAt={lastSavedAt}

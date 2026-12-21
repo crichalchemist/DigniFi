@@ -46,12 +46,14 @@ def _pages():
 def _routes():
     """
     The routes frontend/src/App.tsx serves: each `<Route path="/x" element={<Page />} />` whose
-    element is not a `<Navigate>`. A redirect is no served route: a link to one lands on its
+    element is not a `<Navigate>` or the `<MeansTestRedirect>`, which is one. A redirect is no served route: a link to one lands on its
     target, and a page the dashboard links must be a page. The pattern reads one `<Route ...>`
     line at a time, so a wrapped line drops its route (the floor test says so).
     """
     app = (FRONTEND / "App.tsx").read_text()
-    return set(re.findall(r'<Route path="(/[^":]*)" element=\{<(?!Navigate\b)', app))
+    return set(
+        re.findall(r'<Route path="(/[^":]*)" element=\{<(?!Navigate\b|MeansTestRedirect\b)', app)
+    )
 
 
 def _sheet_column_fixes():
@@ -308,7 +310,7 @@ def test_the_route_pattern_reads_every_route():
     if not FRONTEND.is_dir():
         pytest.skip("the frontend's source isn't here (compose's backend mounts backend/ only)")
     assert (
-        len(_routes()) >= 8
+        len(_routes()) >= 7
     ), "the route pattern read fewer routes than App.tsx serves; a <Route> line may have wrapped"
 
 

@@ -5,11 +5,11 @@
  * with a save until the filer approves it, their own words stay beside an approved rewrite and can
  * come back, and a service that fails or is missing never blocks the guided draft.
  */
-import { act, cleanup, screen, waitFor, within } from '@testing-library/react';
+import { act, cleanup, fireEvent, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { http, HttpResponse } from 'msw';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { server } from '../../test/mocks/server';
+import { server } from '../../../../test/mocks/server';
 import {
   MEANS_EXPLANATION_TOO_LONG,
   MEANS_LINE_43_ASSEMBLE,
@@ -38,10 +38,11 @@ import {
   MEANS_POLISH_UNAVAILABLE,
   MEANS_POLISH_WORKING,
   MEANS_POLISH_APPROVED,
-} from '../../constants/copy';
+} from '../../../../constants/copy';
 import {
   POLISH_URL,
   circumstance,
+  field,
   line43Page,
   polishName,
   pressContinue,
@@ -50,7 +51,7 @@ import {
   renderPage,
   serve,
   servePolish,
-} from './meansTestPageHelpers';
+} from './meansTestStepHelpers';
 
 const area = (name: string) =>
   document.querySelector(`textarea[name="${name}"]`) as HTMLTextAreaElement;
@@ -200,11 +201,12 @@ describe('line 43 AI polish', () => {
     await polishFirstRow();
 
     await pressContinue();
-    await waitFor(() => expect(saved).toHaveLength(1));
-    const rows = saved[0].line_43_circumstances as Record<string, unknown>[];
+    // The step also autosaves 2 seconds after an edit, so Continue's save is the last one
+    await waitFor(() => expect(saved.length).toBeGreaterThan(0));
+    const rows = saved.at(-1)!.line_43_circumstances as Record<string, unknown>[];
     expect(rows[0].explanation).toBe('Demo words');
     expect(rows[0].original_explanation).toBeNull();
-    expect(JSON.stringify(saved[0])).not.toContain('Demo rewrite words');
+    expect(JSON.stringify(saved.at(-1)!)).not.toContain('Demo rewrite words');
   });
 
   it("approving puts the edited rewrite in the box and keeps the filer's words beside it", async () => {
@@ -224,8 +226,9 @@ describe('line 43 AI polish', () => {
     expect(rewriteBox()).toBeNull();
     expect(screen.getByText(MEANS_POLISH_APPROVED)).toHaveAttribute('role', 'status');
     await pressContinue();
-    await waitFor(() => expect(saved).toHaveLength(1));
-    const rows = saved[0].line_43_circumstances as Record<string, unknown>[];
+    // The step also autosaves 2 seconds after an edit, so Continue's save is the last one
+    await waitFor(() => expect(saved.length).toBeGreaterThan(0));
+    const rows = saved.at(-1)!.line_43_circumstances as Record<string, unknown>[];
     expect(rows[0].explanation).toBe('Demo rewrite words, edited');
     expect(rows[0].original_explanation).toBe('Demo words');
   });
@@ -253,8 +256,9 @@ describe('line 43 AI polish', () => {
     expect(box()).toHaveValue('Demo second rewrite');
 
     await pressContinue();
-    await waitFor(() => expect(saved).toHaveLength(1));
-    const rows = saved[0].line_43_circumstances as Record<string, unknown>[];
+    // The step also autosaves 2 seconds after an edit, so Continue's save is the last one
+    await waitFor(() => expect(saved.length).toBeGreaterThan(0));
+    const rows = saved.at(-1)!.line_43_circumstances as Record<string, unknown>[];
     expect(rows[0].original_explanation).toBe('Demo words');
   });
 
@@ -277,8 +281,9 @@ describe('line 43 AI polish', () => {
     await press(MEANS_POLISH_APPROVE);
     expect(screen.getByRole('button', { name: MEANS_POLISH_RESTORE })).toBeEnabled();
     await pressContinue();
-    await waitFor(() => expect(saved).toHaveLength(1));
-    const rows = saved[0].line_43_circumstances as Record<string, unknown>[];
+    // The step also autosaves 2 seconds after an edit, so Continue's save is the last one
+    await waitFor(() => expect(saved.length).toBeGreaterThan(0));
+    const rows = saved.at(-1)!.line_43_circumstances as Record<string, unknown>[];
     expect(rows[0].explanation).toBe('Demo second rewrite');
     expect(rows[0].original_explanation).toBe('Demo words');
   });
@@ -298,11 +303,35 @@ describe('line 43 AI polish', () => {
     expect(box()).toHaveValue('Demo words');
     expect(screen.queryByText(MEANS_POLISH_HOLDS_REWRITE)).toBeNull();
     await pressContinue();
-    await waitFor(() => expect(saved).toHaveLength(1));
-    const rows = saved[0].line_43_circumstances as Record<string, unknown>[];
+    // The step also autosaves 2 seconds after an edit, so Continue's save is the last one
+    await waitFor(() => expect(saved.length).toBeGreaterThan(0));
+    const rows = saved.at(-1)!.line_43_circumstances as Record<string, unknown>[];
     expect(rows[0].explanation).toBe('Demo words');
     expect(rows[0].original_explanation).toBeNull();
   });
+
+  it('an unapproved rewrite never reaches a PUT, autosave included, and an approved one does', async () => {
+    servePolish();
+    const saved = serve(pageWith({ explanation: 'Demo words' }));
+    renderPage();
+    await ready();
+    await polishFirstRow();
+
+    // An edit elsewhere lets autosave fire while the review is still open
+    fireEvent.change(field('means_line_17'), { target: { value: '7' } });
+    await waitFor(() => expect(saved).toHaveLength(1), { timeout: 8000 });
+    expect(JSON.stringify(saved)).not.toContain('Demo rewrite words');
+    const before = saved[0].line_43_circumstances as Record<string, unknown>[];
+    expect(before[0].explanation).toBe('Demo words');
+    expect(before[0].original_explanation).toBeNull();
+
+    await press(MEANS_POLISH_APPROVE);
+    await pressContinue();
+    await waitFor(() => expect(saved).toHaveLength(2));
+    const after = saved[1].line_43_circumstances as Record<string, unknown>[];
+    expect(after[0].explanation).toBe('Demo rewrite words');
+    expect(after[0].original_explanation).toBe('Demo words');
+  }, 20000);
 
   it('keeping my words closes the review and changes nothing', async () => {
     servePolish();
@@ -334,8 +363,9 @@ describe('line 43 AI polish', () => {
     // the sentence that promised a way back goes with the way back
     expect(screen.queryByText(MEANS_POLISH_APPROVED)).toBeNull();
     await pressContinue();
-    await waitFor(() => expect(saved).toHaveLength(1));
-    const rows = saved[0].line_43_circumstances as Record<string, unknown>[];
+    // The step also autosaves 2 seconds after an edit, so Continue's save is the last one
+    await waitFor(() => expect(saved.length).toBeGreaterThan(0));
+    const rows = saved.at(-1)!.line_43_circumstances as Record<string, unknown>[];
     expect(rows[0].original_explanation).toBeNull();
   });
 
@@ -480,8 +510,9 @@ describe('line 43 AI polish', () => {
       await press(assembleName(1));
       expect(box().value).toContain(`${MEANS_LINE_43_LABEL_HAPPENED} Demo layoff in May`);
       await pressContinue();
-      await waitFor(() => expect(saved).toHaveLength(1));
-      const rows = saved[0].line_43_circumstances as { explanation: string }[];
+      // The step also autosaves 2 seconds after an edit, so Continue's save is the last one
+      await waitFor(() => expect(saved.length).toBeGreaterThan(0));
+      const rows = saved.at(-1)!.line_43_circumstances as { explanation: string }[];
       expect(rows[0].explanation).toContain('Demo layoff in May');
     }
   );
@@ -544,8 +575,9 @@ describe('line 43 AI polish', () => {
     expect(screen.getAllByRole('textbox', { name: MEANS_POLISH_REWRITE_LABEL })).toHaveLength(1);
 
     await pressContinue();
-    await waitFor(() => expect(saved).toHaveLength(1));
-    const rows = saved[0].line_43_circumstances as Record<string, unknown>[];
+    // The step also autosaves 2 seconds after an edit, so Continue's save is the last one
+    await waitFor(() => expect(saved.length).toBeGreaterThan(0));
+    const rows = saved.at(-1)!.line_43_circumstances as Record<string, unknown>[];
     expect(rows[0]).toMatchObject({ explanation: 'Demo first', original_explanation: null });
     expect(rows[1]).toMatchObject({
       explanation: 'Demo rewrite of Demo second',
@@ -565,8 +597,9 @@ describe('line 43 AI polish', () => {
     expect(screen.queryByText(MEANS_POLISH_APPROVED)).toBeNull();
 
     await pressContinue();
-    await waitFor(() => expect(saved).toHaveLength(1));
-    const rows = saved[0].line_43_circumstances as Record<string, unknown>[];
+    // The step also autosaves 2 seconds after an edit, so Continue's save is the last one
+    await waitFor(() => expect(saved.length).toBeGreaterThan(0));
+    const rows = saved.at(-1)!.line_43_circumstances as Record<string, unknown>[];
     expect(rows[0]).toMatchObject({
       explanation: 'Demo rewrite words',
       original_explanation: 'Demo words',
@@ -589,8 +622,9 @@ describe('line 43 AI polish', () => {
     expect(box()).toHaveFocus();
     expect(screen.queryByText(MEANS_POLISH_HOLDS_REWRITE)).toBeNull();
     await pressContinue();
-    await waitFor(() => expect(saved).toHaveLength(1));
-    const rows = saved[0].line_43_circumstances as Record<string, unknown>[];
+    // The step also autosaves 2 seconds after an edit, so Continue's save is the last one
+    await waitFor(() => expect(saved.length).toBeGreaterThan(0));
+    const rows = saved.at(-1)!.line_43_circumstances as Record<string, unknown>[];
     expect(rows[0]).toMatchObject({ explanation: 'Demo words', original_explanation: null });
   });
 
@@ -689,8 +723,9 @@ describe('line 43 AI polish', () => {
     await screen.findByRole('textbox', { name: MEANS_POLISH_REWRITE_LABEL });
     await press(MEANS_POLISH_APPROVE);
     await pressContinue();
-    await waitFor(() => expect(saved).toHaveLength(1));
-    const rows = saved[0].line_43_circumstances as Record<string, unknown>[];
+    // The step also autosaves 2 seconds after an edit, so Continue's save is the last one
+    await waitFor(() => expect(saved.length).toBeGreaterThan(0));
+    const rows = saved.at(-1)!.line_43_circumstances as Record<string, unknown>[];
     expect(rows[0]).toMatchObject({
       explanation: 'Demo second rewrite',
       original_explanation: 'Demo words',

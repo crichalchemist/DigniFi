@@ -4,12 +4,12 @@
  * arithmetic and never a verdict, Continue never leaves on a missing answer or a result that
  * changed under the filer, and a save that fails never loses what they typed.
  */
-import { act, fireEvent, screen, waitFor, within } from '@testing-library/react';
+import { fireEvent, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { http, HttpResponse } from 'msw';
-import { server } from '../../test/mocks/server';
-import { KESTREL, meansPage, priyaPage } from '../../test/fixtures/meansPage';
-import { FORM_122A2_LINE_34_DEBT, FORM_122A2_TITLE } from '../../constants/formText';
+import { server } from '../../../../test/mocks/server';
+import { KESTREL, meansPage, priyaPage } from '../../../../test/fixtures/meansPage';
+import { FORM_122A2_LINE_34_DEBT, FORM_122A2_TITLE } from '../../../../constants/formText';
 import {
   AMOUNT_NEGATIVE,
   AMOUNT_NOT_A_NUMBER,
@@ -27,7 +27,8 @@ import {
   MEANS_OUTCOME_ANSWER_PAGE,
   MEANS_OUTCOME_NO_PRESUMPTION,
   MEANS_OUTCOME_PRESUMPTION,
-  MEANS_PAGE_LOADING,
+  LOADING_YOUR_INFORMATION,
+  MEANS_STEP_NO_QUESTIONS,
   MEANS_PAGE_READ_FAILED,
   MEANS_PAGE_SAVE_FAILED,
   MEANS_PAGE_UPDATED,
@@ -36,9 +37,9 @@ import {
   MEANS_TABLE_MISSING,
   MEANS_TOO_LONG,
   NAMELESS_DEBT,
-} from '../../constants/copy';
-import { UPL_MEANS_TEST_DISCLAIMER, UPL_WIZARD_DISCLAIMER } from '../../constants/upl';
-import type { MeansPage } from '../../types/api';
+} from '../../../../constants/copy';
+import { UPL_MEANS_TEST_DISCLAIMER, UPL_WIZARD_DISCLAIMER } from '../../../../constants/upl';
+import type { MeansPage } from '../../../../types/api';
 import {
   DASHBOARD,
   URL,
@@ -51,7 +52,7 @@ import {
   result,
   serve,
   type Body,
-} from './meansTestPageHelpers';
+} from './meansTestStepHelpers';
 
 // The server's sentence for a debt two loans name (means_page.py): a plain save failure here,
 // with no copy.ts twin
@@ -94,26 +95,7 @@ const lineOf = (name: string) => (field(name) ?? radio(name, 'yes')).closest('.m
 const typeAmount = (name: string, value: string) =>
   fireEvent.change(field(name), { target: { value } });
 
-// A test may hold every navigation, to see the page as it stands before the page moves on
-const navigation = vi.hoisted(() => ({ held: false }));
-vi.mock('react-router-dom', async (importOriginal) => {
-  const actual = await importOriginal<typeof import('react-router-dom')>();
-  const { useCallback } = await import('react');
-  return {
-    ...actual,
-    useNavigate: () => {
-      const go = actual.useNavigate();
-      return useCallback(
-        ((...args: Parameters<typeof go>) => {
-          if (!navigation.held) return go(...args);
-        }) as typeof go,
-        [go]
-      );
-    },
-  };
-});
-
-describe('MeansTestPage', () => {
+describe('MeansTestStep', () => {
   it('nothing is selected on load', async () => {
     serve(meansPage());
     renderPage();
@@ -193,27 +175,29 @@ describe('MeansTestPage', () => {
     expect(names(first)).toEqual(['', 'Honda CR-V EX 2021', 'Demo leased car']);
   });
 
-  it("a filer the form doesn't apply to goes on to the forms dashboard, with no heading first", async () => {
-    const headings: string[] = [];
-    const observer = new MutationObserver((records) => {
-      for (const record of records) {
-        record.addedNodes.forEach((node) => {
-          if (!(node instanceof HTMLElement)) return;
-          if (node.matches('h1, h2, h3, [role="heading"]') || node.querySelector('h1, h2, h3')) {
-            headings.push(node.textContent ?? '');
-          }
-        });
-      }
+  it("a filer the form doesn't apply to sees the result and that there are no questions, and Continue moves on with no save", async () => {
+    const release = serveHeldRead({
+      ...meansPage(),
+      applies: false,
+      outcome: 'at_or_below_median',
     });
-    observer.observe(document.body, { childList: true, subtree: true });
-    const release = serveHeldRead({ ...meansPage(), applies: false });
+    const sent: Body[] = [];
+    server.use(
+      http.put(URL, async ({ request }) => {
+        sent.push((await request.json()) as Body);
+        return HttpResponse.json(meansPage());
+      })
+    );
     renderPage();
-    expect(await screen.findByText(MEANS_PAGE_LOADING)).toBeInTheDocument();
-    expect(screen.queryByRole('heading')).not.toBeInTheDocument();
+    expect(await screen.findByText(LOADING_YOUR_INFORMATION)).toBeInTheDocument();
     release();
+    await ready();
+    expect(screen.getByText(MEANS_STEP_NO_QUESTIONS)).toBeInTheDocument();
+    expect(within(result()).getByText(UPL_MEANS_TEST_DISCLAIMER)).toBeInTheDocument();
+    expect(screen.queryAllByRole('radio')).toEqual([]);
+    await pressContinue();
     await screen.findByText(DASHBOARD);
-    observer.disconnect();
-    expect(headings).toEqual([]);
+    expect(sent).toEqual([]);
   });
 
   it("shows why the form can't be worked out yet when the server can't say whether it applies", async () => {
@@ -318,20 +302,92 @@ describe('MeansTestPage', () => {
     expect(gapRegion()).toHaveTextContent(MEANS_GAP_SPOUSE_VEHICLES);
   });
 
-  it('continue sends one save at a time', async () => {
+  it('no control is disabled while a save is on its way', async () => {
     const { sent, release } = serveHeldSave(priyaPage());
     renderPage();
     await ready();
     const button = screen.getByRole('button', { name: 'Continue' });
     await userEvent.click(button);
     await waitFor(() => expect(sent).toHaveLength(1));
-    expect(button).toBeDisabled();
-    await userEvent.click(button);
-    for (const radio of screen.getAllByRole('radio')) expect(radio).toBeDisabled();
-    expect(sent).toHaveLength(1);
+    // What the filer types meanwhile stays, and the next save carries it
+    expect(button).toBeEnabled();
+    for (const radio of screen.getAllByRole('radio')) expect(radio).toBeEnabled();
+    for (const input of document.querySelectorAll('input, select, textarea')) {
+      expect(input).toBeEnabled();
+    }
+    typeAmount('means_line_17', '7');
+    expect(field('means_line_17').value).toBe('7');
     release();
     await screen.findByText(DASHBOARD);
-    expect(sent).toHaveLength(1);
+    expect(field('means_line_17').value).toBe('7');
+  });
+
+  it('a result that changed under a step with no questions stops Continue once', async () => {
+    let reads = 0;
+    server.use(
+      http.get(URL, () => {
+        reads += 1;
+        return HttpResponse.json({
+          ...meansPage(),
+          applies: false,
+          outcome: reads === 1 ? 'at_or_below_median' : 'no_presumption',
+        });
+      })
+    );
+    renderPage();
+    await ready();
+    await userEvent.click(screen.getByRole('button', { name: 'Hide step' }));
+    await userEvent.click(screen.getByRole('button', { name: 'Show step' }));
+    await waitFor(() => expect(reads).toBe(2));
+    await ready();
+
+    await pressContinue();
+    expect(await within(gapRegion()).findByText(MEANS_RESULT_CHANGED)).toBeInTheDocument();
+    expect(result()).toHaveFocus();
+    expect(screen.queryByText(DASHBOARD)).toBeNull();
+
+    await pressContinue();
+    await screen.findByText(DASHBOARD);
+  });
+
+  it('under applies null a changed stored result does not stop Continue', async () => {
+    let reads = 0;
+    server.use(
+      http.get(URL, () => {
+        reads += 1;
+        return HttpResponse.json({
+          ...meansPage(),
+          applies: null,
+          applies_gap: 'Enter your income.',
+          outcome: reads === 1 ? 'at_or_below_median' : 'no_presumption',
+        });
+      })
+    );
+    renderPage();
+    await ready();
+    await userEvent.click(screen.getByRole('button', { name: 'Hide step' }));
+    await userEvent.click(screen.getByRole('button', { name: 'Show step' }));
+    await waitFor(() => expect(reads).toBe(2));
+    await ready();
+
+    await pressContinue();
+    await screen.findByText(DASHBOARD);
+    expect(screen.queryByText(MEANS_RESULT_CHANGED)).toBeNull();
+  });
+
+  it('typing kept across hide and show', async () => {
+    const sent = serve(priyaPage());
+    renderPage();
+    await ready();
+    typeAmount('means_line_17', '5');
+    await userEvent.click(screen.getByRole('button', { name: 'Hide step' }));
+    expect(field('means_line_17')).toBeNull();
+    await userEvent.click(screen.getByRole('button', { name: 'Show step' }));
+    await ready();
+    // The step read again, and what was typed is still there (a box shows a held figure to the
+    // cent); nothing was sent
+    expect(field('means_line_17').value).toBe('5.00');
+    expect(sent).toEqual([]);
   });
 
   it('a refused save keeps every answer and says why', async () => {
@@ -394,44 +450,32 @@ describe('MeansTestPage', () => {
     expect(screen.getByRole('button', { name: 'Continue' })).toBeEnabled();
   }, 20000);
 
-  it('a reply that says the form no longer applies moves to the forms dashboard without showing a heading', async () => {
-    serve(priyaPage(), { reply: { ...priyaPage(), applies: false } });
+  it('a reply that stops applying changes the view in place and keeps the typing, and the next Continue moves on', async () => {
+    const sent = serve(priyaPage({ outcome: 'presumption' }), {
+      reply: { ...priyaPage({ outcome: 'at_or_below_median' }), applies: false },
+    });
     renderPage();
     await ready();
-    const headings: string[] = [];
-    const observer = new MutationObserver((records) => {
-      for (const record of records) {
-        record.addedNodes.forEach((node) => {
-          if (!(node instanceof HTMLElement)) return;
-          if (node.matches('h1, h2, h3, [role="heading"]') || node.querySelector('h1, h2, h3')) {
-            headings.push(node.textContent ?? '');
-          }
-        });
-      }
-    });
-    observer.observe(document.body, { childList: true, subtree: true });
+    typeAmount('means_line_17', '5');
+    await pressContinue();
+    // The view is now the one with no questions, in the same place, and the result is stopped on
+    expect(await screen.findByText(MEANS_STEP_NO_QUESTIONS)).toBeInTheDocument();
+    expect(screen.queryAllByRole('radio')).toEqual([]);
+    expect(screen.getByRole('heading', { level: 3, name: FORM_122A2_TITLE })).toBeInTheDocument();
+    expect(within(gapRegion()).getByText(MEANS_RESULT_CHANGED)).toBeInTheDocument();
+    expect(result()).toHaveFocus();
+    expect(screen.queryByText(DASHBOARD)).toBeNull();
+    // What was typed went with the save that ended the questions
+    expect(sent).toHaveLength(1);
+    expect(sent[0].line_17).toBe('5.00');
+
+    // The next Continue has no questions to save, so it moves on with no second save
     await pressContinue();
     await screen.findByText(DASHBOARD);
-    observer.disconnect();
-    expect(headings).toEqual([]);
+    expect(sent).toHaveLength(1);
   });
 
-  it('a reply that says the form no longer applies leaves no heading on the page before it moves on', async () => {
-    serve(priyaPage(), { reply: { ...priyaPage(), applies: false } });
-    renderPage();
-    await ready();
-    navigation.held = true;
-    try {
-      await pressContinue();
-      // The page has the reply and has not left: it draws nothing, not even its title
-      await waitFor(() => expect(screen.queryAllByRole('heading')).toEqual([]));
-      expect(screen.queryByText(DASHBOARD)).toBeNull();
-    } finally {
-      navigation.held = false;
-    }
-  });
-
-  it("a reply that can't say whether the form applies shows why, and Continue goes to the forms dashboard", async () => {
+  it("a reply that can't say whether the form applies shows why in place, and Continue moves on", async () => {
     const why = 'Enter your income by source on the Income step.';
     const sent = serve(priyaPage(), {
       reply: { ...priyaPage(), applies: null, applies_gap: why },
@@ -440,8 +484,8 @@ describe('MeansTestPage', () => {
     await ready();
     await pressContinue();
     await waitFor(() => expect(within(gapRegion()).getByText(why)).toBeInTheDocument());
-    expect(screen.queryByText(DASHBOARD)).not.toBeInTheDocument();
-    await pressContinue();
+    expect(screen.queryAllByRole('radio')).toEqual([]);
+    // The result didn't change, so nothing stops Continue; with no questions it needs no save
     await screen.findByText(DASHBOARD);
     expect(sent).toHaveLength(1);
   });
@@ -545,7 +589,7 @@ describe('MeansTestPage', () => {
       await ready();
       typeAmount('means_line_36_payment', typed);
       expect(screen.getByText(/That is \$/)).toBeInTheDocument();
-      expect(screen.getByRole('heading', { level: 1, name: FORM_122A2_TITLE })).toBeInTheDocument();
+      expect(screen.getByRole('heading', { level: 3, name: FORM_122A2_TITLE })).toBeInTheDocument();
       await pressContinue();
       await waitFor(() => expect(sent).toHaveLength(1));
       expect(sent[0].line_36_payment).toBe(saved);
@@ -600,7 +644,7 @@ describe('MeansTestPage', () => {
     expect(sent).toHaveLength(2);
   });
 
-  it('the page names the Form 122A-2 page without a link', async () => {
+  it('the result sentence names the Means test step without a link', async () => {
     serve(meansPage());
     renderPage();
     await ready();
@@ -612,15 +656,16 @@ describe('MeansTestPage', () => {
   // it, so the sentence names that step and links there, never to this page
   it('sends a result that waits on Amounts Owed to that step', async () => {
     serve(priyaPage({ outcome: 'cannot_work_out', open_on: 'debts', gap: MEANS_MILITARY_OPEN }));
-    renderPage();
+    const { goneTo } = renderPage();
     await ready();
 
-    const link = within(result()).getByRole('link', { name: MEANS_DEBTS_STEP_PHRASE });
-    expect(link).toHaveAttribute('href', '/intake?step=debts');
-    // The link is a part of the sentence, which reads whole
+    const link = within(result()).getByRole('button', { name: MEANS_DEBTS_STEP_PHRASE });
+    // The button is a part of the sentence, which reads whole
     expect(link.parentElement!.textContent).toBe(MEANS_OUTCOME_ANSWER_DEBTS);
     expect(within(result()).queryByText(MEANS_OUTCOME_ANSWER_PAGE)).not.toBeInTheDocument();
-    expect(within(result()).getAllByRole('link')).toHaveLength(1);
+    expect(within(result()).getAllByRole('button')).toHaveLength(1);
+    await userEvent.click(link);
+    expect(goneTo).toEqual(['debts']);
   });
 
   it('the link to line 43 shows only with a presumption, and #line-43 focuses its legend', async () => {
@@ -756,17 +801,17 @@ describe('MeansTestPage', () => {
     expect(gapRegion().textContent).toBe('');
   });
 
-  it('renders the information-not-advice disclaimer', async () => {
+  it('draws no disclaimer of its own: the wizard draws it', async () => {
     serve(meansPage());
     const { unmount } = renderPage();
     await ready();
-    expect(screen.getByRole('note')).toHaveTextContent(UPL_WIZARD_DISCLAIMER);
+    expect(screen.queryByText(UPL_WIZARD_DISCLAIMER)).toBeNull();
     unmount();
 
     serve({ ...meansPage(), applies: null, applies_gap: 'Enter your income.' });
     renderPage();
     await ready();
-    expect(screen.getByRole('note')).toHaveTextContent(UPL_WIZARD_DISCLAIMER);
+    expect(screen.queryByText(UPL_WIZARD_DISCLAIMER)).toBeNull();
   });
 
   it('no label or aria text says overcome, rebut or rebuttal', async () => {
@@ -996,22 +1041,6 @@ describe('a changed result is always stopped on (F9, F14)', () => {
     expect(await within(gapRegion()).findByText(MEANS_RESULT_CHANGED)).toBeInTheDocument();
     expect(screen.queryByText(DASHBOARD)).toBeNull();
     expect(within(result()).getByText(MEANS_OUTCOME_NO_PRESUMPTION)).toBeInTheDocument();
-  });
-
-  it('two presses of Continue in the same moment send one save', async () => {
-    const { sent, release } = serveHeldSave(priyaPage());
-    renderPage();
-    await ready();
-    const button = screen.getByRole('button', { name: 'Continue' });
-    // Both clicks land before React draws the disabled button, so only the page's own guard holds
-    act(() => {
-      button.click();
-      button.click();
-    });
-    await waitFor(() => expect(sent).toHaveLength(1));
-    release();
-    await screen.findByText(DASHBOARD);
-    expect(sent).toHaveLength(1);
   });
 });
 

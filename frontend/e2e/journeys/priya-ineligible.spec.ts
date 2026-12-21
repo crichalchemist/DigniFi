@@ -94,18 +94,16 @@ test.describe('Priya Sharma — Above the Median', () => {
     await filingFee.answer(wizard, PRIYA.filing_fee.payment_choice);
     await exemptions.answer(wizard, PRIYA.exemptions);
 
-    // Above the median, Complete goes to Form 122A-2's page
-    await wizard.fillReview(PRIYA.review);
-    await wizard.completeIntake('**/means-test');
+    // Step 14: Means test. Above the median, Form 122A-2's questions are asked here, before Review
     await meansTest.waitForLoad();
     await meansTest.answer(PRIYA.means_test!);
-    // With her answers in, the rows, line 25's boxes and line 36's payment are on the page
+    // With her answers in, the rows, line 25's boxes and line 36's payment are on the step
     await meansTest.checkPhoneWidth();
     await meansTest.continue();
 
     // Her answers give a presumption, said in the form's words and never as a verdict. The
-    // first Continue stays here so she reads the changed result at the top.
-    await expect(page).toHaveURL(/means-test/);
+    // first Continue stays on the step so she reads the changed result.
+    await expect(page.locator('.step-title')).toHaveText('Means test');
     // The save's reply brings the new result, so wait for it before reading the block
     await expect(page.getByRole('status', { name: 'Income test' })).toContainText(
       "The form's arithmetic gives: There is a presumption of abuse."
@@ -117,8 +115,12 @@ test.describe('Priya Sharma — Above the Median', () => {
       'Your result has changed. It is at the top of the page. Press Continue again when you are ready.'
     );
 
-    await meansTest.continue();
-    await page.waitForURL('**/forms');
+    // The second Continue moves to Review
+    await wizard.nextStep();
+
+    // Step 15: Review & Complete; the forms dashboard follows Complete
+    await wizard.fillReview(PRIYA.review);
+    await wizard.completeIntake();
 
     // Above the median, her packet holds Form 122A-2, and her car loan Form 108: 15 forms plus
     // those two

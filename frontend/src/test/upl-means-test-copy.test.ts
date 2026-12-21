@@ -121,7 +121,6 @@ const NAMES = [
   'MEANS_NOT_A_COUNTED_DEBT',
   'MEANS_NOT_A_LINE_11_VEHICLE',
   'MEANS_NOT_AN_OPEN_DEBT',
-  'MEANS_OUTCOME_ANSWER_SIDEBAR',
   'MEANS_OUTCOME_ANSWER_PAGE',
   'MEANS_PAGE_PHRASE',
   'MEANS_LINE_43_LINK',
@@ -133,6 +132,7 @@ const NAMES = [
   'MEANS_PAGE_READ_FAILED',
   'MEANS_PAGE_SAVE_FAILED',
   'MEANS_PAGE_UPDATED',
+  'MEANS_STEP_NO_QUESTIONS',
   'MEANS_BESIDE_YOU',
   'MEANS_BESIDE_SPOUSE',
   'MEANS_LINE_7G',
@@ -552,18 +552,14 @@ const EXACT_WORDS: [string, string][] = [
   ],
   // The page's own words (3h2)
   [
-    'MEANS_OUTCOME_ANSWER_SIDEBAR',
-    "Its result can't be worked out until you answer the questions on the Form 122A-2 page, once you finish your intake.",
-  ],
-  [
     'MEANS_OUTCOME_ANSWER_PAGE',
-    "Its result can't be worked out until you answer the questions on the Form 122A-2 page.",
+    "Its result can't be worked out until you answer the questions on the Means test step.",
   ],
-  ['MEANS_PAGE_PHRASE', 'the Form 122A-2 page'],
+  ['MEANS_PAGE_PHRASE', 'the Means test step'],
   ['MEANS_LINE_43_LINK', 'Go to line 43, special circumstances'],
   [
     'MEANS_STALE_ANSWERS',
-    "You answered the questions about your secured debts in {month}. If you've made payments since, check your answers on the Form 122A-2 page.",
+    "You answered the questions about your secured debts in {month}. If you've made payments since, check your answers on the Means test step.",
   ],
   [
     'MEANS_RESULT_CHANGED',
@@ -585,7 +581,11 @@ const EXACT_WORDS: [string, string][] = [
   ['MEANS_PAGE_SAVE_FAILED', "We couldn't save your answers just now. Please try again."],
   [
     'MEANS_PAGE_UPDATED',
-    'Your intake changed after this page opened. The page now shows your latest answers. Check them, then press Continue again.',
+    'Your intake changed after this step opened. The step now shows your latest answers. Check them, then press Continue again.',
+  ],
+  [
+    'MEANS_STEP_NO_QUESTIONS',
+    'With the answers you have given, this step has no questions for you.',
   ],
   ['MEANS_BESIDE_YOU', 'You entered {amount} on Schedule {form} line {line}.'],
   ['MEANS_BESIDE_SPOUSE', 'You entered {amount} for your spouse on Schedule {form} line {line}.'],
@@ -830,6 +830,7 @@ const COUNSEL_C39 = new Set([
 function counselMark(name: string): string {
   if (COUNSEL_C39.has(name)) return 'C-39';
   if (name === 'MEANS_LINE_43_LINK') return 'C-24';
+  if (name === 'MEANS_STEP_NO_QUESTIONS') return 'C-49';
   if (name === 'MEANS_LINE_43_OWN_WORDS') return 'C-30';
   if (/^(MEANS_LINE_43_|MEANS_EXPLANATION_)/.test(name)) return 'C-31';
   if (name.startsWith('MEANS_LINE_36_')) return 'C-6';

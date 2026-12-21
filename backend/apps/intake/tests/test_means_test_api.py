@@ -1,6 +1,6 @@
 # ruff: noqa: F811
 """The 122A-2 page reads and saves its answers for the filer alone, under the session's lock, and
-never reopens a completed intake."""
+a save reopens a completed intake, since Complete waits for this step (DIG-623)."""
 
 from dataclasses import dataclass
 from datetime import date
@@ -10,9 +10,9 @@ import pytest
 from django.contrib.auth import get_user_model
 from rest_framework.test import APIClient
 
-from apps.districts.means_standards import NoMeansTestTable
+from apps.districts.means_standards import NO_MEANS_TEST_TABLE, NoMeansTestTable
 from apps.eligibility.cmi import income_step_gaps
-from apps.eligibility.means_lines import SUPP_OUTCOMES
+from apps.eligibility.means_lines import SUPP_OUTCOMES, MeansTableKeyMissing
 from apps.forms import registry
 from apps.forms.tests.test_means_hold import (  # noqa: F401, F811
     above,
@@ -560,11 +560,31 @@ def test_a_debts_only_save_creates_the_record(filer):
 
 
 @pytest.mark.django_db
-def test_a_save_never_reopens_a_completed_intake(filer):
+def test_a_save_reopens_a_completed_intake_because_complete_waits_for_this_step(filer):
     assert filer.session.status == "completed"
 
     assert _put(filer, {"line_16": "1.00"}).status_code == 200
 
+    assert _fresh(filer.session).status == "in_progress"
+
+
+@pytest.mark.django_db
+def test_a_save_of_an_answer_equal_to_the_stored_one_still_reopens(filer):
+    assert _put(filer, {"line_16": "1.00"}).status_code == 200
+    IntakeSession.objects.filter(pk=filer.session.pk).update(status="completed")
+
+    assert _put(filer, {"line_16": "1.00"}).status_code == 200
+
+    assert _fresh(filer.session).status == "in_progress"
+
+
+@pytest.mark.django_db
+def test_an_empty_or_refused_save_reopens_nothing(filer):
+    assert _put(filer, {}).status_code == 200
+    assert _fresh(filer.session).status == "completed"
+
+    refused = _put(filer, {"debts": [{**_debt_body(filer.loan), "id": 999999}]})
+    assert refused.status_code == 400
     assert _fresh(filer.session).status == "completed"
 
 
@@ -934,6 +954,50 @@ def test_a_day_with_no_median_table_answers_200_with_the_tables_sentence(filer, 
         "prepare your forms. Please try again later."
     )
     assert page["gap"] is None
+
+
+def _missing_key(*args, **kwargs):
+    raise MeansTableKeyMissing("housing")
+
+
+@pytest.mark.django_db
+def test_a_means_table_key_the_set_lacks_in_the_routing_never_traps_the_step(filer, monkeypatch):
+    monkeypatch.setattr("apps.intake.means_page.MeansTestCalculator.calculate", _missing_key)
+
+    reply = _get(filer)
+
+    assert reply.status_code == 200
+    page = reply.json()
+    assert page["applies"] is None
+    assert page["applies_gap"] == NO_MEANS_TEST_TABLE
+    assert page["gap"] is None
+
+
+@pytest.mark.django_db
+def test_a_means_table_key_the_set_lacks_beside_the_lines_never_holds_continue(filer, monkeypatch):
+    monkeypatch.setattr("apps.intake.means_page._information", _missing_key)
+
+    reply = _get(filer)
+
+    assert reply.status_code == 200
+    page = reply.json()
+    assert page["applies"] is True
+    assert page["information"] is None
+    assert page["information_gap"] == "no_table"
+    assert page["gap"] is None
+
+
+@pytest.mark.django_db
+def test_a_save_keeps_its_answers_when_the_reply_meets_a_table_key_the_set_lacks(
+    filer, monkeypatch
+):
+    monkeypatch.setattr("apps.intake.means_page._information", _missing_key)
+
+    reply = _put(filer, {"line_16": "12.00"})
+
+    assert reply.status_code == 200
+    assert reply.json()["information_gap"] == "no_table"
+    assert _get(filer).json()["answers"]["line_16"] == "12.00"
 
 
 @pytest.mark.django_db

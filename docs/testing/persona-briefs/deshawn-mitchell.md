@@ -130,7 +130,9 @@ Amounts Owed: debts primarily consumer; not a disabled veteran; not a Reservist 
 
 **The fee (the Filing fee step, Form 101 line 8 and Form 103A):** you pay the $338 filing fee in installments. On the Filing fee step, after The last few years, part 2, DigniFi asks how you will pay the fee: choose "I need to pay the fee in installments." Then type the four payments you propose for Form 103A, $84.50 each, each "On or before this date", typed as MM/DD/YYYY: the first business day (not a weekend or a federal holiday) on or after 14, 28, 42 and 56 days after the day you fill in the forms. The total is $338.00. This is DeShawn's own schedule for the demo, not a recommended one.
 
-**Review (step 14, Form 101 line 15 and page 8):** Step 14: line 15, a briefing and a certificate (received about three weeks before the fill date). The two awareness questions, about the consequences of filing and about bankruptcy fraud: Yes and Yes. Paid or agreed to pay someone who is not an attorney to help fill out the forms: No. These are DeShawn's own answers for the demo. <!-- The paid-preparer No is production-blocking until counsel answers C-43 (DIG-590). -->
+**Means test step (step 14):** With the answers you have given, this step has no questions for you. You read the sentence and press Continue.
+
+**Review (step 15, Form 101 line 15 and page 8):** Step 15: line 15, a briefing and a certificate (received about three weeks before the fill date). The two awareness questions, about the consequences of filing and about bankruptcy fraud: Yes and Yes. Paid or agreed to pay someone who is not an attorney to help fill out the forms: No. These are DeShawn's own answers for the demo. <!-- The paid-preparer No is production-blocking until counsel answers C-43 (DIG-590). -->
 
 ## What to Watch For
 

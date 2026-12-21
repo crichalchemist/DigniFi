@@ -35,7 +35,6 @@ import {
   REVIEW_NO_CONTRACTS,
   REVIEW_NO_DEBTS,
   REVIEW_NO_ENTRIES,
-  REVIEW_NEXT_PAGES,
   REVIEW_NOTHING_MISSING,
   REVIEW_NOW_DIFFERENT,
   REVIEW_PAST_DUE,
@@ -297,13 +296,10 @@ export function ReviewStep({
           refused Complete adds to it. */}
       <div className="review-reasons" aria-live="polite">
         {gapsStatus === 'failed' && otherGaps.length === 0 && <p>{REVIEW_GAPS_UNAVAILABLE}</p>}
-        {/* The pair needs the whole server list empty, Review's entries included, and Review's
+        {/* The sentence needs the whole server list empty, Review's entries included, and Review's
             live answers clean (PL-17, OC 2.11) */}
         {gapsStatus === 'done' && (gaps ?? []).length === 0 && stepTwelveGaps.length === 0 && (
-          <>
-            <p>{REVIEW_NOTHING_MISSING}</p>
-            <p>{REVIEW_NEXT_PAGES}</p>
-          </>
+          <p>{REVIEW_NOTHING_MISSING}</p>
         )}
         {(gapsStatus === 'done' || gapsStatus === 'failed') && otherGaps.length > 0 && (
           <section className="review-section">

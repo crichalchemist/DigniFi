@@ -131,13 +131,13 @@ Amounts Owed: debts primarily consumer; not a disabled veteran; not a Reservist 
 
 **Exempt property step (Form 101 line 17):** No.
 
-**Review (step 14, Form 101 line 15 and page 8):** Step 14: line 15, a briefing and a certificate (received about three weeks before the fill date). The two awareness questions, about the consequences of filing and about bankruptcy fraud: Yes and Yes. Paid or agreed to pay someone who is not an attorney to help fill out the forms: No. These are Priya's own answers for the demo. <!-- The paid-preparer No is production-blocking until counsel answers C-43 (DIG-590). -->
+**Means test step (step 14, Form 122A-2; asked before Review, since the form applies to you):** Line 3: Yes, with one row: "His payroll taxes withheld from his pay", $250.00. Your spouse's vehicles: No. Your spouse's loans: No. You claim an expense for the 2021 Honda CR-V EX. Kestrel Auto Finance: 37 payments left, and the payment won't change. Line 15: No. Line 16: $2,300.00. Line 17: $0.00. Line 18: $120.00. Line 19: $0.00. Line 20: $0.00. Line 21: $1,200.00. Line 22: No. Line 23: $0.00. Line 25: Yes, $620.00, $180.00 and $0.00, and you actually spend it. Lines 26 to 30: No. Line 31: Yes, $50.00. Line 34: No. Line 36: Yes, a projected monthly plan payment of $1,400.00. Line 43: No.
 
-**Form 122A-2 (the page Complete goes to, after Review, when the form applies):** Line 3: Yes, with one row: "His payroll taxes withheld from his pay", $250.00. Your spouse's vehicles: No. Your spouse's loans: No. You claim an expense for the 2021 Honda CR-V EX. Kestrel Auto Finance: 37 payments left, and the payment won't change. Line 15: No. Line 16: $2,300.00. Line 17: $0.00. Line 18: $120.00. Line 19: $0.00. Line 20: $0.00. Line 21: $1,200.00. Line 22: No. Line 23: $0.00. Line 25: Yes, $620.00, $180.00 and $0.00, and you actually spend it. Lines 26 to 30: No. Line 31: Yes, $50.00. Line 34: No. Line 36: Yes, a projected monthly plan payment of $1,400.00. Line 43: No.
+**Review (step 15, Form 101 line 15 and page 8):** Step 15: line 15, a briefing and a certificate (received about three weeks before the fill date). The two awareness questions, about the consequences of filing and about bankruptcy fraud: Yes and Yes. Paid or agreed to pay someone who is not an attorney to help fill out the forms: No. These are Priya's own answers for the demo. <!-- The paid-preparer No is production-blocking until counsel answers C-43 (DIG-590). -->
 
 ## What to Watch For
 
-- On the Form 122A-2 page, the result reads "The form's arithmetic gives: There is a presumption of abuse." with the link to line 43, and your first Continue stays on the page with "Your result has changed. It is at the top of the page. Press Continue again when you are ready."
+- On the Means test step, the result reads "The form's arithmetic gives: There is a presumption of abuse." with the link to line 43, and your first Continue stays on the step with "Your result has changed. It is at the top of the page. Press Continue again when you are ready." Your second Continue moves on to Review.
 
 - When the app says you're NOT eligible for Chapter 7, is the message respectful?
 - Does it explain WHY (above-median income) without making you feel judged?

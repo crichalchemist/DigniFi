@@ -94,7 +94,7 @@ def test_only_the_list_of_creditors_stores_fixes():
                     raise
                 # 122A-2 outside a below-median persona's packet refuses with the page's first
                 # gap: resolve it below the gate.
-                assert (str(exc), exc.page) == (FIRST_GAP[persona], "/means-test"), persona
+                assert (str(exc), exc.step) == (FIRST_GAP[persona], "means_test"), persona
                 parts = resolve_parts(load_schema(form_type), session)["parts"]
             covered.add(form_type)
             for part in parts:

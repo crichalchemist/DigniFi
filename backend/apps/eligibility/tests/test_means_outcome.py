@@ -116,7 +116,7 @@ def test_a_worked_out_result_is_the_comparisons(
     def reader(session):
         return replace(read_inputs(session), **{**PRIYAS_ANSWERS, "line_16": line_16})
 
-    monkeypatch.setattr("apps.eligibility.models.read_inputs", reader)
+    monkeypatch.setattr("apps.eligibility.means_route.read_inputs", reader)
     # 122A-2 reads no Schedule J figure (§7.11)
     assert not ExpenseInfo.objects.filter(session=session_at_9000).exists()
     lines = work_out(reader(session_at_9000), read_tables()[0])
@@ -230,8 +230,8 @@ def test_a_household_row_left_unanswered_is_refused_in_the_income_steps_words_be
     def never(*args, **kwargs):
         raise AssertionError("a 122A-2 figure was worked out before the Income step's gaps")
 
-    monkeypatch.setattr("apps.eligibility.models.read_inputs", never)
-    monkeypatch.setattr("apps.eligibility.models.work_out", never)
+    monkeypatch.setattr("apps.eligibility.means_route.read_inputs", never)
+    monkeypatch.setattr("apps.eligibility.means_route.work_out", never)
     with pytest.raises(IncomeStepGap):
         MeansTestCalculator(IntakeSession.objects.get(pk=session_at_9000.pk)).calculate()
     response = api_client.post(f"/api/intake/sessions/{session_at_9000.pk}/calculate_means_test/")
@@ -253,7 +253,7 @@ def _presumption_reader(monkeypatch):
     def reader(session):
         return replace(read_inputs(session), **{**PRIYAS_ANSWERS, "line_16": D("2300.00")})
 
-    monkeypatch.setattr("apps.eligibility.models.read_inputs", reader)
+    monkeypatch.setattr("apps.eligibility.means_route.read_inputs", reader)
 
 
 def _open_on(session):

@@ -65,7 +65,7 @@ class PreconditionMissing(Exception):
     """A form can't be filled yet; the message tells the filer what is missing.
 
     step is the wizard step (a WIZARD_STEPS key) where the filer fixes it, or None.
-    page is the route (such as /means-test) where the filer fixes it, or None.
+    page is the route (such as /intake) where the filer fixes it, or None.
     At most one of step and page is set; a refusal with neither links nowhere.
     """
 
@@ -270,7 +270,7 @@ def _needs_the_122a2_questions(session: IntakeSession) -> None:
         raise PreconditionMissing(MARRIAGE_UNANSWERED, step="income_info")
     gaps = means_test_gaps(inputs, tables, page_answers(session))
     if gaps:
-        raise PreconditionMissing(gaps[0], page="/means-test")
+        raise PreconditionMissing(gaps[0], step="means_test")
     if missing_line(work_out(inputs, tables)):
         raise PreconditionMissing(FORM_122A2_LINE_MISSING)
 

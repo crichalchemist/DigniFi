@@ -672,13 +672,13 @@ def binding_fix(binding: str) -> dict[str, str]:
         return {"step": record_step(binding)}
     if binding.startswith("means."):
         # By attribute (3h3 plan R6): a creditor's name is the Amounts Owed step's, a property
-        # or a vehicle the Assets step's, every other cell the 122A-2 page's.
+        # or a vehicle the Assets step's, every other cell the Means test step's.
         attr = binding.rpartition(".")[2] if "[]." in binding else binding[len("means.") :]
         if attr == "creditor":
             return {"step": "debts"}
         if attr in ("property", "line_13_vehicle_1", "line_13_vehicle_2"):
             return {"step": "assets"}
-        return {"page": "/means-test"}
+        return {"step": "means_test"}
     # A constant or a signature: a refusal there is DigniFi's defect, not the filer's.
     return {}
 

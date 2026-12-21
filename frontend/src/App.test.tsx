@@ -4,7 +4,11 @@
 
 import { render, screen, waitFor } from '@testing-library/react';
 import { axe } from 'vitest-axe';
+import { http, HttpResponse } from 'msw';
 import App from './App';
+import { server } from './test/mocks/server';
+import { priyaPage } from './test/fixtures/meansPage';
+import { FORM_122A2_TITLE } from './constants/formText';
 
 const SOURCE_URL = 'https://github.com/crichalchemist/DigniFi';
 
@@ -55,6 +59,7 @@ describe('Old links', () => {
     ['the filing-fee page', '/filing-fee', 'How you will pay the filing fee'],
     ['the fee-waiver page', '/fee-waiver', 'How you will pay the filing fee'],
     ['the exemptions page', '/exemptions', 'The property you claim as exempt'],
+    ['the Form 122A-2 page', '/means-test', FORM_122A2_TITLE],
   ])('each old link opens its step: %s', async (_name, path, heading) => {
     localStorage.setItem('refresh_token', 'refresh-token');
     localStorage.setItem('current_session_id', '1');
@@ -66,6 +71,24 @@ describe('Old links', () => {
     await waitFor(() => expect(window.location.search).toBe(''));
     expect(window.location.pathname).toBe('/intake');
     expect(window.history.length).toBe(depth + 1);
+  });
+
+  // The dashboard's line 43 link kept its hash when the page became a step: the wizard opens on
+  // Means test and puts the focus on line 43, as the old page did
+  it('an old link to line 43 on the Form 122A-2 page opens the step with line 43 focused', async () => {
+    server.use(
+      http.get('http://localhost:8000/api/intake/sessions/:id/means-test/', () =>
+        HttpResponse.json(priyaPage())
+      )
+    );
+    localStorage.setItem('refresh_token', 'refresh-token');
+    localStorage.setItem('current_session_id', '1');
+    renderAt('/means-test#line-43');
+    expect(
+      await screen.findByRole('heading', { level: 3, name: FORM_122A2_TITLE })
+    ).toBeInTheDocument();
+    expect(window.location.pathname).toBe('/intake');
+    await waitFor(() => expect(document.querySelector('#line-43 legend')).toHaveFocus());
   });
 
   it.each([

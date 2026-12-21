@@ -8,8 +8,8 @@
 import { screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { http, HttpResponse } from 'msw';
-import { server } from '../../test/mocks/server';
-import { meansPage } from '../../test/fixtures/meansPage';
+import { server } from '../../../../test/mocks/server';
+import { meansPage } from '../../../../test/fixtures/meansPage';
 import {
   MEANS_EXPLANATION_LETTER,
   MEANS_EXPLANATION_TOO_LONG,
@@ -27,8 +27,8 @@ import {
   MEANS_POLISH_REWRITE_LABEL,
   MEANS_POLISH_SEND,
   MEANS_SPOUSE_ADD_VEHICLE,
-} from '../../constants/copy';
-import type { MeansPage } from '../../types/api';
+} from '../../../../constants/copy';
+import type { MeansPage } from '../../../../types/api';
 import {
   URL,
   circumstance,
@@ -41,7 +41,7 @@ import {
   renderPage,
   serve,
   servePolish,
-} from './meansTestPageHelpers';
+} from './meansTestStepHelpers';
 
 const fill = (sentence: string, values: Record<string, string>) =>
   Object.entries(values).reduce(
@@ -178,6 +178,42 @@ describe('line 43', () => {
       )
     ).toBeInTheDocument();
   });
+
+  it('the rebuttal figure follows the landed copy, not what was typed since the save went out', async () => {
+    const saved = line43Page();
+    let release = () => {};
+    const gate = new Promise<void>((resolve) => {
+      release = resolve;
+    });
+    const sent: Record<string, unknown>[] = [];
+    server.use(
+      http.get(URL, () => HttpResponse.json(saved)),
+      http.put(URL, async ({ request }) => {
+        sent.push((await request.json()) as Record<string, unknown>);
+        if (sent.length === 1) await gate;
+        return HttpResponse.json(saved);
+      })
+    );
+    renderPage();
+    await ready();
+    expect(screen.getByText(NOW)).toBeInTheDocument();
+
+    // Autosave sends the first change; the filer types again while that save is on its way
+    await retype('means_line_16', '2400');
+    await waitFor(() => expect(sent).toHaveLength(1), { timeout: 8000 });
+    expect(screen.queryByText(NOW)).toBeNull();
+    await retype('means_line_16', '2500');
+    release();
+    await new Promise((resolve) => setTimeout(resolve, 300));
+    // The first save landed, but it holds 2400 and the box holds 2500: the figure isn't true yet
+    expect(sent).toHaveLength(1);
+    expect(screen.queryByText(NOW)).toBeNull();
+
+    // The next autosave sends 2500; once that lands, the figure is true of what is saved
+    expect(await screen.findByText(NOW, {}, { timeout: 8000 })).toBeInTheDocument();
+    expect(sent).toHaveLength(2);
+    expect(sent[1].line_16).toBe('2500.00');
+  }, 20000);
 
   it('the rebuttal figure comes back after a save that gives a new spouse row its id', async () => {
     const saved = line43Page();

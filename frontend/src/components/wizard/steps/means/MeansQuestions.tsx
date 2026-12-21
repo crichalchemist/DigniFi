@@ -1,10 +1,13 @@
-import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
-import { useLocation, useNavigate } from 'react-router-dom';
-import { useIntake } from '../context/IntakeContext';
-import { api, APIClientError } from '../api/client';
-import { Button, FormField, FormSelect } from '../components/common';
-import { UPLDisclaimer } from '../components/compliance';
-import { UPL_WIZARD_DISCLAIMER } from '../constants/upl';
+/**
+ * Form 122A-2's questions, in the form's order (forms step 3h2 spec §8), as the Means test step
+ * shows them while the form applies: the result, the intro, every question and the status region.
+ * The filer answers every one and nothing is chosen for them. The step's hook holds the answers and
+ * saves them (autosave and Continue); nothing here is disabled while a save is on its way, since
+ * what the filer types meanwhile is sent next.
+ */
+
+import { useEffect, useMemo, useRef, type ReactNode, type Ref } from 'react';
+import { Button, FormField, FormSelect } from '../../../common';
 import {
   FORM_122A2_LINE_11,
   FORM_122A2_LINE_25_ACTUAL,
@@ -25,18 +28,14 @@ import {
   FORM_122A2_PART_2_AVERAGE,
   FORM_122A2_PART_2_LINE_3,
   FORM_122A2_PART_2_YOU,
-  FORM_122A2_TITLE,
   FORM_122A2_VEHICLE_1,
   FORM_122A2_VEHICLE_2,
   FORM_122A2_VEHICLE_CLAIM,
   FORM_122A2_VEHICLE_LIMIT,
   type MeansAskedLine,
-} from '../constants/formText';
+} from '../../../../constants/formText';
 import {
   MEANS_ADD_ROW,
-  MEANS_EXPLANATION_LETTER,
-  MEANS_EXPLANATION_TOO_LONG,
-  MEANS_LETTER,
   MEANS_LINE_27_NOTE,
   MEANS_LINE_35,
   MEANS_LINE_36_LIMITS,
@@ -45,57 +44,43 @@ import {
   MEANS_LINE_36_OTHER_RULES,
   MEANS_LINE_36_PRODUCT,
   MEANS_LINE_36_TOTALS,
-  MEANS_NOT_A_COUNTED_DEBT,
-  MEANS_NOT_A_LINE_11_VEHICLE,
-  MEANS_NOT_AN_OPEN_DEBT,
   MEANS_PAGE_AGES,
   MEANS_PAGE_INTRO,
-  MEANS_PAGE_LOADING,
-  MEANS_PAGE_READ_FAILED,
   MEANS_PAGE_SAVE_FAILED,
   MEANS_PAGE_UPDATED,
   MEANS_REMOVE_ROW,
   MEANS_RESULT_CHANGED,
   MEANS_ROW_LEGEND,
   MEANS_SPOUSE_VEHICLE_LEGEND,
-  MEANS_TOO_LONG,
-} from '../constants/copy';
-import { formatIsoDate } from '../utils/formatIsoDate';
-import { AmountBox } from './meansTest/AmountBox';
-import { besideLine } from './meansTest/beside';
-import { Line43 } from './meansTest/Line43';
-import { DebtQuestions, type DebtItem } from './meansTest/DebtQuestions';
-import { MeansResult } from './meansTest/MeansResult';
-import { debtLines, slotCandidates } from './meansTest/meansRows';
-import { firstMeansGap } from './meansTest/meansTestGaps';
-import { dollars } from './meansTest/money';
-import { planProduct } from './meansTest/meansProduct';
+} from '../../../../constants/copy';
+import type { MeansStepView } from '../../../../hooks/useMeansTestStep';
+import { formatIsoDate } from '../../../../utils/formatIsoDate';
+import { AmountBox } from '../../../../pages/meansTest/AmountBox';
+import { besideLine } from '../../../../pages/meansTest/beside';
+import { Line43 } from '../../../../pages/meansTest/Line43';
+import { DebtQuestions, type DebtItem } from '../../../../pages/meansTest/DebtQuestions';
+import { MeansResult } from '../../../../pages/meansTest/MeansResult';
+import { debtLines, slotCandidates } from '../../../../pages/meansTest/meansRows';
+import { MAX_LIST_ROWS } from '../../../../pages/meansTest/limits';
+import { firstMeansGap } from '../../../../pages/meansTest/meansTestGaps';
+import { dollars } from '../../../../pages/meansTest/money';
+import { planProduct } from '../../../../pages/meansTest/meansProduct';
 import {
   aboveLine43,
-  adoptRefs,
   debtName,
   debtPrefix,
-  explanationKey,
-  fromReply,
   gapStateOf,
   line11Vehicles,
   rowsInputOf,
   spouseLoanHeading,
   spouseLoanViews,
-  toPutBody,
-  withGoneSpouseVehiclesAsNew,
-  withLatestIntake,
   withLiveRefs,
-  withSentRefs,
   type PageAnswers,
   type PageState,
-} from './meansTest/pageState';
-import { SpouseBlock } from './meansTest/SpouseBlock';
-import { YesNoThenDetails } from '../components/wizard/YesNoThenDetails';
-import type { MeansDebtAnswers, MeansPage, YesNo } from '../types/api';
-
-/** The server refuses a list of more than 10 rows (MAX_ROWS in apps/intake/means_test.py) */
-const MAX_LIST_ROWS = 10;
+} from '../../../../pages/meansTest/pageState';
+import { SpouseBlock } from '../../../../pages/meansTest/SpouseBlock';
+import { YesNoThenDetails } from '../../YesNoThenDetails';
+import type { MeansDebtAnswers, MeansPage, YesNo } from '../../../../types/api';
 
 type AmountKey = {
   [K in keyof PageAnswers]: PageAnswers[K] extends string | null ? K : never;
@@ -117,7 +102,7 @@ const fill = (sentence: string, values: Record<string, string | number>) =>
     sentence
   );
 
-/** True once any answer is given (a row counts, however empty): a page nobody began says nothing */
+/** True once any answer is given (a row counts, however empty): a step nobody began says nothing */
 function anythingAnswered(state: PageState): boolean {
   const given = (value: unknown): boolean => {
     if (value === null || value === undefined) return false;
@@ -140,247 +125,47 @@ function anythingAnswered(state: PageState): boolean {
   );
 }
 
-/** The sentences the server gives a box it refuses: a letter it can't print, or the length (F10) */
-const BOX_REFUSALS: unknown[] = [MEANS_TOO_LONG, MEANS_LETTER];
-/** The two sentences the server gives for an explanation it refuses */
-const EXPLANATION_REFUSALS: unknown[] = [MEANS_EXPLANATION_TOO_LONG, MEANS_EXPLANATION_LETTER];
-
-// The lists whose text boxes the server measures: each box's sentence key by the row's `_key`, and
-// the sentences that box can be refused with
-const FIT_BOXES: Record<
-  string,
-  {
-    rows: (sent: PageState) => { _key: string }[];
-    boxes: Record<string, (key: string) => string>;
-    sentences: unknown[];
-  }
-> = {
-  line_3_rows: {
-    rows: (sent) => sent.answers.line_3_rows,
-    boxes: { purpose: (key) => `line_3:${key}` },
-    sentences: BOX_REFUSALS,
-  },
-  spouse_vehicles: {
-    rows: (sent) => sent.answers.spouse_vehicles,
-    boxes: { description: (key) => `spouse_vehicle:${key}:description` },
-    sentences: BOX_REFUSALS,
-  },
-  spouse_loans: {
-    rows: (sent) => sent.answers.spouse_loans,
-    boxes: {
-      creditor: (key) => `spouse_loan:${key}:creditor`,
-      property: (key) => `spouse_loan:${key}:property`,
-    },
-    sentences: BOX_REFUSALS,
-  },
-  line_43_circumstances: {
-    rows: (sent) => sent.answers.line_43_circumstances,
-    boxes: { explanation: explanationKey },
-    sentences: EXPLANATION_REFUSALS,
-  },
-};
-
-/** Whether the page draws that box of that row, under the answers sent, as its JSX does (F1) */
-function boxIsDrawn(
-  list: string,
-  field: string,
-  index: number,
-  page: MeansPage,
-  sent: PageState
-): boolean {
-  const { answers } = sent;
-  const together = page.married_together;
-  if (list === 'line_3_rows') return together && answers.line_3_answer === 'yes';
-  if (list === 'spouse_vehicles') return together && answers.spouse_vehicles_answer === 'yes';
-  if (list === 'line_43_circumstances') return answers.line_43_answer === 'yes';
-  if (list !== 'spouse_loans' || !together || answers.spouse_loans_answer !== 'yes') return false;
-  const loan = answers.spouse_loans[index];
-  if (field === 'creditor') return loan.on_amounts_owed === 'no';
-  return loan.secured_by === 'home' || loan.secured_by === 'other';
+interface MeansQuestionsProps {
+  view: MeansStepView;
+  /** The read has landed, so the page and the answers are there */
+  page: MeansPage;
+  state: PageState;
+  onGoToStep: (key: string) => void;
+  focusLine43: boolean;
+  onLine43Focused: () => void;
+  /** The result block's ref: the step owns it and focuses it when a press brings a new result */
+  resultRef: Ref<HTMLElement>;
 }
 
-/**
- * What a failed save says about the boxes sent. `fields` holds the boxes a 400 refuses for not
- * printing, keyed by `FIT_BOXES` (`line_3:<_key>`, `spouse_vehicle:<_key>:description`, ...).
- * `other` is true for any other failure, or a box the page doesn't draw: only the save sentence
- * says it.
- */
-function readRefusal(
-  caught: unknown,
-  sent: PageState,
-  page: MeansPage
-): { fields: Record<string, string>; other: boolean } {
-  if (!(caught instanceof APIClientError) || caught.statusCode !== 400 || !caught.body) {
-    return { fields: {}, other: true };
-  }
-  const fields: Record<string, string> = {};
-  let other = false;
-  for (const [name, value] of Object.entries(caught.body)) {
-    const list = FIT_BOXES[name];
-    if (list === undefined || !isRecord(value)) {
-      other = true;
-      continue;
-    }
-    for (const [index, errors] of Object.entries(value)) {
-      const row = list.rows(sent)[Number(index)];
-      if (row === undefined || !isRecord(errors)) {
-        other = true;
-        continue;
-      }
-      for (const [field, messages] of Object.entries(errors)) {
-        const box = list.boxes[field];
-        const first = Array.isArray(messages) ? messages[0] : undefined;
-        if (
-          box !== undefined &&
-          list.sentences.includes(first) &&
-          boxIsDrawn(name, field, Number(index), page, sent)
-        ) {
-          fields[box(row._key)] = String(first);
-        } else {
-          other = true;
-        }
-      }
-    }
-  }
-  return { fields, other };
-}
-
-// The server's three sentences for a reference to a row the intake no longer has (apps/intake/
-// means_page.py; test_means_test_copy.py pins each). DEBT_NAMED_TWICE and NOT_IN_THIS_SAVE are not
-// among them: the page reads nothing again for those.
-const GONE_ROW_SENTENCES = [
-  MEANS_NOT_A_COUNTED_DEBT,
-  MEANS_NOT_A_LINE_11_VEHICLE,
-  MEANS_NOT_AN_OPEN_DEBT,
-];
-
-function holdsAGoneRowSentence(value: unknown): boolean {
-  if (typeof value === 'string') return GONE_ROW_SENTENCES.includes(value);
-  if (Array.isArray(value)) return value.some(holdsAGoneRowSentence);
-  if (isRecord(value)) return Object.values(value).some(holdsAGoneRowSentence);
-  return false;
-}
-
-/**
- * Whether a 400 names a row the intake no longer has (a debt, a vehicle, or a debt or vehicle a
- * spouse loan names), as after an edit in another tab: the page then reads the intake again (F7).
- * The body is read for the server's sentences wherever they sit, never for the shape of its keys.
- */
-function namesARowThatHasGone(caught: unknown): boolean {
-  if (!(caught instanceof APIClientError) || caught.statusCode !== 400) return false;
-  return holdsAGoneRowSentence(caught.body);
-}
-
-/**
- * Form 122A-2's questions, in the form's order (forms step 3h2 spec §8). The filer answers every
- * one and nothing is chosen for them. The page holds its answers itself and saves them on
- * Continue, which leaves for the forms dashboard only when nothing is missing and the result hasn't
- * changed under the filer.
- */
-export function MeansTestPage() {
-  const navigate = useNavigate();
-  const { hash } = useLocation();
-  const { session } = useIntake();
-  const sessionId = session?.id;
-
-  const [page, setPage] = useState<MeansPage | null>(null);
-  const [state, setState] = useState<PageState | null>(null);
-  const [read, setRead] = useState<'pending' | 'done' | 'failed'>('pending');
-  const [readAttempt, setReadAttempt] = useState(0);
-  const [error, setError] = useState<string | null>(null);
-  const [isSaving, setIsSaving] = useState(false);
-  const [pressed, setPressed] = useState(false);
-  const [changed, setChanged] = useState(false);
-  // The intake changed under the page, which read it again (F7)
-  const [updated, setUpdated] = useState(false);
-  // Each new result, and each stop on one, brings the result to the filer
-  const [resultMoved, setResultMoved] = useState(0);
-  // A result that changed under the filer and hasn't yet been stopped on (H47, F9)
-  const changePending = useRef(false);
-  const [replyGap, setReplyGap] = useState<string | null>(null);
-  // What sits above line 43 as the server last read it, or as the last save's reply was taken
-  const [savedAboveCopy, setSavedAboveCopy] = useState<string | null>(null);
-  const [fieldErrors, setFieldErrors] = useState<Record<string, string>>({});
-  // One counter for every list a row is added to, so a `new-<n>` is never used twice
-  const newRows = useRef(0);
-  const saving = useRef(false);
-  const resultRef = useRef<HTMLElement>(null);
+export function MeansQuestions({
+  view,
+  page,
+  state,
+  onGoToStep,
+  focusLine43,
+  onLine43Focused,
+  resultRef,
+}: MeansQuestionsProps) {
+  const { edit, fieldErrors, clearFieldError, setFieldError, nextKey } = view;
   const line43Ref = useRef<HTMLLegendElement>(null);
 
-  // Nothing is drawn until the saved answers are read: a blank page sent over them would undo them
+  // The wizard asked for line 43 (a link to #line-43): bring its legend into view and focus it once
   useEffect(() => {
-    if (sessionId == null) return;
-    let cancelled = false;
-    api.intake.meansTest
-      .get(sessionId)
-      .then((loaded) => {
-        if (cancelled) return;
-        setPage(loaded);
-        const fresh = fromReply(loaded);
-        setState(fresh);
-        setSavedAboveCopy(aboveLine43(fresh));
-        setRead('done');
-      })
-      .catch(() => {
-        if (!cancelled) setRead('failed');
-      });
-    return () => {
-      cancelled = true;
-    };
-  }, [sessionId, readAttempt]);
-
-  const applies = read === 'done' && page ? page.applies : undefined;
-
-  // The form doesn't apply (or stopped applying after a save): the page follows the server
-  useEffect(() => {
-    if (applies === false) navigate('/forms', { replace: true });
-  }, [applies, navigate]);
-
-  // Opened with #line-43: bring line 43 into view and focus its legend
-  useEffect(() => {
-    if (applies !== true || hash !== '#line-43') return;
+    if (!focusLine43) return;
     const legend = line43Ref.current;
     legend?.closest('fieldset')?.scrollIntoView?.();
     legend?.focus();
-  }, [applies, hash]);
+    onLine43Focused();
+  }, [focusLine43, onLine43Focused]);
 
-  useEffect(() => {
-    if (resultMoved > 0) resultRef.current?.focus();
-  }, [resultMoved]);
+  const rows = useMemo(() => rowsInputOf(page, state), [page, state]);
+  const browserGap = useMemo(() => firstMeansGap(gapStateOf(page, state)), [page, state]);
 
-  const rows = useMemo(() => (page && state ? rowsInputOf(page, state) : null), [page, state]);
-  const browserGap = useMemo(
-    () => (page && state ? firstMeansGap(gapStateOf(page, state)) : null),
-    [page, state]
-  );
-
-  const handleRetry = () => {
-    setRead('pending');
-    setReadAttempt((attempt) => attempt + 1);
-  };
-
-  const edit = (change: (current: PageState) => PageState) => {
-    setState((current) => (current ? change(current) : current));
-    setReplyGap(null);
-    setChanged(false);
-    setUpdated(false);
-  };
-  // A sentence about a box goes once that box changes
-  const clearFieldError = (key: string) =>
-    setFieldErrors((current) => {
-      const next = { ...current };
-      delete next[key];
-      return next;
-    });
   const setAnswer = <K extends keyof PageAnswers>(key: K, value: PageAnswers[K]) =>
     edit((current) => ({ ...current, answers: { ...current.answers, [key]: value } }));
   const setAmount = (key: AmountKey, value: string | null) =>
     setAnswer(key, value as PageAnswers[typeof key]);
 
-  const nextKey = () => {
-    newRows.current += 1;
-    return `new-${newRows.current}`;
-  };
   const addRow = () => {
     const key = nextKey();
     edit((current) => ({
@@ -392,142 +177,11 @@ export function MeansTestPage() {
     }));
   };
 
-  const handleContinue = async () => {
-    if (!page || !state || saving.current) return;
-    if (applies === null) {
-      navigate('/forms');
-      return;
-    }
-    if (sessionId == null) return;
-    saving.current = true;
-    setIsSaving(true);
-    setPressed(true);
-    setError(null);
-    setFieldErrors({});
-    setChanged(false);
-    setUpdated(false);
-    setReplyGap(null);
-    // The controls hold still while the save is on its way, so this is what is on screen
-    const sent = state;
-    const shown = page.outcome;
-    // H47 (F9): a new result is brought to the filer at once, gap or no gap, and stays pending
-    // until a save with no gap stops on it
-    const noteResult = (outcome: MeansPage['outcome']) => {
-      if (outcome === shown) return;
-      changePending.current = true;
-      setResultMoved((count) => count + 1);
-    };
-    try {
-      const reply = await api.intake.meansTest.put(sessionId, toPutBody(withSentRefs(page, sent)));
-      // The reply is the GET body: the intake as it stands now, so a debt added elsewhere is asked
-      const next = withLatestIntake(adoptRefs(sent, sent, reply), reply);
-      const nextPage: MeansPage = {
-        ...page,
-        applies: reply.applies,
-        applies_gap: reply.applies_gap,
-        married_together: reply.married_together,
-        debts: reply.debts,
-        vehicles: reply.vehicles,
-        amounts_owed_loans: reply.amounts_owed_loans,
-        debt_lines: reply.debt_lines,
-        information: reply.information,
-        outcome: reply.outcome,
-        family_size: reply.family_size,
-        tables_gap: reply.tables_gap,
-        open_on: reply.open_on,
-        gap: reply.gap,
-        debts_answered_on: reply.debts_answered_on,
-      };
-      setState(next);
-      setSavedAboveCopy(aboveLine43(next));
-      setPage(nextPage);
-      if (reply.applies !== true) return;
-      noteResult(reply.outcome);
-      const ours = firstMeansGap(gapStateOf(nextPage, next));
-      if (ours !== null || reply.gap !== null) {
-        setReplyGap(reply.gap);
-      } else if (changePending.current) {
-        changePending.current = false;
-        setChanged(true);
-        setResultMoved((count) => count + 1);
-      } else {
-        navigate('/forms');
-      }
-    } catch (caught) {
-      // A box the 400 refuses keeps its sentence whether or not the page reads itself again too
-      const { fields, other } = readRefusal(caught, sent, page);
-      setFieldErrors(fields);
-      if (namesARowThatHasGone(caught)) {
-        // Another tab changed the intake: read it again, keep what still applies, and say so
-        try {
-          const latest = await api.intake.meansTest.get(sessionId);
-          const kept = withGoneSpouseVehiclesAsNew(withLatestIntake(sent, latest), latest, nextKey);
-          setPage(latest);
-          setState(kept);
-          setSavedAboveCopy(aboveLine43(fromReply(latest)));
-          setUpdated(true);
-          if (latest.applies === true) noteResult(latest.outcome);
-        } catch {
-          setError(MEANS_PAGE_SAVE_FAILED);
-        }
-        return;
-      }
-      if (other || Object.keys(fields).length === 0) setError(MEANS_PAGE_SAVE_FAILED);
-    } finally {
-      saving.current = false;
-      setIsSaving(false);
-    }
-  };
-
   const linkToLine43 = () => {
     const legend = line43Ref.current;
     legend?.closest('fieldset')?.scrollIntoView?.();
     legend?.focus();
   };
-
-  if (read === 'pending') {
-    return (
-      <main className="filing-fee-page means-test-page">
-        <p>{MEANS_PAGE_LOADING}</p>
-      </main>
-    );
-  }
-  if (read === 'failed' || !page || !state || !rows) {
-    return (
-      <main className="filing-fee-page means-test-page">
-        <div className="filing-fee-error">
-          <p role="alert">{MEANS_PAGE_READ_FAILED}</p>
-          <Button type="button" onClick={handleRetry}>
-            Try again
-          </Button>
-        </div>
-      </main>
-    );
-  }
-  if (page.applies === false) return null;
-
-  const gapRegion = (text: string | null) => (
-    <div role="status">
-      {text !== null && (
-        <div className="info-box">
-          <p className="info-message">{text}</p>
-        </div>
-      )}
-    </div>
-  );
-
-  if (page.applies === null) {
-    return (
-      <main className="filing-fee-page means-test-page">
-        <h1>{FORM_122A2_TITLE}</h1>
-        <UPLDisclaimer text={UPL_WIZARD_DISCLAIMER} variant="inline" />
-        {gapRegion(page.applies_gap)}
-        <Button type="button" onClick={handleContinue}>
-          Continue
-        </Button>
-      </main>
-    );
-  }
 
   const { answers } = state;
   const { information } = page;
@@ -585,7 +239,7 @@ export function MeansTestPage() {
     );
   };
 
-  // What the page shows is read as the server will read it: a reference to a removed row is none
+  // What the step shows is read as the server will read it: a reference to a removed row is none
   const live = withLiveRefs(page, state).answers;
   const listedVehicles = line11Vehicles(page, answers);
   // A candidate spouse row with no description reads as its legend, never its ref
@@ -627,7 +281,7 @@ export function MeansTestPage() {
 
   const claimedVehicle = rows.vehicles.some((vehicle) => vehicle.claimed);
 
-  // Each secured debt, as the page asks about it: the filer's, then the spouse's loans whose
+  // Each secured debt, as the step asks about it: the filer's, then the spouse's loans whose
   // identity is given (a loan with none has no line to ask about)
   const lines = debtLines(rows);
   const debtItems: (DebtItem & { creditor: string })[] = [
@@ -642,16 +296,16 @@ export function MeansTestPage() {
       answers: debt as MeansDebtAnswers,
     })),
     ...spouseLoanViews(page, state)
-      .filter((view) => view.identityGiven)
-      .map((view) => ({
-        key: view.loan._key,
-        ref: view.loan.ref,
-        prefix: debtPrefix(view.loan.ref),
-        heading: spouseLoanHeading(debtName(view.creditor)),
-        creditor: debtName(view.creditor),
-        property: view.property,
+      .filter((loanView) => loanView.identityGiven)
+      .map((loanView) => ({
+        key: loanView.loan._key,
+        ref: loanView.loan.ref,
+        prefix: debtPrefix(loanView.loan.ref),
+        heading: spouseLoanHeading(debtName(loanView.creditor)),
+        creditor: debtName(loanView.creditor),
+        property: loanView.property,
         monthlyPayment: null,
-        answers: view.loan as MeansDebtAnswers,
+        answers: loanView.loan as MeansDebtAnswers,
       })),
   ];
   const changeDebt = (key: string, change: Partial<MeansDebtAnswers>) =>
@@ -665,20 +319,29 @@ export function MeansTestPage() {
         ),
       },
     }));
-  const shownGap = pressed || anythingAnswered(state) ? (browserGap ?? replyGap) : null;
-  const gapText = changed ? MEANS_RESULT_CHANGED : updated ? MEANS_PAGE_UPDATED : shownGap;
+
+  // Priority: a changed result, then an intake that changed under the step, then the gap. A step
+  // nobody began says nothing about a gap until Continue is pressed.
+  const shownGap = view.pressed || anythingAnswered(state) ? (browserGap ?? page.gap) : null;
+  const gapText =
+    view.notice === 'changed'
+      ? MEANS_RESULT_CHANGED
+      : view.notice === 'updated'
+        ? MEANS_PAGE_UPDATED
+        : shownGap;
 
   return (
-    <main className="filing-fee-page means-test-page">
-      <h1>{FORM_122A2_TITLE}</h1>
-      <MeansResult page={page} linkToLine43={linkToLine43} ref={resultRef} />
+    <>
+      <MeansResult
+        page={page}
+        linkToLine43={linkToLine43}
+        onGoToDebts={() => onGoToStep('debts')}
+        ref={resultRef}
+      />
       <p>{MEANS_PAGE_INTRO}</p>
       <p>{MEANS_PAGE_AGES}</p>
-      <UPLDisclaimer text={UPL_WIZARD_DISCLAIMER} variant="inline" />
 
-      {/* Every answer holds still while the save is on its way: an edit made meanwhile would be
-          lost when the page moves on, and a refusal could name a row no longer shown */}
-      <fieldset className="fee-waiver-question" disabled={isSaving}>
+      <div className="fee-waiver-question">
         {together && (
           <div className="means-line">
             <YesNoThenDetails
@@ -994,33 +657,33 @@ export function MeansTestPage() {
             }
             outcome={page.outcome}
             line39c={information?.line_39c ?? null}
-            savedAbove={aboveLine43(state) === savedAboveCopy}
+            savedAbove={aboveLine43(state) === view.savedAbove}
             refusals={fieldErrors}
             clearRefusal={clearFieldError}
             nextKey={nextKey}
             legendRef={line43Ref}
-            sessionId={sessionId ?? 0}
+            sessionId={view.sessionId ?? 0}
             polishAvailable={page.polish_available}
-            setRefusal={(key, sentence) =>
-              setFieldErrors((current) => ({ ...current, [key]: sentence }))
-            }
+            setRefusal={setFieldError}
           />
         </div>
-      </fieldset>
+      </div>
 
       {/* A status, not an alert. It stays mounted because a screen reader may not read a status
           region that arrives with its text. */}
-      {gapRegion(gapText)}
+      <div role="status">
+        {gapText !== null && (
+          <div className="info-box">
+            <p className="info-message">{gapText}</p>
+          </div>
+        )}
+      </div>
 
-      {error && (
+      {view.saveFailed && (
         <div className="filing-fee-error" role="alert">
-          <p>{error}</p>
+          <p>{MEANS_PAGE_SAVE_FAILED}</p>
         </div>
       )}
-
-      <Button type="button" onClick={handleContinue} disabled={isSaving}>
-        Continue
-      </Button>
-    </main>
+    </>
   );
 }

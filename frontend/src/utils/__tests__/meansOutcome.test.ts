@@ -3,7 +3,6 @@ import {
   MEANS_OUTCOME_ABOVE,
   MEANS_OUTCOME_ANSWER_DEBTS,
   MEANS_OUTCOME_ANSWER_PAGE,
-  MEANS_OUTCOME_ANSWER_SIDEBAR,
   MEANS_OUTCOME_BELOW,
   MEANS_OUTCOME_MILITARY,
   MEANS_OUTCOME_NOT_CONSUMER,
@@ -26,16 +25,16 @@ describe('meansOutcomeSentences', () => {
     ]);
   });
 
-  it("names the Form 122A-2 page in the sidebar's words until the questions are answered", () => {
+  it('names the Means test step in the sidebar until the questions are answered', () => {
     expect(meansOutcomeSentences('cannot_work_out', 4, null, null, 'sidebar')).toEqual([
       forHousehold(MEANS_OUTCOME_ABOVE, 4),
-      MEANS_OUTCOME_ANSWER_SIDEBAR,
+      MEANS_OUTCOME_ANSWER_PAGE,
       MEANS_OUTCOME_REASSURANCE,
     ]);
   });
 
   it.each(['dashboard', 'page'] as const)(
-    'names the Form 122A-2 page in the page sentence outside the sidebar (%s)',
+    'names the Means test step in the same sentence outside the sidebar (%s)',
     (place) => {
       expect(meansOutcomeSentences('cannot_work_out', 4, null, null, place)).toEqual([
         forHousehold(MEANS_OUTCOME_ABOVE, 4),
@@ -71,10 +70,10 @@ describe('meansOutcomeSentences', () => {
     }
   );
 
-  it('keeps the Form 122A-2 page sentence in the sidebar while the result waits on Amounts Owed', () => {
+  it('keeps the Means test step sentence in the sidebar while the result waits on Amounts Owed', () => {
     expect(meansOutcomeSentences('cannot_work_out', 4, null, 'debts', 'sidebar')).toEqual([
       forHousehold(MEANS_OUTCOME_ABOVE, 4),
-      MEANS_OUTCOME_ANSWER_SIDEBAR,
+      MEANS_OUTCOME_ANSWER_PAGE,
       MEANS_OUTCOME_REASSURANCE,
     ]);
   });

@@ -63,7 +63,7 @@ export function DebtQuestions({ items, lines, onChange }: DebtQuestionsProps) {
         const headingId = `${prefix}_heading`;
         return (
           <section key={item.key} className="means-line" aria-labelledby={headingId}>
-            <h2 id={headingId}>{item.heading}</h2>
+            <h4 id={headingId}>{item.heading}</h4>
             {item.property !== '' && (
               <p className="form-help-text">
                 {fill(MEANS_DEBT_PROPERTY, { property: item.property })}

@@ -28,7 +28,6 @@ import {
   REVIEW_GATE_AWARE_CONSEQUENCES,
   REVIEW_GATE_AWARE_FRAUD,
   REVIEW_GATE_PAID_PREPARER,
-  REVIEW_NEXT_PAGES,
   REVIEW_NOTHING_MISSING,
   REVIEW_PRINTS_ATTACHED_PAGES,
   REVIEW_PRINTS_BY_HAND,
@@ -1100,14 +1099,8 @@ describe('ReviewStep step 12', () => {
         LIVE_SENTENCE[expected.live]
       );
 
-      // The empty pair: the whole server list and the live answers both clean
+      // The empty state: the whole server list and the live answers both clean
       expect(!!screen.queryByText(REVIEW_NOTHING_MISSING)).toBe(expected.pair);
-      expect(!!screen.queryByText(REVIEW_NEXT_PAGES)).toBe(expected.pair);
-      if (expected.pair) {
-        expect(screen.getByText(REVIEW_NEXT_PAGES).previousElementSibling).toHaveTextContent(
-          REVIEW_NOTHING_MISSING
-        );
-      }
 
       expect(onValidationChange).toHaveBeenLastCalledWith(expected.valid);
     }
@@ -1132,7 +1125,6 @@ describe('ReviewStep step 12', () => {
       within(screen.getByRole('status')).getByText(REVIEW_DETAIL_COUNSELING_NOT_YET)
     ).toBeVisible();
     expect(screen.queryByText(REVIEW_NOTHING_MISSING)).toBeNull();
-    expect(screen.queryByText(REVIEW_NEXT_PAGES)).toBeNull();
   });
 
   it('the_print_note_shows_its_four_items_in_the_owners_words_and_order', () => {
@@ -1161,7 +1153,6 @@ describe('ReviewStep step 12', () => {
     );
     expect(screen.queryByRole('button', { name: 'Go to Review & Results' })).toBeNull();
     expect(screen.queryByText(REVIEW_NOTHING_MISSING)).toBeNull();
-    expect(screen.queryByText(REVIEW_NEXT_PAGES)).toBeNull();
     expect(onValidationChange).toHaveBeenLastCalledWith(true);
     expect(onValidationChange).not.toHaveBeenCalledWith(false);
   });

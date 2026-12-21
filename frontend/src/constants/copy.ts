@@ -203,18 +203,14 @@ export const MEANS_FILED_MISMATCH =
 export const MEANS_FILED_BOX_2_NOW_SUPP =
   'This filed copy has box 2 checked. With your current answers, your packet holds Form 122A-1Supp, and Form 122A-1 checks a different box.';
 
-// The Form 122A-2 page (3h2)
-
-// DRAFT: counsel C-24
-export const MEANS_OUTCOME_ANSWER_SIDEBAR =
-  "Its result can't be worked out until you answer the questions on the Form 122A-2 page, once you finish your intake.";
+// The Means test step (3h2)
 
 // DRAFT: counsel C-24
 export const MEANS_OUTCOME_ANSWER_PAGE =
-  "Its result can't be worked out until you answer the questions on the Form 122A-2 page.";
+  "Its result can't be worked out until you answer the questions on the Means test step.";
 
 // DRAFT: counsel C-24
-export const MEANS_PAGE_PHRASE = 'the Form 122A-2 page';
+export const MEANS_PAGE_PHRASE = 'the Means test step';
 
 // DRAFT: counsel C-39
 export const MEANS_OUTCOME_ANSWER_DEBTS =
@@ -228,7 +224,7 @@ export const MEANS_LINE_43_LINK = 'Go to line 43, special circumstances';
 
 // DRAFT: counsel C-24
 export const MEANS_STALE_ANSWERS =
-  "You answered the questions about your secured debts in {month}. If you've made payments since, check your answers on the Form 122A-2 page.";
+  "You answered the questions about your secured debts in {month}. If you've made payments since, check your answers on the Means test step.";
 
 // DRAFT: counsel C-24
 export const MEANS_RESULT_CHANGED =
@@ -254,7 +250,11 @@ export const MEANS_PAGE_SAVE_FAILED = "We couldn't save your answers just now. P
 
 // DRAFT: counsel C-24
 export const MEANS_PAGE_UPDATED =
-  'Your intake changed after this page opened. The page now shows your latest answers. Check them, then press Continue again.';
+  'Your intake changed after this step opened. The step now shows your latest answers. Check them, then press Continue again.';
+
+// DRAFT: counsel C-49
+export const MEANS_STEP_NO_QUESTIONS =
+  'With the answers you have given, this step has no questions for you.';
 
 // DRAFT: counsel C-24
 export const MEANS_BESIDE_YOU = 'You entered {amount} on Schedule {form} line {line}.';
@@ -837,10 +837,6 @@ export const REVIEW_SPOUSE_DEDUCTIONS = "Taken out of your spouse's pay, a month
 export const REVIEW_NO_ENTRIES = 'None';
 export const REVIEW_YES_NO: Record<YesNo, string> = { yes: 'Yes', no: 'No' };
 export const REVIEW_NOTHING_MISSING = 'Nothing is missing.';
-// Review's empty state, its second line (4i-i, I12): shown only with REVIEW_NOTHING_MISSING
-// DRAFT: counsel C-40
-export const REVIEW_NEXT_PAGES =
-  'After you complete your intake, one more page may ask questions for Form 122A-2.';
 export const REVIEW_GAPS_UNAVAILABLE =
   "We couldn't check what is still missing. Press Complete to try again.";
 

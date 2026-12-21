@@ -10,6 +10,8 @@ import {
   mockExemptions,
   mockFilingFee,
 } from '../../test/mocks/handlers';
+import { meansPage, priyaPage } from '../../test/fixtures/meansPage';
+import type { MeansPage } from '../../types/api';
 import { IntakeProvider, useIntake } from '../../context/IntakeContext';
 import IntakeWizard from '../IntakeWizard';
 import {
@@ -72,6 +74,8 @@ import {
   EXEMPTIONS_TITLE,
   EXPENSES_LEGACY_UTILITIES,
   FEE_NO_FEE,
+  MEANS_RESULT_CHANGED,
+  MEANS_TEST_PREVIEW_TITLE,
   FEE_READ_FAILED,
   FEE_SAVE_FAILED,
   FILING_FEE_TITLE,
@@ -99,7 +103,6 @@ import {
   REVIEW_GAPS_UNAVAILABLE,
   REVIEW_GATE_AWARE_CONSEQUENCES,
   REVIEW_GATE_AWARE_FRAUD,
-  REVIEW_NEXT_PAGES,
   REVIEW_NO_DEBTS,
   REVIEW_NOTHING_MISSING,
   SCHEDULE_I_GATE_J24,
@@ -152,7 +155,7 @@ const sessionOnReview = {
   id: 1,
   user: 1,
   district: 1,
-  current_step: 14,
+  current_step: 15,
   status: 'in_progress' as const,
   created_at: '2026-01-20T10:00:00Z',
   updated_at: '2026-01-20T10:00:00Z',
@@ -188,8 +191,9 @@ const sessionAtStep1 = {
   property_affairs: answeredProperty,
 };
 
-// Filing fee and Exempt property answered, so a walk through them can press Continue: each is
-// read by its own endpoint when its step shows. A test of the steps themselves serves its own.
+// Filing fee and Exempt property answered, and a Means test page the form doesn't apply to, so a
+// walk through them can press Continue: each is read by its own endpoint when its step shows. A
+// test of the steps themselves serves its own.
 beforeEach(() => {
   server.use(
     http.get('http://localhost:8000/api/intake/sessions/:id/filing-fee/', () =>
@@ -206,6 +210,9 @@ beforeEach(() => {
         funds_available: 'no',
         no_claims: true,
       })
+    ),
+    http.get('http://localhost:8000/api/intake/sessions/:id/means-test/', () =>
+      HttpResponse.json({ ...meansPage(), applies: false, outcome: 'at_or_below_median' })
     )
   );
 });
@@ -217,7 +224,6 @@ function renderWizard(entry = '/intake') {
       <IntakeProvider>
         <Routes>
           <Route path="/intake" element={<IntakeWizard />} />
-          <Route path="/means-test" element={<div>MeansTestPage</div>} />
           <Route path="/forms" element={<div>FormDashboard</div>} />
           <Route path="/documents" element={<div>DocumentUploadPage</div>} />
         </Routes>
@@ -394,7 +400,7 @@ describe('IntakeWizard handleComplete routing', { timeout: 30_000 }, () => {
   });
 
   it.each([['at_or_below_median'], ['presumption'], ['cannot_work_out']])(
-    'opens the means-test page after Complete whatever the means test returns (%s)',
+    'Complete goes to the forms dashboard whatever the means test returns (%s)',
     async (outcome) => {
       renderWizard();
       await screen.findByRole('button', { name: /complete intake/i });
@@ -413,7 +419,7 @@ describe('IntakeWizard handleComplete routing', { timeout: 30_000 }, () => {
         )
       );
       await pressComplete();
-      expect(await screen.findByText('MeansTestPage')).toBeInTheDocument();
+      expect(await screen.findByText('FormDashboard')).toBeInTheDocument();
       expect(screen.queryByText('Statement of Financial Affairs')).not.toBeInTheDocument();
     }
   );
@@ -485,7 +491,6 @@ describe('IntakeWizard handleComplete routing', { timeout: 30_000 }, () => {
       screen.getByRole('heading', { name: /review & results/i, level: 2 })
     ).toBeInTheDocument();
     expect(screen.queryByText('FormDashboard')).not.toBeInTheDocument();
-    expect(screen.queryByText('MeansTestPage')).not.toBeInTheDocument();
     expect(screen.queryByText('Statement of Financial Affairs')).not.toBeInTheDocument();
     expect(consoleError).toHaveBeenCalledWith('Error completing intake:', expect.anything());
     consoleError.mockRestore();
@@ -708,6 +713,7 @@ describe("IntakeWizard Complete's reasons", { timeout: 30_000 }, () => {
       'The last few years, part 2',
       'Filing fee',
       'Exempt property',
+      'Means test',
       'Review & Results',
     ]) {
       const continueBtn = screen.getByRole('button', { name: 'Continue' });
@@ -739,7 +745,9 @@ describe("IntakeWizard Complete's reasons", { timeout: 30_000 }, () => {
     await pressComplete();
     await screen.findByText(NO_EXPENSES.message);
 
-    // Back past Exempt property, Filing fee, steps 11 and 10 and Your Plans to Codebtors
+    // Back past Means test, Exempt property, Filing fee, steps 11 and 10 and Your Plans to Codebtors
+    await userEvent.click(screen.getByRole('button', { name: 'Go Back' }));
+    await expectStep('Means test');
     await userEvent.click(screen.getByRole('button', { name: 'Go Back' }));
     await expectStep('Exempt property');
     await userEvent.click(screen.getByRole('button', { name: 'Go Back' }));
@@ -765,6 +773,7 @@ describe("IntakeWizard Complete's reasons", { timeout: 30_000 }, () => {
       'The last few years, part 2',
       'Filing fee',
       'Exempt property',
+      'Means test',
       'Review & Results',
     ]) {
       const continueBtn = await screen.findByRole('button', { name: 'Continue' });
@@ -781,6 +790,7 @@ describe("IntakeWizard Complete's reasons", { timeout: 30_000 }, () => {
       { current_step: 12 },
       { current_step: 13 },
       { current_step: 14 },
+      { current_step: 15 },
     ]);
     expect(await screen.findByText(REVIEW_NOTHING_MISSING)).toBeInTheDocument();
     expect(screen.queryByText(NO_EXPENSES.message)).not.toBeInTheDocument();
@@ -806,7 +816,9 @@ describe("IntakeWizard Complete's reasons", { timeout: 30_000 }, () => {
     await pressComplete();
     await screen.findByText(NO_EXPENSES.message);
 
-    // Back past Exempt property, Filing fee, steps 11 and 10 and Your Plans to Codebtors
+    // Back past Means test, Exempt property, Filing fee, steps 11 and 10 and Your Plans to Codebtors
+    await userEvent.click(screen.getByRole('button', { name: 'Go Back' }));
+    await expectStep('Means test');
     await userEvent.click(screen.getByRole('button', { name: 'Go Back' }));
     await expectStep('Exempt property');
     await userEvent.click(screen.getByRole('button', { name: 'Go Back' }));
@@ -844,6 +856,7 @@ describe("IntakeWizard Complete's reasons", { timeout: 30_000 }, () => {
       'The last few years, part 2',
       'Filing fee',
       'Exempt property',
+      'Means test',
       'Review & Results',
     ]) {
       const continueBtn = await screen.findByRole('button', { name: 'Continue' });
@@ -1045,13 +1058,10 @@ describe("IntakeWizard Complete's reasons", { timeout: 30_000 }, () => {
 
     // The list on screen still holds Review's gate
     expect(screen.queryByText(REVIEW_NOTHING_MISSING)).not.toBeInTheDocument();
-    expect(screen.queryByText(REVIEW_NEXT_PAGES)).not.toBeInTheDocument();
     // Past the 2 s debounce the answer saves, and the read after the save finds nothing missing
-    const nothingMissing = await screen.findByText(REVIEW_NOTHING_MISSING, {}, { timeout: 5_000 });
     expect(
-      nothingMissing.compareDocumentPosition(screen.getByText(REVIEW_NEXT_PAGES)) &
-        Node.DOCUMENT_POSITION_FOLLOWING
-    ).toBeTruthy();
+      await screen.findByText(REVIEW_NOTHING_MISSING, {}, { timeout: 5_000 })
+    ).toBeInTheDocument();
     expect(sent).toEqual(['gaps', 'patch', 'gaps']);
   });
 
@@ -1121,14 +1131,12 @@ describe("IntakeWizard Complete's reasons", { timeout: 30_000 }, () => {
     expect(screen.queryByRole('button', { name: 'Go to Amounts Owed' })).not.toBeInTheDocument();
     expect(completeButton()).toBeEnabled();
     expect(screen.queryByText(REVIEW_NOTHING_MISSING)).not.toBeInTheDocument();
-    expect(screen.queryByText(REVIEW_NEXT_PAGES)).not.toBeInTheDocument();
 
     // The later save's own read brings the empty list
     secondSave.release();
     expect(
       await screen.findByText(REVIEW_NOTHING_MISSING, {}, { timeout: 5_000 })
     ).toBeInTheDocument();
-    expect(screen.getByText(REVIEW_NEXT_PAGES)).toBeInTheDocument();
     expect(screen.queryByText(ANOTHER_STEPS_GATE.message)).not.toBeInTheDocument();
     expect(sent).toEqual(['gaps', 'patch', 'gaps', 'patch', 'gaps']);
   });
@@ -1172,7 +1180,7 @@ describe("IntakeWizard Complete's reasons", { timeout: 30_000 }, () => {
     await waitFor(() => expect(sent).toEqual(['gaps']));
 
     await userEvent.click(screen.getByRole('button', { name: 'Go Back' }));
-    await expectStep('Exempt property');
+    await expectStep('Means test');
     const continueBtn = screen.getByRole('button', { name: 'Continue' });
     await waitFor(() => expect(continueBtn).toBeEnabled());
     await userEvent.click(continueBtn);
@@ -1229,7 +1237,6 @@ describe("IntakeWizard Complete's reasons", { timeout: 30_000 }, () => {
         expect(screen.getByText(REVIEW_GAPS_UNAVAILABLE)).toBeInTheDocument();
       }
       expect(screen.queryByText(REVIEW_NOTHING_MISSING)).not.toBeInTheDocument();
-      expect(screen.queryByText(REVIEW_NEXT_PAGES)).not.toBeInTheDocument();
       expect(completeButton()).toBeEnabled();
       expect(sent).toEqual(['gaps', 'patch', 'gaps']);
     }
@@ -1410,7 +1417,7 @@ describe("IntakeWizard Review's own questions", { timeout: 30_000 }, () => {
 
     await userEvent.click(completeButton());
 
-    expect(await screen.findByText('MeansTestPage')).toBeInTheDocument();
+    expect(await screen.findByText('FormDashboard')).toBeInTheDocument();
     expect(saveBeforeComplete(sent)).toEqual({
       petition_answers: {
         ...NO_REVIEW_ANSWERS,
@@ -1447,7 +1454,7 @@ describe("IntakeWizard Review's own questions", { timeout: 30_000 }, () => {
     expect(
       screen.getByRole('heading', { name: /review & results/i, level: 2 })
     ).toBeInTheDocument();
-    expect(screen.queryByText('MeansTestPage')).not.toBeInTheDocument();
+    expect(screen.queryByText('FormDashboard')).not.toBeInTheDocument();
   });
 
   it('a name typed just before complete reaches the patch before the complete post', async () => {
@@ -1463,7 +1470,7 @@ describe("IntakeWizard Review's own questions", { timeout: 30_000 }, () => {
     await userEvent.type(nameBox, 'Demo Typing Service');
     await pressComplete();
 
-    expect(await screen.findByText('MeansTestPage')).toBeInTheDocument();
+    expect(await screen.findByText('FormDashboard')).toBeInTheDocument();
     expect(saveBeforeComplete(sent)).toEqual({
       petition_answers: {
         credit_counseling: 'certificate',
@@ -1509,7 +1516,7 @@ describe("IntakeWizard Review's own questions", { timeout: 30_000 }, () => {
 
     await pressComplete();
 
-    expect(await screen.findByText('MeansTestPage')).toBeInTheDocument();
+    expect(await screen.findByText('FormDashboard')).toBeInTheDocument();
     expect(kindsOf(sent)).toEqual([
       'gaps',
       'means',
@@ -1559,12 +1566,11 @@ describe("IntakeWizard Review's own questions", { timeout: 30_000 }, () => {
     ).not.toBeInTheDocument();
     expect(screen.queryByText(REVIEW_GATE_AWARE_FRAUD)).not.toBeInTheDocument();
     expect(screen.queryByText(REVIEW_NOTHING_MISSING)).not.toBeInTheDocument();
-    expect(screen.queryByText(REVIEW_NEXT_PAGES)).not.toBeInTheDocument();
     expect(completeButton()).toBeEnabled();
 
     await pressComplete();
 
-    expect(await screen.findByText('MeansTestPage')).toBeInTheDocument();
+    expect(await screen.findByText('FormDashboard')).toBeInTheDocument();
     expect(kindsOf(sent)).toEqual([
       'gaps',
       'means',
@@ -1591,12 +1597,11 @@ describe("IntakeWizard Review's own questions", { timeout: 30_000 }, () => {
       REVIEW_DETAIL_COUNSELING_NOT_YET
     );
     expect(screen.queryByText(REVIEW_NOTHING_MISSING)).not.toBeInTheDocument();
-    expect(screen.queryByText(REVIEW_NEXT_PAGES)).not.toBeInTheDocument();
     await waitFor(() => expect(completeButton()).toBeEnabled());
 
     await userEvent.click(completeButton());
 
-    expect(await screen.findByText('MeansTestPage')).toBeInTheDocument();
+    expect(await screen.findByText('FormDashboard')).toBeInTheDocument();
     expect(saveBeforeComplete(sent)).toEqual({
       petition_answers: {
         ...NO_REVIEW_ANSWERS,
@@ -1622,7 +1627,7 @@ describe("IntakeWizard Review's own questions", { timeout: 30_000 }, () => {
       await idle(500);
 
       expect(kindsOf(sent)).toEqual(['gaps', 'means']);
-      expect(screen.queryByText('MeansTestPage')).not.toBeInTheDocument();
+      expect(screen.queryByText('FormDashboard')).not.toBeInTheDocument();
     } finally {
       layoutOverride.forceContinue = false;
     }
@@ -1748,6 +1753,7 @@ describe('IntakeWizard stepping back', { timeout: 30_000 }, () => {
     vi.useFakeTimers();
     try {
       for (const step of [
+        'Means test',
         'Exempt property',
         'Filing fee',
         'The last few years, part 2',
@@ -3491,6 +3497,7 @@ describe('IntakeWizard a new debt after Complete', { timeout: 30_000 }, () => {
       'The last few years, part 2',
       'Filing fee',
       'Exempt property',
+      'Means test',
       'Review & Results',
     ]) {
       const continueBtn = screen.getByRole('button', { name: 'Continue' });
@@ -3507,6 +3514,7 @@ describe('IntakeWizard a new debt after Complete', { timeout: 30_000 }, () => {
     vi.useFakeTimers();
     try {
       for (const step of [
+        'Means test',
         'Exempt property',
         'Filing fee',
         'The last few years, part 2',
@@ -6161,6 +6169,8 @@ describe('IntakeWizard contracts and codebtors', { timeout: 15_000 }, () => {
     await userEvent.click(screen.getByRole('button', { name: /continue/i }));
     await expectStep('Exempt property');
     await userEvent.click(screen.getByRole('button', { name: /continue/i }));
+    await expectStep('Means test');
+    await userEvent.click(screen.getByRole('button', { name: /continue/i }));
     await expectStep('Review & Results');
 
     expect(codebtorSaves).toEqual([
@@ -6187,7 +6197,7 @@ describe('IntakeWizard contracts and codebtors', { timeout: 15_000 }, () => {
   });
 
   it('shows the saved contracts and codebtors on Review to a filer who resumes there', async () => {
-    serveFiler(14, [storedLease], [storedCodebtor]);
+    serveFiler(15, [storedLease], [storedCodebtor]);
     renderWizard();
     await expectStep('Review & Results');
 
@@ -6294,6 +6304,7 @@ describe('IntakeWizard contracts and codebtors', { timeout: 15_000 }, () => {
       'The last few years, part 2',
       'Filing fee',
       'Exempt property',
+      'Means test',
       'Review & Results',
     ]) {
       const next = await screen.findByRole('button', { name: 'Continue' });
@@ -8350,23 +8361,23 @@ describe('IntakeWizard Your Plans', { timeout: 30_000 }, () => {
     expect(stepUpdates).toEqual([]);
   });
 
-  it('Go Back from Review lands on Exempt property and Continue sends 14', async () => {
-    serveFiler(14, {});
+  it('Go Back from Review lands on Means test and Continue sends 15', async () => {
+    serveFiler(15, {});
     renderWizard();
     await expectStep('Review & Results');
 
     await userEvent.click(screen.getByRole('button', { name: 'Go Back' }));
-    await expectStep('Exempt property');
+    await expectStep('Means test');
     expect(stepUpdates).toEqual([]);
 
     await pressContinue();
     await expectStep('Review & Results');
-    expect(stepUpdates).toEqual([14]);
+    expect(stepUpdates).toEqual([15]);
   });
 
   it('a refusal naming plans opens Your Plans', async () => {
     // The forms dashboard links a refusal's step as ?step=<key>; the intake is complete, on Review
-    serveFiler(14, { status: 'completed', debts: [carLoan] });
+    serveFiler(15, { status: 'completed', debts: [carLoan] });
     renderWizard('/intake?step=plans');
 
     await expectStep('Your Plans');
@@ -8527,10 +8538,13 @@ describe('IntakeWizard Your Plans', { timeout: 30_000 }, () => {
     fireEvent.click(document.querySelector('input[name="claim_0_amount_kind"][value="dollars"]')!);
     fireEvent.change(field('claim_0_amount'), { target: { value: '100' } });
     await pressContinue();
+    await expectStep('Means test');
+    await pressContinue();
     await expectStep('Review & Results');
 
-    // Back past Exempt property, Filing fee and steps 11 and 10 to Your Plans
+    // Back past Means test, Exempt property, Filing fee and steps 11 and 10 to Your Plans
     for (const title of [
+      'Means test',
       'Exempt property',
       'Filing fee',
       'The last few years, part 2',
@@ -8725,8 +8739,11 @@ describe('IntakeWizard Your Plans', { timeout: 30_000 }, () => {
       }
       await addClaim();
       await pressContinue();
+      await expectStep('Means test');
+      await pressContinue();
       await expectStep('Review & Results');
       for (const title of [
+        'Means test',
         'Exempt property',
         'Filing fee',
         'The last few years, part 2',
@@ -9084,7 +9101,7 @@ describe('IntakeWizard Filing fee and Exempt property', { timeout: 30_000 }, () 
   });
 
   it('?step=exemptions opens that step and sends no update_step', async () => {
-    serveAt(14, { status: 'completed' });
+    serveAt(15, { status: 'completed' });
     renderWizard('/intake?step=exemptions');
 
     expect(await screen.findByRole('heading', { name: EXEMPTIONS_TITLE })).toBeInTheDocument();
@@ -9295,8 +9312,10 @@ describe('IntakeWizard the last few years, part 1', { timeout: 30_000 }, () => {
     await pressContinue();
     await expectStep('Exempt property');
     await pressContinue();
+    await expectStep('Means test');
+    await pressContinue();
     await expectStep('Review & Results');
-    expect(stepUpdates).toEqual([11, 12, 13, 14]);
+    expect(stepUpdates).toEqual([11, 12, 13, 14, 15]);
   });
 
   it("a pick that writes a name past its box's cap is named on step 10 and never holds Continue", async () => {
@@ -9338,8 +9357,10 @@ describe('IntakeWizard the last few years, part 1', { timeout: 30_000 }, () => {
     await pressContinue();
     await expectStep('Exempt property');
     await pressContinue();
+    await expectStep('Means test');
+    await pressContinue();
     await expectStep('Review & Results');
-    expect(stepUpdates).toEqual([11, 12, 13, 14]);
+    expect(stepUpdates).toEqual([11, 12, 13, 14, 15]);
   });
 
   it('a visit to step 10 sends nothing', async () => {
@@ -9477,7 +9498,7 @@ describe('IntakeWizard the last few years, part 1', { timeout: 30_000 }, () => {
   });
 
   it("Review shows the day the answers were given, in the filer's own date", async () => {
-    serveAffairs(14, { ...answeredAffairs, answered_on: '2026-09-30' });
+    serveAffairs(15, { ...answeredAffairs, answered_on: '2026-09-30' });
     renderWizard();
     await expectStep('Review & Results');
 
@@ -9487,7 +9508,7 @@ describe('IntakeWizard the last few years, part 1', { timeout: 30_000 }, () => {
   });
 
   it('Review shows no date while step 10 was never answered', async () => {
-    serveAffairs(14, { answered_on: null, fill_year: 2026 });
+    serveAffairs(15, { answered_on: null, fill_year: 2026 });
     renderWizard();
     await expectStep('Review & Results');
 
@@ -9510,6 +9531,8 @@ describe('IntakeWizard the last few years, part 1', { timeout: 30_000 }, () => {
     await expectStep('Filing fee');
     await pressContinue();
     await expectStep('Exempt property');
+    await pressContinue();
+    await expectStep('Means test');
     await pressContinue();
     await expectStep('Review & Results');
 
@@ -9811,13 +9834,15 @@ describe('IntakeWizard the last few years, part 2', { timeout: 30_000 }, () => {
     await pressContinue();
     await expectStep('Exempt property');
     await pressContinue();
+    await expectStep('Means test');
+    await pressContinue();
     await expectStep('Review & Results');
 
     expect(bodies.map((body) => Object.keys(body))).toEqual([
       ['financial_affairs'],
       ['property_affairs'],
     ]);
-    expect(stepUpdates).toEqual([11, 12, 13, 14]);
+    expect(stepUpdates).toEqual([11, 12, 13, 14, 15]);
   });
 
   // Any property_affairs save reopens a completed intake, so showing step 11 from loaded rows
@@ -10007,6 +10032,8 @@ describe('IntakeWizard the last few years, part 2', { timeout: 30_000 }, () => {
     await pressContinue();
     await expectStep('Exempt property');
     await pressContinue();
+    await expectStep('Means test');
+    await pressContinue();
     await expectStep('Review & Results');
     expect(screen.getByText(reviewDate('October 16, 2026'))).toBeInTheDocument();
 
@@ -10028,7 +10055,7 @@ describe('IntakeWizard the last few years, part 2', { timeout: 30_000 }, () => {
     ['only the part 1 answers are dated', '2026-09-30', null, 'September 30, 2026'],
   ])('Review shows the later of the two answered dates: %s', async (_, partOne, partTwo, shown) => {
     serveProperty(
-      14,
+      15,
       { ...answeredProperty, answered_on: partTwo },
       { ...answeredAffairs, answered_on: partOne }
     );
@@ -10062,6 +10089,8 @@ describe('IntakeWizard the last few years, part 2', { timeout: 30_000 }, () => {
     await expectStep('Filing fee');
     await pressContinue();
     await expectStep('Exempt property');
+    await pressContinue();
+    await expectStep('Means test');
     await pressContinue();
     await expectStep('Review & Results');
     expect(screen.getByText(reviewDate('October 16, 2026'))).toBeInTheDocument();
@@ -10305,5 +10334,231 @@ describe('IntakeWizard Add documents', { timeout: 30_000 }, () => {
       (_, el) => el?.tagName === 'P' && !!el.textContent?.startsWith(before)
     );
     expect(within(sentence).getByRole('link', { name: UPLOAD_ADD_DOCUMENTS })).toBeInTheDocument();
+  });
+});
+
+// ===========================================================================
+// Means test, step 14 (DIG-623)
+// ===========================================================================
+
+describe('IntakeWizard Means test', { timeout: 30_000 }, () => {
+  const API = 'http://localhost:8000/api/intake/sessions/:id';
+  let requests: string[];
+  let page: () => MeansPage;
+
+  /** A filer on `step`; every write to the server is listed in `requests` */
+  function serveAt(step: number, overrides: Record<string, unknown> = {}) {
+    const saved = {
+      ...sessionAtStep1,
+      current_step: step,
+      property_affairs: answeredProperty,
+      petition_answers: { ...LATER_PETITION_GATES, ...ANSWERED_REVIEW },
+      ...overrides,
+    };
+    server.use(
+      http.get(`${API}/`, () => HttpResponse.json(saved)),
+      http.patch(`${API}/`, () => {
+        requests.push('PATCH session');
+        return HttpResponse.json(saved);
+      }),
+      http.post(`${API}/update_step/`, async ({ request }) => {
+        const { current_step } = (await request.json()) as { current_step: number };
+        requests.push(`update_step ${current_step}`);
+        return HttpResponse.json({ session: { ...saved, current_step }, message: 'Step updated.' });
+      }),
+      http.get(`${API}/contracts/`, () => HttpResponse.json([])),
+      http.get(`${API}/codebtors/`, () => HttpResponse.json([])),
+      http.get(`${API}/means-test/`, () => HttpResponse.json(page())),
+      http.put(`${API}/means-test/`, () => {
+        requests.push('PUT means-test');
+        return HttpResponse.json(page());
+      }),
+      http.get(`${API}/gaps/`, () => HttpResponse.json({ gaps: [] }))
+    );
+  }
+
+  beforeEach(() => {
+    requests = [];
+    page = () => ({ ...meansPage(), applies: false, outcome: 'at_or_below_median' });
+    server.use(
+      http.post(
+        'http://localhost:8000/api/audit/logs/',
+        () => new HttpResponse(null, { status: 201 })
+      )
+    );
+  });
+
+  const stepTitle = () => document.querySelector('.step-title');
+
+  it('a below-median filer moves on from Means test with no PUT', async () => {
+    serveAt(14);
+    renderWizard();
+    await expectStep('Means test');
+    await pressContinueButton();
+    await expectStep('Review & Results');
+    expect(requests).toEqual(['update_step 15']);
+  });
+
+  it("a can't-tell filer moves on with no PUT", async () => {
+    page = () => ({ ...meansPage(), applies: null, applies_gap: 'Enter your income.' });
+    serveAt(14);
+    renderWizard();
+    await expectStep('Means test');
+    expect(await screen.findByText('Enter your income.')).toBeInTheDocument();
+    await pressContinueButton();
+    await expectStep('Review & Results');
+    expect(requests).toEqual(['update_step 15']);
+  });
+
+  it('a gap keeps the filer on Means test after the save', async () => {
+    const sentence = 'Answer line 3 before you continue.';
+    page = () => priyaPage();
+    serveAt(14);
+    server.use(
+      http.put(`${API}/means-test/`, () => {
+        requests.push('PUT means-test');
+        return HttpResponse.json({ ...priyaPage(), gap: sentence });
+      })
+    );
+    renderWizard();
+    await expectStep('Means test');
+    await pressContinueButton();
+    await waitFor(() => expect(requests).toContain('PUT means-test'));
+    expect(await screen.findAllByText(sentence)).not.toHaveLength(0);
+    expect(stepTitle()).toHaveTextContent('Means test');
+    expect(requests).not.toContain('update_step 15');
+  });
+
+  it('a result changed on Income after a Go Back stops the next Continue on Means test', async () => {
+    let outcome = 'presumption';
+    page = () => priyaPage({ outcome } as Partial<MeansPage>);
+    serveAt(14);
+    renderWizard();
+    await expectStep('Means test');
+    await pressContinueButton();
+    await expectStep('Review & Results');
+
+    await userEvent.click(screen.getByRole('button', { name: 'Go Back' }));
+    await expectStep('Means test');
+    // The filer changed Income meanwhile: the read now says something else
+    outcome = 'no_presumption';
+    await userEvent.click(screen.getByRole('button', { name: 'Go Back' }));
+    await expectStep('Exempt property');
+    await pressContinueButton();
+    await expectStep('Means test');
+    await pressContinueButton();
+    expect(await screen.findAllByText(MEANS_RESULT_CHANGED)).not.toHaveLength(0);
+    expect(stepTitle()).toHaveTextContent('Means test');
+
+    await pressContinueButton();
+    await expectStep('Review & Results');
+  });
+
+  it('two presses of Continue in the same moment send one save', async () => {
+    page = () => priyaPage();
+    serveAt(14);
+    renderWizard();
+    await expectStep('Means test');
+    const button = await screen.findByRole('button', { name: 'Continue' });
+    await waitFor(() => expect(button).toBeEnabled());
+    fireEvent.click(button);
+    fireEvent.click(button);
+    await expectStep('Review & Results');
+    expect(requests.filter((r) => r === 'PUT means-test')).toHaveLength(1);
+    expect(requests.filter((r) => r === 'update_step 15')).toHaveLength(1);
+  });
+
+  it('the sidebar is hidden on Means test only', async () => {
+    serveAt(13);
+    renderWizard();
+    await expectStep('Exempt property');
+    expect(
+      await screen.findByRole('complementary', { name: MEANS_TEST_PREVIEW_TITLE })
+    ).toBeInTheDocument();
+    await pressContinueButton();
+    await expectStep('Means test');
+    expect(
+      screen.queryByRole('complementary', { name: MEANS_TEST_PREVIEW_TITLE })
+    ).not.toBeInTheDocument();
+    await pressContinueButton();
+    await expectStep('Review & Results');
+    expect(
+      await screen.findByRole('complementary', { name: MEANS_TEST_PREVIEW_TITLE })
+    ).toBeInTheDocument();
+  });
+
+  it('#line-43 in a step link focuses line 43 once', async () => {
+    page = () => priyaPage();
+    serveAt(1, { debtor_info: null });
+    renderWizard('/intake?step=means_test#line-43');
+    await expectStep('Means test');
+    const legend = await waitFor(() => {
+      const found = document.querySelector('#line-43 legend, legend#line-43') as HTMLElement;
+      expect(found).not.toBeNull();
+      expect(found).toHaveFocus();
+      return found;
+    });
+    expect(legend.tagName).toBe('LEGEND');
+
+    // Leaving and coming back does not focus it again
+    await userEvent.click(screen.getByRole('button', { name: 'Go Back' }));
+    await expectStep('Exempt property');
+    await pressContinueButton();
+    await expectStep('Means test');
+    await waitFor(() => expect(document.getElementById('line-43')).not.toBeNull());
+    expect(document.activeElement?.tagName).not.toBe('LEGEND');
+  });
+
+  it('a gap only the browser sees keeps the filer on Means test after a save whose reply has none', async () => {
+    const unanswered = priyaPage();
+    unanswered.answers = { ...unanswered.answers, line_3_answer: null };
+    page = () => unanswered;
+    serveAt(14);
+    renderWizard();
+    await expectStep('Means test');
+    await pressContinueButton();
+    await waitFor(() => expect(requests).toContain('PUT means-test'));
+    await act(() => new Promise((resolve) => setTimeout(resolve, 300)));
+    expect(stepTitle()).toHaveTextContent('Means test');
+    expect(requests).not.toContain('update_step 15');
+  });
+
+  it('#line-43 on a link to another step never focuses line 43 on a later Means test visit', async () => {
+    page = () => priyaPage();
+    serveAt(1, { debtor_info: null });
+    // Asking for line 43 scrolls its fieldset into view and focuses its legend
+    const scrolled = vi.fn();
+    const previousScroll = Element.prototype.scrollIntoView;
+    Element.prototype.scrollIntoView = scrolled;
+    try {
+      renderWizard('/intake?step=exemptions#line-43');
+      await expectStep('Exempt property');
+      await pressContinueButton();
+      await expectStep('Means test');
+      await waitFor(() => expect(document.getElementById('line-43')).not.toBeNull());
+      await act(() => new Promise((resolve) => setTimeout(resolve, 200)));
+      expect(scrolled).not.toHaveBeenCalled();
+      expect(document.activeElement?.tagName).not.toBe('LEGEND');
+    } finally {
+      Element.prototype.scrollIntoView = previousScroll;
+    }
+  });
+
+  it('opening Means test on a completed intake sends nothing', async () => {
+    page = () => priyaPage();
+    serveAt(14, { status: 'completed' });
+    renderWizard();
+    await expectStep('Means test');
+    await act(() => new Promise((resolve) => setTimeout(resolve, 2500)));
+    expect(requests).toEqual([]);
+  });
+
+  it('Add documents on Means test with the form not applying leaves without a save', async () => {
+    serveAt(14);
+    renderWizard();
+    await expectStep('Means test');
+    await userEvent.click(await screen.findByRole('link', { name: /add documents/i }));
+    expect(await screen.findByText('DocumentUploadPage')).toBeInTheDocument();
+    expect(requests).toEqual([]);
   });
 });

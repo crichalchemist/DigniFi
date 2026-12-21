@@ -92,7 +92,7 @@ def test_the_other_server_sentences_carry_their_counsel_mark_on_the_line_above(n
 
 
 def test_the_page_stops_offering_rows_where_the_server_stops_taking_them():
-    page = FRONTEND / "pages" / "MeansTestPage.tsx"
-    found = re.search(r"^const MAX_LIST_ROWS = (\d+);", page.read_text(), re.M)
+    limits = FRONTEND / "pages" / "meansTest" / "limits.ts"
+    found = re.search(r"^export const MAX_LIST_ROWS = (\d+);", limits.read_text(), re.M)
     assert found is not None
     assert int(found.group(1)) == means_test.MAX_ROWS

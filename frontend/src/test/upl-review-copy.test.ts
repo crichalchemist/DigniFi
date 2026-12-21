@@ -73,7 +73,6 @@ const REVIEW_COPY_NAMES = [
   'REVIEW_PRINTS_LINE_17_NOTE',
   'REVIEW_PRINTS_ATTACHED_PAGES',
   'REVIEW_PRINTS_BY_HAND',
-  'REVIEW_NEXT_PAGES',
 ] as const;
 
 const GAP_NAMES = [
@@ -305,10 +304,6 @@ const EXACT_WORDS: [string, string][] = [
     'DigniFi answers this box from the pages it attaches. It prints Yes when DigniFi attaches a page, and No when it attaches none.',
   ],
   ['REVIEW_PRINTS_BY_HAND', 'If you attach pages yourself, change this box by hand.'],
-  [
-    'REVIEW_NEXT_PAGES',
-    'After you complete your intake, one more page may ask questions for Form 122A-2.',
-  ],
   [
     'EXEMPTIONS_LINE_17_LEAD',
     'This question is Form 101 line 17. It asks for your own estimate, and your answer prints on Form 101.',

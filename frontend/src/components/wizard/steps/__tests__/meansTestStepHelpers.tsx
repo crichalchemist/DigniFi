@@ -1,25 +1,30 @@
 /**
- * What both Form 122A-2 page test files share: the stand-in server, the render and the queries.
+ * What the Means test step's test files share: the stand-in server, the render through the wizard
+ * stand-in (`endpointStepHarness`) and the queries. The names are the old page tests' own
+ * (`renderPage`, `serve`, `ready`, `gapRegion`, `pressContinue`), so a test reads the same over
+ * the step. `DASHBOARD` is what the harness says once Continue moves on.
  */
-import { render, screen } from '@testing-library/react';
+import { screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { MemoryRouter, Routes, Route } from 'react-router-dom';
 import { http, HttpResponse } from 'msw';
-import { server } from '../../test/mocks/server';
-import { IntakeProvider } from '../../context/IntakeContext';
-import { MeansTestPage } from '../MeansTestPage';
-import { FORM_122A2_TITLE } from '../../constants/formText';
+import { server } from '../../../../test/mocks/server';
+import { renderEndpointStep } from '../../../../test/endpointStepHarness';
+import { useMeansTestStep, type MeansTestBody } from '../../../../hooks/useMeansTestStep';
+import { MeansTestStep } from '../MeansTestStep';
+import { FORM_122A2_TITLE } from '../../../../constants/formText';
 import {
+  LOADING_YOUR_INFORMATION,
   MEANS_LINE_43_LEGEND,
   MEANS_POLISH_BUTTON,
   MEANS_TEST_PREVIEW_TITLE,
-} from '../../constants/copy';
-import { priyaPage } from '../../test/fixtures/meansPage';
-import type { MeansCircumstance, MeansPage } from '../../types/api';
+} from '../../../../constants/copy';
+import { priyaPage } from '../../../../test/fixtures/meansPage';
+import type { MeansCircumstance, MeansPage } from '../../../../types/api';
 
 export const URL = 'http://localhost:8000/api/intake/sessions/:id/means-test/';
 export const POLISH_URL = 'http://localhost:8000/api/intake/sessions/:id/means-test/polish/';
-export const DASHBOARD = 'Forms dashboard';
+/** What the harness shows once Continue moves the filer on */
+export const DASHBOARD = 'moved on';
 
 export type Body = Record<string, unknown>;
 
@@ -91,27 +96,29 @@ export function line43Page(circumstances: MeansCircumstance[] = [circumstance()]
   return page;
 }
 
+/** Mounts the step as the wizard will; an entry ending in `#line-43` is the wizard asking for line 43 */
 export function renderPage(entry = '/means-test') {
-  localStorage.setItem('current_session_id', '1');
-  return render(
-    <MemoryRouter initialEntries={[entry]}>
-      <IntakeProvider>
-        <Routes>
-          <Route path="/means-test" element={<MeansTestPage />} />
-          <Route path="/forms" element={<div>{DASHBOARD}</div>} />
-          <Route path="/exemptions" element={<div>Exemptions</div>} />
-        </Routes>
-      </IntakeProvider>
-    </MemoryRouter>
+  return renderEndpointStep<MeansTestBody, ReturnType<typeof useMeansTestStep>>(
+    useMeansTestStep,
+    MeansTestStep,
+    {
+      focusLine43: entry.endsWith('#line-43'),
+    }
   );
 }
 
-export const ready = () => screen.findByRole('heading', { level: 1, name: FORM_122A2_TITLE });
+/** The step has read its answers: its title shows through every view, so wait out the loading line */
+export const ready = async () => {
+  const title = await screen.findByRole('heading', { level: 3, name: FORM_122A2_TITLE });
+  await waitFor(() => expect(screen.queryByText(LOADING_YOUR_INFORMATION)).toBeNull());
+  return title;
+};
 export const field = (name: string) =>
   document.querySelector(`input[name="${name}"]`) as HTMLInputElement;
 export const radio = (name: string, value: string) =>
   document.querySelector(`input[name="${name}"][value="${value}"]`) as HTMLInputElement;
-export const gapRegion = () => document.querySelector('main > div[role="status"]') as HTMLElement;
+export const gapRegion = () =>
+  document.querySelector('.means-test-page > div[role="status"]') as HTMLElement;
 export const result = () => screen.getByRole('status', { name: MEANS_TEST_PREVIEW_TITLE });
 export const pressContinue = () =>
   userEvent.click(screen.getByRole('button', { name: 'Continue' }));

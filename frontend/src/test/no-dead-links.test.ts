@@ -29,30 +29,36 @@ const STEP_KEYS = new Set<string>(WIZARD_STEPS.map((s) => s.key));
 // A served route is a <Route> whose element is not a <Navigate>; prettier wraps a long one over
 // several lines, so the patterns take any whitespace between a route's props.
 const ROUTES = new Set<string>(
-  [...appSource.matchAll(/<Route\s+path="(\/[^":]*)"\s+element=\{<(?!Navigate\b)/g)].map(
-    (m) => m[1]
-  )
-);
-const REDIRECTS = new Map<string, string>(
   [
+    ...appSource.matchAll(
+      /<Route\s+path="(\/[^":]*)"\s+element=\{<(?!Navigate\b|MeansTestRedirect\b)/g
+    ),
+  ].map((m) => m[1])
+);
+const REDIRECTS = new Map<string, string>([
+  ...[
     ...appSource.matchAll(
       /<Route\s+path="([^"]+)"\s+element=\{<Navigate to="([^"]+)" replace \/>\}\s*\/>/g
     ),
-  ].map((m) => [m[1], m[2]])
-);
+  ].map((m): [string, string] => [m[1], m[2]]),
+  // MeansTestRedirect is a <Navigate> to the Means test step that keeps `#line-43`
+  ...[
+    ...appSource.matchAll(/<Route\s+path="([^"]+)"\s+element=\{<MeansTestRedirect \/>\}\s*\/>/g),
+  ].map((m): [string, string] => [m[1], '/intake?step=means_test']),
+]);
 
 // A template literal contributes its text up to the first `${`.
 const LINK_PATTERNS: {
   name: string;
   pattern: RegExp;
-  sentinel: [file: string, link: string];
+  sentinel: [file: string, link: string] | null;
   floor: number;
 }[] = [
   {
     name: 'navigate(',
     pattern: /navigate\(\s*['"`](\/[^'"`$]*)/g,
-    sentinel: ['../pages/IntakeWizard.tsx', '/means-test'],
-    floor: 15,
+    sentinel: ['../pages/IntakeWizard.tsx', '/forms'],
+    floor: 12, // the Form 122A-2 page's three navigates went with the page (DIG-623)
   },
   {
     name: 'to=',
@@ -69,8 +75,10 @@ const LINK_PATTERNS: {
   {
     name: 'page:',
     pattern: /\bpage:\s*['"`](\/[^'"`$]*)/g,
-    sentinel: ['../pages/FormDashboard.tsx', '/means-test'],
-    floor: 1,
+    // No `page:` link is left in the app (a refusal's page is a PAGE_LINK_LABELS key, which no
+    // pattern reads), so there is nothing to lose: a new one is still checked against the routes
+    sentinel: null,
+    floor: 0,
   },
   {
     name: 'to:',
@@ -86,7 +94,7 @@ describe('no dead links', () => {
   it('every in-app link names a route the app serves', () => {
     expect(Object.keys(SOURCES)).toContain('../App.tsx');
     expect(Object.keys(SOURCES)).toContain('../pages/IntakeWizard.tsx');
-    expect(ROUTES.size).toBeGreaterThanOrEqual(8);
+    expect(ROUTES.size).toBeGreaterThanOrEqual(7);
 
     for (const { name, pattern, sentinel, floor } of LINK_PATTERNS) {
       const all: string[] = [];
@@ -101,9 +109,11 @@ describe('no dead links', () => {
           }
         }
       }
-      expect(linksIn(SOURCES[sentinel[0]] ?? '', pattern), `${name} lost its sentinel`).toContain(
-        sentinel[1]
-      );
+      if (sentinel !== null) {
+        expect(linksIn(SOURCES[sentinel[0]] ?? '', pattern), `${name} lost its sentinel`).toContain(
+          sentinel[1]
+        );
+      }
       // A removed link lowers its pattern's floor on purpose; there is no total, so one
       // pattern's links can't stand in for another's.
       expect(all.length, `${name} found ${all.length} links`).toBeGreaterThanOrEqual(floor);
@@ -123,7 +133,7 @@ describe('no dead links', () => {
         '/intake?step=debts',
         '/intake?step=plans',
         '/intake?step=last_few_years_1',
-        '/means-test',
+        '/intake?step=means_test',
       ])
     );
     for (const path of paths) {
@@ -162,6 +172,10 @@ describe('no dead links', () => {
     expect(REDIRECTS.get('/fee-waiver')).toBe('/intake?step=filing_fee');
     expect(REDIRECTS.get('/exemptions')).toBe('/intake?step=exemptions');
     expect(ROUTES.has('/filing-fee') || ROUTES.has('/exemptions')).toBe(false);
+    // So is the Form 122A-2 page (DIG-623): its old address opens the Means test step, and
+    // MeansTestRedirect keeps a `#line-43` on it
+    expect(REDIRECTS.get('/means-test')).toBe('/intake?step=means_test');
+    expect(ROUTES.has('/means-test')).toBe(false);
     expect(ROUTES.has('/sofa')).toBe(false);
   });
 

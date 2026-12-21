@@ -1,18 +1,21 @@
 /**
- * Means Test Page Object — Form 122A-2's questions, asked of a filer the form applies to, on the page
- * Complete goes to. Continues to /forms.
+ * Means Test Page Object — wizard step 14, Means test: Form 122A-2's questions, asked of a filer the
+ * form applies to, between Exempt property and Review. Continue saves and stays on a gap or a
+ * changed result, and otherwise moves to Review.
  */
 
 import { expect, type Locator, type Page } from '@playwright/test';
+import { MEANS_STEP_NO_QUESTIONS } from '../../src/constants/copy';
 import type { MeansAskedLine, PersonaMeansTest } from '../fixtures/personas';
 
 export class MeansTestPage {
   constructor(private page: Page) {}
 
-  /** The page shows its questions only once the saved answers are read */
+  /** The step shows its questions only once the saved answers are read */
   async waitForLoad() {
-    await this.page.waitForURL('**/means-test');
-    await expect(this.page.locator('h1')).toHaveText(
+    await expect(this.page.locator('.step-title')).toHaveText('Means test');
+    // The step's own h3 is the form's title (FORM_122A2_TITLE in src/constants/formText.ts)
+    await expect(this.page.locator('h3')).toHaveText(
       'Form 122A-2: Chapter 7 Means Test Calculation'
     );
     // The name has two radios, and a Playwright locator is strict
@@ -90,6 +93,13 @@ export class MeansTestPage {
     await this.radio('means_line_43', data.line_43).check();
   }
 
+  /** A filer the form doesn't apply to sees the step's sentence and no questions */
+  async noQuestions() {
+    await expect(this.page.locator('.step-title')).toHaveText('Means test');
+    await expect(this.page.getByText(MEANS_STEP_NO_QUESTIONS)).toBeVisible();
+  }
+
+  /** Press the wizard's Continue and stay: the step may stop on a gap or a changed result */
   async continue() {
     await this.page.getByRole('button', { name: 'Continue', exact: true }).click();
   }
@@ -103,9 +113,9 @@ export class MeansTestPage {
     return this.page.getByRole('link', { name: 'Go to line 43, special circumstances' });
   }
 
-  /** The unnamed status beside Continue; the page has two status regions */
+  /** The step's unnamed status, after its questions; the step has two status regions */
   status() {
-    return this.page.locator('main > div[role="status"]');
+    return this.page.locator('.means-test-page > div[role="status"]');
   }
 
   /**

@@ -1,7 +1,8 @@
-"""The 122A-2 page's read and save. The answers are not intake data: nothing here reopens a
-completed intake."""
+"""The Means test step's read and save. A save reopens a completed intake, since Complete waits for
+this step (DIG-623); a read never does."""
 
 import copy
+import logging
 from collections.abc import Mapping
 from decimal import Decimal
 
@@ -9,7 +10,11 @@ from django.db import transaction
 from rest_framework import serializers
 
 from apps.districts.dated_tables import NoTableInForce, fill_date
-from apps.districts.means_standards import NoMeansTestTable, section_104_in_force
+from apps.districts.means_standards import (
+    NO_MEANS_TEST_TABLE,
+    NoMeansTestTable,
+    section_104_in_force,
+)
 from apps.eligibility.cmi import counted_spouse_income, income_step_gaps, is_above_median
 from apps.eligibility.means_inputs import (
     _lives_in,
@@ -40,7 +45,9 @@ from apps.intake.locking import lock_session
 from apps.intake.means_test import PER_DEBT_KEYS, PROPERTY_CHOICES, means_test_gaps
 from apps.intake.models import IntakeSession, MeansTestAnswers, SecuredDebtAnswers
 
-# Fixed sentences for a 400. The first three name a row that has gone: the page finds them in a
+logger = logging.getLogger(__name__)
+
+# Fixed sentences for a 400. The first three name a row that has gone: the step finds them in a
 # body by their words and reads itself again, so copy.ts holds each (MEANS_NOT_*, pinned by
 # test_means_test_copy.py). The last, and the serializer's NOT_IN_THIS_SAVE, are a plain save
 # failure and have no twin.
@@ -225,7 +232,7 @@ def _information(session, answers) -> tuple[dict | None, str | None]:
 
 
 def means_page(session) -> dict:
-    """The page's GET body (also the PUT's reply). Works the means test out again first, for a
+    """The step's GET body (also the PUT's reply). Works the means test out again first, for a
     session in any status (R23)."""
     gaps = income_step_gaps(session)
     applies = None
@@ -238,9 +245,13 @@ def means_page(session) -> dict:
             result = MeansTestCalculator(session).calculate()
         except NoTableInForce as refusal:
             applies_gap = str(refusal)
+        except MeansTableKeyMissing as exc:
+            # P6: a table key the set lacks is never a gate, as a missing table is not (type only).
+            logger.warning("means page: %s", type(exc).__name__)
+            applies_gap = NO_MEANS_TEST_TABLE
         else:
             # F12: from this calculation, never a re-read another request may have rewritten. A
-            # Supp outcome puts Form 122A-1Supp in 122A-2's place, so the page asks nothing (D1).
+            # Supp outcome puts Form 122A-1Supp in 122A-2's place, so the step asks nothing (D1).
             applies = (
                 is_above_median(result["cmi"], result["median_income_threshold"])
                 and result["outcome"] not in SUPP_OUTCOMES
@@ -252,12 +263,17 @@ def means_page(session) -> dict:
     lines = None
     gap = None
     if applies:
-        information, information_gap = _information(session, answers)
-        inputs = read_inputs(session)
-        lines = debt_lines(inputs)
-        if information_gap is None:
-            tables, _ = read_tables(fill_date())
-            gap = next(iter(means_test_gaps(inputs, tables, page_answers(session))), None)
+        try:
+            information, information_gap = _information(session, answers)
+            inputs = read_inputs(session)
+            lines = debt_lines(inputs)
+            if information_gap is None:
+                tables, _ = read_tables(fill_date())
+                gap = next(iter(means_test_gaps(inputs, tables, page_answers(session))), None)
+        except MeansTableKeyMissing as exc:
+            # P6: never a gate; `lines` stays what was already worked out, if anything.
+            logger.warning("means page: %s", type(exc).__name__)
+            information, information_gap, gap = None, "no_table", None
     if result is not None and result["open_on"] == "debts":
         # The result waits on Amounts Owed (4d-R27): Continue holds with that step's reason, in
         # place of the page's own first gap, whatever information_gap says (Ruling P).
@@ -343,11 +359,12 @@ def _spouse_rows(record, list_key, rows, merged_refs, new_ids):
 
 
 def save_means_answers(session, data: Mapping) -> None:
-    """Save the page's answers, `data` being `MeansTestSerializer.validated_data`.
+    """Save the step's answers, `data` being `MeansTestSerializer.validated_data`.
 
     Under the session's lock, checks every reference against the stored rows before any write,
     then writes the page keys, each debt's own answers and the day the debt answers changed.
-    Never reopens a completed intake.
+    Reopens a completed intake when `data` holds any key, after every check has passed, since
+    Complete waits for this step (DIG-623).
     """
     with transaction.atomic():
         # the view's session carries prefetched assets and debts read before the lock
@@ -422,6 +439,9 @@ def save_means_answers(session, data: Mapping) -> None:
         merge_row_errors(errors, shown_box_refusals(merged, waiting, together))
         if errors:
             raise serializers.ValidationError(errors)
+
+        if data:
+            session.reopen()
 
         # Did a debt answer change? Compared before anything is written (H34).
         changed = False

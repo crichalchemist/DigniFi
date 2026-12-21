@@ -1,5 +1,5 @@
 /**
- * The Form 122A-2 page's GET body for tests: an above-median Priya-like filer (synthetic),
+ * The Means test step's GET body for tests: an above-median Priya-like filer (synthetic),
  * married and filing together, with her car and its loan, every answer unanswered.
  */
 

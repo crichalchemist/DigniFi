@@ -419,7 +419,7 @@ def test_only_calculate_routes():
         and path.name != "conftest.py"
         and call.search(path.read_text())
     }
-    assert hits == {"apps/eligibility/models.py"}
+    assert hits == {"apps/eligibility/means_route.py"}
 
 
 def test_the_comparison_in_the_band_needs_line_41b():

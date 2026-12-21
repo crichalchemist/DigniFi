@@ -49,7 +49,7 @@
 - `FilingFee` - every answer: how the filer will pay the fee (Form 101 line 8), and Form 103B lines 4, 5, 7 and 9
 - `MeansTest.calculation_details` - Means test working
 - `MeansTest.calculated_cmi`, `median_income_threshold` and `outcome` - from 3h1 (the five old above-median columns and `passes_means_test` were dropped in 4j)
-- `MeansTestAnswers.answers` and `debts_answered_on` - the Form 122A-2 page's answers
+- `MeansTestAnswers.answers` and `debts_answered_on` - the Means test step's answers (Form 122A-2's questions)
 - `SecuredDebtAnswers` (every answer column) - each secured debt's Form 122A-2 answers
 - `GeneratedForm.field_values` - Resolved form values
 - `OCRResult.extracted_data` - Fields read from uploaded documents

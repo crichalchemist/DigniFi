@@ -8,15 +8,15 @@
 import { act, fireEvent, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { http, HttpResponse } from 'msw';
-import { server } from '../../test/mocks/server';
-import { KESTREL, meansPage, priyaPage } from '../../test/fixtures/meansPage';
+import { server } from '../../../../test/mocks/server';
+import { KESTREL, meansPage, priyaPage } from '../../../../test/fixtures/meansPage';
 import {
   FORM_122A2_LINE_34_CURE,
   FORM_122A2_LINE_34_DEBT,
   FORM_122A2_LINE_33D_TAXES,
   FORM_122A2_PART_2_LINE_3,
   FORM_122A2_PART_2_YOU,
-} from '../../constants/formText';
+} from '../../../../constants/formText';
 import {
   MEANS_DEBT_GOES_ON,
   MEANS_DEBT_WAITS,
@@ -35,8 +35,13 @@ import {
   MEANS_SPOUSE_TITLE,
   MEANS_SPOUSE_VEHICLE_LEGEND,
   MEANS_TOO_LONG,
-} from '../../constants/copy';
-import type { MeansAnswers, MeansPage, MeansSpouseLoan, MeansSpouseVehicle } from '../../types/api';
+} from '../../../../constants/copy';
+import type {
+  MeansAnswers,
+  MeansPage,
+  MeansSpouseLoan,
+  MeansSpouseVehicle,
+} from '../../../../types/api';
 import {
   URL,
   field,
@@ -46,7 +51,7 @@ import {
   ready,
   renderPage,
   serve,
-} from './meansTestPageHelpers';
+} from './meansTestStepHelpers';
 
 const fill = (sentence: string, values: Record<string, string>) =>
   Object.entries(values).reduce(
@@ -162,7 +167,7 @@ describe("the spouse's vehicles and loans", () => {
     serve(meansPage());
     const { unmount } = renderPage();
     await ready();
-    expect(screen.getByRole('heading', { level: 2, name: MEANS_SPOUSE_TITLE })).toBeInTheDocument();
+    expect(screen.getByRole('heading', { level: 4, name: MEANS_SPOUSE_TITLE })).toBeInTheDocument();
     unmount();
 
     serve({ ...meansPage(), married_together: false });

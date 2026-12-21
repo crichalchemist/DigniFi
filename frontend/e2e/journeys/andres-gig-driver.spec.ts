@@ -15,13 +15,8 @@ import { WizardPage } from '../pages/wizard.page';
 import { DocumentsPage } from '../pages/documents.page';
 import { FilingFeePage } from '../pages/filing-fee.page';
 import { ExemptionsPage } from '../pages/exemptions.page';
+import { MeansTestPage } from '../pages/means-test.page';
 import { DashboardPage } from '../pages/dashboard.page';
-
-// FORM_122A2_TITLE in src/constants/formText.ts, as the means test page object reads it
-const MEANS_TEST_TITLE = 'Form 122A-2: Chapter 7 Means Test Calculation';
-
-/** The flag the page's own watcher sets once the Form 122A-2 heading is drawn */
-type WatchedWindow = Window & { meansTitleSeen: boolean };
 
 test.describe('Andrés Kettleby — Gig Driver', () => {
   test('reaches his forms after choosing to pay in installments', async ({ page }) => {
@@ -31,6 +26,7 @@ test.describe('Andrés Kettleby — Gig Driver', () => {
     const documents = new DocumentsPage(page);
     const filingFee = new FilingFeePage(page);
     const exemptions = new ExemptionsPage(page);
+    const meansTest = new MeansTestPage(page);
     const dashboard = new DashboardPage(page);
 
     await landing.goto();
@@ -89,29 +85,13 @@ test.describe('Andrés Kettleby — Gig Driver', () => {
     // Step 13: Exempt property
     await exemptions.answer(wizard, ANDRES.exemptions);
 
-    // Step 14: Review. Below the median, he never sees the Form 122A-2 page. The page replaces
-    // itself with /forms in the same document, which Playwright still reports as a navigation, so this watches what
-    // he would see: whether the page's heading is ever drawn between Complete and /forms. The
-    // watcher starts before Complete, on Review, and the wizard never reloads the document.
-    await page.evaluate((title) => {
-      const watched = window as unknown as WatchedWindow;
-      watched.meansTitleSeen = false;
-      const look = () => {
-        for (const heading of document.querySelectorAll('h1')) {
-          if (heading.textContent === title) watched.meansTitleSeen = true;
-        }
-      };
-      look();
-      new MutationObserver(look).observe(document.body, {
-        childList: true,
-        subtree: true,
-        characterData: true,
-      });
-    }, MEANS_TEST_TITLE);
+    // Step 14: Means test. Below the median, the step has no questions for him
+    await meansTest.noQuestions();
+    await wizard.nextStep();
+
+    // Step 15: Review
     await wizard.fillReview(ANDRES.review);
     await wizard.completeIntake();
-    const seen = await page.evaluate(() => (window as unknown as WatchedWindow).meansTitleSeen);
-    expect(seen).toBe(false);
 
     // He pays in installments, so Form 103A and no Form 103B; below median, so no Form 122A-2;
     // his car loan and his car lease bring Form 108

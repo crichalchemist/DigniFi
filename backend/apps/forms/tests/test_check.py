@@ -251,8 +251,8 @@ def test_a_box_with_a_maximum_length_refuses_a_longer_value():
         PDFFormFiller().check("form_122a2", {"Quest5": "123"})
     assert (refused.value.label, refused.value.step, refused.value.page) == (
         "Line 5: The number of people used in determining your deductions",
+        "means_test",
         None,
-        "/means-test",
     )
 
 

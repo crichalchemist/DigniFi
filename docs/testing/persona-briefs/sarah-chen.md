@@ -111,7 +111,9 @@ Amounts Owed: debts primarily consumer; not a disabled veteran; not a Reservist 
 
 **Exempt property step (Form 101 line 17):** No.
 
-**Review (step 14, Form 101 line 15 and page 8):** Step 14: line 15, a briefing and a certificate (received about three weeks before the fill date). The two awareness questions, about the consequences of filing and about bankruptcy fraud: Yes and Yes. Paid or agreed to pay someone who is not an attorney to help fill out the forms: No. These are Sarah's own answers for the demo. <!-- The paid-preparer No is production-blocking until counsel answers C-43 (DIG-590). -->
+**Means test step (step 14):** With the answers you have given, this step has no questions for you. You read the sentence and press Continue.
+
+**Review (step 15, Form 101 line 15 and page 8):** Step 15: line 15, a briefing and a certificate (received about three weeks before the fill date). The two awareness questions, about the consequences of filing and about bankruptcy fraud: Yes and Yes. Paid or agreed to pay someone who is not an attorney to help fill out the forms: No. These are Sarah's own answers for the demo. <!-- The paid-preparer No is production-blocking until counsel answers C-43 (DIG-590). -->
 
 ## What to Watch For
 
