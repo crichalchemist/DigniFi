@@ -1035,7 +1035,7 @@ export function IntakeWizard() {
 
   // What Continue waits for beyond the step's own checks (4c-R4): the Income step's lines 11 and
   // 13, the Expenses step's line 24, step 10's ten lines (CODE-15), step 11's sixteen (G7: a
-  // detail never holds it), and what Complete waits for on Review: its three gates (R-10).
+  // detail never holds it), and what Complete waits for on Review: its four gates (R-10).
   // Autosave keeps reading the step's checks alone, so typed amounts save while it waits.
   const gate = ownStep
     ? ownStep.gate
@@ -1191,7 +1191,7 @@ export function IntakeWizard() {
   };
 
   const handleComplete = async () => {
-    // Complete waits for Review's three gates whatever presses it (R-9, PF-J14f)
+    // Complete waits for Review's four gates whatever presses it (R-9, PF-J14f)
     if (gate !== null) return;
     if (pressInFlightRef.current) return;
     pressInFlightRef.current = true;

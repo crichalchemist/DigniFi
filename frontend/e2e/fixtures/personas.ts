@@ -394,6 +394,7 @@ export interface PersonaReview {
   aware_consequences: 'yes' | 'no';
   aware_fraud: 'yes' | 'no';
   paid_preparer: 'yes' | 'no';
+  upl_acknowledged: 'yes';
   preparer_name?: string;
 }
 
@@ -408,6 +409,7 @@ export const REVIEW_ANSWERS: PersonaReview = {
   aware_fraud: 'yes',
   // DRAFT: counsel C-43 (DIG-590), production-blocking
   paid_preparer: 'no',
+  upl_acknowledged: 'yes',
 };
 
 export interface PersonaData {

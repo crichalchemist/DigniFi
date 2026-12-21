@@ -41,6 +41,7 @@ from apps.intake.review import (
     DETAIL_PREPARER_NAME,
     GATE_AWARE_CONSEQUENCES,
     GATE_AWARE_FRAUD,
+    GATE_UPL_ACKNOWLEDGED,
     review_answer_gaps,
     review_step_gaps,
 )
@@ -90,7 +91,7 @@ def test_the_case_file_is_sized_from_the_servers_cap():
 def test_each_gap_carries_its_step_and_forms():
     gaps = review_answer_gaps(_case("untouched")["answers"])
     assert {g.step for g in gaps} == {"review"}
-    assert [g.forms for g in gaps if g.kind == "gate"] == [(), (), ()]
+    assert [g.forms for g in gaps if g.kind == "gate"] == [(), (), (), ()]
     counseling = next(g for g in gaps if g.kind == "detail")
     assert counseling.forms == FORMS_OF_KEY["credit_counseling"] == ("form_101",)
     for name in ("preparer Yes, no name", "name over the cap under Yes"):
@@ -331,6 +332,42 @@ def test_an_intake_completed_without_step_12s_answers_is_refused_at_generate_wit
         {"form_type": "form_101", "error": FORM_101_NO_ESTIMATE, "step": "exemptions"},
     )
     assert "page" not in refused.data
+
+
+def test_an_intake_completed_before_the_acknowledgment_is_refused_until_it_is_ticked(finished, api):
+    assert api.post(_url(finished, "complete/")).status_code == 200
+    record = PetitionAnswers.objects.get(session=finished)
+    record.merge({"upl_acknowledged": None})
+    record.save()  # saved without reopening: the intake is still completed
+    finished = _fresh(finished)
+    rows = {
+        t: GeneratedForm.objects.create(session=finished, form_type=t, status="generated")
+        for t in ("form_101", "form_122a1")
+    }
+    refusal = {"error": GATE_UPL_ACKNOWLEDGED, "step": "review"}
+
+    single = _generate(api, finished)
+    everything = api.post("/api/forms/generate_all/", {"session_id": finished.pk}, format="json")
+    download = api.get(f"/api/forms/{rows['form_101'].pk}/download/")
+    pair = api.post("/api/forms/mark_pair_filed/", {"session_id": finished.pk}, format="json")
+    packet = api.get(f"/api/forms/packet/?session={finished.pk}")
+
+    assert (single.status_code, single.data) == (422, {"form_type": "form_101", **refusal})
+    assert (everything.status_code, everything.data) == (422, refusal)
+    assert GeneratedForm.objects.filter(pk__in=[r.pk for r in rows.values()]).count() == 2
+    assert download.status_code == 422
+    assert download.data["step"] == "review"
+    assert pair.status_code == 422
+    assert pair.data["step"] == "review"
+    assert packet.status_code == 200
+
+    patched = api.patch(
+        _url(finished), {"petition_answers": {"upl_acknowledged": "yes"}}, format="json"
+    )
+    assert patched.status_code == 200, patched.data
+    assert _fresh(finished).status == "in_progress"
+    assert api.post(_url(finished, "complete/")).status_code == 200
+    assert _generate(api, finished).status_code == 200
 
 
 def test_the_gaps_endpoint_puts_the_blank_preparer_name_on_three_cards(finished, api):

@@ -516,6 +516,7 @@ def test_step_11s_gaps_come_after_step_10s(filer, unfinished):
         ("review", review.GATE_AWARE_CONSEQUENCES),
         ("review", review.GATE_AWARE_FRAUD),
         ("review", review.GATE_PAID_PREPARER),
+        ("review", review.GATE_UPL_ACKNOWLEDGED),
         ("review", review.DETAIL_COUNSELING),
         ("debts", legacy),
     ]

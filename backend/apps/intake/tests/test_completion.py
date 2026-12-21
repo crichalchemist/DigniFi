@@ -615,6 +615,7 @@ def test_complete_lists_every_gap_in_wizard_order(filer, district):
         {"step": "review", "message": review.GATE_AWARE_CONSEQUENCES},
         {"step": "review", "message": review.GATE_AWARE_FRAUD},
         {"step": "review", "message": review.GATE_PAID_PREPARER},
+        {"step": "review", "message": review.GATE_UPL_ACKNOWLEDGED},
     ]
     assert _status(session) == "started"
 
@@ -682,6 +683,7 @@ def test_complete_lists_every_gap_in_wizard_order(filer, district):
         ("review", Gap.GATE, review.GATE_AWARE_CONSEQUENCES),
         ("review", Gap.GATE, review.GATE_AWARE_FRAUD),
         ("review", Gap.GATE, review.GATE_PAID_PREPARER),
+        ("review", Gap.GATE, review.GATE_UPL_ACKNOWLEDGED),
         ("review", Gap.DETAIL, review.DETAIL_COUNSELING),
         (
             "debts",

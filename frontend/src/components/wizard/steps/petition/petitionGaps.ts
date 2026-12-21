@@ -28,6 +28,7 @@ import {
   REVIEW_GATE_AWARE_CONSEQUENCES,
   REVIEW_GATE_AWARE_FRAUD,
   REVIEW_GATE_PAID_PREPARER,
+  REVIEW_GATE_UPL_ACKNOWLEDGED,
   REVIEW_PREPARER_NAME_FORMS,
   SCHEDULE_I_DETAIL_TOO_LONG,
 } from '../../../../constants/copy';
@@ -181,7 +182,7 @@ const blank = (value: string | null | undefined) =>
   value === null || value === undefined || value.trim() === '';
 
 /**
- * Step 14's open gaps (review.py's `review_answer_gaps`), in the server's order: the three gates,
+ * Step 14's open gaps (review.py's `review_answer_gaps`), in the server's order: the four gates,
  * line 15's detail, then the preparer's name. The too-long detail is judged on length alone, since
  * the browser can't run `check()` (R-15).
  */
@@ -192,6 +193,7 @@ export function openReviewGaps(answers: PetitionAnswers): ReviewGap[] {
   if (open(answers.aware_consequences)) gate(REVIEW_GATE_AWARE_CONSEQUENCES);
   if (open(answers.aware_fraud)) gate(REVIEW_GATE_AWARE_FRAUD);
   if (open(answers.paid_preparer)) gate(REVIEW_GATE_PAID_PREPARER);
+  if (answers.upl_acknowledged !== 'yes') gate(REVIEW_GATE_UPL_ACKNOWLEDGED);
 
   if (open(answers.credit_counseling)) detail(REVIEW_DETAIL_COUNSELING);
   else if (answers.credit_counseling === 'not_yet') detail(REVIEW_DETAIL_COUNSELING_NOT_YET);

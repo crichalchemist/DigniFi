@@ -1684,7 +1684,7 @@ export const REVIEW_EXIGENT_SHEET =
 // DRAFT: counsel C-43 (DIG-590)
 export const REVIEW_PREPARER_PRINTS =
   'Your answer, and any name you type, print on Forms 101, 106Dec and 107.';
-// The three gates, step review
+// The four gates, step review
 // DRAFT: counsel C-40
 export const REVIEW_GATE_AWARE_CONSEQUENCES =
   'Say whether you are aware of what Form 101 says about the consequences of filing.';
@@ -1694,6 +1694,9 @@ export const REVIEW_GATE_AWARE_FRAUD =
 // DRAFT: counsel C-43 (DIG-590)
 export const REVIEW_GATE_PAID_PREPARER =
   'Say whether you paid or agreed to pay someone who is not an attorney to help you fill out your forms.';
+// DRAFT: counsel C-49
+export const REVIEW_GATE_UPL_ACKNOWLEDGED =
+  'Read the statement on the Review & Results step and check its box.';
 // The four details
 // DRAFT: counsel C-40
 export const REVIEW_DETAIL_COUNSELING =

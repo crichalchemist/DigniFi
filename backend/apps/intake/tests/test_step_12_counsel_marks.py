@@ -19,6 +19,7 @@ C40 = "# DRAFT: counsel C-40"
 C43 = "# DRAFT: counsel C-43 (DIG-590)"
 C43_BLOCKING = "# DRAFT: counsel C-43 (DIG-590), production-blocking"
 C45 = "# DRAFT: counsel C-45"
+C49 = "# DRAFT: counsel C-49"
 PERSONAS_TS = FRONTEND.parent / "e2e" / "fixtures" / "personas.ts"
 
 
@@ -47,6 +48,8 @@ def test_every_step_12_server_sentence_carries_its_counsel_mark():
         _marked(review, rf"{name} = ", C40)
     for name in ("GATE_PAID_PREPARER", "DETAIL_PREPARER_NAME"):
         _marked(review, rf"{name} = ", C43)
+    for name in ("GATE_UPL_ACKNOWLEDGED",):
+        _marked(review, rf"{name} = ", C49)
 
     _marked(ROOT / "apps" / "forms" / "registry.py", r"FORM_101_NO_ESTIMATE = \(?", C45)
 
@@ -95,6 +98,7 @@ def test_every_persona_answers_step_12_and_line_17_as_i7_says():
         "aware_consequences: 'yes',",
         "aware_fraud: 'yes',",
         "paid_preparer: 'no',",
+        "upl_acknowledged: 'yes',",
     ]
     assert "preparer_name" not in "\n".join(lines[start:end])
 

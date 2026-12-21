@@ -30,6 +30,7 @@ ANSWERED = {
     "aware_consequences": "yes",
     "aware_fraud": "yes",
     "paid_preparer": "yes",
+    "upl_acknowledged": "yes",
     "preparer_name": "Demo Typing Service",
 }
 
@@ -56,7 +57,7 @@ def _server_sentences() -> dict[str, str]:
 
 def test_every_review_sentence_the_browser_shows_is_the_servers():
     server = _server_sentences()
-    assert len(server) == 7
+    assert len(server) == 8
     browser = {**_copy_sentences("REVIEW_GATE_"), **_copy_sentences("REVIEW_DETAIL_")}
     assert browser == server
     # The too-long sentence is the Schedule I template, filled: its template is the same one the
@@ -95,7 +96,8 @@ def test_the_browser_never_names_exigent_text():
 
 
 def test_the_preparer_label_and_forms_are_the_servers():
-    assert _string_const(LIMITS_TS, "PREPARER_NAME_LABEL") == (
-        PetitionAnswers.TEXT_LABELS["preparer_name"]
+    assert (
+        _string_const(LIMITS_TS, "PREPARER_NAME_LABEL")
+        == (PetitionAnswers.TEXT_LABELS["preparer_name"])
     )
     assert _string_const(COPY_TS, "REVIEW_PREPARER_NAME_FORMS") == petition.FORMS_WORDS[THREE_FORMS]

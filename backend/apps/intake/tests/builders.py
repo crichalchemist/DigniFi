@@ -318,6 +318,7 @@ PETITION_DEFAULTS = MappingProxyType(
         "aware_fraud": "yes",
         # DRAFT: counsel C-43 (DIG-590), production-blocking
         "paid_preparer": "no",
+        "upl_acknowledged": "yes",
     }
 )
 
