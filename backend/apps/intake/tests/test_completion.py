@@ -611,10 +611,11 @@ def test_complete_lists_every_gap_in_wizard_order(filer, district):
         {"step": "exemptions", "message": EXEMPTION_GAP_NO_ITEMS},
         {"step": "exemptions", "message": EXEMPTION_GAP_LINE_3},
         {"step": "exemptions", "message": FORM_101_NO_ESTIMATE},
-        # Review's three gates, after step 11's and before the claims tail (4i-i)
+        # Review's four gates (the acknowledgment last), after step 11's and before the claims tail (4i-i)
         {"step": "review", "message": review.GATE_AWARE_CONSEQUENCES},
         {"step": "review", "message": review.GATE_AWARE_FRAUD},
         {"step": "review", "message": review.GATE_PAID_PREPARER},
+        {"step": "review", "message": review.GATE_UPL_ACKNOWLEDGED},
     ]
     assert _status(session) == "started"
 
@@ -678,10 +679,11 @@ def test_complete_lists_every_gap_in_wizard_order(filer, district):
         ("exemptions", Gap.GATE, EXEMPTION_GAP_NO_CLAIMS),
         ("exemptions", Gap.GATE, EXEMPTION_GAP_LINE_3),
         ("exemptions", Gap.GATE, FORM_101_NO_ESTIMATE),
-        # Review's three gates, then its line 15 detail, before the claims tail (4i-i)
+        # Review's four gates (the acknowledgment last), then its line 15 detail, before the claims tail (4i-i)
         ("review", Gap.GATE, review.GATE_AWARE_CONSEQUENCES),
         ("review", Gap.GATE, review.GATE_AWARE_FRAUD),
         ("review", Gap.GATE, review.GATE_PAID_PREPARER),
+        ("review", Gap.GATE, review.GATE_UPL_ACKNOWLEDGED),
         ("review", Gap.DETAIL, review.DETAIL_COUNSELING),
         (
             "debts",

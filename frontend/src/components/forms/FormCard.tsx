@@ -3,13 +3,12 @@
  *
  * Each card represents one of the 13 bankruptcy forms.
  * Renders UPL disclaimer from backend response when available.
- * Generate asks for the UPL acknowledgment first, as Generate All does.
+ * Generate prepares the form at once; the UPL acknowledgment is stored on Review.
  */
 
 import { useEffect, useId, useRef, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { Button } from '../common';
-import { UPLConfirmationModal } from '../compliance';
 import { FormStatusBadge } from './FormStatusBadge';
 import { GapLink } from './GapsNotice';
 import type { CompletionGap, GeneratedForm, FormType } from '../../types/api';
@@ -74,7 +73,6 @@ export function FormCard({
 }: FormCardProps) {
   const [isLoading, setIsLoading] = useState(false);
   const [isMarkingFiled, setIsMarkingFiled] = useState(false);
-  const [showConfirmation, setShowConfirmation] = useState(false);
   const [confirmingPair, setConfirmingPair] = useState(false);
   const confirmId = useId();
   const noticeId = useId();
@@ -88,7 +86,7 @@ export function FormCard({
   const status = generatedForm?.status ?? 'pending';
 
   // The confirm takes focus when it opens; when it closes, focus goes back to the trigger if the
-  // card is still unfiled (the pattern of UPLConfirmationModal)
+  // card is still unfiled
   useEffect(() => {
     if (confirmingPair) {
       confirmButtonRef.current?.focus();
@@ -153,7 +151,7 @@ export function FormCard({
             <Button
               size="sm"
               variant="primary"
-              onClick={() => setShowConfirmation(true)}
+              onClick={() => void handleAction(() => onGenerate(formType))}
               isLoading={isLoading}
               loadingText="Generating..."
             >
@@ -294,16 +292,6 @@ export function FormCard({
           </>
         )}
       </div>
-
-      <UPLConfirmationModal
-        isOpen={showConfirmation}
-        onConfirm={() => {
-          setShowConfirmation(false);
-          void handleAction(() => onGenerate(formType));
-        }}
-        onCancel={() => setShowConfirmation(false)}
-        title="Generate Court Form"
-      />
     </article>
   );
 }

@@ -132,7 +132,7 @@ Amounts Owed: debts primarily consumer; not a disabled veteran; not a Reservist 
 
 **Means test step (step 14):** With the answers you have given, this step has no questions for you. You read the sentence and press Continue.
 
-**Review (step 15, Form 101 line 15 and page 8):** Step 15: line 15, a briefing and a certificate (received about three weeks before the fill date). The two awareness questions, about the consequences of filing and about bankruptcy fraud: Yes and Yes. Paid or agreed to pay someone who is not an attorney to help fill out the forms: No. These are DeShawn's own answers for the demo. <!-- The paid-preparer No is production-blocking until counsel answers C-43 (DIG-590). -->
+**Review (step 15, Form 101 line 15 and page 8):** Step 15: line 15, a briefing and a certificate (received about three weeks before the fill date). The two awareness questions, about the consequences of filing and about bankruptcy fraud: Yes and Yes. Paid or agreed to pay someone who is not an attorney to help fill out the forms: No. Then the statement that DigniFi is a self-help tool, with its box checked. These are DeShawn's own answers for the demo. <!-- The paid-preparer No is production-blocking until counsel answers C-43 (DIG-590). -->
 
 ## What to Watch For
 

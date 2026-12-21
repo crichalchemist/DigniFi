@@ -49,6 +49,7 @@ Before deploying to production, complete this checklist:
 - [ ] Reseed the personas with `python manage.py seed_demo_data --reset`.
 - [ ] Count the completed sessions that still hold a draft debt: their forms now leave it off.
 - [ ] Run `python manage.py time_packet --session <id> --budget-generate 15 --budget-download 15` on the Eco dyno for one persona's session. It times Generate All and each download and writes nothing; a missed budget fails the command and names it.
+- [ ] Every completed intake needs the Review step's acknowledgment once before its forms generate again (DIG-623, step 5-0b's third PR).
 
 ## Django Settings for Production
 

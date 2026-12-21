@@ -21,6 +21,7 @@ import {
   SHOW_HIDDEN,
   UST_COUNSELING_AGENCIES_URL,
 } from '../../../../../constants/copy';
+import { UPL_FORM_GENERATION_CONFIRMATION } from '../../../../../constants/upl';
 import {
   FORM_101_LINE_15,
   FORM_101_LINE_15_ACTIVE_DUTY,
@@ -70,6 +71,11 @@ function Harness({
 
 const radio = (name: string, value: string) =>
   document.querySelector(`input[name="${name}"][value="${value}"]`) as HTMLInputElement;
+
+const acknowledgmentBox = () =>
+  document.querySelector(
+    'input[type=checkbox][name="upl_acknowledged"][value="yes"]'
+  ) as HTMLInputElement;
 
 const allRadios = () =>
   Array.from(document.querySelectorAll<HTMLInputElement>('input[type=radio]'));
@@ -367,6 +373,11 @@ describe('ReviewQuestions', () => {
       );
       leave();
     }
+
+    // The acknowledgment is the last block, after the preparer's print fact
+    const { unmount: last } = render(<Harness />);
+    expect(before(screen.getByText(REVIEW_PREPARER_PRINTS), acknowledgmentBox())).toBe(true);
+    last();
   });
 
   it('no_sentence_says_dignifi_charges_or_prepares_form_119', () => {
@@ -387,11 +398,31 @@ describe('ReviewQuestions', () => {
       aware_fraud: 'no',
       paid_preparer: 'yes',
       preparer_name: 'Demo Typing Service',
+      upl_acknowledged: 'yes',
     };
     for (const initial of [{}, answered]) {
       const { container, unmount } = render(<Harness initial={initial} />);
       expect(await axe(container)).toHaveNoViolations();
       unmount();
     }
+  });
+
+  it('the_acknowledgment_starts_unticked_and_is_required', () => {
+    render(<Harness />);
+    const box = screen.getByRole('checkbox', {
+      name: (name) => name.startsWith(UPL_FORM_GENERATION_CONFIRMATION),
+    });
+    expect(box).toBe(acknowledgmentBox());
+    expect(box).not.toBeChecked();
+    expect(box).toHaveAttribute('aria-required', 'true');
+  });
+
+  it('ticking_and_unticking_the_acknowledgment', async () => {
+    const onChange = vi.fn();
+    render(<Harness initial={{ aware_fraud: 'no' }} onChange={onChange} />);
+    await userEvent.click(acknowledgmentBox());
+    expect(onChange).toHaveBeenLastCalledWith({ aware_fraud: 'no', upl_acknowledged: 'yes' });
+    await userEvent.click(acknowledgmentBox());
+    expect(onChange).toHaveBeenLastCalledWith({ aware_fraud: 'no', upl_acknowledged: null });
   });
 });

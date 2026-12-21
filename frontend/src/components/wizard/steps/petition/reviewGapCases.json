@@ -16,6 +16,10 @@
         "message": "Say whether you paid or agreed to pay someone who is not an attorney to help you fill out your forms."
       },
       {
+        "kind": "gate",
+        "message": "Read the statement on the Review & Results step and check its box."
+      },
+      {
         "kind": "detail",
         "message": "Answer Form 101 line 15, about credit counseling. Until you do, it prints blank."
       }
@@ -27,9 +31,49 @@
       "credit_counseling": "certificate",
       "aware_consequences": "yes",
       "aware_fraud": "yes",
-      "paid_preparer": "no"
+      "paid_preparer": "no",
+      "upl_acknowledged": "yes"
     },
     "gaps": []
+  },
+  {
+    "name": "unticked, everything else answered",
+    "answers": {
+      "credit_counseling": "certificate",
+      "aware_consequences": "yes",
+      "aware_fraud": "yes",
+      "paid_preparer": "no"
+    },
+    "gaps": [
+      {
+        "kind": "gate",
+        "message": "Read the statement on the Review & Results step and check its box."
+      }
+    ]
+  },
+  {
+    "name": "ticked alone",
+    "answers": {
+      "upl_acknowledged": "yes"
+    },
+    "gaps": [
+      {
+        "kind": "gate",
+        "message": "Say whether you are aware of what Form 101 says about the consequences of filing."
+      },
+      {
+        "kind": "gate",
+        "message": "Say whether you are aware of what Form 101 says about bankruptcy fraud."
+      },
+      {
+        "kind": "gate",
+        "message": "Say whether you paid or agreed to pay someone who is not an attorney to help you fill out your forms."
+      },
+      {
+        "kind": "detail",
+        "message": "Answer Form 101 line 15, about credit counseling. Until you do, it prints blank."
+      }
+    ]
   },
   {
     "name": "a No to each awareness question is an answer",
@@ -37,7 +81,8 @@
       "credit_counseling": "certificate",
       "aware_consequences": "no",
       "aware_fraud": "no",
-      "paid_preparer": "no"
+      "paid_preparer": "no",
+      "upl_acknowledged": "yes"
     },
     "gaps": []
   },
@@ -47,7 +92,8 @@
       "credit_counseling": "not_yet",
       "aware_consequences": "yes",
       "aware_fraud": "yes",
-      "paid_preparer": "no"
+      "paid_preparer": "no",
+      "upl_acknowledged": "yes"
     },
     "gaps": [
       {
@@ -62,7 +108,8 @@
       "credit_counseling": "not_required",
       "aware_consequences": "yes",
       "aware_fraud": "yes",
-      "paid_preparer": "no"
+      "paid_preparer": "no",
+      "upl_acknowledged": "yes"
     },
     "gaps": [
       {
@@ -78,7 +125,8 @@
       "aware_consequences": "yes",
       "aware_fraud": "yes",
       "not_required_reason": "incapacity",
-      "paid_preparer": "no"
+      "paid_preparer": "no",
+      "upl_acknowledged": "yes"
     },
     "gaps": []
   },
@@ -89,7 +137,8 @@
       "aware_consequences": "yes",
       "aware_fraud": "yes",
       "not_required_reason": "incapacity",
-      "paid_preparer": "no"
+      "paid_preparer": "no",
+      "upl_acknowledged": "yes"
     },
     "gaps": []
   },
@@ -99,7 +148,8 @@
       "credit_counseling": "exigent",
       "aware_consequences": "yes",
       "aware_fraud": "yes",
-      "paid_preparer": "no"
+      "paid_preparer": "no",
+      "upl_acknowledged": "yes"
     },
     "gaps": []
   },
@@ -110,7 +160,8 @@
       "aware_consequences": "yes",
       "aware_fraud": "yes",
       "exigent_text": "Demo text",
-      "paid_preparer": "no"
+      "paid_preparer": "no",
+      "upl_acknowledged": "yes"
     },
     "gaps": []
   },
@@ -120,7 +171,8 @@
       "credit_counseling": "certificate",
       "aware_consequences": "yes",
       "aware_fraud": "yes",
-      "paid_preparer": "yes"
+      "paid_preparer": "yes",
+      "upl_acknowledged": "yes"
     },
     "gaps": [
       {
@@ -136,7 +188,8 @@
       "aware_consequences": "yes",
       "aware_fraud": "yes",
       "paid_preparer": "yes",
-      "preparer_name": "   "
+      "preparer_name": "   ",
+      "upl_acknowledged": "yes"
     },
     "gaps": [
       {
@@ -152,7 +205,8 @@
       "aware_consequences": "yes",
       "aware_fraud": "yes",
       "paid_preparer": "yes",
-      "preparer_name": "Demo Typing Service"
+      "preparer_name": "Demo Typing Service",
+      "upl_acknowledged": "yes"
     },
     "gaps": []
   },
@@ -163,7 +217,8 @@
       "aware_consequences": "yes",
       "aware_fraud": "yes",
       "paid_preparer": "no",
-      "preparer_name": "000000000000000000000000000000000000000000000000000000000"
+      "preparer_name": "000000000000000000000000000000000000000000000000000000000",
+      "upl_acknowledged": "yes"
     },
     "gaps": []
   },
@@ -174,7 +229,8 @@
       "aware_consequences": "yes",
       "aware_fraud": "yes",
       "paid_preparer": "yes",
-      "preparer_name": "000000000000000000000000000000000000000000000000000000000"
+      "preparer_name": "000000000000000000000000000000000000000000000000000000000",
+      "upl_acknowledged": "yes"
     },
     "gaps": [
       {
@@ -189,7 +245,8 @@
       "credit_counseling": "certificate",
       "aware_consequences": "yes",
       "aware_fraud": "yes",
-      "preparer_name": "000000000000000000000000000000000000000000000000000000000"
+      "preparer_name": "000000000000000000000000000000000000000000000000000000000",
+      "upl_acknowledged": "yes"
     },
     "gaps": [
       {
@@ -205,7 +262,8 @@
       "aware_consequences": "yes",
       "aware_fraud": "yes",
       "paid_preparer": "yes",
-      "preparer_name": "00000000000000000000000000000000000000000000000000000000"
+      "preparer_name": "00000000000000000000000000000000000000000000000000000000",
+      "upl_acknowledged": "yes"
     },
     "gaps": []
   },
@@ -216,7 +274,8 @@
       "aware_consequences": "yes",
       "aware_fraud": "yes",
       "paid_preparer": "yes",
-      "preparer_name": " 00000000000000000000000000000000000000000000000000000000"
+      "preparer_name": " 00000000000000000000000000000000000000000000000000000000",
+      "upl_acknowledged": "yes"
     },
     "gaps": [
       {
@@ -232,7 +291,8 @@
       "aware_consequences": "yes",
       "aware_fraud": "yes",
       "paid_preparer": "yes",
-      "preparer_name": "                                                         "
+      "preparer_name": "                                                         ",
+      "upl_acknowledged": "yes"
     },
     "gaps": [
       {
@@ -247,7 +307,8 @@
       "not_required_reason": "incapacity",
       "aware_consequences": "yes",
       "aware_fraud": "yes",
-      "paid_preparer": "no"
+      "paid_preparer": "no",
+      "upl_acknowledged": "yes"
     },
     "gaps": [
       {
@@ -262,7 +323,8 @@
       "credit_counseling": "not_required",
       "aware_consequences": "yes",
       "aware_fraud": "yes",
-      "paid_preparer": "yes"
+      "paid_preparer": "yes",
+      "upl_acknowledged": "yes"
     },
     "gaps": [
       {
@@ -281,7 +343,8 @@
       "credit_counseling": "not_yet",
       "aware_consequences": "yes",
       "aware_fraud": "yes",
-      "paid_preparer": "yes"
+      "paid_preparer": "yes",
+      "upl_acknowledged": "yes"
     },
     "gaps": [
       {
@@ -301,7 +364,8 @@
       "aware_consequences": "yes",
       "aware_fraud": "yes",
       "paid_preparer": "yes",
-      "preparer_name": "000000000000000000000000000000000000000000000000000000000"
+      "preparer_name": "000000000000000000000000000000000000000000000000000000000",
+      "upl_acknowledged": "yes"
     },
     "gaps": [
       {
@@ -320,7 +384,8 @@
       "aware_consequences": "yes",
       "aware_fraud": "yes",
       "paid_preparer": "yes",
-      "preparer_name": "000000000000000000000000000000000000000000000000000000000"
+      "preparer_name": "000000000000000000000000000000000000000000000000000000000",
+      "upl_acknowledged": "yes"
     },
     "gaps": [
       {
@@ -340,7 +405,8 @@
       "aware_consequences": "yes",
       "aware_fraud": "yes",
       "paid_preparer": "yes",
-      "preparer_name": "000000000000000000000000000000000000000000000000000000000"
+      "preparer_name": "000000000000000000000000000000000000000000000000000000000",
+      "upl_acknowledged": "yes"
     },
     "gaps": [
       {
@@ -366,6 +432,10 @@
       {
         "kind": "gate",
         "message": "Say whether you are aware of what Form 101 says about bankruptcy fraud."
+      },
+      {
+        "kind": "gate",
+        "message": "Read the statement on the Review & Results step and check its box."
       },
       {
         "kind": "detail",

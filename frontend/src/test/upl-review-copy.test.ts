@@ -63,6 +63,7 @@ const REVIEW_COPY_NAMES = [
   'REVIEW_GATE_AWARE_CONSEQUENCES',
   'REVIEW_GATE_AWARE_FRAUD',
   'REVIEW_GATE_PAID_PREPARER',
+  'REVIEW_GATE_UPL_ACKNOWLEDGED',
   'REVIEW_DETAIL_COUNSELING',
   'REVIEW_DETAIL_COUNSELING_NOT_YET',
   'REVIEW_DETAIL_NOT_REQUIRED',
@@ -79,6 +80,7 @@ const GAP_NAMES = [
   'REVIEW_GATE_AWARE_CONSEQUENCES',
   'REVIEW_GATE_AWARE_FRAUD',
   'REVIEW_GATE_PAID_PREPARER',
+  'REVIEW_GATE_UPL_ACKNOWLEDGED',
   'REVIEW_DETAIL_COUNSELING',
   'REVIEW_DETAIL_COUNSELING_NOT_YET',
   'REVIEW_DETAIL_NOT_REQUIRED',
@@ -152,9 +154,14 @@ describe('step 12 gives information, never advice', () => {
 });
 
 describe('every step 12 sentence carries its counsel mark', () => {
+  const C49_NAMES = ['REVIEW_GATE_UPL_ACKNOWLEDGED'];
   const C40 = [...REVIEW_COPY_NAMES, 'UST_COUNSELING_AGENCIES_URL'].filter(
-    (name) => !PREPARER_NAMES.includes(name)
+    (name) => !PREPARER_NAMES.includes(name) && !C49_NAMES.includes(name)
   );
+
+  it.each(C49_NAMES)('%s carries C-49', (name) => {
+    expect(copySource).toMatch(new RegExp(`// DRAFT: counsel C-49\\nexport const ${name}\\b`));
+  });
 
   it.each(C40)('%s carries C-40', (name) => {
     expect(copySource).toMatch(new RegExp(`// DRAFT: counsel C-40\\nexport const ${name}\\b`));
@@ -182,7 +189,7 @@ describe('every step 12 sentence carries its counsel mark', () => {
 });
 
 describe('no gap sentence offers another answer', () => {
-  it('the gap names are exactly the seven, a closed set', () => {
+  it('the gap names are exactly the eight, a closed set', () => {
     const found = Object.keys(copy).filter((key) => /^REVIEW_(GATE|DETAIL)_/.test(key));
     expect(found.sort()).toEqual([...GAP_NAMES].sort());
   });
@@ -232,6 +239,10 @@ describe('no constant the owner ruled out ships', () => {
 // keeps within the patterns
 const EXACT_WORDS: [string, string][] = [
   ['FORM_101_SAYS', 'Form 101 says:'],
+  [
+    'REVIEW_GATE_UPL_ACKNOWLEDGED',
+    'Read the statement on the Review & Results step and check its box.',
+  ],
   ['REVIEW_COUNSELING_HEADING', 'Credit counseling'],
   [
     'REVIEW_COUNSELING_180',

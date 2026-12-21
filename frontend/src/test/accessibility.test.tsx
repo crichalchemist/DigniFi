@@ -29,7 +29,6 @@ import { ReviewStep } from '../components/wizard/steps/ReviewStep';
 import { FormCard } from '../components/forms/FormCard';
 import { FormStatusBadge } from '../components/forms/FormStatusBadge';
 import { UPLDisclaimer } from '../components/compliance/UPLDisclaimer';
-import { UPLConfirmationModal } from '../components/compliance/UPLConfirmationModal';
 import { Button } from '../components/common/Button';
 import { FormField, FormSelect } from '../components/common/FormField';
 import { ProgressIndicator } from '../components/common/ProgressIndicator';
@@ -99,6 +98,7 @@ const REVIEW_PROPS: ComponentProps<typeof ReviewStep> = {
     aware_consequences: 'yes',
     aware_fraud: 'yes',
     paid_preparer: 'no',
+    upl_acknowledged: 'yes',
   },
   onPetitionChange: vi.fn(),
   debtorData: {},
@@ -194,14 +194,6 @@ describe('Accessibility: Compliance Components', () => {
 
   it('UPLDisclaimer banner has no violations', async () => {
     const { container } = render(<UPLDisclaimer text={UPL_GENERAL_DISCLAIMER} variant="banner" />);
-    const results = await axe(container, axeOptions);
-    expect(results).toHaveNoViolations();
-  });
-
-  it('UPLConfirmationModal has no violations', async () => {
-    const { container } = render(
-      <UPLConfirmationModal isOpen={true} onConfirm={() => {}} onCancel={() => {}} />
-    );
     const results = await axe(container, axeOptions);
     expect(results).toHaveNoViolations();
   });

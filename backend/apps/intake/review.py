@@ -1,7 +1,8 @@
 """What Review still lacks from the filer (forms step 4i-i).
 
 Review asks Form 101 line 15 (credit counseling), page 8's two awareness questions and the
-paid preparer with a name. These save into `PetitionAnswers`. The three yes/no questions are
+paid preparer with a name, and the filer's acknowledgment of the statement beside them (step
+5-0b). These save into `PetitionAnswers`. The three yes/no questions and the acknowledgment are
 gates (Complete refuses while one is open) and every other gap is a detail. The browser's copy
 is `openReviewGaps` in `frontend/src/components/wizard/steps/petition/petitionGaps.ts`;
 `reviewGapCases.json` holds both to the same lists and `test_review_frontend_copy.py` pins the
@@ -30,6 +31,8 @@ GATE_PAID_PREPARER = (
     "Say whether you paid or agreed to pay someone who is not an attorney to help you fill out "
     "your forms."
 )
+# DRAFT: counsel C-49
+GATE_UPL_ACKNOWLEDGED = "Read the statement on the Review & Results step and check its box."
 # DRAFT: counsel C-40
 DETAIL_COUNSELING = (
     "Answer Form 101 line 15, about credit counseling. Until you do, it prints blank."
@@ -45,10 +48,11 @@ DETAIL_PREPARER_NAME = "Type the name of the person you paid or agreed to pay."
 
 
 def review_answer_gaps(answers: Mapping, too_wide: Mapping = MappingProxyType({})) -> list:
-    """Review's gaps from its answers, in order: the three gates (the awareness questions, then
-    the paid preparer), line 15's detail, then the preparer's name. Pure: `too_wide` is what
-    `petition_fit.too_long` found for `preparer_name`, passed in; it reads only the class
-    constants. A name is measured only under Yes, and only when not blank once trimmed."""
+    """Review's gaps from its answers, in order: the four gates (the awareness questions, the
+    paid preparer, then the acknowledgment), line 15's detail, then the preparer's name. Pure:
+    `too_wide` is what `petition_fit.too_long` found for `preparer_name`, passed in; it reads
+    only the class constants. A name is measured only under Yes, and only when not blank once
+    trimmed."""
     from apps.intake.completion import Gap
 
     gaps = []
@@ -56,6 +60,7 @@ def review_answer_gaps(answers: Mapping, too_wide: Mapping = MappingProxyType({}
         ("aware_consequences", GATE_AWARE_CONSEQUENCES),
         ("aware_fraud", GATE_AWARE_FRAUD),
         ("paid_preparer", GATE_PAID_PREPARER),
+        ("upl_acknowledged", GATE_UPL_ACKNOWLEDGED),
     ):
         if answers.get(key) is None:
             gaps.append(Gap(sentence, STEP, Gap.GATE))

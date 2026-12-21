@@ -959,6 +959,7 @@ STEP_12_ANSWERS = {
     "aware_consequences": "yes",
     "aware_fraud": "yes",
     "paid_preparer": "no",
+    "upl_acknowledged": "yes",
 }
 STEP_12_ABSENT = ("exigent_text", "not_required_reason", "preparer_name")
 

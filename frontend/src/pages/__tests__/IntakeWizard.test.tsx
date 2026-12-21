@@ -1,4 +1,4 @@
-import { render, screen, waitFor, act, fireEvent, within } from '@testing-library/react';
+import { render, cleanup, screen, waitFor, act, fireEvent, within } from '@testing-library/react';
 import { vi } from 'vitest';
 import userEvent from '@testing-library/user-event';
 import { MemoryRouter, Routes, Route, useLocation, useNavigate } from 'react-router-dom';
@@ -149,6 +149,7 @@ const ANSWERED_REVIEW = {
   aware_consequences: 'yes' as const,
   aware_fraud: 'yes' as const,
   paid_preparer: 'no' as const,
+  upl_acknowledged: 'yes' as const,
 };
 
 const sessionOnReview = {
@@ -242,7 +243,7 @@ async function pressComplete() {
   await userEvent.click(btn);
 }
 
-// Review answered but for the fraud question, one of the three gates Complete waits for, so
+// Review answered but for the fraud question, one of the four gates Complete waits for, so
 // checking it is a Review save
 const OPEN_FRAUD: Record<string, unknown> = { ...LATER_PETITION_GATES, ...ANSWERED_REVIEW };
 delete OPEN_FRAUD.aware_fraud;
@@ -1274,12 +1275,12 @@ describe("IntakeWizard Complete's reasons", { timeout: 30_000 }, () => {
 });
 
 // ===========================================================================
-// Review saves its answers, and Complete waits for its three gates (forms step 4i-i)
+// Review saves its answers, and Complete waits for its four gates (forms step 4i-i)
 // ===========================================================================
 
 describe("IntakeWizard Review's own questions", { timeout: 30_000 }, () => {
   const SESSION = 'http://localhost:8000/api/intake/sessions/:id/';
-  // A Review save's six keys, each null until answered (R-7)
+  // A Review save's seven keys, each null until answered (R-7)
   const NO_REVIEW_ANSWERS = {
     credit_counseling: null,
     not_required_reason: null,
@@ -1287,6 +1288,7 @@ describe("IntakeWizard Review's own questions", { timeout: 30_000 }, () => {
     aware_fraud: null,
     paid_preparer: null,
     preparer_name: null,
+    upl_acknowledged: null,
   };
 
   type Kind = 'gaps' | 'patch' | 'complete' | 'means';
@@ -1356,6 +1358,32 @@ describe("IntakeWizard Review's own questions", { timeout: 30_000 }, () => {
     expect(kindsOf(sent)).toEqual(['gaps', 'means']);
   });
 
+  it('a_review_visit_sends_nothing_with_the_acknowledgment_stored_or_absent', async () => {
+    const stored = serveReview({
+      ...LATER_PETITION_GATES,
+      ...ANSWERED_REVIEW,
+      upl_acknowledged: 'yes',
+    });
+    renderWizard();
+    await screen.findByRole('button', { name: /complete intake/i });
+    expect(document.querySelector('input[name="upl_acknowledged"]')).toBeChecked();
+    await idle(2_500);
+    expect(kindsOf(stored)).not.toContain('patch');
+    cleanup();
+
+    const answers: Record<string, unknown> = {
+      ...LATER_PETITION_GATES,
+      ...ANSWERED_REVIEW,
+    };
+    delete answers.upl_acknowledged;
+    const absent = serveReview(answers);
+    renderWizard();
+    await screen.findByRole('button', { name: /complete intake/i });
+    expect(document.querySelector('input[name="upl_acknowledged"]')).not.toBeChecked();
+    await idle(2_500);
+    expect(kindsOf(absent)).not.toContain('patch');
+  });
+
   // Review autosaves like the steps whose half-filled answers save (R-8), even while another
   // step's gate makes it invalid
   it('an answer checked on review autosaves after the debounce', async () => {
@@ -1378,6 +1406,7 @@ describe("IntakeWizard Review's own questions", { timeout: 30_000 }, () => {
         aware_fraud: 'yes',
         paid_preparer: 'no',
         preparer_name: null,
+        upl_acknowledged: 'yes',
       },
     });
     expect(kindsOf(sent)).not.toContain('complete');
@@ -1390,7 +1419,7 @@ describe("IntakeWizard Review's own questions", { timeout: 30_000 }, () => {
     expect(readsAndSaves()).toEqual(['gaps', 'patch', 'gaps']);
   });
 
-  it('complete waits for reviews three gates then completes on the same visit', async () => {
+  it('complete waits for reviews four gates then completes on the same visit', async () => {
     const sent = serveReview(LATER_PETITION_GATES, {
       gaps: () =>
         HttpResponse.json({
@@ -1413,6 +1442,8 @@ describe("IntakeWizard Review's own questions", { timeout: 30_000 }, () => {
     await userEvent.click(radio('aware_fraud', 'yes'));
     expect(completeButton()).toBeDisabled();
     await userEvent.click(radio('paid_preparer', 'no'));
+    expect(completeButton()).toBeDisabled();
+    await userEvent.click(radio('upl_acknowledged', 'yes'));
     await waitFor(() => expect(completeButton()).toBeEnabled());
 
     await userEvent.click(completeButton());
@@ -1424,6 +1455,7 @@ describe("IntakeWizard Review's own questions", { timeout: 30_000 }, () => {
         aware_consequences: 'yes',
         aware_fraud: 'yes',
         paid_preparer: 'no',
+        upl_acknowledged: 'yes',
       },
     });
     // Complete's own save reads no gap list, and a press that completes leaves Review. An autosave
@@ -1479,6 +1511,7 @@ describe("IntakeWizard Review's own questions", { timeout: 30_000 }, () => {
         aware_fraud: 'yes',
         paid_preparer: 'yes',
         preparer_name: 'Demo Typing Service',
+        upl_acknowledged: 'yes',
       },
     });
   });
@@ -1592,6 +1625,7 @@ describe("IntakeWizard Review's own questions", { timeout: 30_000 }, () => {
     await userEvent.click(radio('aware_consequences', 'no'));
     await userEvent.click(radio('aware_fraud', 'no'));
     await userEvent.click(radio('paid_preparer', 'no'));
+    await userEvent.click(radio('upl_acknowledged', 'yes'));
 
     expect(container.querySelector('.review-step > [role="status"]')).toHaveTextContent(
       REVIEW_DETAIL_COUNSELING_NOT_YET
@@ -1609,8 +1643,22 @@ describe("IntakeWizard Review's own questions", { timeout: 30_000 }, () => {
         aware_consequences: 'no',
         aware_fraud: 'no',
         paid_preparer: 'no',
+        upl_acknowledged: 'yes',
       },
     });
+  });
+
+  it('complete_waits_for_the_acknowledgment', async () => {
+    const answers: Record<string, unknown> = { ...LATER_PETITION_GATES, ...ANSWERED_REVIEW };
+    delete answers.upl_acknowledged;
+    const sent = serveReview(answers);
+    renderWizard();
+    await reviewShown(sent);
+    expect(completeButton()).toBeDisabled();
+
+    await userEvent.click(radio('upl_acknowledged', 'yes'));
+
+    await waitFor(() => expect(completeButton()).toBeEnabled());
   });
 
   // The disabled button is not the only guard: Complete's own handler refuses while a Review gate

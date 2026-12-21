@@ -896,7 +896,8 @@ export class WizardPage {
   /**
    * Form 101 line 15, page 8's two awareness questions and the paid preparer (4i-i), each control
    * named by its key; nothing on Review is pre-selected. The preparer's name is typed only under
-   * its Yes. Complete waits for the three gates, so it is enabled once they are answered.
+   * its Yes, and the acknowledgment's box is ticked last. Complete waits for the four gates, the
+   * acknowledgment last, so it is enabled once they are answered.
    */
   async fillReview(review: PersonaReview) {
     const pick = (name: keyof PersonaReview, value: string) =>
@@ -907,6 +908,9 @@ export class WizardPage {
     await pick('paid_preparer', review.paid_preparer);
     if (review.paid_preparer === 'yes') {
       await this.page.locator('input[name="preparer_name"]').fill(review.preparer_name ?? '');
+    }
+    if (review.upl_acknowledged === 'yes') {
+      await this.page.locator('input[name="upl_acknowledged"]').check();
     }
     await expect(this.page.getByRole('button', { name: 'Complete Intake' })).toBeEnabled();
   }

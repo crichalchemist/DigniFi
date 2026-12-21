@@ -430,3 +430,43 @@ def test_delete_removes_a_saved_number_and_it_reads_as_not_saved(filer, key, num
     assert response.status_code == 200
     assert key not in _stored(session)
     assert client.get(_url(session)).json()["petition_answers"][saved_flag] is False
+
+
+def test_the_acknowledgment_stores_yes_and_a_null_removes_it(filer):
+    client, session = filer
+    ticked = _patch(client, session, {"upl_acknowledged": "yes"})
+    assert ticked.status_code == 200
+    assert ticked.json()["petition_answers"]["upl_acknowledged"] == "yes"
+    assert _stored(session)["upl_acknowledged"] == "yes"
+    cleared = _patch(client, session, {"upl_acknowledged": None})
+    assert cleared.status_code == 200
+    assert "upl_acknowledged" not in cleared.json()["petition_answers"]
+    assert "upl_acknowledged" not in _stored(session)
+
+
+@pytest.mark.parametrize("bad", ["no", "", True, "YES", "Yes "])
+def test_the_acknowledgment_refuses_anything_but_yes(filer, bad):
+    client, session = filer
+    response = _patch(client, session, {"upl_acknowledged": bad})
+    assert response.status_code == 400
+    assert response.json() == {"petition_answers": ["Check the answer for upl_acknowledged."]}
+    assert "upl_acknowledged" not in (
+        PetitionAnswers.objects.get(session=session).get_answers()
+        if PetitionAnswers.objects.filter(session=session).exists()
+        else {}
+    )
+
+
+def test_another_steps_save_never_clears_the_acknowledgment(filer):
+    client, session = filer
+    assert _patch(client, session, {"upl_acknowledged": "yes"}).status_code == 200
+    assert _patch(client, session, {"other_names_answer": "no"}).status_code == 200
+    assert client.patch(_url(session), {"debts": []}, format="json").status_code == 200
+    assert _stored(session)["upl_acknowledged"] == "yes"
+
+
+def test_no_form_binds_the_acknowledgment():
+    schemas = Path(__file__).resolve().parents[4] / "data" / "forms" / "schemas"
+    files = list(schemas.glob("*.json"))
+    assert files
+    assert not [f.name for f in files if "upl_acknowledged" in f.read_text()]

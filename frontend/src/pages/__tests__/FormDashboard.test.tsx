@@ -27,6 +27,7 @@ import {
   PETITION_DETAIL_LANDLORD,
   REVIEW_DETAIL_PREPARER_NAME,
   REVIEW_GATE_AWARE_CONSEQUENCES,
+  REVIEW_GATE_UPL_ACKNOWLEDGED,
 } from '../../constants/copy';
 import {
   MEANS_DEBTS_STEP_PHRASE,
@@ -548,8 +549,6 @@ describe('FormDashboard', () => {
       // The detail is on the card before any refusal, so a pass after the 422 means it was skipped
       expect(within(card).getAllByText(PETITION_DETAIL_LANDLORD)).toHaveLength(1);
       await userEvent.click(within(card).getByRole('button', { name: 'Generate' }));
-      await userEvent.click(screen.getByRole('checkbox'));
-      await userEvent.click(screen.getByRole('button', { name: /continue/i }));
 
       // A pending card's one way forward is its button, which the refusal brings: it can't pass
       // before the 422 lands
@@ -583,8 +582,6 @@ describe('FormDashboard', () => {
       // Before Generate All: once on the card and once in the notice
       expect(screen.getAllByText(PETITION_DETAIL_LANDLORD)).toHaveLength(2);
       await userEvent.click(await screen.findByRole('button', { name: /generate all/i }));
-      await userEvent.click(screen.getByRole('checkbox'));
-      await userEvent.click(screen.getByRole('button', { name: /continue/i }));
 
       const alert = await screen.findByRole('alert');
       expect(alert).toHaveTextContent(PETITION_DETAIL_LANDLORD);
@@ -642,8 +639,6 @@ describe('FormDashboard', () => {
 
       const card = await screen.findByRole('article', { name: CARD_108 });
       await userEvent.click(within(card).getByRole('button', { name: 'Generate' }));
-      await userEvent.click(screen.getByRole('checkbox'));
-      await userEvent.click(screen.getByRole('button', { name: /continue/i }));
       expect(await within(card).findByText('Demo refusal with no step.')).toBeInTheDocument();
       await userEvent.click(within(card).getByRole('button', { name: 'Answer Questions' }));
 
@@ -684,11 +679,9 @@ describe('FormDashboard', () => {
       );
     }
 
-    /** Opens Generate All, or one card's Generate, and confirms it through the UPL notice */
+    /** Presses Generate All, or one card's Generate */
     async function confirmed(button: HTMLElement) {
       await userEvent.click(button);
-      await userEvent.click(screen.getByRole('checkbox'));
-      await userEvent.click(screen.getByRole('button', { name: /continue/i }));
     }
 
     it("Form 103A's pending card answers on the Filing fee step", async () => {
@@ -1028,8 +1021,6 @@ describe('FormDashboard', () => {
       expect(within(await answerBlock()).getByText(WAIVER)).toBeInTheDocument();
 
       await userEvent.click(await screen.findByRole('button', { name: /generate all/i }));
-      await userEvent.click(screen.getByRole('checkbox'));
-      await userEvent.click(screen.getByRole('button', { name: /continue/i }));
 
       expect(await within(await answerBlock()).findByText(INSTALLMENTS)).toBeInTheDocument();
       expect(screen.queryByText(WAIVER)).not.toBeInTheDocument();
@@ -1158,8 +1149,6 @@ describe('FormDashboard', () => {
 
     async function pressGenerateAll() {
       await userEvent.click(await screen.findByRole('button', { name: /generate all/i }));
-      await userEvent.click(screen.getByRole('checkbox'));
-      await userEvent.click(screen.getByRole('button', { name: /continue/i }));
     }
 
     const unfiled = (id: number, form_type: string) => ({
@@ -1288,8 +1277,6 @@ describe('FormDashboard', () => {
 
         const card = screen.getByRole('article', { name: CARD_103A });
         await userEvent.click(within(card).getByRole('button', { name: 'Generate' }));
-        await userEvent.click(screen.getByRole('checkbox'));
-        await userEvent.click(screen.getByRole('button', { name: /continue/i }));
 
         expect(await screen.findByText('2 of 3 generated')).toBeInTheDocument();
         expect(screen.queryByText(REFUSAL)).not.toBeInTheDocument();
@@ -1401,15 +1388,9 @@ describe('FormDashboard', () => {
     renderFormDashboard();
     await waitFor(() => expect(screen.getByText('Your Court Forms')).toBeInTheDocument());
 
-    // Click "Generate All" (shown once the packet loads) — opens UPL confirmation modal
+    // Click "Generate All" (shown once the packet loads); it generates at once
     const generateAllBtn = await screen.findByRole('button', { name: /generate all/i });
     await userEvent.click(generateAllBtn);
-
-    // Acknowledge the UPL disclaimer checkbox, then confirm
-    const checkbox = screen.getByRole('checkbox');
-    await userEvent.click(checkbox);
-    const continueBtn = screen.getByRole('button', { name: /continue/i });
-    await userEvent.click(continueBtn);
 
     await waitFor(() => {
       expect(screen.getByRole('alert')).toBeInTheDocument();
@@ -1443,8 +1424,6 @@ describe('FormDashboard', () => {
 
     const { container } = renderFormDashboard();
     await userEvent.click(await screen.findByRole('button', { name: /generate all/i }));
-    await userEvent.click(screen.getByRole('checkbox'));
-    await userEvent.click(screen.getByRole('button', { name: /continue/i }));
 
     await waitFor(() => {
       const item = container.querySelector('.form-dashboard-error li');
@@ -1551,8 +1530,6 @@ describe('FormDashboard', () => {
       );
 
       await userEvent.click(screen.getByRole('button', { name: /generate all/i }));
-      await userEvent.click(screen.getByRole('checkbox'));
-      await userEvent.click(screen.getByRole('button', { name: /continue/i }));
 
       await waitFor(() => expect(guideRegion()).toHaveTextContent('327 South Church Street'));
       expect(guideRegion()).not.toHaveTextContent('219 South Dearborn Street');
@@ -1599,11 +1576,9 @@ describe('FormDashboard', () => {
     const TOO_LONG =
       '“Name of Financial Institution” is too long to fit on the court form, even in small print. Shorten it.';
 
-    /** Open Generate All and tick the UPL notice; returns the notice's Continue button. */
+    /** Finds the Generate All button, unpressed. */
     async function openGenerateAll() {
-      await userEvent.click(await screen.findByRole('button', { name: /generate all/i }));
-      await userEvent.click(screen.getByRole('checkbox'));
-      return screen.getByRole('button', { name: /continue/i });
+      return screen.findByRole('button', { name: /generate all/i });
     }
 
     /** A packet that gains Form 122A-2 once the means test is worked out again. */
@@ -1896,6 +1871,57 @@ describe('FormDashboard', () => {
         'href',
         '/intake?step=review'
       );
+    });
+
+    it('a_generate_all_refused_for_the_acknowledgment_links_to_review', async () => {
+      server.use(
+        http.post('http://localhost:8000/api/forms/generate_all/', () =>
+          HttpResponse.json(
+            { error: REVIEW_GATE_UPL_ACKNOWLEDGED, step: 'review' },
+            { status: 422 }
+          )
+        )
+      );
+
+      renderFormDashboard();
+      await userEvent.click(await openGenerateAll());
+
+      const alert = await screen.findByRole('alert');
+      expect(alert).toHaveTextContent(REVIEW_GATE_UPL_ACKNOWLEDGED);
+      expect(within(alert).getByRole('link', { name: 'Go to Review & Results' })).toHaveAttribute(
+        'href',
+        '/intake?step=review'
+      );
+    });
+
+    // No popup stands between the press and the call now, so a second quick press must not send
+    it('generate_all_pressed_twice_sends_one_request', async () => {
+      let posts = 0;
+      let release: () => void = () => {};
+      const held = new Promise<void>((resolve) => {
+        release = resolve;
+      });
+      server.use(
+        http.post('http://localhost:8000/api/forms/generate_all/', async () => {
+          posts += 1;
+          await held;
+          return HttpResponse.json({
+            generated: [],
+            errors: [],
+            total_generated: 0,
+            total_errors: 0,
+          });
+        })
+      );
+
+      renderFormDashboard();
+      const button = await openGenerateAll();
+      await userEvent.click(button);
+      await userEvent.click(button);
+
+      await waitFor(() => expect(posts).toBe(1));
+      release();
+      await waitFor(() => expect(posts).toBe(1));
     });
 
     // One way forward per gap, as on the cards: the gap notice already links to the step
@@ -2502,18 +2528,14 @@ describe('FormDashboard', () => {
       () =>
         HttpResponse.json(body, { status });
 
-    /** Open Generate All and confirm it through the UPL notice */
+    /** Press Generate All */
     async function generateAll() {
       await userEvent.click(await screen.findByRole('button', { name: /generate all/i }));
-      await userEvent.click(screen.getByRole('checkbox'));
-      await userEvent.click(screen.getByRole('button', { name: /continue/i }));
     }
 
-    /** Press one card's Generate and confirm it through the same UPL notice */
+    /** Press one card's Generate */
     async function generateOne(card: HTMLElement) {
       await userEvent.click(within(card).getByRole('button', { name: 'Generate' }));
-      await userEvent.click(screen.getByRole('checkbox'));
-      await userEvent.click(screen.getByRole('button', { name: /continue/i }));
     }
 
     // A pending card's Answer Questions button is its way to the fix (4a-R10)
@@ -2893,8 +2915,6 @@ describe('FormDashboard', () => {
 
     async function generateAll() {
       await userEvent.click(await screen.findByRole('button', { name: /generate all/i }));
-      await userEvent.click(screen.getByRole('checkbox'));
-      await userEvent.click(screen.getByRole('button', { name: /continue/i }));
     }
 
     it('names each table set in its own words', async () => {
@@ -3987,8 +4007,6 @@ describe('FormDashboard', () => {
 
         const card = await screen.findByRole('article', { name: SUPP_CARD });
         await userEvent.click(within(card).getByRole('button', { name: 'Generate' }));
-        await userEvent.click(screen.getByRole('checkbox'));
-        await userEvent.click(screen.getByRole('button', { name: /continue/i }));
 
         expect(await within(card).findByText(PETITION_DETAIL_DUTY_ENDED)).toBeInTheDocument();
         await userEvent.click(within(card).getByRole('button', { name: 'Go to Amounts Owed' }));

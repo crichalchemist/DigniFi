@@ -28,6 +28,7 @@ import {
   REVIEW_GATE_AWARE_CONSEQUENCES,
   REVIEW_GATE_AWARE_FRAUD,
   REVIEW_GATE_PAID_PREPARER,
+  REVIEW_GATE_UPL_ACKNOWLEDGED,
   REVIEW_NOTHING_MISSING,
   REVIEW_PRINTS_ATTACHED_PAGES,
   REVIEW_PRINTS_BY_HAND,
@@ -72,6 +73,7 @@ const ANSWERED_REVIEW: PetitionAnswers = {
   aware_consequences: 'yes',
   aware_fraud: 'yes',
   paid_preparer: 'no',
+  upl_acknowledged: 'yes',
 };
 
 const baseProps = {
@@ -986,6 +988,7 @@ describe('ReviewStep step 12', () => {
       credit_counseling: 'certificate',
       aware_consequences: 'yes',
       paid_preparer: 'no',
+      upl_acknowledged: 'yes',
     },
   };
   const LIVE_SENTENCE = {
@@ -1115,6 +1118,7 @@ describe('ReviewStep step 12', () => {
           aware_consequences: 'yes',
           aware_fraud: 'yes',
           paid_preparer: 'no',
+          upl_acknowledged: 'yes',
         }}
         gaps={[]}
         gapsStatus="done"
@@ -1123,6 +1127,24 @@ describe('ReviewStep step 12', () => {
     );
     expect(
       within(screen.getByRole('status')).getByText(REVIEW_DETAIL_COUNSELING_NOT_YET)
+    ).toBeVisible();
+    expect(screen.queryByText(REVIEW_NOTHING_MISSING)).toBeNull();
+  });
+
+  it('an_unticked_acknowledgment_shows_its_gate_and_never_nothing_is_missing', () => {
+    const withoutTick: PetitionAnswers = { ...ANSWERED_REVIEW };
+    delete withoutTick.upl_acknowledged;
+    render(
+      <ReviewStep
+        {...baseProps}
+        petitionAnswers={withoutTick}
+        gaps={[]}
+        gapsStatus="done"
+        onValidationChange={vi.fn()}
+      />
+    );
+    expect(
+      within(screen.getByRole('status')).getByText(REVIEW_GATE_UPL_ACKNOWLEDGED)
     ).toBeVisible();
     expect(screen.queryByText(REVIEW_NOTHING_MISSING)).toBeNull();
   });
@@ -1175,13 +1197,24 @@ describe('ReviewStep step 12', () => {
     const codebtors = screen.getByRole('heading', { name: /^Codebtors/ });
     const answeredOn = screen.getByText(/October 9, 2026/);
     const line15 = screen.getByRole('group', { name: FORM_101_LINE_15 });
+    const acknowledgment = container.querySelector('input[name="upl_acknowledged"]') as HTMLElement;
     const stepRegion = screen.getByRole('status');
     const guide = screen.getByRole('group', { name: GUIDE_TITLE });
     const prints = screen.getByRole('heading', { name: REVIEW_PRINTS_HEADING });
     const disclaimer = container.querySelector('[role="note"]') as HTMLElement;
     // The top region, the read-only sections, then the questions, the Review region, the signing
     // and filing guide, the print note and the disclaimer (R-23)
-    const order = [top, codebtors, answeredOn, line15, stepRegion, guide, prints, disclaimer];
+    const order = [
+      top,
+      codebtors,
+      answeredOn,
+      line15,
+      acknowledgment,
+      stepRegion,
+      guide,
+      prints,
+      disclaimer,
+    ];
     for (let i = 0; i < order.length - 1; i += 1) expect(after(order[i], order[i + 1])).toBe(true);
   });
 
@@ -1200,6 +1233,7 @@ describe('ReviewStep step 12', () => {
       REVIEW_GATE_AWARE_CONSEQUENCES,
       REVIEW_GATE_AWARE_FRAUD,
       REVIEW_GATE_PAID_PREPARER,
+      REVIEW_GATE_UPL_ACKNOWLEDGED,
       REVIEW_DETAIL_COUNSELING,
     ]) {
       expect(within(region).getByText(sentence)).toBeInTheDocument();

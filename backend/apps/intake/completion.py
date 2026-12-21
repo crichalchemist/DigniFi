@@ -83,9 +83,9 @@ def completion_gaps(session) -> list[Gap]:
     exemption_step_gaps, means_test_step_gaps, DIG-623) come after step 11's and before Review's,
     while the intake is not completed.
 
-    Review's (review_step_gaps, 4i-i): its three gates (GATE_AWARE_CONSEQUENCES,
-    GATE_AWARE_FRAUD, GATE_PAID_PREPARER, step review), then its details, right after step 11's
-    and before the claims tail.
+    Review's (review_step_gaps, 4i-i): its four gates (GATE_AWARE_CONSEQUENCES,
+    GATE_AWARE_FRAUD, GATE_PAID_PREPARER, GATE_UPL_ACKNOWLEDGED, step review), then its details,
+    right after step 11's and before the claims tail.
     """
     # Imported here: petition.py imports Gap from this module, so a top-level import is a cycle.
     # review.py imports petition at module level, so importing it at the top is the same cycle.
@@ -189,7 +189,7 @@ def completion_gaps(session) -> list[Gap]:
         gaps.extend(filing_fee_step_gaps(session))
         gaps.extend(exemption_step_gaps(session))
         gaps.extend(means_test_step_gaps(session))
-    # Review (4i-i): its three gates, then its details, after step 11, before the claims
+    # Review (4i-i): its four gates, then its details, after step 11, before the claims
     # tail
     gaps.extend(review_step_gaps(session))
     gaps.extend(Gap(str(gap), gap.step, GATE) for gap in tail)

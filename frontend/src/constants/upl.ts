@@ -41,7 +41,7 @@ export const UPL_REVIEW_DISCLAIMER =
   'and helps you fill out forms. We are not your lawyer. ' +
   'If any part of this process is unclear, please talk to a lawyer or your local legal aid office.';
 
-/** Confirmation text for modal before generating forms */
+/** The acknowledgment's words, beside its checkbox on Review */
 export const UPL_FORM_GENERATION_CONFIRMATION =
   'I know that DigniFi is a self-help tool. It gives legal facts, not legal advice. ' +
   'The forms use what I entered. I will review them before I file.';

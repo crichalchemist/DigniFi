@@ -508,14 +508,15 @@ def test_step_11s_gaps_come_after_step_10s(filer, unfinished):
     assert [listed[i][1] for i in step_11] == STEP_11_GATES
     assert step_11 == list(range(min(step_11), max(step_11) + 1))
     legacy = CLAIM_GAP_LEGACY_VEHICLE.format(typed="500.00", linked="0.00")
-    # The Filing fee and Exempt property gates, then Review's three gates and its line 15 detail,
-    # sit between step 11 and the claims tail (4i-i, DIG-623)
+    # The Filing fee and Exempt property gates, then Review's four gates (the acknowledgment
+    # last) and its line 15 detail, sit between step 11 and the claims tail (4i-i, DIG-623)
     after_11 = listed[max(step_11) + 1 :]
     assert [step for step, _ in after_11[:5]] == ["filing_fee"] + ["exemptions"] * 4
     assert after_11[5:] == [
         ("review", review.GATE_AWARE_CONSEQUENCES),
         ("review", review.GATE_AWARE_FRAUD),
         ("review", review.GATE_PAID_PREPARER),
+        ("review", review.GATE_UPL_ACKNOWLEDGED),
         ("review", review.DETAIL_COUNSELING),
         ("debts", legacy),
     ]

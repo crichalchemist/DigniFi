@@ -2,12 +2,11 @@
  * GenerateAllButton - Bulk form generation with progress feedback
  *
  * Triggers the backend's atomic generateAll endpoint.
- * Shows progress while generating and UPL confirmation modal before starting.
+ * Shows progress while generating.
  */
 
 import { useState } from 'react';
 import { Button } from '../common';
-import { UPLConfirmationModal } from '../compliance';
 
 interface GenerateAllButtonProps {
   onGenerateAll: () => Promise<void>;
@@ -25,12 +24,10 @@ export function GenerateAllButton({
   disabled = false,
 }: GenerateAllButtonProps) {
   const [isGenerating, setIsGenerating] = useState(false);
-  const [showConfirmation, setShowConfirmation] = useState(false);
 
   const allGenerated = generatedCount >= totalCount;
 
-  const handleConfirm = async () => {
-    setShowConfirmation(false);
+  const handleGenerateAll = async () => {
     setIsGenerating(true);
     try {
       await onGenerateAll();
@@ -62,7 +59,7 @@ export function GenerateAllButton({
         variant="primary"
         size="lg"
         fullWidth
-        onClick={() => setShowConfirmation(true)}
+        onClick={handleGenerateAll}
         isLoading={isGenerating}
         loadingText={`Generating ${totalCount} forms...`}
         disabled={disabled || isGenerating}
@@ -75,13 +72,6 @@ export function GenerateAllButton({
           {generatedCount} of {totalCount} forms already generated
         </p>
       )}
-
-      <UPLConfirmationModal
-        isOpen={showConfirmation}
-        onConfirm={handleConfirm}
-        onCancel={() => setShowConfirmation(false)}
-        title="Generate Court Forms"
-      />
     </>
   );
 }

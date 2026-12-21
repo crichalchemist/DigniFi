@@ -924,11 +924,14 @@ class PetitionAnswers(models.Model):
         "exigent_text",
         "preparer_name",
     )
+    # Review's acknowledgment, "yes" or absent (spec §5.5); no form prints it.
+    TICK_KEYS: ClassVar[tuple[str, ...]] = ("upl_acknowledged",)
     KEYS: ClassVar[tuple[str, ...]] = (
         *TEXT_KEYS,
         *YES_NO_KEYS,
         *CHOICE_KEYS,
         *LIST_KEYS,
+        *TICK_KEYS,
     )
     # Never read back: the serializer drops them and says only whether one is stored.
     SECRET_KEYS: ClassVar[tuple[str, ...]] = ("itin", "other_ssn")
