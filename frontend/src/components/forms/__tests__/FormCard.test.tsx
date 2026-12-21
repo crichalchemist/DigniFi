@@ -60,9 +60,8 @@ describe('FormCard', () => {
     expect(screen.getByRole('button', { name: /generate/i })).toBeInTheDocument();
   });
 
-  // A court form is prepared only after the filer acknowledges that DigniFi gives legal
-  // information, not advice: the same confirmation Generate All asks for.
-  it('asks the filer to acknowledge the legal-information notice before preparing a form', async () => {
+  // The acknowledgment is stored on Review, so Generate has nothing left to ask.
+  it('generate_prepares_the_form_at_once', async () => {
     const user = userEvent.setup();
     const onGenerate = vi.fn().mockResolvedValue(undefined);
     render(
@@ -73,45 +72,32 @@ describe('FormCard', () => {
 
     await user.click(screen.getByRole('button', { name: /generate/i }));
 
-    expect(
-      screen.getByRole('dialog', { name: 'Legal acknowledgment required' })
-    ).toBeInTheDocument();
-    expect(onGenerate).not.toHaveBeenCalled();
-  });
-
-  it('prepares the form only after the filer acknowledges and continues', async () => {
-    const user = userEvent.setup();
-    const onGenerate = vi.fn().mockResolvedValue(undefined);
-    render(
-      <MemoryRouter>
-        <FormCard {...defaultProps} onGenerate={onGenerate} />
-      </MemoryRouter>
-    );
-
-    await user.click(screen.getByRole('button', { name: /generate/i }));
-    const dialog = screen.getByRole('dialog', { name: 'Legal acknowledgment required' });
-    await user.click(within(dialog).getByRole('checkbox'));
-    await user.click(within(dialog).getByRole('button', { name: 'Continue' }));
-
+    expect(onGenerate).toHaveBeenCalledTimes(1);
     expect(onGenerate).toHaveBeenCalledWith('form_101');
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
   });
 
-  it('prepares nothing when the filer cancels the acknowledgment', async () => {
+  it('a_double_press_of_generate_sends_once', async () => {
     const user = userEvent.setup();
-    const onGenerate = vi.fn().mockResolvedValue(undefined);
+    let release: () => void = () => {};
+    const onGenerate = vi.fn(
+      () =>
+        new Promise<void>((resolve) => {
+          release = resolve;
+        })
+    );
     render(
       <MemoryRouter>
         <FormCard {...defaultProps} onGenerate={onGenerate} />
       </MemoryRouter>
     );
 
-    await user.click(screen.getByRole('button', { name: /generate/i }));
-    const dialog = screen.getByRole('dialog', { name: 'Legal acknowledgment required' });
-    await user.click(within(dialog).getByRole('button', { name: 'Cancel' }));
+    const button = screen.getByRole('button', { name: /generate/i });
+    await user.click(button);
+    await user.click(button);
 
-    expect(onGenerate).not.toHaveBeenCalled();
-    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+    expect(onGenerate).toHaveBeenCalledTimes(1);
+    await act(async () => release());
   });
 
   // The location probe: path and query, so a step link reads whole

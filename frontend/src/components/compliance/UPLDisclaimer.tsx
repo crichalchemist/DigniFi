@@ -4,7 +4,7 @@
  * Variants:
  * - inline: subtle text below content (wizard steps)
  * - banner: prominent box with icon (review step, form dashboard)
- * - modal: blocking overlay requiring acknowledgment (form generation)
+ * - modal: not rendered here (the acknowledgment is a checkbox on Review)
  * - checkbox: inline with required checkbox (registration-style)
  */
 
@@ -98,7 +98,7 @@ export function UPLDisclaimer({
     );
   }
 
-  // variant === 'modal' — not rendered directly, use UPLConfirmationModal
+  // variant === 'modal' — not rendered here
   return null;
 }
 

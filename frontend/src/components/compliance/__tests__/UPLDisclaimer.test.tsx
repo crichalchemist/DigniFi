@@ -73,7 +73,7 @@ describe('UPLDisclaimer', () => {
   // Modal variant
   // ---------------------------------------------------------------------------
 
-  it('returns null for modal variant (use UPLConfirmationModal instead)', () => {
+  it('returns null for modal variant', () => {
     const { container } = render(<UPLDisclaimer text="test" variant="modal" />);
     expect(container.innerHTML).toBe('');
   });

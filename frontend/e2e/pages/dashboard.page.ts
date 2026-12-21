@@ -19,13 +19,6 @@ export class DashboardPage {
     const btn = this.page.getByRole('button', { name: /generate all/i });
     await btn.click();
 
-    // Acknowledge the UPL confirmation modal that gates generation
-    await this.page.locator('.upl-modal-checkbox').check();
-    await this.page
-      .locator('.upl-modal-footer')
-      .getByRole('button', { name: /continue/i })
-      .click();
-
     // Wait until every form in the packet has generated, or Generate All shows a refusal: it
     // lists a form's refusal (or a whole-call one) in the dashboard's alert, not on the card, and
     // a refusal fails at once with its words, instead of the progress text timing out (T5.2b)
