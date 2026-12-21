@@ -357,8 +357,10 @@ def test_an_intake_completed_before_the_acknowledgment_is_refused_until_it_is_ti
     assert GeneratedForm.objects.filter(pk__in=[r.pk for r in rows.values()]).count() == 2
     assert download.status_code == 422
     assert download.data["step"] == "review"
+    assert download.data["error"] == GATE_UPL_ACKNOWLEDGED
     assert pair.status_code == 422
     assert pair.data["step"] == "review"
+    assert pair.data["error"] == GATE_UPL_ACKNOWLEDGED
     assert packet.status_code == 200
 
     patched = api.patch(

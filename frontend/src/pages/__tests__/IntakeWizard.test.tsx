@@ -243,7 +243,7 @@ async function pressComplete() {
   await userEvent.click(btn);
 }
 
-// Review answered but for the fraud question, one of the three gates Complete waits for, so
+// Review answered but for the fraud question, one of the four gates Complete waits for, so
 // checking it is a Review save
 const OPEN_FRAUD: Record<string, unknown> = { ...LATER_PETITION_GATES, ...ANSWERED_REVIEW };
 delete OPEN_FRAUD.aware_fraud;
@@ -1275,7 +1275,7 @@ describe("IntakeWizard Complete's reasons", { timeout: 30_000 }, () => {
 });
 
 // ===========================================================================
-// Review saves its answers, and Complete waits for its three gates (forms step 4i-i)
+// Review saves its answers, and Complete waits for its four gates (forms step 4i-i)
 // ===========================================================================
 
 describe("IntakeWizard Review's own questions", { timeout: 30_000 }, () => {
@@ -1419,7 +1419,7 @@ describe("IntakeWizard Review's own questions", { timeout: 30_000 }, () => {
     expect(readsAndSaves()).toEqual(['gaps', 'patch', 'gaps']);
   });
 
-  it('complete waits for reviews three gates then completes on the same visit', async () => {
+  it('complete waits for reviews four gates then completes on the same visit', async () => {
     const sent = serveReview(LATER_PETITION_GATES, {
       gaps: () =>
         HttpResponse.json({

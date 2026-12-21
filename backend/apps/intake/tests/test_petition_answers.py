@@ -434,9 +434,13 @@ def test_delete_removes_a_saved_number_and_it_reads_as_not_saved(filer, key, num
 
 def test_the_acknowledgment_stores_yes_and_a_null_removes_it(filer):
     client, session = filer
-    assert _patch(client, session, {"upl_acknowledged": "yes"}).status_code == 200
+    ticked = _patch(client, session, {"upl_acknowledged": "yes"})
+    assert ticked.status_code == 200
+    assert ticked.json()["petition_answers"]["upl_acknowledged"] == "yes"
     assert _stored(session)["upl_acknowledged"] == "yes"
-    assert _patch(client, session, {"upl_acknowledged": None}).status_code == 200
+    cleared = _patch(client, session, {"upl_acknowledged": None})
+    assert cleared.status_code == 200
+    assert "upl_acknowledged" not in cleared.json()["petition_answers"]
     assert "upl_acknowledged" not in _stored(session)
 
 

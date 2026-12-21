@@ -272,7 +272,9 @@ export function ReviewQuestions({ answers, onChange }: ReviewQuestionsProps) {
             checked={answers.upl_acknowledged === 'yes'}
             onChange={(e) => set({ upl_acknowledged: e.target.checked ? 'yes' : null })}
           />
-          {UPL_FORM_GENERATION_CONFIRMATION} {REQUIRED_MARK}
+          <span>
+            {UPL_FORM_GENERATION_CONFIRMATION} {REQUIRED_MARK}
+          </span>
         </label>
       </div>
     </div>

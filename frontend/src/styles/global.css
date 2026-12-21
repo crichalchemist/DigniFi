@@ -528,6 +528,14 @@ a {
   margin-bottom: calc(-1 * var(--space-5));
 }
 
+.review-acknowledgment {
+  margin-top: var(--space-4);
+}
+
+.review-acknowledgment .ab-choice {
+  align-items: flex-start;
+}
+
 .review-section {
   border: 1px solid var(--color-sand);
   background-color: var(--color-paper);

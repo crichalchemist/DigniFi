@@ -49,9 +49,10 @@ DETAIL_PREPARER_NAME = "Type the name of the person you paid or agreed to pay."
 
 def review_answer_gaps(answers: Mapping, too_wide: Mapping = MappingProxyType({})) -> list:
     """Review's gaps from its answers, in order: the four gates (the awareness questions, the
-    paid preparer, then the acknowledgment), line 15's detail, then the preparer's name. Pure: `too_wide` is what
-    `petition_fit.too_long` found for `preparer_name`, passed in; it reads only the class
-    constants. A name is measured only under Yes, and only when not blank once trimmed."""
+    paid preparer, then the acknowledgment), line 15's detail, then the preparer's name. Pure:
+    `too_wide` is what `petition_fit.too_long` found for `preparer_name`, passed in; it reads
+    only the class constants. A name is measured only under Yes, and only when not blank once
+    trimmed."""
     from apps.intake.completion import Gap
 
     gaps = []
