@@ -492,7 +492,7 @@ a {
   min-height: 44px;
 }
 
-/* The Form 122A-2 page's boxes are 44 px hit targets on a phone, as the Assets step's are */
+/* The Means test step's boxes are 44 px hit targets on a phone, as the Assets step's are */
 .means-test-page .form-input {
   min-height: 44px;
 }

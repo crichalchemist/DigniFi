@@ -203,7 +203,7 @@ export const MEANS_FILED_MISMATCH =
 export const MEANS_FILED_BOX_2_NOW_SUPP =
   'This filed copy has box 2 checked. With your current answers, your packet holds Form 122A-1Supp, and Form 122A-1 checks a different box.';
 
-// The Form 122A-2 page (3h2)
+// The Means test step (3h2)
 
 // DRAFT: counsel C-24
 export const MEANS_OUTCOME_ANSWER_PAGE =

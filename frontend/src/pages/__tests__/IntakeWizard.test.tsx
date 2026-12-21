@@ -10528,15 +10528,20 @@ describe('IntakeWizard Means test', { timeout: 30_000 }, () => {
     serveAt(1, { debtor_info: null });
     // Asking for line 43 scrolls its fieldset into view and focuses its legend
     const scrolled = vi.fn();
+    const previousScroll = Element.prototype.scrollIntoView;
     Element.prototype.scrollIntoView = scrolled;
-    renderWizard('/intake?step=exemptions#line-43');
-    await expectStep('Exempt property');
-    await pressContinueButton();
-    await expectStep('Means test');
-    await waitFor(() => expect(document.getElementById('line-43')).not.toBeNull());
-    await act(() => new Promise((resolve) => setTimeout(resolve, 200)));
-    expect(scrolled).not.toHaveBeenCalled();
-    expect(document.activeElement?.tagName).not.toBe('LEGEND');
+    try {
+      renderWizard('/intake?step=exemptions#line-43');
+      await expectStep('Exempt property');
+      await pressContinueButton();
+      await expectStep('Means test');
+      await waitFor(() => expect(document.getElementById('line-43')).not.toBeNull());
+      await act(() => new Promise((resolve) => setTimeout(resolve, 200)));
+      expect(scrolled).not.toHaveBeenCalled();
+      expect(document.activeElement?.tagName).not.toBe('LEGEND');
+    } finally {
+      Element.prototype.scrollIntoView = previousScroll;
+    }
   });
 
   it('opening Means test on a completed intake sends nothing', async () => {

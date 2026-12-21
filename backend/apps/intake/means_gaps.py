@@ -11,8 +11,8 @@ from apps.intake.means_test import means_test_gaps
 
 
 def means_test_step_gaps(session) -> list:
-    """The page's own gaps, but only where the page asks questions: above the median, under no
-    Form 122A-1Supp outcome, and not waiting on Amounts Owed. Anything the page can't read (an
+    """The step's own gaps, but only where the step asks questions: above the median, under no
+    Form 122A-1Supp outcome, and not waiting on Amounts Owed. Anything the step can't read (an
     Income step gap, no income or district, a missing table or table key) is never a gate,
     and neither is `FORM_122A2_LINE_MISSING` (P6)."""
     from apps.intake.completion import Gap
