@@ -10,9 +10,9 @@ import pytest
 from django.contrib.auth import get_user_model
 from rest_framework.test import APIClient
 
-from apps.districts.means_standards import NoMeansTestTable
+from apps.districts.means_standards import NO_MEANS_TEST_TABLE, NoMeansTestTable
 from apps.eligibility.cmi import income_step_gaps
-from apps.eligibility.means_lines import SUPP_OUTCOMES
+from apps.eligibility.means_lines import SUPP_OUTCOMES, MeansTableKeyMissing
 from apps.forms import registry
 from apps.forms.tests.test_means_hold import (  # noqa: F401, F811
     above,
@@ -954,6 +954,50 @@ def test_a_day_with_no_median_table_answers_200_with_the_tables_sentence(filer, 
         "prepare your forms. Please try again later."
     )
     assert page["gap"] is None
+
+
+def _missing_key(*args, **kwargs):
+    raise MeansTableKeyMissing("housing")
+
+
+@pytest.mark.django_db
+def test_a_means_table_key_the_set_lacks_in_the_routing_never_traps_the_step(filer, monkeypatch):
+    monkeypatch.setattr("apps.intake.means_page.MeansTestCalculator.calculate", _missing_key)
+
+    reply = _get(filer)
+
+    assert reply.status_code == 200
+    page = reply.json()
+    assert page["applies"] is None
+    assert page["applies_gap"] == NO_MEANS_TEST_TABLE
+    assert page["gap"] is None
+
+
+@pytest.mark.django_db
+def test_a_means_table_key_the_set_lacks_beside_the_lines_never_holds_continue(filer, monkeypatch):
+    monkeypatch.setattr("apps.intake.means_page._information", _missing_key)
+
+    reply = _get(filer)
+
+    assert reply.status_code == 200
+    page = reply.json()
+    assert page["applies"] is True
+    assert page["information"] is None
+    assert page["information_gap"] == "no_table"
+    assert page["gap"] is None
+
+
+@pytest.mark.django_db
+def test_a_save_keeps_its_answers_when_the_reply_meets_a_table_key_the_set_lacks(
+    filer, monkeypatch
+):
+    monkeypatch.setattr("apps.intake.means_page._information", _missing_key)
+
+    reply = _put(filer, {"line_16": "12.00"})
+
+    assert reply.status_code == 200
+    assert reply.json()["information_gap"] == "no_table"
+    assert _get(filer).json()["answers"]["line_16"] == "12.00"
 
 
 @pytest.mark.django_db
