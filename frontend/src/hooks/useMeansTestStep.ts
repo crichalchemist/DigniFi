@@ -1,7 +1,7 @@
 /**
  * useMeansTestStep - the Means test step's answers, read on show and saved by autosave
  *
- * Form 122A-2's questions, over the means-test endpoint. The page's rules (MeansTestPage.tsx) moved
+ * Form 122A-2's questions, over the means-test endpoint. The old page's rules moved
  * here: what a save sends, how its reply is taken, how a refusal is placed, and whether Continue
  * may leave (a gap, or a result that changed under the filer). The pieces useEndpointStep calls
  * (fromReply, refresh, bodyOf) are pure: React may run them twice.
@@ -191,12 +191,20 @@ export function useMeansTestStep(
 
   // A refused save, placed as the page placed it (readRefusal); a 400 naming a row that has gone
   // reads the step again and keeps the typing
-  const place = async (caught: unknown, sent: PageState, page: MeansPage, id: number) => {
+  const place = async (
+    caught: unknown,
+    sent: PageState,
+    page: MeansPage,
+    id: number,
+    mine: { isNewest: () => boolean }
+  ) => {
     const { fields, other } = readRefusal(caught, sent, page);
     patch((s) => ({ ...s, fieldErrors: fields }));
     if (namesARowThatHasGone(caught)) {
       try {
         const reply = await api.intake.meansTest.get(id);
+        // A newer save went out while this read was out: its reply is the later word
+        if (!mine.isNewest()) return;
         const now = latest.current;
         if (now === null) return;
         const merged = {
@@ -211,7 +219,7 @@ export function useMeansTestStep(
           notice: 'updated',
         }));
       } catch {
-        patch((s) => ({ ...s, saveFailed: true }));
+        if (mine.isNewest()) patch((s) => ({ ...s, saveFailed: true }));
       }
       return;
     }
@@ -232,7 +240,7 @@ export function useMeansTestStep(
     } catch (caught) {
       const newest = mine.isNewest();
       mine.failed();
-      if (newest) await place(caught, sent, page, sessionId);
+      if (newest) await place(caught, sent, page, sessionId, mine);
       throw caught;
     }
     if (!mine.isNewest()) {
@@ -272,6 +280,12 @@ export function useMeansTestStep(
     const now = latest.current;
     if (now === null || sessionId === undefined) return true;
     const { page, state } = now;
+    // R10: with the form's applicability unknown the view shows no result, and the stored outcome
+    // is not one worked out now, so there is nothing to stop on and no gap to hold
+    if (page.applies === null) {
+      patch((s) => ({ ...s, pressed: true, notice: null }));
+      return true;
+    }
     const differs = stoppedOn.current !== null && page.outcome !== stoppedOn.current.outcome;
     if (differs) setResultFocus((count) => count + 1);
     const gap =

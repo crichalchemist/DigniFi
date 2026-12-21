@@ -72,6 +72,8 @@ function simulate(start: MeansPage) {
     tweak: new Map<number, (reply: MeansPage) => MeansPage>(),
     hold: new Map<number, Promise<void>>(),
     refuse: new Map<number, unknown>(),
+    // The GET answers with the page as it stood when asked, once this promise settles
+    holdGet: null as Promise<void> | null,
   };
   const apply = (body: MeansTestUpdate): MeansPage => {
     const next = structuredClone(sim.page);
@@ -105,9 +107,11 @@ function simulate(start: MeansPage) {
     return structuredClone(next);
   };
   server.use(
-    http.get(URL, () => {
+    http.get(URL, async () => {
       sim.gets += 1;
-      return HttpResponse.json(sim.page);
+      const asked = structuredClone(sim.page);
+      if (sim.holdGet !== null) await sim.holdGet;
+      return HttpResponse.json(asked);
     }),
     http.put(URL, async ({ request }) => {
       const n = sim.puts.length;
@@ -385,6 +389,33 @@ describe('useMeansTestStep', () => {
     expect(t.step().view.notice).toBe('updated');
   });
 
+  it('a gone-row re-read that lands after a newer save changes nothing', async () => {
+    const t = setup(richPage());
+    await t.loaded();
+    t.sim.refuse.set(0, { debts: [MEANS_NOT_AN_OPEN_DEBT] });
+    t.sim.page = { ...t.sim.page, debts: [], outcome: 'no_presumption' };
+    t.sim.tweak.set(1, (reply) => ({ ...reply, outcome: 'presumption', gap: 'Newest gap' }));
+    const reread = gate();
+    t.sim.holdGet = reread.promise;
+    const getsBefore = t.sim.gets;
+    // The first save is refused; its re-read of the step waits
+    const body = t.step().body!;
+    const first = t.step().save(body).catch(() => undefined);
+    await waitFor(() => expect(t.sim.gets).toBe(getsBefore + 1));
+    // A newer save goes out and lands while the re-read is out
+    const newer = structuredClone(body);
+    newer.means_test.line_17 = '5.00';
+    await act(async () => void (await t.step().save(newer)));
+    await waitFor(() => expect(t.step().view.page?.gap).toBe('Newest gap'));
+    reread.open();
+    await first;
+    await pause(50);
+    expect(t.step().view.notice).not.toBe('updated');
+    expect(t.step().view.page?.outcome).toBe('presumption');
+    expect(t.step().view.page?.gap).toBe('Newest gap');
+    expect(t.sim.puts[1].line_17).toBe('5.00');
+  });
+
   it('a refusal that is no known box, and any other failure, says the save failed', async () => {
     const t = setup(richPage());
     await t.loaded();
@@ -537,11 +568,33 @@ describe('useMeansTestStep', () => {
     expect(u.step().movesOnWithoutSave).toBe(true);
     await pause(100);
     expect(u.sim.puts).toHaveLength(0);
-    // A result that differs from the one stopped on stops once, then goes
-    act(() => void (left = u.step().mayLeave()));
+  });
+
+  it('under applies null a changed stored result does not stop Continue', async () => {
+    const cannotTell = {
+      ...meansPage(),
+      applies: null,
+      applies_gap: 'Enter your income by source on the Income step.',
+      outcome: null,
+    };
+    const t = setup(cannotTell, { stoppedOn: { sessionId: SESSION, outcome: 'presumption' } });
+    await t.loaded();
+    let left = false;
+    act(() => void (left = t.step().mayLeave()));
+    expect(left).toBe(true);
+    expect(t.step().view.notice).toBeNull();
+    expect(t.step().view.resultFocus).toBe(0);
+    // The result stopped on stays as it was
+    expect(t.stoppedOn.current?.outcome).toBe('presumption');
+    t.hide();
+    // A later read that can say whether the form applies, with the changed result, stops once
+    t.sim.page = { ...priyaPage(), outcome: 'no_presumption' };
+    t.show();
+    await waitFor(() => expect(t.step().view.page?.applies).toBe(true));
+    act(() => void (left = t.step().mayLeave()));
     expect(left).toBe(false);
-    expect(u.step().view.notice).toBe('changed');
-    act(() => void (left = u.step().mayLeave()));
+    expect(t.step().view.notice).toBe('changed');
+    act(() => void (left = t.step().mayLeave()));
     expect(left).toBe(true);
   });
 });
