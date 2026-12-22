@@ -42,7 +42,7 @@ In the owner's words: "simplify the full stack + testing and eliminate dead code
 
 **Largest files.** Backend: intake/serializers.py 2,586 lines, intake/models.py 2,268, forms/services/derivations.py 2,152, intake/management/commands/seed_demo_data.py 2,108. Frontend: constants/copy.ts 3,159, constants/formText.ts 1,969, styles/global.css 1,919, pages/IntakeWizard.tsx 1,892, types/api.ts 1,704. Generator: build_form_107.py 3,061.
 
-**Complexity.** Ruff's C901 flags a function above 10; 29 non-test backend functions are above it. The worst: `validate_schema` (forms/schema.py) at 124, `save_means_answers` (intake/means_page.py) 31, `_resolve_parts` (forms/services/fill_resolver.py) 30, `waiver_gaps` (intake/fee_gaps.py) 28, `IntakeSessionViewSet.exemptions` 23, `IntakeSessionSerializer.update` 22. No complexity tool runs on the frontend.
+**Complexity.** Ruff's C901 flags a function above 10; 29 non-test backend functions are above it. The worst: `validate_schema` (forms/schema.py) at 124, `save_means_answers` (intake/means_page.py) 31, `_resolve_parts` (forms/services/fill_resolver.py) 30, `waiver_gaps` (intake/fee_gaps.py) 28, `IntakeSessionViewSet.exemptions` 23, `IntakeSessionSerializer.update` 22. No complexity check runs on the frontend. ESLint's built-in `complexity` rule, run once from the command line at 10 with no config change, flags 83 non-test functions in 59 files, 27 of them above 20; the worst are `saveCurrentStepData` in IntakeWizard.tsx (82), the debt rows' render in DebtsStep.tsx (62) and the `IntakeWizard` and `FormDashboard` components (47 each). ESLint also counts `&&`, `||`, `??` and `?:`, which JSX uses heavily, so its scores run higher than C901's and the two aren't compared.
 
 **Dead code is small.** A read-only recon on 2026-12-22 listed candidates in four areas, and a skeptic per area tried to prove each one still used. Confirmed dead: intake 7 items, forms 4, the rest of the backend with config and the generator tools 21, the frontend with E2E 18. Used only by tests: 4, 3, 8 and 3. The skeptics found 13 more that the finders missed, mostly comment-only scaffold files, settings nothing reads and MSW handlers that serve only dead client methods. By the finders' estimates everything removable comes to about 700 lines, under 1% of the code. Appendix A lists every item with its verdict.
 
@@ -108,7 +108,7 @@ These look unused and stay:
 
 ### 7.1 The CI batch
 
-One PR. It changes ci.yml, backend/requirements/test.txt, frontend/package.json's scripts and dev dependencies with frontend/package-lock.json, and pytest's settings in backend/pyproject.toml: no app code, and no test changes except the marker-list test below, if a hand-kept list is used.
+One PR. It changes ci.yml, backend/requirements/test.txt, frontend/package.json's scripts and dev dependencies with frontend/package-lock.json, and pytest's settings in backend/pyproject.toml: no app code, and no test changes except the marker-list test below, if a hand-kept list is used. It also carries this design and its own plan, since it branches from feat/step5-refactor.
 
 - **Run the backend tests in parallel** on the runner's 4 vCPUs. This is the one large lever: the coverage step is 36 to 56 of Backend Tests' 42 to 65 minutes. The parallel run must keep pytest-django's order in every process: plain db tests before transactional ones, because a transactional test's teardown empties the migrated rows (section 3). Two ways, the builder's choice:
 
@@ -199,9 +199,9 @@ A file the list misses goes to the area of its nearest named folder; the pass's 
 
 ### 8.2 Simpler code
 
-- How far it goes (answer 1): the C901 list and clear duplication, with tests added first wherever a worthwhile change touches behavior no test pins. No file splits. C901 covers the Python code, the backend and the generator tools; the frontend areas remove clear duplication only, and report line counts.
+- How far it goes (answer 1): the C901 list and clear duplication, with tests added first wherever a worthwhile change touches behavior no test pins. No file splits. The Python code, the backend and the generator tools, takes ruff's C901 list; the frontend takes ESLint's built-in `complexity` rule at 10, run from the command line with no config change (section 3). Neither list is a quota: a function is flattened where that is worthwhile, and the save-ordering code only as the bullets below allow.
 - The lenses, as `/simplify` names them: reuse an existing helper instead of a copy; flatten and split tangled functions; remove needless work; put logic at the right level.
-- Within an area: the C901 list first, then duplication.
+- Within an area: its complexity list first, then duplication.
 - No new libraries and no pattern the codebase doesn't already use (project rule 12). No rename or move of a name another area imports, except in the cross-area PR.
 - **Tests first.** Where a worthwhile change touches behavior no test pins, a test-only PR comes before the area's code PR. Its tests pass on the unchanged code and pin what the change could move; the code PR then leaves them unchanged (R1, R2). Its proof is R4's, with coverage the same or higher, and it removes nothing. The locked saves go first: `save_means_answers`, the `exemptions` action and `IntakeSessionSerializer.update`, each with Postgres tests in apps/intake/tests/test_session_lock.py (marker `postgres`) for every read and write the change could move across the lock. That file belongs to intake core, so lock tests for the forms and documents callers of `lock_session` also go in intake core's test-first PR, which merges before those areas' code PRs.
 - **Code that keeps an order.** Two kinds of code keep an order the local gates can't fully check:
@@ -254,7 +254,7 @@ CI is the full gate: the whole backend suite with coverage, the postgres leg, th
 
 - S1. CI: wall times before and after the CI batch, from the CI runs themselves, with identical collected tests and outcomes, and coverage no lower.
 - S2. Dead code: every item the skeptic confirmed dead, and every item of the four groups the owner ruled dead, is deleted or ruled kept, with evidence, and a fresh finder run at the end of pass 1 finds nothing new outside section 6.
-- S3. Simpler code: lines of code by area, and the count and worst score of Python functions above complexity 10, before and after each pass.
+- S3. Simpler code: lines of code by area, and the count and worst score of functions above complexity 10 (C901 for Python, ESLint's rule for the frontend), before and after each pass.
 - S4. Simpler tests: test lines and the backend suite's run time before and after, with coverage no lower.
 - S5. No change in function: code PRs leave assertions unchanged, except those R3 and 8.1 delete; generator outputs stay byte-identical, the 8 E2E journeys pass, and known_defects.json stays `[]`.
 - S6. CLAUDE.md matches the code after each pass.
@@ -274,6 +274,8 @@ The coordinator's calls, open to the owner's correction:
 
 Settled by the coordinator while writing this design, each open to the owner's correction:
 
+- The frontend's complexity list comes from ESLint's built-in `complexity` rule at 10, run from the command line with no config change; answer 1 named the C901 list, which covers only Python (section 3, 8.2, S3).
+- This design and the CI batch's plan reach develop with the CI batch's PR, which branches from feat/step5-refactor, as step 5-0b's design did with its first PR (7.1).
 - Unused settings stay (R6); DIG-652 lists them for the security batch.
 - Unused API endpoints stay, since an API client can call them (section 6).
 - Source-reading tests may follow a move, as long as they still find the same number of uses (R2).
@@ -281,7 +283,6 @@ Settled by the coordinator while writing this design, each open to the owner's c
 - What "coverage held" means, the frontend coverage provider, and the proof for E2E and generator tests (R4, 7.1).
 - How protected tests are recognized, and that a protected test outranks deleting the dead code it covers unless the owner ruled that code dead (R3, 8.3).
 - Locked saves and the browser's save ordering change only under a test that pins the order (8.2), and intake core's test-first PR takes every area's lock tests, since test_session_lock.py is its file (8.2).
-- C901 covers the Python code; the frontend areas remove clear duplication only, as answer 1 offered the C901 list (8.2, S3).
 - An alias of a live name is dead even when a test reads it: the test follows to the live name (8.1).
 - The DIG-571 fold goes in pass 2's cross-area PR, keeps each step's request body exactly and keeps each step's exported names and signatures (8.2).
 - Removing `count_exemptions` rewords the counsel-marked comment naming it, keeping the mark (8.1).
