@@ -10,7 +10,9 @@ print, so the second box never starts with words the first had room for.
 import pytest
 
 from apps.forms.services.explain_split import (
-    _fits_explain_1,
+    EXPLAIN_1,
+    TEMPLATE,
+    _fits,
     split_at_box,
     split_explain,
     split_into_boxes,
@@ -56,16 +58,16 @@ def test_the_split_keeps_every_word_and_breaks_only_at_a_space(text):
 def test_explain_1_holds_the_longest_run_of_words_that_fits_at_6_pt(text):
     first, second = split_explain(text)
 
-    assert _fits_explain_1(first)
+    assert _fits(first, TEMPLATE, EXPLAIN_1)
     if second:
         next_word = second.split(" ")[0]
         one_more = f"{first} {next_word}" if first else next_word
-        assert not _fits_explain_1(one_more)
+        assert not _fits(one_more, TEMPLATE, EXPLAIN_1)
 
 
 def test_a_first_word_too_wide_for_explain_1_leaves_it_blank():
     text = "Supercalifragilisticexpialidocious and more"
-    assert not _fits_explain_1("Supercalifragilisticexpialidocious")
+    assert not _fits("Supercalifragilisticexpialidocious", TEMPLATE, EXPLAIN_1)
 
     assert split_explain(text) == ("", text)
 

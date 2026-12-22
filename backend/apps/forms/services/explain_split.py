@@ -29,11 +29,6 @@ def _fits(text: str, template: str, box: str) -> bool:
     return fit(widget, template, printed) is not None
 
 
-def _fits_explain_1(text: str) -> bool:
-    """The text prints in Explain1, letters and size alike, down to 6 pt (check()'s own test)."""
-    return _fits(text, TEMPLATE, EXPLAIN_1)
-
-
 def split_at_box(text: str, template: str, box: str) -> tuple[str, str]:
     """The box takes the longest run of whole leading words that fits it, letters and size
     alike, down to 6 pt or a too-short box's own size (R3; check()'s own test, text_fit.fit); the

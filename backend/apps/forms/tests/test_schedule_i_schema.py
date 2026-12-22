@@ -548,7 +548,6 @@ YOUR_BOXES = {
     "Employers Zip debtor 1": "60601",
     "Time employed Debtor 1@1:T28": "6 years",
 }
-YOUR_EMPLOYER_BOXES = tuple(YOUR_BOXES)[2:]
 SPOUSE_JOB = {
     "spouse_employment_status": "employed",
     "spouse_occupation": "Tutor",
@@ -569,7 +568,6 @@ SPOUSE_BOXES = {
     "Employers Zip debtor 2": "60606",
     "Time employed Debtor 1@1:T29": "2 years",
 }
-SPOUSE_EMPLOYER_BOXES = tuple(SPOUSE_BOXES)[2:]
 # Every line 1 box, both columns, and the third street line, which DigniFi never asks (4c-R9).
 LINE_1_BOXES = (
     *YOUR_BOXES,
