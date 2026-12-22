@@ -99,6 +99,7 @@ IMG_0487.jpg
 .remember/
 .antigravity/
 .mimocode/
+.github/agents/
 
 # claude-mem auto-generated activity stubs (root CLAUDE.md is tracked separately)
 backend/**/CLAUDE.md
