@@ -40,7 +40,7 @@
 
 **Local runs.** Local runs are native: never compose and never a local E2E.
 
-- Read the 1-minute load first (`sysctl -n vm.loadavg`). Above 10, use `-n 2` for pytest and `--maxWorkers=2` for vitest. Run tests under `nice -n 10`.
+- Read the 1-minute load first (`sysctl -n vm.loadavg`). Above 10, use `-n 2` for pytest and `--maxWorkers=2` for vitest. Run tests under `nice -n 10`. An agent's gate 2 has its own rule (Template 1).
 - The area's full run takes about 10 minutes at `-n 4`, longer than a foreground shell call may last. So the coordinator runs it in the background, and the agent runs only the quick gates.
 
 **Git and pre-commit.**
@@ -209,11 +209,11 @@ Not approved here, so the coordinator stops and asks first: a WorktreeCreate hoo
   - `cd "$COORD" && /opt/local/bin/git for-each-ref --format='%(refname) %(objectname)' refs/heads refs/stash > "$PROOF/repo-before.txt"`.
   - `cd "$COORD" && /opt/local/bin/git worktree list >> "$PROOF/repo-before.txt"`.
 - [ ] **Step 3: Run the agent.** Run one agent through a one-agent workflow: model `sonnet`, label `pilot:forms-dead-code`, the report schema above, and a prompt that opens "Read `<brief path>` first; it is your requirements."
-  - Expected: status DONE, a commit SHA, every gate passed and a PR URL.
+  - Expected: status DONE, a commit SHA, every gate passed (or gate 2 reported as not run, under its own rule) and a PR URL.
   - Save the report to `$PROOF/agent-report.json`, record the workflow's wall time, and set `$HEAD` to the commit.
 - [ ] **Step 4: Compare the state** (Review Focus 1).
   - `cd "$COORD" && /opt/local/bin/git rev-parse HEAD` prints the SHA Step 2 recorded, and `cd "$COORD" && /opt/local/bin/git status --porcelain` prints what coord-status.txt holds.
-  - Write the two commands of Step 2's last bullets to `$PROOF/repo-after.txt`, then `diff "$PROOF/repo-before.txt" "$PROOF/repo-after.txt"`. Expected: only the unit's branch line and the unit's worktree line differ, both now naming `$HEAD`.
+  - Write the two commands of Step 2's last bullets to `$PROOF/repo-after.txt`, then `/usr/bin/diff "$PROOF/repo-before.txt" "$PROOF/repo-after.txt"`. Expected: only the unit's branch line and the unit's worktree line differ, both now naming `$HEAD`.
   - Any other difference: stop and look before anything else. A branch or stash entry another session made is not the agent's.
 - [ ] **Step 5: Take over a refused step, if any.** If the report lists a refused push or `gh pr create`, the coordinator runs it from `$UNIT`, as approved:
 
@@ -232,6 +232,7 @@ Not approved here, so the coordinator stops and asks first: a WorktreeCreate hoo
 - [ ] **Step 7: Start the area's full tests in the background.** Read the load first; above 10, use `-n 2`. Run `cd "$UNIT/backend" && . "$PROOF/env.sh" && nice -n 10 "$PY" -m pytest apps/forms -n 4 --dist load -q > "$PROOF/forms-area.log" 2>&1` with `run_in_background`, and record the start time.
   - Expected when it ends: 0 failed and 0 errors, and its passed and skipped counts add up to the number of apps.forms cases in develop's CI junit.xml (11,876 at 28221d76).
   - Record the summary line and the wall time in the ledger. Task 8 Step 4 waits for it.
+  - If the agent reported gate 2 as not run, run gate 2 after the area's tests, in the background and with no `gtimeout`: `cd "$UNIT/backend" && . "$PROOF/env.sh" && nice -n 10 "$PY" -m pytest -m "not slow" -n 4 --dist load -q > "$PROOF/coord-gate2.log" 2>&1` with `run_in_background`, and `-n 2` above a load of 10. Expected: the summary recorded at `$BASE`. It must pass before the PR is marked ready.
 - [ ] **Step 8:** Comment on DIG-659 with the PR's link.
 
 ### Task 4 (optional): The `/batch` trial (P2)
@@ -271,7 +272,7 @@ Runs while Task 3's CI run is going.
 
 - [ ] **Step 1: Make the throwaway worktree and record what `/simplify` would diff against.**
   - `cd "$COORD" && /opt/local/bin/git worktree add --detach "$TRIAL" origin/develop`.
-  - `/simplify` diffs against origin/HEAD. Record `cd "$COORD" && /opt/local/bin/git symbolic-ref refs/remotes/origin/HEAD` (expected `refs/remotes/origin/main`) and `cd "$COORD" && /opt/local/bin/git diff --stat origin/main origin/develop`.
+  - This plan assumed `/simplify` diffs against origin/HEAD. The trial found that it diffs against the branch's upstream, else local `main`, else `HEAD~1` (design 9.10, P3). Record `cd "$COORD" && /opt/local/bin/git symbolic-ref refs/remotes/origin/HEAD` (expected `refs/remotes/origin/main`) and `cd "$COORD" && /opt/local/bin/git diff --stat origin/main origin/develop`.
   - When this plan was written, main lacked six of develop's files, and explain_split.py was not one of them. So a finding about explain_split.py shows that `/simplify` read the path itself, not a diff. Record the list as it stands at run time.
 - [ ] **Step 2: Switch the session into it** with EnterWorktree (path `$TRIAL`), so `/simplify` and its own agents run there.
   - Expected: `pwd` prints `$TRIAL`. If not, stop without invoking `/simplify`.
@@ -289,7 +290,7 @@ Runs while Task 3's CI run is going.
 - [ ] **Step 6: Write P3's answer** in `$PROOF/simplify-trial.md`:
   - "whole file" or "diff only";
   - if diff only, what 7.2 says pass 2 does instead: read whole files itself and run `/simplify` on its own diff;
-  - the origin/HEAD finding.
+  - what it diffs against when given no target.
 
 ### Task 6: Frontend dependencies on the external drive (P4)
 
@@ -416,6 +417,8 @@ You are one agent working one unit of the step 5 refactor (design: docs/superpow
 - Worktree: <UNIT>, on branch <branch>, cut from develop at <BASE>.
 - Your shell starts somewhere else, and `cd` does not carry from one command to the next. Start EVERY command with `cd <UNIT> && ` (or `cd <UNIT>/backend && `), and give every file tool an absolute path under <UNIT>. Never read or write another worktree or checkout.
 - Git: /opt/local/bin/git only, one git command per call, after the `cd`.
+- `sed` here is GNU sed: edit in place with `sed -i`, with nothing after the `-i`.
+- Compare files with `/usr/bin/diff` or `/usr/bin/cmp`: a command hook rewrites a bare `diff`, and the rewritten one has reported two different files as identical.
 - First: `mkdir -p <UNIT>/backend/logs`.
 
 ## The changes
@@ -430,10 +433,12 @@ Nothing else changes: don't reformat, reorder or tidy anything near them.
 
 ## Gates
 
-Check the 1-minute load first (`sysctl -n vm.loadavg`); above 10, use `-n 2` instead of `-n 4`. Give each gate's shell call a 600000 ms timeout: the default stops a call after 2 minutes. All must pass before you commit. Each expected line below is what the coordinator recorded at <BASE> before you started.
+Give each gate's shell call a 600000 ms timeout: the default stops a call after 2 minutes. Gates 1, 3, 4 and 5 must pass before you commit, and gate 2 too unless it is not run under its own rule below. Each expected line below is what the coordinator recorded at <BASE> before you started.
 
-1. `cd <UNIT>/backend && . <PROOF>/env.sh && nice -n 10 <PY> -m pytest <the touched test files> -q`: <the summary recorded at BASE>.
-2. `cd <UNIT>/backend && . <PROOF>/env.sh && nice -n 10 <PY> -m pytest -m "not slow" -n 4 --dist load -q`: <the summary recorded at BASE>, 0 failed, 0 errors.
+A pytest run's tail can end with a library warning, and gate 2 counts about 1,600 warnings, so the summary line could be lost: gates 1 and 2 each write their output to a file and print only the exit status and the summary line. Report those two lines for each.
+
+1. `cd <UNIT>/backend && . <PROOF>/env.sh && nice -n 10 <PY> -m pytest <each touched test file, written out> -q > <PROOF>/agent-gate1.log 2>&1; echo "exit=$?"; /usr/bin/grep -E '[0-9]+ (passed|failed|error)' <PROOF>/agent-gate1.log | tail -1`: `exit=0` and <the summary recorded at BASE>. Write the paths out: zsh doesn't split one variable holding several.
+2. First read the 1-minute load (`sysctl -n vm.loadavg`). If it is above 10, don't run gate 2: report it as not run, with the load, and go on to gate 3. Otherwise run `cd <UNIT>/backend && . <PROOF>/env.sh && /opt/local/bin/gtimeout 540 nice -n 10 <PY> -m pytest -m "not slow" -n 4 --dist load -q > <PROOF>/agent-gate2.log 2>&1; echo "exit=$?"; /usr/bin/grep -E '[0-9]+ (passed|failed|error)' <PROOF>/agent-gate2.log | tail -1`: `exit=0` and <the summary recorded at BASE>, 0 failed, 0 errors. `gtimeout 540` stops it at 9 minutes, inside the call's 10. `exit=124` means it ran out of time: don't run it again; report it as not run, with the time it ran, and go on to gate 3. Gate 2 not run never stops the commit, the push or the draft PR: the coordinator runs it, and it must pass before the PR is marked ready.
 3. `cd <UNIT>/backend && . <PROOF>/env.sh && <PY> manage.py check --settings=config.settings.test`: <the output recorded at BASE>.
 4. `cd <UNIT> && uvx ruff@0.8.5 check backend/`: "All checks passed!".
 5. `cd <UNIT> && PRE_COMMIT_HOME=<PROOF>/pre-commit uvx pre-commit run --files <each changed file that still exists>`: every hook Passed or Skipped, and no file changed.
