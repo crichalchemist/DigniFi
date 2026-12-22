@@ -79,7 +79,8 @@ jobs:
         # --cov-fail-under floors coverage (currently ~95%) so it can't silently regress.
         # -rs lists each skipped test with its reason, so a real-JVM contract test that
         # skips (no `java` on the runner) shows in the log instead of passing quietly.
-        run: pytest --cov=apps --cov=config --cov-fail-under=90 --tb=short -q -rs
+        # junit.xml and coverage.xml keep the results as files, so runs can be compared.
+        run: pytest --cov=apps --cov=config --cov-fail-under=90 --cov-report=term --cov-report=xml:coverage.xml --junitxml=junit.xml --tb=short -q -rs
 
       - name: Run the Postgres-only tests
         working-directory: backend
@@ -88,7 +89,18 @@ jobs:
         # service. -rs shows any that skip.
         env:
           DJANGO_SETTINGS_MODULE: config.settings.test_postgres
-        run: pytest -m postgres --tb=short -q -rs
+        run: pytest -m postgres --junitxml=junit-postgres.xml --tb=short -q -rs
+
+      - name: Upload test results
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          # The attempt number gives a re-run's results a name of their own.
+          name: backend-results-${{ github.run_attempt }}
+          path: |
+            backend/junit.xml
+            backend/junit-postgres.xml
+            backend/coverage.xml
 
   security-scan:
     name: Security Scan
