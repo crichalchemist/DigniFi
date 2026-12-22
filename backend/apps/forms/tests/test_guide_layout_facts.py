@@ -21,7 +21,6 @@ from apps.intake.tests.test_petition_frontend_copy import (
     FRONTEND,
     PDFS,
     _page_words,
-    _record_body,  # noqa: F401  (R-27's import list names it)
     _string_record,
 )
 
