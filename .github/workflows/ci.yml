@@ -6,6 +6,12 @@ on:
   pull_request:
     branches: [develop, main, prod]
 
+# A pull request's newer run cancels its older one. A push gets a group of its own,
+# so a push to develop, main or prod is never cancelled or held behind another run.
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event_name == 'pull_request' && github.event.pull_request.number || github.run_id }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
 env:
   PYTHON_VERSION: "3.11"
   NODE_VERSION: "20"
@@ -30,6 +36,62 @@ jobs:
 
   backend-test:
     name: Backend Tests
+    runs-on: ubuntu-latest
+
+    env:
+      DATABASE_URL: postgres://dignifi:dignifi@localhost:5432/dignifi_test
+      DJANGO_SETTINGS_MODULE: config.settings.test
+      DJANGO_SECRET_KEY: ci-test-secret-key-not-for-production
+      # Must be a real Fernet key (32 url-safe base64 bytes) — encrypted_model_fields
+      # validates it at import. CI-only; encrypts nothing but synthetic test data.
+      FIELD_ENCRYPTION_KEY: U9HKckkKBeT8wag2jMcOx2Cez2M2jtvNG4qxSHuYcAo=
+      DEBUG: "True"
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: ${{ env.PYTHON_VERSION }}
+          cache: pip
+          cache-dependency-path: backend/requirements/test.txt
+
+      - name: Install Tesseract
+        run: sudo apt-get update && sudo apt-get install -y tesseract-ocr tesseract-ocr-eng
+
+      - name: Install dependencies
+        run: pip install -r backend/requirements/test.txt
+
+      - name: Create logs directory
+        run: mkdir -p backend/logs
+
+      - name: Run tests with coverage
+        working-directory: backend
+        # --cov-fail-under floors coverage (currently ~95%) so it can't silently regress.
+        # -rs lists each skipped test with its reason, so a real-JVM contract test that
+        # skips (no `java` on the runner) shows in the log instead of passing quietly.
+        # junit.xml and coverage.xml keep the results as files, so runs can be compared.
+        # -n auto starts one worker per vCPU (xdist counts physical cores instead if
+        # psutil is ever installed). --dist load hands each worker its tests in
+        # collection order, so each worker keeps pytest-django's order: plain db tests
+        # before transactional ones, whose teardown empties the migrated rows. That is
+        # how the pinned xdist 3.9.0 schedules, not a promise of its docs: before
+        # upgrading it, compare a parallel run's results with a serial run's again.
+        # Never use loadfile, loadscope or worksteal, which break that order.
+        run: pytest -n auto --dist load --cov=apps --cov=config --cov-fail-under=90 --cov-report=term --cov-report=xml:coverage.xml --junitxml=junit.xml --tb=short -q -rs
+
+      - name: Upload test results
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          # The attempt number gives a re-run's results a name of their own.
+          name: backend-results-${{ github.run_attempt }}
+          path: |
+            backend/junit.xml
+            backend/coverage.xml
+
+  backend-postgres:
+    name: Backend Postgres Tests
     runs-on: ubuntu-latest
 
     services:
@@ -65,30 +127,28 @@ jobs:
           cache: pip
           cache-dependency-path: backend/requirements/test.txt
 
-      - name: Install Tesseract
-        run: sudo apt-get update && sudo apt-get install -y tesseract-ocr tesseract-ocr-eng
-
       - name: Install dependencies
         run: pip install -r backend/requirements/test.txt
 
       - name: Create logs directory
         run: mkdir -p backend/logs
 
-      - name: Run tests with coverage
-        working-directory: backend
-        # --cov-fail-under floors coverage (currently ~95%) so it can't silently regress.
-        # -rs lists each skipped test with its reason, so a real-JVM contract test that
-        # skips (no `java` on the runner) shows in the log instead of passing quietly.
-        run: pytest --cov=apps --cov=config --cov-fail-under=90 --tb=short -q -rs
-
       - name: Run the Postgres-only tests
         working-directory: backend
         # select_for_update does nothing on sqlite, so the tests that prove one save at a
-        # time on a session (DIG-188) skip above and run here, against the job's Postgres
-        # service. -rs shows any that skip.
+        # time on a session (DIG-188) skip in Backend Tests and run here, against the job's
+        # Postgres service. -rs shows any that skip.
         env:
           DJANGO_SETTINGS_MODULE: config.settings.test_postgres
-        run: pytest -m postgres --tb=short -q -rs
+        run: pytest -m postgres --junitxml=junit-postgres.xml --tb=short -q -rs
+
+      - name: Upload test results
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          # The attempt number gives a re-run's results a name of their own.
+          name: backend-postgres-results-${{ github.run_attempt }}
+          path: backend/junit-postgres.xml
 
   security-scan:
     name: Security Scan
@@ -167,11 +227,31 @@ jobs:
         working-directory: frontend
         run: npm test
 
+  frontend-typecheck:
+    name: Frontend Type Check
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+
+      - name: Install dependencies
+        working-directory: frontend
+        run: npm ci
+
+      - name: Type-check, as the Heroku build does
+        working-directory: frontend
+        run: npx tsc -b
+
   e2e-test:
     name: E2E Tests (Playwright)
     # Playwright can't install Chromium on ubuntu-latest's Ubuntu 26.04 image.
     runs-on: ubuntu-24.04
-    needs: [backend-test, frontend-test]
+    needs: [backend-test, backend-postgres, frontend-test]
 
     services:
       postgres:
