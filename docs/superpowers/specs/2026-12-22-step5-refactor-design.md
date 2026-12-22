@@ -49,7 +49,7 @@ In the owner's words: "simplify the full stack + testing and eliminate dead code
 **CI** (.github/workflows/ci.yml). The last 12 runs took 47.9 to 70.3 minutes, median 49.7. The critical path is Backend Tests (42.0 to 64.7 minutes, median 44.6), then E2E (4.4 to 6.2), which starts only when the backend tests end. Inside Backend Tests:
 
 - one pytest process with `--cov` (floor 90%) on SQLite runs 15,469 tests in 35.7 to 55.8 minutes, on a runner documented at 4 vCPUs;
-- a second process runs the 84 postgres-marked tests against Postgres in 5.1 to 8.3 minutes, mostly spent collecting and deselecting the other 15,469;
+- a second process runs the 84 postgres-marked tests against Postgres in 5.1 to 8.3 minutes. Collecting and deselecting the other 15,469 takes under 5 seconds of that and setting up the test database about 14; the 84 tests take the rest (run 50943619762, read while planning the CI batch);
 - all setup together (containers, apt, pip with its cache) takes about a minute.
 
 Run times are bimodal: about 36 or about 55 minutes of pytest for the same tests, which points at the runner's hardware rather than the code. Frontend Tests (4.2 to 7.1 minutes), both lints and the security scan run in parallel and never set the wall time. There is no concurrency group, so a superseded push still runs to the end, and every merge to develop runs CI again. Promoting develop to main reruns the whole CI on a commit that already passed on develop. No CI step runs the TypeScript compiler: `tsc -b` runs only in the Heroku build (Dockerfile.heroku), so a type error first shows up at deploy (DIG-651). It passes today: `tsc -b --force` at d2ca6cf8 exits 0 with no errors. The ruleset blocks only deletion and force-push; no status check is required.
@@ -117,7 +117,7 @@ One PR. It changes ci.yml, backend/requirements/test.txt, frontend/package.json'
 
   Use the second if xdist's runs differ at all.
 
-- **Stop the postgres leg collecting the whole suite.** Run it as its own job beside the main one, or cut its collection another way, as long as the same 84 tests run and a postgres-marked test added in any file later is still picked up. A hand-kept file list is allowed only with a test that checks it against the markers.
+- **Take the postgres leg off the critical path.** Run it as its own job beside the main one, or cut its collection another way, as long as the same 84 tests run and a postgres-marked test added in any file later is still picked up. Its collection takes under 5 seconds (section 3), so a job of its own is the change that counts. A hand-kept file list is allowed only with a test that checks it against the markers.
 - **Cancel superseded runs on pull requests:** a concurrency group per PR with cancel-in-progress. Pushes to develop, main and prod are never cancelled.
 - **Add the type check the Heroku build runs** (`tsc -b`) as a CI job, so a type error fails CI instead of the deploy (DIG-651). It passes at d2ca6cf8; if a later develop fails it, the fixes go in their own PR before the check is switched on, and each fix must leave the built JavaScript's behavior unchanged.
 - **Add the frontend coverage provider** (`@vitest/coverage-v8`, which vitest.config.ts already names) as a dev dependency, so test PRs can measure frontend coverage (R4). CI's frontend job doesn't start running coverage.
@@ -126,7 +126,7 @@ The CI batch adds at most two dev dependencies, pytest-xdist if chosen and `@vit
 
 Considered and left out: more caching, since setup takes about a minute in total; dropping coverage on PRs, which would weaken the gate; skipping the rerun when main is fast-forwarded to a commit that passed on develop, since promotions are rare and main's own run is what people running DigniFi themselves look at; type-checking the E2E files, which no tsconfig includes and which may need fixes first (DIG-132).
 
-Proof, in the PR body: on one commit, the old run and the new run collect identical test IDs (sorted `pytest --collect-only -q` output, and vitest's file list), report identical outcomes (passed, failed, skipped with the same reasons, xfailed), and coverage is equal or higher. Report the wall times of the CI runs before and after. No target is promised.
+Proof, in the PR body: the old run and the new run test the same code, on two commits of the PR that differ only in CI and dependency files, with develop unchanged between them. They report identical test IDs (in their JUnit files, and vitest's file list) and identical outcomes (passed, failed, skipped with the same reasons, xfailed), and coverage is equal or higher. The JUnit files stand in for sorted `pytest --collect-only -q` output, since `--collect-only` turns xdist off. Report the wall times of the CI runs before and after. No target is promised.
 
 ### 7.2 The pilot
 
@@ -264,7 +264,6 @@ CI is the full gate: the whole backend suite with coverage, the postgres leg, th
 The coordinator's calls, open to the owner's correction:
 
 - pytest-xdist or matrix shards, within 7.1's rules.
-- How to cut the postgres leg's collection (7.1).
 - The pilot unit, by 7.2's criteria.
 - The final area split and the order of areas within a pass (7.4).
 - Which changes count as worthwhile enough for a test-first PR, the locked saves aside (8.2).
@@ -288,6 +287,7 @@ Settled by the coordinator while writing this design, each open to the owner's c
 - Removing `count_exemptions` rewords the counsel-marked comment naming it, keeping the mark (8.1).
 - The providers' unused `classify` methods go in pass 1: the owner's own cleanup ticket DIG-39 asks for it.
 - develop stays open to other work during the refactor, with re-proof after a rebase (9.7).
+- Settled while planning the CI batch: the postgres leg runs as its own job and keeps its whole collection, which takes under 5 seconds (section 3, 7.1); the CI batch's proof compares JUnit files from two commits that differ only in CI and dependency files (7.1).
 
 ## 12. The owner's answers (2026-12-22)
 
