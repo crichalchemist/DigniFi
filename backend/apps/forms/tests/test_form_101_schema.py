@@ -610,10 +610,6 @@ def test_every_radio_prints_neither_state_for_an_absent_key(session, key, label,
     assert _petition(session)[name] == yes
 
 
-def _boxes(*labels):
-    return {label: _box(label) for label in labels}
-
-
 # A single-box group: the answers it needs first, its key, each value → the labels it ticks.
 SINGLE_BOX_GROUPS = {
     "line_6": (
