@@ -38,21 +38,6 @@ jobs:
     name: Backend Tests
     runs-on: ubuntu-latest
 
-    services:
-      postgres:
-        image: postgres:15-alpine
-        env:
-          POSTGRES_USER: dignifi
-          POSTGRES_PASSWORD: dignifi
-          POSTGRES_DB: dignifi_test
-        ports:
-          - 5432:5432
-        options: >-
-          --health-cmd pg_isready
-          --health-interval 10s
-          --health-timeout 5s
-          --health-retries 5
-
     env:
       DATABASE_URL: postgres://dignifi:dignifi@localhost:5432/dignifi_test
       DJANGO_SETTINGS_MODULE: config.settings.test
@@ -86,16 +71,11 @@ jobs:
         # -rs lists each skipped test with its reason, so a real-JVM contract test that
         # skips (no `java` on the runner) shows in the log instead of passing quietly.
         # junit.xml and coverage.xml keep the results as files, so runs can be compared.
-        run: pytest --cov=apps --cov=config --cov-fail-under=90 --cov-report=term --cov-report=xml:coverage.xml --junitxml=junit.xml --tb=short -q -rs
-
-      - name: Run the Postgres-only tests
-        working-directory: backend
-        # select_for_update does nothing on sqlite, so the tests that prove one save at a
-        # time on a session (DIG-188) skip above and run here, against the job's Postgres
-        # service. -rs shows any that skip.
-        env:
-          DJANGO_SETTINGS_MODULE: config.settings.test_postgres
-        run: pytest -m postgres --junitxml=junit-postgres.xml --tb=short -q -rs
+        # -n auto starts one worker per vCPU. --dist load hands each worker its tests in
+        # collection order, so each worker keeps pytest-django's order: plain db tests
+        # before transactional ones, whose teardown empties the migrated rows. Never use
+        # loadfile, loadscope or worksteal, which break that order.
+        run: pytest -n auto --dist load --cov=apps --cov=config --cov-fail-under=90 --cov-report=term --cov-report=xml:coverage.xml --junitxml=junit.xml --tb=short -q -rs
 
       - name: Upload test results
         if: always()
@@ -105,8 +85,67 @@ jobs:
           name: backend-results-${{ github.run_attempt }}
           path: |
             backend/junit.xml
-            backend/junit-postgres.xml
             backend/coverage.xml
+
+  backend-postgres:
+    name: Backend Postgres Tests
+    runs-on: ubuntu-latest
+
+    services:
+      postgres:
+        image: postgres:15-alpine
+        env:
+          POSTGRES_USER: dignifi
+          POSTGRES_PASSWORD: dignifi
+          POSTGRES_DB: dignifi_test
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd pg_isready
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 5
+
+    env:
+      DATABASE_URL: postgres://dignifi:dignifi@localhost:5432/dignifi_test
+      DJANGO_SETTINGS_MODULE: config.settings.test
+      DJANGO_SECRET_KEY: ci-test-secret-key-not-for-production
+      # Must be a real Fernet key (32 url-safe base64 bytes) — encrypted_model_fields
+      # validates it at import. CI-only; encrypts nothing but synthetic test data.
+      FIELD_ENCRYPTION_KEY: U9HKckkKBeT8wag2jMcOx2Cez2M2jtvNG4qxSHuYcAo=
+      DEBUG: "True"
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: ${{ env.PYTHON_VERSION }}
+          cache: pip
+          cache-dependency-path: backend/requirements/test.txt
+
+      - name: Install dependencies
+        run: pip install -r backend/requirements/test.txt
+
+      - name: Create logs directory
+        run: mkdir -p backend/logs
+
+      - name: Run the Postgres-only tests
+        working-directory: backend
+        # select_for_update does nothing on sqlite, so the tests that prove one save at a
+        # time on a session (DIG-188) skip in Backend Tests and run here, against the job's
+        # Postgres service. -rs shows any that skip.
+        env:
+          DJANGO_SETTINGS_MODULE: config.settings.test_postgres
+        run: pytest -m postgres --junitxml=junit-postgres.xml --tb=short -q -rs
+
+      - name: Upload test results
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          # The attempt number gives a re-run's results a name of their own.
+          name: backend-postgres-results-${{ github.run_attempt }}
+          path: backend/junit-postgres.xml
 
   security-scan:
     name: Security Scan
@@ -209,7 +248,7 @@ jobs:
     name: E2E Tests (Playwright)
     # Playwright can't install Chromium on ubuntu-latest's Ubuntu 26.04 image.
     runs-on: ubuntu-24.04
-    needs: [backend-test, frontend-test]
+    needs: [backend-test, backend-postgres, frontend-test]
 
     services:
       postgres:
