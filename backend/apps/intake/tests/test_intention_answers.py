@@ -366,3 +366,34 @@ def test_the_builder_stores_what_a_save_would(filer):
         "secured": {str(debt.pk): {"intention": "retain_redeem"}},
         "leases": {},
     }
+
+
+def test_a_top_key_form_108_doesnt_ask_changes_nothing(filer):
+    # A save that stored half of a refused body would keep a choice the filer was told failed.
+    _, session = filer
+    debt = _secured(session, creditor_name="Demo Auto Finance")
+    record = IntentionAnswers(session=session)
+    with pytest.raises(KeyError, match="other"):
+        record.merge(
+            {"secured": {str(debt.pk): {"intention": "surrender"}}, "other": {}},
+            {debt.pk},
+            set(),
+        )
+    assert record.get_answers() == {}
+    assert record.answered_on is None
+
+
+def test_a_save_replies_with_the_plan_choice_it_just_stored(filer):
+    # The wizard keeps the reply as the saved copy, so a reply read from before the save
+    # would show the filer their choice gone or unchanged.
+    client, session = filer
+    debt = _secured(session, creditor_name="Demo Auto Finance")
+    key = str(debt.pk)
+    first = _patch(client, session, {"secured": {key: {"intention": "surrender"}}})
+    assert first.status_code == 200
+    assert first.json()["intention_answers"]["secured"][key] == {"intention": "surrender"}
+
+    second = _patch(client, session, {"secured": {key: {"intention": "retain_redeem"}}})
+
+    assert second.status_code == 200
+    assert second.json()["intention_answers"]["secured"][key] == {"intention": "retain_redeem"}

@@ -295,3 +295,27 @@ def test_a_text_the_limits_file_leaves_out_is_improperly_configured(settings, tm
     settings.FORM_SCHEMAS_DIRECTORY = tmp_path
     with pytest.raises(ImproperlyConfigured, match="line_13_text"):
         _read_schedule_i_limits()
+
+
+def test_an_answer_the_record_doesnt_ask_changes_nothing(filer):
+    # A save that stored half of a refused body would keep answers the filer was told failed.
+    _, session = filer
+    record = ScheduleIAnswers(session=session)
+    with pytest.raises(KeyError, match="employer"):
+        record.merge({"line_13_answer": "no", "employer": "x"})
+    assert record.get_answers() == {}
+    assert record.answered_on is None
+
+
+def test_a_save_replies_with_the_schedule_i_answers_it_just_stored(filer):
+    # The wizard keeps the reply as the saved copy, so a reply read from before the save
+    # would show the filer their answer gone or unchanged.
+    client, session = filer
+    first = _patch(client, session, {"line_13_answer": "no"})
+    assert first.status_code == 200
+    assert first.json()["schedule_i_answers"]["line_13_answer"] == "no"
+
+    second = _patch(client, session, {"line_13_answer": "yes"})
+
+    assert second.status_code == 200
+    assert second.json()["schedule_i_answers"]["line_13_answer"] == "yes"
