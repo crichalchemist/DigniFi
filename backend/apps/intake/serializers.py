@@ -9,7 +9,6 @@ import json
 import re
 from decimal import Decimal
 
-from django.contrib.auth import get_user_model
 from rest_framework import serializers
 
 from apps.districts.counties import ILND_COUNTIES
@@ -79,8 +78,6 @@ from .models import (
     ScheduleIAnswers,
     SpouseIncome,
 )
-
-User = get_user_model()
 
 
 class DebtorInfoSerializer(serializers.ModelSerializer):

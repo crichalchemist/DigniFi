@@ -16,7 +16,6 @@ import pytest
 from django.conf import settings
 from rest_framework import status
 
-from apps.forms import registry
 from apps.forms.field_index import load_index
 from apps.forms.models import GeneratedForm
 from apps.forms.registry import PreconditionMissing, build_field_values, build_parts
@@ -25,6 +24,7 @@ from apps.forms.services.derivations import DERIVATIONS
 from apps.forms.services.fill_resolver import resolve
 from apps.forms.services.pdf_filler import ValueTooLong
 from apps.forms.tests.test_filing_fee_forms import WAIVER
+from apps.intake import fee_gaps
 from apps.intake.models import FilingFee, IntakeSession
 from apps.intake.tests.builders import default_installments
 
@@ -321,14 +321,14 @@ def test_a_typed_zero_prints_0_00_and_a_blank_amount_holds_103b_back(session):
     assert zero["undefined_31"] == "0.00"
 
     blank = _store(session, **{**YES["paid_anyone_answer"], "paid_amount": ""})
-    assert _refused("form_103b", blank) == (registry.WAIVER_GAP_L17_AMOUNT, STEP, None)
+    assert _refused("form_103b", blank) == (fee_gaps.WAIVER_GAP_L17_AMOUNT, STEP, None)
 
 
 @pytest.mark.parametrize("name", GAPS)
 def test_each_gap_refuses_103b_in_its_own_words(session, name):
     session = _store(session, **GAPS[name])
 
-    assert _refused("form_103b", session) == (getattr(registry, name), STEP, None)
+    assert _refused("form_103b", session) == (getattr(fee_gaps, name), STEP, None)
 
 
 def test_the_first_open_gap_refuses_103b_in_the_forms_order(session):
@@ -355,7 +355,7 @@ def test_the_first_open_gap_refuses_103b_in_the_forms_order(session):
     for answers, name in steps:
         walked.update(answers)
         assert _refused("form_103b", _store(session, **walked)) == (
-            getattr(registry, name),
+            getattr(fee_gaps, name),
             STEP,
             None,
         ), name

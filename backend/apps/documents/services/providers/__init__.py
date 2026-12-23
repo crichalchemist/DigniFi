@@ -7,9 +7,3 @@ Import them lazily where used:
 ``from apps.documents.services.providers.gemini import GeminiProvider``
 ``from apps.documents.services.providers.openai_provider import OpenAIProvider``.
 """
-
-from .base import BaseOCRProvider
-
-__all__ = [
-    "BaseOCRProvider",
-]

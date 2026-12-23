@@ -31,11 +31,6 @@ class GeminiProvider(BaseOCRProvider):
             http_options=types.HttpOptions(timeout=int(timeout * 1000), base_url=base_url),
         )
 
-    def classify(self, image_data: bytes, prompt: str) -> str:
-        if image_data:
-            return self._vision([image_data], prompt)
-        return self._text(prompt)
-
     def extract(
         self, images: list[bytes], prompt: str, *, deadline: "Deadline | None" = None
     ) -> str:

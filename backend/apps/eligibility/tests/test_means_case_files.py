@@ -18,7 +18,6 @@ from apps.eligibility.means_lines import (
     slot_candidates,
 )
 
-D = Decimal
 FRONTEND_SRC = settings.BASE_DIR.parent / "frontend" / "src"
 CASE_DIR = FRONTEND_SRC / "pages" / "meansTest"
 NAMES = ("meansRowsCases.json", "meansProductCases.json", "meansRebuttalCases.json")
@@ -35,7 +34,7 @@ ROWS, PRODUCTS, REBUTTALS = (_cases(name) for name in NAMES)
 
 
 def _amount(text):
-    return None if text is None else D(text)
+    return None if text is None else Decimal(text)
 
 
 def _inputs(case):
@@ -60,7 +59,7 @@ def _inputs(case):
     )
     choice = case["vehicle_choice"]
     return MeansInputs(
-        line_1=D("0.00"),
+        line_1=Decimal("0.00"),
         marital_status=case["marital_status"],
         ages=(40,),
         county=None,
@@ -68,7 +67,7 @@ def _inputs(case):
         vehicles=vehicles,
         secured_debts=debts,
         line_35_past_due=None,
-        line_41a=D("0.00"),
+        line_41a=Decimal("0.00"),
         vehicle_choice=None if choice is None else tuple(choice),
         spouse_vehicles_answer=case["spouse_vehicles_answer"],
         spouse_loans_answer=case["spouse_loans_answer"],
@@ -105,10 +104,12 @@ def test_the_grouping_case_file_holds_on_the_server(case):
 
 @pytest.mark.parametrize("case", PRODUCTS, ids=[case["name"] for case in PRODUCTS])
 def test_the_product_case_file_holds_on_the_server(case):
-    assert plan_product(D(case["payment"]), D(case["multiplier"])) == D(case["product"])
+    assert plan_product(Decimal(case["payment"]), Decimal(case["multiplier"])) == Decimal(
+        case["product"]
+    )
 
 
 @pytest.mark.parametrize("case", REBUTTALS, ids=[case["name"] for case in REBUTTALS])
 def test_the_rebuttal_case_file_holds_on_the_server(case):
-    amounts = [D(text) for text in case["amounts"]]
-    assert rebuttal_figure(D(case["line_39c"]), amounts) == D(case["figure"])
+    amounts = [Decimal(text) for text in case["amounts"]]
+    assert rebuttal_figure(Decimal(case["line_39c"]), amounts) == Decimal(case["figure"])

@@ -35,11 +35,6 @@ def count_family_size(members: list[dict]) -> int:
     return 1 + sum(1 for member in members if member.get("lives_with_you") is True)
 
 
-def count_exemptions(members: list[dict]) -> int:
-    """Form 122A-2 line 5: the filer and everyone they claim or support."""
-    return 1 + sum(1 for member in members if member.get("claimed_or_supported") is True)
-
-
 def dependents(members: list[dict]) -> list[dict]:
     """Schedule J line 2's dependents, in list order.
 

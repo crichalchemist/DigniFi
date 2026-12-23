@@ -50,11 +50,6 @@ class OpenAIProvider(BaseOCRProvider):
             self._client.organization = None
             self._client.project = None
 
-    def classify(self, image_data: bytes, prompt: str) -> str:
-        if image_data:
-            return self._vision([image_data], prompt)
-        return self._text(prompt)
-
     def extract(
         self, images: list[bytes], prompt: str, *, deadline: "Deadline | None" = None
     ) -> str:

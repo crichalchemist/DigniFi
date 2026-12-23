@@ -34,25 +34,7 @@ from apps.forms.services.fill_resolver import resolve, resolve_parts
 from apps.forms.services.pdf_filler import PDFFormFiller
 from apps.intake.claim_rows import claim_rows
 from apps.intake.exemptions import exemption_gaps
-from apps.intake.fee_gaps import (  # noqa: F401
-    FEE_CHOICE_GAP,
-    WAIVER_GAP_L17,
-    WAIVER_GAP_L17_AMOUNT,
-    WAIVER_GAP_L17_OTHER,
-    WAIVER_GAP_L17_WHOM,
-    WAIVER_GAP_L18,
-    WAIVER_GAP_L18_AMOUNT,
-    WAIVER_GAP_L18_OTHER,
-    WAIVER_GAP_L18_WHOM,
-    WAIVER_GAP_L19,
-    WAIVER_GAP_L19_AMOUNT,
-    WAIVER_GAP_L19_PAID_BY_OTHER,
-    WAIVER_GAP_L19_WAS_PAID_OTHER,
-    WAIVER_GAP_L19_WHO_PAID,
-    WAIVER_GAP_L19_WHO_WAS_PAID,
-    installment_gaps,
-    waiver_gaps,
-)
+from apps.intake.fee_gaps import FEE_CHOICE_GAP, installment_gaps, waiver_gaps
 from apps.intake.means_test import means_test_gaps
 from apps.intake.models import IntakeSession
 

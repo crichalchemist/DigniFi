@@ -20,8 +20,6 @@ from apps.eligibility.tests.test_means_lines import PRIYA_LINES
 from apps.forms.services import means_fit, text_fit
 from apps.forms.services.means_cells import LINE_43_POINTER, means_value
 
-D = Decimal
-
 _TEXT_KEYS = ("13_vehicle_1", "13_vehicle_2")
 _COUNT_KEYS = ("5", "7b", "7e", "11")
 _ANSWER_KEYS = (
@@ -34,16 +32,16 @@ _MONEY_KEYS = tuple(
     if key not in (*_TEXT_KEYS, *_COUNT_KEYS, *_ANSWER_KEYS, "36_multiplier", "40", "page_1")
 )
 
-_DEMO_ROW = MeansRow("Demo", D("1.00"), property="Demo", flag="yes", cure=D("1.00"))
+_DEMO_ROW = MeansRow("Demo", Decimal("1.00"), property="Demo", flag="yes", cure=Decimal("1.00"))
 
 # R17: a value in every line and a row in every list, line 43's four rows numbered so the n-th
 # pointer and amount can be told apart; Task 5's tier 1 reader test reads it too.
 FULL_LINES = MeansLines(
     lines={
-        **{key: D("1.00") for key in _MONEY_KEYS},
+        **{key: Decimal("1.00") for key in _MONEY_KEYS},
         **{key: 1 for key in _COUNT_KEYS},
         **{key: "yes" for key in _ANSWER_KEYS},
-        "36_multiplier": D("6.9"),
+        "36_multiplier": Decimal("6.9"),
         "40": "On",
         "page_1": PRESUMPTION,
         "13_vehicle_1": "Demo",
@@ -51,7 +49,7 @@ FULL_LINES = MeansLines(
     },
     rows={
         **{key: (_DEMO_ROW,) for key in ROW_KEYS if key != "43"},
-        "43": tuple(MeansRow(f"Demo {n}", D(f"{n}.00")) for n in range(1, 5)),
+        "43": tuple(MeansRow(f"Demo {n}", Decimal(f"{n}.00")) for n in range(1, 5)),
     },
     outcome=PRESUMPTION,
 )
@@ -60,7 +58,7 @@ PRIYA = MeansLines(
     lines=PRIYA_LINES,
     rows={
         **{key: () for key in ROW_KEYS},
-        "3": (MeansRow("His payroll taxes withheld from his pay", D("250.00")),),
+        "3": (MeansRow("His payroll taxes withheld from his pay", Decimal("250.00")),),
     },
     outcome=PRESUMPTION,
 )
@@ -124,7 +122,7 @@ def test_line_11_prints_0_1_or_2_or_more(count, printed):
     assert means_value("means.line_11", _with_lines(FULL_LINES, **{"11": count})) == printed
 
 
-@pytest.mark.parametrize("multiplier", [D("6.9"), D("6.90")], ids=str)
+@pytest.mark.parametrize("multiplier", [Decimal("6.9"), Decimal("6.90")], ids=str)
 def test_the_multiplier_prints_as_the_list_gives_it(multiplier):
     lines = _with_lines(FULL_LINES, **{"36_multiplier": multiplier})
     assert means_value("means.line_36_multiplier", lines) == "6.9%"
@@ -140,7 +138,8 @@ def test_an_unknown_means_attribute_is_a_value_error(binding):
 
 def test_line_43s_columns_are_equal_length_strings():
     lines = _with_rows(
-        FULL_LINES, **{"43": tuple(MeansRow(f"  Demo {n} ", D(f"{n}.00")) for n in range(1, 5))}
+        FULL_LINES,
+        **{"43": tuple(MeansRow(f"  Demo {n} ", Decimal(f"{n}.00")) for n in range(1, 5))},
     )
     explanations = means_value("means.line_43[].explanation", lines)
     amounts = means_value("means.line_43[].amount", lines)

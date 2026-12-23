@@ -21,22 +21,6 @@ def provider(mock_genai_client):
     return GeminiProvider("gemini-2.0-flash", "test-key", None, 8)
 
 
-class TestGeminiProviderClassify:
-    def test_text_mode_when_no_image(self, provider, mock_genai_client):
-        result = provider.classify(b"", "Is this a pay stub?")
-        call_args = mock_genai_client.models.generate_content.call_args
-        assert call_args.kwargs["contents"] == "Is this a pay stub?"
-        assert call_args.kwargs.get("config") is None
-        assert result == '{"document_type": "pay_stub"}'
-
-    def test_vision_mode_when_image_provided(self, provider, mock_genai_client):
-        provider.classify(b"\xff\xd8\xff", "Classify this document")
-        call_args = mock_genai_client.models.generate_content.call_args
-        contents = call_args.kwargs["contents"]
-        assert isinstance(contents, list)
-        assert len(contents) == 2
-
-
 class TestGeminiProviderExtract:
     @pytest.mark.parametrize("pages", [[], [b"\xff\xd8\xff"]], ids=["text_mode", "vision_mode"])
     def test_extract_sets_json_mime(self, provider, mock_genai_client, pages):

@@ -43,20 +43,6 @@ class BaseOCRProvider(ABC):
     """
 
     @abstractmethod
-    def classify(self, image_data: bytes, prompt: str) -> str:
-        """
-        Classify document type.
-
-        Args:
-            image_data: Raw image bytes (PDF/JPG/PNG)
-            prompt: Classification prompt
-
-        Returns:
-            Document type code (e.g., "pay_stub")
-        """
-        pass
-
-    @abstractmethod
     def extract(
         self, images: list[bytes], prompt: str, *, deadline: "Deadline | None" = None
     ) -> str:
