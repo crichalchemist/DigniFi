@@ -7,10 +7,7 @@ from django.conf import settings
 # Configure Django settings for pytest
 django_settings_module = "config.settings.test"
 
-# Standalone manual test scripts — not pytest tests.
 collect_ignore = [
-    "test_debt_classification.py",
-    "test_schedule_ab_logic.py",
     # A settings module, not tests: its name matches python_files, and importing it during
     # collection would point the running settings' default database at DATABASE_URL.
     "config/settings/test_postgres.py",
