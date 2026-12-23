@@ -268,6 +268,29 @@ CI is the full gate: the whole backend suite with coverage, the postgres leg, th
   - The squash message is the commit's body, so no footer reaches develop.
   - Two tool traps went into Template 1: a command hook's rewritten `diff` reported two different files as identical, so Template 1 and the plan's own checks name `/usr/bin/diff`; and zsh does not split an unquoted variable, so the brief writes paths out.
 
+**9.11 What pass 1 settled** (#89, DIG-662, and #88, DIG-663, merged 2026-12-23). Pass 1 deleted the dead code Appendix A and the pass's rerun found. The backend PR changed 65 files, with 340 lines added and 1,026 removed. The frontend PR changed 54 files, with 15 added and 604 removed.
+
+- The driver. One workflow ran two sonnet agents at once, one per unit, each working from its brief (Template 1).
+  - Both finished in 19 minutes. Each edited, ran its gates, committed, pushed and opened its draft PR. Nothing was refused and no fix round was needed.
+  - Each commit's tree equals the tree of the dry run the plan was written from, so the briefs left nothing to guess.
+  - Black rewrapped five test files on pre-commit's first run, as the plan's tables expected.
+- The record. The fresh opus reviewers found two wrong sentences in the frontend PR's own record, both written from a summary rather than read from the file. The PR body and the squash message were corrected before merging. Every factual sentence in a PR body is checked against the file it names before it is published. The two sentences:
+  - a test mock said to have no `default:` key has one;
+  - "four" E2E methods are five.
+- What the proof can't see. A deleted test can be the only assertion on a live behaviour. Line coverage can't show the loss, because the same lines still run under other tests. The backend reviewer found two such losses: Gemini's text mode and `classify_debt`'s `taxes` entry (DIG-664). Passes 2 and 3 check each expected removal for this before the list is fixed.
+- The proof shape held. CI matched develop's own run on the same merge base, less exactly the expected removals (junit-compare `--expect-removed`, coverage-diff-check `--expect`), and the local vitest list matched to the title. Three sets were fixed before the agents ran:
+  - the expected removed tests, by junit case and by vitest title;
+  - the expected coverage changes;
+  - the dry run's tree hashes.
+- 9.7 without a rebase. The second PR merged onto the first without a rebase. Before either merged, the 37 backend test files that read frontend files (1,411 tests) passed on both units together. Develop's run after each merge passed.
+- Times.
+  - Re-checking the units and recording the gates at the base took about 40 minutes, before any agent ran.
+  - The agents took 19 minutes.
+  - Each PR's CI took 33 and 40 minutes, Backend Tests 27 and 34 of them.
+  - Gemini's review took about 4 minutes a PR, beside CI.
+  - Develop's run after the first merge took 32 minutes, and after the second, 26 minutes. So two PRs that merge one after the other need about an hour of CI after the owner's word, beyond each PR's own run.
+- S2. A fresh search of develop after both merges found nothing new outside section 6 and the survivors list (the pass 1 plan's "Kept, with the reason"). It used four sonnet finders, one per area, starting from vulture and knip's production report. Each found nothing, so no skeptic ran. Two more searches covered what those runs can't see, the names only tests read: vulture without the tests, and knip's default report. Every name they added was live (a framework entry point, a setting, or a name something reads by a string), a model field under R6, a pin, or a survivor, and knip's default report lists no unused file or dependency.
+
 ## 10. Success criteria
 
 - S1. CI: wall times before and after the CI batch, from the CI runs themselves, with identical collected tests and outcomes, and coverage no lower.
@@ -320,13 +343,14 @@ Step 5's later batches, each with its own design: identity and data-at-rest encr
 
 ## Appendix A. Dead-code candidates after the skeptic pass
 
-Read-only recon at d2ca6cf8, 2026-12-22. Paths are relative to backend/ unless they start with frontend/ or data/. Pass 1 starts from this list and reruns the checks (8.1). "Answer 2" marks an item the owner ruled dead.
+Read-only recon at d2ca6cf8, 2026-12-22. Paths are relative to backend/ unless they start with frontend/ or data/. Pass 1 starts from this list and reruns the checks (8.1). "Answer 2" marks an item the owner ruled dead. Each area's last bullet, "Pass 1", says what pass 1 deleted (#89, DIG-662, and #88, DIG-663, both merged 2026-12-23) and what stays, with the reason. The pass 1 plan's Tables B and F list each deletion with its evidence and its tests.
 
 **Intake (apps/intake)**
 
 - Dead: `_DEBT_AMOUNT_KEYS` (means_page.py:73); the `PropertyAffairsAnswers` class aliases `YES_NO_CELLS`, `TICK_CELLS`, `STATUSES`, `AMOUNT_CELLS`, `DATE_CELLS`, `SHAPED_CELLS` (models.py:1646 to 1651); `FinancialAffairsAnswers.STATUSES` and `SHAPED_CELLS` (models.py:1385, 1388); `FilingFee.YES_NO_FIELDS` (models.py:1963); `SecuredDebtAnswers.ANSWER_FIELDS` (models.py:2146); `SECRET` (tests/test_intention_answers.py:173); and, found by the skeptic, `DETAIL = Gap.DETAIL` (completion.py:56) and `User = get_user_model()` (serializers.py:83). CLAUDE.md and plan ruling 4gi-9 describe the class aliases, so removing them stales those lines.
 - Used only by tests: `FinancialAffairsAnswers.TICK_CELLS`, `AMOUNT_CELLS` and `DATE_CELLS` (models.py:1384, 1386, 1387; a frontend-copy test reads them and would follow the deletion to the module sets under R2); `count_exemptions` (household.py:38, with its assertions in tests/test_household_counts.py; answer 2; the counsel-marked comment at apps/eligibility/means_inputs.py:55 names it).
 - Kept as pins: `PetitionAnswers.RADIO_KEYS`, `CLAIM_LISTS`.
+- Pass 1 (#89) deleted every dead item above. It also deleted the three test-only `FinancialAffairsAnswers` aliases, whose tests now read the module sets (R2), and `count_exemptions` with its asserts and its one test. Beyond the list, it deleted intake/admin.py, which held only a comment, and four aliases in three test files that the rerun found: `LIMITS` and `LABELS` (test_schedule_i_gaps.py), `LIST_CELLS` (test_affairs_part_2_gaps.py) and `DEDUCTION_FIELDS` (test_seed_demo_data.py). Kept, because live code reads them: `GATE` (completion.py), `_CHOSEN_INTENTIONS`, `DETAIL_LANDLORD`, `CELL_LABELS` and `ExecutoryContract.LEASE_KINDS`, aliases left for pass 2. Also kept: the `filer_session` fixture, which three test files define again, left for pass 3.
 
 **Forms (apps/forms)**
 
@@ -335,6 +359,7 @@ Read-only recon at d2ca6cf8, 2026-12-22. Paths are relative to backend/ unless t
 - Aliases for pass 1 to judge under 8.1, found by the pilot's rerun: `LINE_WIDTH` (services/sheets.py:53, which two functions in the same file read), `L25_ROW` (tests/test_form_107_prints.py:121) and `D = Decimal` (tests/test_means_cells.py:23), each read only in its own file.
 - Kept as pins: `qualified_name` (services/widgets.py:84). Its one use, in test_widgets.py, checks each widget that `widget_for` matched by rectangle against the name the PDF's own /Parent chain gives: the only per-widget proof that the match found the right row.
 - Kept: the `regenerate` and `mark_downloaded` API actions.
+- Pass 1 (#89) deleted `L25_ROW` and `D = Decimal`, aliases read only in their own test files. It also deleted registry.py's re-export of the 14 `WAIVER_GAP_*` sentences, which only a test read through it; the test now reads them from `apps.intake.fee_gaps`. Kept: `LINE_WIDTH`, which live code reads, an alias left for pass 2.
 
 **The rest of the backend, config and the generator tools**
 
@@ -343,6 +368,19 @@ Read-only recon at d2ca6cf8, 2026-12-22. Paths are relative to backend/ unless t
 - Scaffolds (answer 2): the case_management and credit_counseling apps (each an AppConfig and comments; no models, no migrations; named only in `INSTALLED_APPS`, config/settings/base.py:71 and 72); apps/content/urls.py; the includes of the empty eligibility and districts urlconfs (config/urls.py:41, 43); the comment-only views.py and admin.py of eligibility, the admin, models and views of content, the admin and views of districts, and documents' admin.
 - Settings nothing reads: listed in DIG-652; they stay under R6.
 - Kept: `rebuttal_figure`, `OUTCOMES` and `ROW_KEYS` (pins); the provenance tools and `SOURCE_URL` (section 6); `ipython` (requirements/development.txt; Django's shell uses it when present).
+- Pass 1 (#89) deleted:
+  - every dead item above; for factory-boy, a fresh install without it passed, then CI's;
+  - the providers' `classify` methods with their tests (DIG-39);
+  - `DischargeabilityClassifier` with its tests and fixture;
+  - the three unused schema files with their tests, the schemas package's re-exports, and the providers package's re-export of `BaseOCRProvider`;
+  - both scaffold apps with their `INSTALLED_APPS` lines, and every scaffold file listed above;
+  - the two empty urlconfs and their includes, which leaves the resolved URL list unchanged;
+  - the counsel C-22 comment's clause naming `count_exemptions`, the mark kept;
+  - `D = Decimal` in two eligibility test files.
+- Pass 1 kept:
+  - `has_valid_upl_agreement` and its protected test;
+  - the providers' `json_mode` parameter and the branches only `classify` reached, left for pass 2;
+  - the `DocumentType` members the deleted schemas used, model field choices under R6.
 
 **Frontend and E2E**
 
@@ -350,3 +388,10 @@ Read-only recon at d2ca6cf8, 2026-12-22. Paths are relative to backend/ unless t
 - Used only by tests (answer 2): `FramingLine` and `SectionIntro` (frontend/src/components/wizard/, tested in frame.test.tsx beside the live `PublicRecordNotice` and `WhatDoesThisMean`); `UPL_GENERAL_DISCLAIMER` (frontend/src/constants/upl.ts:15), which UPLDisclaimer.test.tsx and accessibility.test.tsx render only as sample text.
 - Copy no screen uses (answer 2): 25 unmarked constants in copy.ts (`WIZARD_*`, `STEP_LABELS`, `LANDING_*`, `DASHBOARD_*`, `MEANS_TEST_CALCULATING`, `AUTH_*`, `ERROR_NETWORK`, `ERROR_SESSION_EXPIRED`) and `MEANS_PAGE_LOADING` (counsel mark C-24). upl-means-test-copy.test.ts pins `MEANS_PAGE_LOADING` and `MEANS_TEST_CALCULATING`.
 - Kept as pins: `PETITION_ROW_NOUNS`; `firstBusinessDayFrom` (E2E imports it); `FORM_108_TITLE`, `FORM_106I_LINE_13_NO` and `FORM_106J_LINE_24_NO`; the means sentences pinned to the server's; the `PETITION_DETAIL_*` and `SCHEDULE_I_DETAIL_*` sentences and `SCHEDULE_I_TEXT_LABELS`; `AFFAIRS_DETAIL_L27_EIN_SAME`.
+- Pass 1 (#88) deleted:
+  - every dead item above; the unused `export default` statements numbered 29 at pass 1's rerun, where this list counted 27 (Table F's fe-14 to fe-16), and IntakeWizard's test now imports the name;
+  - `FramingLine` and `SectionIntro` with their tests;
+  - `UPL_GENERAL_DISCLAIMER`, whose two tests now hold its three sentences as local sample text;
+  - the 26 unused copy constants, with the test cases generated from them;
+  - beyond the list: `api.auth`, `GenerateFormRequest`, and three comments that named `.filing-fee-page`.
+- Pass 1 kept: the pins above; App's default export; and the 16 test-support files knip's production report lists, each imported by a test.
