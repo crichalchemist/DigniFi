@@ -93,5 +93,3 @@ export function ProgressIndicator({ steps, currentStep }: ProgressIndicatorProps
     </nav>
   );
 }
-
-export default ProgressIndicator;

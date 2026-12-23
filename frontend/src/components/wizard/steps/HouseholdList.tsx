@@ -206,5 +206,3 @@ export function HouseholdList({
     </section>
   );
 }
-
-export default HouseholdList;

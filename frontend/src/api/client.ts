@@ -21,9 +21,6 @@ import type {
   MarkPairFiledResponse,
   FormPacketResponse,
   Packet,
-  SessionSummaryResponse,
-  AssetInfo,
-  DebtInfo,
   ExecutoryContract,
   Codebtor,
   GeneratedForm,
@@ -40,7 +37,6 @@ import type {
   UploadedDocument,
   DocumentUploadResponse,
   DocumentReaders,
-  OCRResult,
   FilingFee,
   Exemptions,
   ExemptionsUpdate,
@@ -421,14 +417,6 @@ export const intakeAPI = {
   },
 
   /**
-   * Get session summary
-   * GET /api/intake/sessions/{id}/summary/
-   */
-  getSessionSummary: async (sessionId: number): Promise<SessionSummaryResponse> => {
-    return apiFetch<SessionSummaryResponse>(`/intake/sessions/${sessionId}/summary/`);
-  },
-
-  /**
    * Update partial session data
    * PATCH /api/intake/sessions/{id}/
    */
@@ -568,58 +556,6 @@ export const intakeAPI = {
 };
 
 // ============================================================================
-// Assets API
-// ============================================================================
-
-export const assetsAPI = {
-  create: async (sessionId: number, data: Partial<AssetInfo>): Promise<AssetInfo> => {
-    return apiFetch<AssetInfo>('/intake/assets/', {
-      method: 'POST',
-      body: JSON.stringify({ ...data, session: sessionId }),
-    });
-  },
-
-  update: async (assetId: number, data: Partial<AssetInfo>): Promise<AssetInfo> => {
-    return apiFetch<AssetInfo>(`/intake/assets/${assetId}/`, {
-      method: 'PATCH',
-      body: JSON.stringify(data),
-    });
-  },
-
-  delete: async (assetId: number): Promise<void> => {
-    return apiFetch<void>(`/intake/assets/${assetId}/`, {
-      method: 'DELETE',
-    });
-  },
-};
-
-// ============================================================================
-// Debts API
-// ============================================================================
-
-export const debtsAPI = {
-  create: async (sessionId: number, data: Partial<DebtInfo>): Promise<DebtInfo> => {
-    return apiFetch<DebtInfo>('/intake/debts/', {
-      method: 'POST',
-      body: JSON.stringify({ ...data, session: sessionId }),
-    });
-  },
-
-  update: async (debtId: number, data: Partial<DebtInfo>): Promise<DebtInfo> => {
-    return apiFetch<DebtInfo>(`/intake/debts/${debtId}/`, {
-      method: 'PATCH',
-      body: JSON.stringify(data),
-    });
-  },
-
-  delete: async (debtId: number): Promise<void> => {
-    return apiFetch<void>(`/intake/debts/${debtId}/`, {
-      method: 'DELETE',
-    });
-  },
-};
-
-// ============================================================================
 // Forms API
 // ============================================================================
 
@@ -678,12 +614,6 @@ export const formsAPI = {
     );
     // Handle both paginated ({results: [...]}) and unpaginated ([...]) responses
     return Array.isArray(response) ? response : (response.results ?? []);
-  },
-
-  markDownloaded: async (formId: number): Promise<{ message: string }> => {
-    return apiFetch<{ message: string }>(`/forms/${formId}/mark_downloaded/`, {
-      method: 'POST',
-    });
   },
 
   markFiled: async (formId: number): Promise<{ message: string }> => {
@@ -793,26 +723,11 @@ export async function rereadDocument(id: number): Promise<UploadedDocument> {
   return apiFetchOnce<UploadedDocument>(`/documents/${id}/reread/`, { method: 'POST' });
 }
 
-export async function validateDocument(
-  id: number,
-  fields: Record<string, unknown>
-): Promise<OCRResult> {
-  return apiFetch<OCRResult>(`/documents/${id}/validate/`, {
-    method: 'POST',
-    body: JSON.stringify({ fields }),
-  });
-}
-
 // ============================================================================
 // Export unified API client
 // ============================================================================
 
 export const api = {
-  auth: authAPI,
   intake: intakeAPI,
-  assets: assetsAPI,
-  debts: debtsAPI,
   forms: formsAPI,
 };
-
-export default api;

@@ -284,14 +284,6 @@ export const handlers = [
     })
   ),
 
-  http.get(`${API}/intake/sessions/:id/summary/`, () =>
-    HttpResponse.json({
-      session: mockSession,
-      progress: { current_step: 1, status: 'started', completion_percentage: 16 },
-      forms: { generated_count: 0, forms: [] },
-    })
-  ),
-
   // -- Filing fee -----------------------------------------------------------
   // Nothing answered yet; the page shows Sarah's limit and figure beside the question
   http.get(`${API}/intake/sessions/:id/filing-fee/`, () => HttpResponse.json(mockFilingFee)),
@@ -328,16 +320,6 @@ export const handlers = [
   // The line 43 polish: a rewrite of the explanation sent, which the page never saves unapproved
   http.post(`${API}/intake/sessions/:id/means-test/polish/`, () =>
     HttpResponse.json({ rewrite: 'Demo rewrite words' })
-  ),
-
-  // -- Assets / Debts ------------------------------------------------------
-
-  http.post(`${API}/intake/assets/`, () =>
-    HttpResponse.json({ id: 1, session: 1, ab_line: '6', description: 'Sofa', details: {} })
-  ),
-
-  http.post(`${API}/intake/debts/`, () =>
-    HttpResponse.json({ id: 1, session: 1, debt_type: 'credit_card', creditor_name: 'Visa' })
   ),
 
   // -- Contracts / Codebtors (the wizard reads both lists with the session) --
@@ -445,10 +427,6 @@ export const handlers = [
       means_debts_answered: null,
       guide: mockGuide,
     })
-  ),
-
-  http.post(`${API}/forms/:id/mark_downloaded/`, () =>
-    HttpResponse.json({ message: 'Marked as downloaded.' })
   ),
 
   http.post(`${API}/forms/:id/mark_filed/`, () =>

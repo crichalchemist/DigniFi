@@ -158,5 +158,3 @@ export function AssetLine({
     </div>
   );
 }
-
-export default AssetLine;

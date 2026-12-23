@@ -1888,5 +1888,3 @@ export function IntakeWizard() {
     />
   );
 }
-
-export default IntakeWizard;

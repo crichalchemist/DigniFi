@@ -111,8 +111,6 @@ export function ExemptionsStep({ step }: ExemptionsStepProps) {
   );
 
   return (
-    // Not `filing-fee-page`: that class is a page's own 640px column and padding, and the wizard
-    // already pads and centres its column
     <div className="wizard-endpoint-step">
       <h3>{EXEMPTIONS_TITLE}</h3>
       {step.read !== 'pending' && (

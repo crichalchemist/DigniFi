@@ -13,7 +13,7 @@ import {
 import { meansPage, priyaPage } from '../../test/fixtures/meansPage';
 import type { MeansPage } from '../../types/api';
 import { IntakeProvider, useIntake } from '../../context/IntakeContext';
-import IntakeWizard from '../IntakeWizard';
+import { IntakeWizard } from '../IntakeWizard';
 import {
   CURRENT_INCOME_FIELDS,
   DEDUCTION_FIELDS,

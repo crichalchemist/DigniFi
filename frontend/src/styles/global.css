@@ -219,13 +219,6 @@ a {
   flex: 1;
 }
 
-.wizard-help-text {
-  text-align: center;
-  font-size: var(--text-caption);
-  color: var(--color-muted);
-  margin: 0;
-}
-
 .wizard-save-status {
   font-size: var(--text-caption);
   color: var(--color-muted);
@@ -1833,22 +1826,9 @@ a {
   margin: 0 auto;
 }
 
-.error-boundary-detail {
-  font-size: var(--text-caption);
-  overflow: auto;
-  background-color: var(--color-sand-tint);
-  padding: var(--space-4);
-}
-
 /* ============================================================================
    Filing fee page (the Yes/No classes below are shared by the wizard's steps)
    ============================================================================ */
-
-.filing-fee-page {
-  max-width: 640px;
-  margin: 0 auto;
-  padding: var(--space-6) var(--space-4);
-}
 
 /* The law list's headings on the Exempt property step are h5, under an h4: as large as the h3
    they were */

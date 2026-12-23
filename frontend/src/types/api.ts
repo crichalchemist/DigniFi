@@ -6,19 +6,6 @@
  */
 
 // ============================================================================
-// District & Reference Data
-// ============================================================================
-
-export interface District {
-  id: number;
-  name: string;
-  code: string;
-  state: string;
-  created_at: string;
-  updated_at: string;
-}
-
-// ============================================================================
 // Intake Session
 // ============================================================================
 
@@ -181,8 +168,6 @@ export const INCOME_FIELDS = [
   'monthly_alimony',
   'monthly_other_income',
 ] as const;
-
-export type IncomeField = (typeof INCOME_FIELDS)[number];
 
 /** The ten amounts now, asked only when the person's income is now different */
 export const CURRENT_INCOME_FIELDS = [
@@ -1527,11 +1512,6 @@ export interface CalculateMeansTestResponse {
   session_id: number;
 }
 
-export interface GenerateFormRequest {
-  session_id: number;
-  form_type?: FormType;
-}
-
 export interface GenerateFormResponse {
   form: GeneratedForm;
   message: string;
@@ -1542,11 +1522,6 @@ export interface MarkPairFiledResponse {
   forms: GeneratedForm[];
   message: string;
 }
-
-/** @deprecated Use GenerateFormRequest */
-export type GenerateForm101Request = GenerateFormRequest;
-/** @deprecated Use GenerateFormResponse */
-export type GenerateForm101Response = GenerateFormResponse;
 
 export interface GenerateAllFormsResponse {
   generated: GeneratedForm[];
@@ -1603,22 +1578,6 @@ export interface Packet {
   open_on: 'debts' | null;
   means_debts_answered: MeansDebtsAnswered | null;
   guide?: GuideFacts;
-}
-
-export interface SessionSummaryResponse {
-  session: IntakeSession;
-  progress: {
-    current_step: number;
-    status: string;
-    completion_percentage: number;
-  };
-  means_test?: {
-    outcome: MeansOutcome | null;
-  };
-  forms: {
-    generated_count: number;
-    forms: Array<{ form_type: string; status: string }>;
-  };
 }
 
 // ============================================================================

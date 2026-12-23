@@ -101,5 +101,3 @@ export function UPLDisclaimer({
   // variant === 'modal' — not rendered here
   return null;
 }
-
-export default UPLDisclaimer;
