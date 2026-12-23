@@ -31,5 +31,3 @@ export function SkipNavigation({
     </a>
   );
 }
-
-export default SkipNavigation;

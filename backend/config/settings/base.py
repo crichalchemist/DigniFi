@@ -20,7 +20,6 @@ BASE_DIR = Path(__file__).resolve().parent.parent.parent
 
 # Create logs directory
 LOGS_DIR = BASE_DIR / "logs"
-# LOGS_DIR.mkdir(exist_ok=True, parents=True) # Side effect removed
 
 # Environment variables
 env = environ.Env(
@@ -68,8 +67,6 @@ INSTALLED_APPS = [
     "apps.eligibility",
     "apps.forms",
     "apps.content",
-    "apps.case_management",
-    "apps.credit_counseling",
 ]
 
 MIDDLEWARE = [

@@ -63,17 +63,12 @@ class TestTextVersusVisionRouting:
 
 class TestStructuredOutputGuarantee:
     """DocumentProcessor._parse_result runs json.loads on whatever comes back. Extraction
-    must therefore constrain the response to JSON; classification is free-text by design."""
+    must therefore constrain the response to JSON."""
 
     def test_extraction_constrains_the_response_to_json(self, provider, mock_openai_client):
         provider.extract([], "Return ONLY a valid JSON object.")
         kwargs = mock_openai_client.chat.completions.create.call_args.kwargs
         assert kwargs["response_format"] == {"type": "json_object"}
-
-    def test_classification_does_not_constrain_the_response(self, provider, mock_openai_client):
-        provider.classify(b"", "Is this a pay stub?")
-        kwargs = mock_openai_client.chat.completions.create.call_args.kwargs
-        assert "response_format" not in kwargs
 
 
 class TestEmptyReplies:

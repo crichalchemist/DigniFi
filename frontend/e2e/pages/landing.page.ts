@@ -13,16 +13,7 @@ export class LandingPage {
     await this.page.waitForURL('**/register');
   }
 
-  async clickSignIn() {
-    await this.page.getByRole('link', { name: /sign in/i }).click();
-    await this.page.waitForURL('**/login');
-  }
-
   title() {
     return this.page.getByRole('heading', { level: 1 });
-  }
-
-  disclaimer() {
-    return this.page.locator('.landing-disclaimer');
   }
 }

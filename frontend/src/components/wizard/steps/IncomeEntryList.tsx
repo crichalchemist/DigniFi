@@ -317,5 +317,3 @@ export function IncomeEntryList({
     </section>
   );
 }
-
-export default IncomeEntryList;

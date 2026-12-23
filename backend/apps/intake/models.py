@@ -24,7 +24,6 @@ from .fields import EncryptedDecimalField
 from .household import ANSWER_KEYS, SPOUSE_KEY
 from .income import ENTRY_AMOUNT_KEYS, ENTRY_KEYS, floored_net, has_entry_figures
 from .means_test import ANSWER_KEYS as MEANS_ANSWER_KEYS
-from .means_test import PER_DEBT_KEYS
 
 YES_NO = ("yes", "no")
 HOME_PAYMENT_LINES = ("first", "additional")
@@ -1380,12 +1379,6 @@ class FinancialAffairsAnswers(models.Model):
         ),
         "l12_statement": ("text",),
     }
-    # The cell classes are shared with lines 13-28's record (PropertyAffairsAnswers).
-    TICK_CELLS: ClassVar[frozenset[str]] = AFFAIRS_TICK_CELLS
-    STATUSES: ClassVar[tuple[str, ...]] = AFFAIRS_STATUSES
-    AMOUNT_CELLS: ClassVar[frozenset[str]] = AFFAIRS_AMOUNT_CELLS
-    DATE_CELLS: ClassVar[frozenset[str]] = AFFAIRS_DATE_CELLS
-    SHAPED_CELLS: ClassVar[frozenset[str]] = AFFAIRS_SHAPED_CELLS
     TEXT_CEILING: ClassVar[int] = 500
     STATEMENT_CEILING: ClassVar[int] = 2000
     SHAPED_CEILING: ClassVar[int] = 32
@@ -1643,12 +1636,6 @@ class PropertyAffairsAnswers(models.Model):
         ),
         "l28_rows": ("name", *_ADDRESS_CELLS, "date"),
     }
-    TICK_CELLS: ClassVar[frozenset[str]] = AFFAIRS_TICK_CELLS
-    YES_NO_CELLS: ClassVar[frozenset[str]] = AFFAIRS_YES_NO_CELLS
-    STATUSES: ClassVar[tuple[str, ...]] = AFFAIRS_STATUSES
-    AMOUNT_CELLS: ClassVar[frozenset[str]] = AFFAIRS_AMOUNT_CELLS
-    DATE_CELLS: ClassVar[frozenset[str]] = AFFAIRS_DATE_CELLS
-    SHAPED_CELLS: ClassVar[frozenset[str]] = AFFAIRS_SHAPED_CELLS
     TEXT_CEILING: ClassVar[int] = 500
     SHAPED_CEILING: ClassVar[int] = 32
     ROW_CEILING: ClassVar[int] = 100
@@ -1960,11 +1947,6 @@ class FilingFee(models.Model):
         "clergy",
         "someone_else",
     )
-    YES_NO_FIELDS: ClassVar[tuple[str, ...]] = (
-        "income_change_answer",
-        "others_covered_answer",
-        "expense_change_answer",
-    )
     JSON_FIELDS: ClassVar[tuple[str, ...]] = (
         "installments",
         "paid_whom",
@@ -2142,8 +2124,6 @@ class SecuredDebtAnswers(models.Model):
     cure = EncryptedDecimalField(max_digits=12, decimal_places=2, null=True, blank=True)
     created_at = models.DateTimeField(auto_now_add=True)
     updated_at = models.DateTimeField(auto_now=True)
-
-    ANSWER_FIELDS: ClassVar[tuple[str, ...]] = PER_DEBT_KEYS
 
     class Meta:
         db_table = "secured_debt_answers"

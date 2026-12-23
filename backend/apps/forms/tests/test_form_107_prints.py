@@ -118,7 +118,6 @@ L22_ROW = {"name": "Demo Storage", "contents": "Demo furniture"}
 L23_ROW = {"name": "Demo Neighbor", "description": "Demo lawn mower", "value": "150"}
 L24_ROW = {"site_name": "Demo Lot", "unit_name": "Demo County Health", "date": "08/09/2024"}
 # Lines 25-28 (4g-ii Task 5), each filling its line's required groups (D§5.2), a text cell first.
-L25_ROW = L24_ROW
 L26_ROW = {"case_title": "Demo County v. Demo Filer", "status": "pending"}
 L27_ROW = {"name": "Demo Shop", "from": "01/02/2020"}
 L28_ROW = {"name": "Demo Bank", "date": "03/04/2025"}
@@ -148,7 +147,7 @@ GROUPS = {
     "f107_l22": ("l22_answer", "l22_rows", 1, L22_ROW, "22.2"),
     "f107_l23": ("l23_answer", "l23_rows", 1, L23_ROW, "23.2"),
     "f107_l24": ("l24_answer", "l24_rows", 1, L24_ROW, "24.2"),
-    "f107_l25": ("l25_answer", "l25_rows", 1, L25_ROW, "25.2"),
+    "f107_l25": ("l25_answer", "l25_rows", 1, L24_ROW, "25.2"),
     "f107_l26": ("l26_answer", "l26_rows", 1, L26_ROW, "26.2"),
     "f107_l27": ("l27_answer", "l27_rows", 3, L27_ROW, "27.4"),
     "f107_l28": ("l28_answer", "l28_rows", 1, L28_ROW, "28.2"),

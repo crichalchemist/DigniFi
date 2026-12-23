@@ -38,9 +38,7 @@ urlpatterns = [
     path("api/token/refresh/", ThrottledTokenRefreshView.as_view(), name="token_refresh"),
     path("api/users/", include("apps.users.urls")),
     path("api/intake/", include("apps.intake.urls")),
-    path("api/eligibility/", include("apps.eligibility.urls")),
     path("api/forms/", include("apps.forms.urls")),
-    path("api/districts/", include("apps.districts.urls")),
     path("api/audit/", include("apps.audit.urls")),
     path("api/documents/", include("apps.documents.urls", namespace="documents")),
     # SPA catch-all — must be last; serves React index.html for client-side routes

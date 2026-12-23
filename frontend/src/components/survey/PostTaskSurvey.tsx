@@ -112,5 +112,3 @@ export function PostTaskSurvey({ sessionId, onComplete }: PostTaskSurveyProps) {
     </div>
   );
 }
-
-export default PostTaskSurvey;

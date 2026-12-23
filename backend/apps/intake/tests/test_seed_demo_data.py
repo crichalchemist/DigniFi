@@ -86,9 +86,11 @@ def _row(id, relationship, age, lives_with_you, claimed_or_supported, **spouse):
     }
 
 
-DEDUCTION_FIELDS = IncomeInfo.DEDUCTION_FIELDS
 DEDUCTIONS = {
-    "maria": ({"payroll_tax": "400.00", **dict.fromkeys(DEDUCTION_FIELDS[1:], "0.00")}, None),
+    "maria": (
+        {"payroll_tax": "400.00", **dict.fromkeys(IncomeInfo.DEDUCTION_FIELDS[1:], "0.00")},
+        None,
+    ),
     "james": ({"payroll_tax": "1288.00", "payroll_union_dues": "45.00"}, None),
     "priya": (
         {
@@ -121,7 +123,7 @@ CMI = {
 
 
 def _deductions(row):
-    return {f: getattr(row, f) for f in DEDUCTION_FIELDS if getattr(row, f) is not None}
+    return {f: getattr(row, f) for f in IncomeInfo.DEDUCTION_FIELDS if getattr(row, f) is not None}
 
 
 MARIA_LINE_5 = (

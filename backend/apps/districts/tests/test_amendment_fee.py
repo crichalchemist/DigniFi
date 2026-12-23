@@ -20,7 +20,6 @@ from apps.districts.dated_tables import NoTableInForce
 from apps.districts.models import AmendmentFeeSchedule
 
 SOURCE = "https://www.ilnb.uscourts.gov/fee-schedule"
-BEFORE_FEES = [("districts", "0013_filing_fee_schedule_2023")]
 WITH_TABLE = [("districts", "0014_amendmentfeeschedule")]
 WITH_FEES = [("districts", "0015_amendment_fee_schedule_2023_2026")]
 

@@ -75,17 +75,15 @@ SPOUSE_WAGES = {
     **dict.fromkeys(IncomeInfo.SOURCE_FIELDS, Decimal("0.00")),
     "monthly_gross_wages": Decimal("1000.00"),
 }
-LIMITS = ScheduleIAnswers.TEXT_LIMITS
-LABELS = ScheduleIAnswers.TEXT_LABELS
 
 
 def _too_long(key, form="Schedule I"):
-    return DETAIL_TOO_LONG.format(label=LABELS[key], form=form)
+    return DETAIL_TOO_LONG.format(label=ScheduleIAnswers.TEXT_LABELS[key], form=form)
 
 
 def _over(key):
     # One digit past the key's cap: stored as typed, listed too long.
-    return "8" * (LIMITS[key] + 1)
+    return "8" * (ScheduleIAnswers.TEXT_LIMITS[key] + 1)
 
 
 @pytest.fixture
@@ -344,7 +342,7 @@ def test_a_text_over_its_cap_is_a_too_long_detail_naming_its_form(married):
         schedule_j_line_24_text=_over("schedule_j_line_24_text"),
     )
     # At its cap, a text is no gap.
-    answer_schedule_i(married, occupation="8" * LIMITS["occupation"])
+    answer_schedule_i(married, occupation="8" * ScheduleIAnswers.TEXT_LIMITS["occupation"])
 
     gaps = schedule_i_step_gaps(married)
 

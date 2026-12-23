@@ -32,7 +32,6 @@ import { UPLDisclaimer } from '../components/compliance/UPLDisclaimer';
 import { Button } from '../components/common/Button';
 import { FormField, FormSelect } from '../components/common/FormField';
 import { ProgressIndicator } from '../components/common/ProgressIndicator';
-import { UPL_GENERAL_DISCLAIMER } from '../constants/upl';
 import {
   GUIDE_TITLE,
   MEANS_PAIR_CONFIRM,
@@ -44,6 +43,11 @@ import {
   MEANS_POLISH_SEND,
 } from '../constants/copy';
 import type { GeneratedForm } from '../types/api';
+
+const UPL_GENERAL_DISCLAIMER =
+  'DigniFi provides legal information and form-preparation tools, not legal advice. ' +
+  'We cannot tell you whether to file for bankruptcy or which chapter is right for you. ' +
+  'If you need legal advice, please speak with a licensed attorney.';
 
 // ============================================================================
 // Helpers

@@ -11,12 +11,6 @@
 // Core Disclaimers
 // ============================================================================
 
-/** Shown at registration, landing page, and form generation */
-export const UPL_GENERAL_DISCLAIMER =
-  'DigniFi provides legal information and form-preparation tools, not legal advice. ' +
-  'We cannot tell you whether to file for bankruptcy or which chapter is right for you. ' +
-  'If you need legal advice, please speak with a licensed attorney.';
-
 /** Inline disclaimer for wizard steps */
 export const UPL_WIZARD_DISCLAIMER =
   'What you see here is general legal facts. ' + 'It is not legal advice about your case.';

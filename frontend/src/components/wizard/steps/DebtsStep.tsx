@@ -1093,5 +1093,3 @@ export function DebtsStep({
     </div>
   );
 }
-
-export default DebtsStep;

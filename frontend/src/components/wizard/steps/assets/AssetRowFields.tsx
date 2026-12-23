@@ -466,5 +466,3 @@ export function AssetRowFields({
     </section>
   );
 }
-
-export default AssetRowFields;

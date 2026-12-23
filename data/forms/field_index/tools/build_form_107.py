@@ -386,7 +386,6 @@ TEXT_LETTERS = "0123456789"
 YES_NO = {"no": "No", "yes": "Yes"}
 
 _ADDRESS = ("street", "street_2", "city", "state", "zip")
-_PAYMENT = (*_ADDRESS, "date_1", "date_2", "date_3", "paid", "owed")
 _PAID_FOR = ("mortgage", "car", "credit_card", "loan", "vendors", "other")
 _WHAT_HAPPENED = ("repossessed", "foreclosed", "garnished", "attached")
 _COURT = ("court_name", "court_street", "court_city", "court_state", "court_zip")

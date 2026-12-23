@@ -159,8 +159,8 @@ def test_the_boxes_each_detail_reads_are_the_servers():
     # it checked a different set of boxes than the server does
     assert _quoted_strings("L4_AMOUNT_KEYS") == list(FinancialAffairsAnswers.L4_AMOUNT_KEYS)
     assert len(FinancialAffairsAnswers.L4_AMOUNT_KEYS) == 6
-    assert set(_quoted_strings("DATE_CELLS")) == FinancialAffairsAnswers.DATE_CELLS
-    assert set(_quoted_strings("AMOUNT_CELLS")) == FinancialAffairsAnswers.AMOUNT_CELLS
+    assert set(_quoted_strings("DATE_CELLS")) == AFFAIRS_DATE_CELLS
+    assert set(_quoted_strings("AMOUNT_CELLS")) == AFFAIRS_AMOUNT_CELLS
 
 
 def test_the_browsers_ceilings_are_the_servers():

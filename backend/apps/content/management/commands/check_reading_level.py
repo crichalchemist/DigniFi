@@ -7,7 +7,6 @@ Implements the Flesch-Kincaid Grade Level formula without external dependencies:
        - 15.59
 
 Target: grade 6-8 (configurable via settings.PLAIN_LANGUAGE_TARGET_GRADE_LEVEL).
-Legal terms are allowlisted since they cannot be simplified further.
 """
 
 import re
@@ -15,30 +14,6 @@ from typing import NamedTuple
 
 from django.conf import settings
 from django.core.management.base import BaseCommand
-
-# ============================================================================
-# Legal terms that inflate reading level but cannot be simplified
-# ============================================================================
-
-LEGAL_TERM_ALLOWLIST = frozenset(
-    {
-        "bankruptcy",
-        "eligibility",
-        "attorney",
-        "jurisdiction",
-        "unsecured",
-        "exemption",
-        "exemptions",
-        "discharge",
-        "petition",
-        "repayment",
-        "acknowledgment",
-        "unauthorized",
-        "determination",
-        "information",
-    }
-)
-
 
 # ============================================================================
 # Flesch-Kincaid implementation (no external dependency)

@@ -32,18 +32,6 @@ export class DashboardPage {
     }
   }
 
-  async getFormStatuses(): Promise<string[]> {
-    // Each FormCard shows a status badge
-    const cards = this.page.locator('.form-card');
-    const count = await cards.count();
-    const statuses: string[] = [];
-    for (let i = 0; i < count; i++) {
-      const status = await cards.nth(i).locator('.form-card-status').textContent();
-      statuses.push((status ?? '').trim().toLowerCase());
-    }
-    return statuses;
-  }
-
   async getGeneratedCount(): Promise<number> {
     const progressText = await this.page.locator('.form-dashboard-progress-text').textContent();
     const match = (progressText ?? '').match(/(\d+) of/);
@@ -65,10 +53,6 @@ export class DashboardPage {
       }
     }
     await this.page.getByRole('button', { name: /submit feedback/i }).click();
-  }
-
-  async skipSurvey() {
-    await this.page.locator('.survey-skip').click();
   }
 
   uplDisclaimer() {
