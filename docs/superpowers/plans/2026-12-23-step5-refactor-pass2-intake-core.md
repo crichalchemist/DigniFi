@@ -45,7 +45,7 @@
 - `$EXT`: the folder that holds agent worktrees on the external drive the owner chose (9.2). Never the owner's other external drive.
 - `$TUNIT`: `$EXT/pass2-core-tests`. `$CUNIT`: `$EXT/pass2-core-code`. `$SIMP`: `$EXT/pass2-core-simplify`, a throwaway worktree for `/simplify` (Rulings). `$DEPS`: `$EXT/.deps`. `$PY`: `$DEPS/backend-venv/bin/python`.
 - `$PROOF`: `$HOME/.cache/dignifi-step5-pass2-proof`, which holds the evidence, the briefs, the dry run, the expected sets, reports and CI downloads. `$PROOF/env.sh` sets the test settings and the synthetic Fernet key; never print it. `$PROOF/pg.env` points a run at the throwaway cluster (`DATABASE_URL` and `DJANGO_SETTINGS_MODULE=config.settings.test_postgres`).
-- The dry run's files in `$PROOF`, all made at e945af6a: `pr-a-pg.diff`, `pr-a-sqlite.diff` and `pr-a.diff` (the two joined); `mutations/` (16 diffs); `expected-added-main.txt` and `expected-added-pg.txt`; the base runs `proofshape/base-junit.xml` and `proofshape/base-cov.xml` (Task 2 Step 3's SQLite command without Table T, lines only), `base-br-cov.xml` (the same with `--cov-branch`) and `pg-base-local.xml` (Step 3's Postgres command without Table T). If `$BASE` isn't e945af6a, Task 1 Step 1 makes each again at `$BASE`.
+- The dry run's files in `$PROOF`, all made at e945af6a: `pr-a-pg.diff`, `pr-a-sqlite.diff` and `pr-a.diff` (the two joined); `mutations/` (16 diffs); `expected-added-main.txt` and `expected-added-pg.txt`; the base runs `proofshape/base-junit.xml` and `proofshape/base-cov.xml` (Task 2 Step 3's SQLite command without Table T, lines only), `base-br-cov.xml` (the same with `--cov-branch`) and `pg-base-local.xml` (Step 3's Postgres command without Table T). If `$BASE` isn't e945af6a, Task 1 Step 6 makes the base runs again at `$BASE`, and Task 2 Step 2 writes the expected sets again.
 - `$JC` and `$CDC`: the paths to `junit-compare` and `coverage-diff-check`.
 - `$BASE`: the commit PR A's branch is cut from (Task 1; e945af6a when this plan was written). `$BASE2`: the develop commit PR B's branch is cut from, after PR A merges.
 - `$TPR`, `$CPR`, `$THEAD` and `$CHEAD`: the PR numbers and head commits. `DIG-<PR A>` and `DIG-<PR B>`: the two tickets Task 1 opens.
@@ -72,8 +72,8 @@
 
 - The coordinator creates the two unit worktrees and branches on the external drive, the throwaway `/simplify` worktree, and the two Plane tickets, and removes the worktrees when done.
 - The coordinator applies PR A's reviewed diff itself (Rulings: PR A's tests come from the dry run), and one agent writes PR B.
-- The coordinator runs the local suites on the throwaway cluster and in SQLite (Rulings: Local Postgres).
-- core-2 stays in although it doesn't meet the "worthwhile" test, and `/simplify`'s in-file edits are ruled before any is applied (Rulings). The owner may drop core-2 or let the skill's edits stand.
+- The coordinator runs the local suites on the throwaway cluster and in SQLite, and PR B's agent runs its gate 2 on that cluster (Rulings: Local Postgres).
+- core-2 stays in although it doesn't meet the "worthwhile" test; dig-648, a row the coordinator added from DIG-648 (not a recon row), is in; and `/simplify`'s in-file edits are ruled before any is applied (Rulings). The owner may drop core-2 or dig-648, or let the skill's edits stand.
 - The coordinator marks each PR ready once and runs the reviews. A second ready, after a fix round, needs the owner's yes.
 
 Not approved here, so the coordinator stops and asks first: a force-push; each merge; a second ready; a Plane state change; any change outside Tables T and C.
@@ -100,12 +100,12 @@ Not approved here, so the coordinator stops and asks first: a force-push; each m
   - Eight findings, filed in Plane: DIG-667 to DIG-673, and DIG-674 (dead code pass 1's S2 missed).
 - **What "worthwhile" means here** (8.2 and 11 leave it to the plan). A row stays when it brings a function under C901's 10, or removes about 15 net lines or more of duplication, and the tests it needs first are few. Every weak row was either narrowed to leave the unpinned behavior alone, given a test in PR A, or dropped. Cost if wrong: a row that might have been worth doing waits for a later pass.
   - core-2 meets neither test, and stays as a stated exception. Its two extractions take the `exemptions` action from 23 to 16 (ruff on the changed function), and the DIG-667 lines, which stay byte for byte, hold the rest above 10. It stays because 8.2 names the exemptions action among the locked saves to simplify first, and PR A pins its lock either way. The owner may drop it.
-  - cross-9 removes one line and lowers no score. It stays because the alias is a second name for a live constant, which 8.1 deletes when nothing needs it, and two readers follow it to the one name.
+  - cross-9 removes one line and lowers no score. It stays because pass 1 left it for pass 2, live code reading it (pass 1's plan, Rulings: aliases), and a second name for one constant is the duplication 8.2 removes: its two readers follow it to the one name.
 - **Intake core's rows.**
   - In (Table C): core-1 `save_means_answers`, core-2 the `exemptions` action (narrowed), core-3 and core-4 `IntakeSessionSerializer.update` and `create`, core-5 `means_test_gaps`, core-8 `identifier_in` (narrowed), core-10 the answer records' merges, core-11 the nested savers, core-12 the text checks, core-13 the answer fields, cross-9 `ExecutoryContract.LEASE_KINDS`, and dig-648, the intake-core lines of DIG-648 (Rulings: Tickets).
   - Narrowed:
     - core-2 extracts the merged-claim check and the reply, and leaves the claim save (the DIG-667 lines) and its two stored-claims reads where they are. Merging the two reads (lines 577 and 619) would change which rows the save judges.
-    - core-8 keeps the `debtor and debtor.street_address.strip()` guard in `identifier_in` and moves only the body, so the blank-address case no test pins can't move. That alone leaves it at 11, so the account-number loop moves too, which three tests pin; it ends at 9.
+    - core-8 keeps the `debtor and debtor.street_address.strip()` guard in `identifier_in` and moves only the body, so the blank-address case no test pins can't move. That alone leaves it at 11, so the account-number loop moves too, which three tests pin; it ends at 10 (ruff on a changed copy).
   - Out:
     - `_debt_gaps`, `_spouse_loan_gaps`, `rewrite` and core-16: splitting a flat check list only scatters the page's order.
     - core-17: one literal.
@@ -129,12 +129,12 @@ Not approved here, so the coordinator stops and asks first: a force-push; each m
   - Cost if wrong: a wrong expected set stops a proof, which then gets read; it can't pass a real change.
 - **`/simplify`, as 9.10 P3 says, with one departure.** P3: pass 2 runs `/simplify` with a file path, collects its skipped cross-file findings for the area's PR or the cross-area PR, and runs the brief's gates after its edits.
   - After PR B's commit, the coordinator runs `/simplify <file>` on each file PR B touches, in the throwaway worktree `$SIMP` at `$CHEAD`, as P3's own trial did (Task 5 Step 6).
-  - The departure: its edits there are findings, each ruled before it reaches PR B. One is applied, by a fix round with the gates after it, only when it is inside a function Table C names, keeps every read, write and order (8.2), changes no test and touches no DIG-667 line. Any other in-file edit is listed in the ledger for a later plan. A finding that needs another file goes to plan 4's cross-area PR, or to plan 2 or 3 when it stays in their area (7.4).
+  - The departure: its edits there are findings, each ruled before it reaches PR B. One is applied, by a fix round with the gates after it, only when it is inside a function Table C names, keeps every read, write and order (8.2), changes no test and touches no DIG-667 line. Any other in-file edit is listed in the ledger for a later plan. A finding that needs another intake-core file is ruled the same way, since P3's "area's PR" is PR B; one that needs another area's file goes to plan 4's cross-area PR (7.4).
   - Why: serializers.py and models.py are large, and the skill's own edits would reach well past Table C, which is what the owner approves. Cost if wrong: a simplification the skill found waits for a later plan. The owner may let its in-file edits stand instead.
   - The fresh reviewer also applies the four lenses to PR B's diff (Task 7).
 - **Tickets.**
   - PR B cites DIG-667 by number only, as the lines it leaves alone. DIG-670's access tests belong to the security batch, or to a later test-only PR before core-14 or core-15 changes.
-  - 9.9's cleanup tickets were checked. DIG-647 holds nothing in intake core's code: its server item is in review.py, a gap module, and the rest are tests and frontend. DIG-648's intake-core lines go in PR B as row dig-648: the docstrings and the two unreachable `KeyError` texts that still call the Means test step "the Form 122A-2 page" (models.py:2057, 2085, 2089 and 2103; serializers.py:2282), and the 104-character comment at completion.py:184. No filer reads them (R7), and the one test that raises that `KeyError` (test_means_test_records.py:112) asserts only that the key's name stays out of the message. DIG-648 stays open for its other items, and PR B comments there.
+  - 9.9's cleanup tickets were checked. DIG-647 holds nothing in intake core's code: its server item is in review.py, a gap module, and the rest are tests, frontend and a CLAUDE.md line. DIG-648's three intake-core lines go in PR B as row dig-648: the docstrings that still call the Means test step "the Form 122A-2 page" (models.py:2057; serializers.py:2282, at 2075 and 2285 in DIG-648's numbering), and the 104-character comment at completion.py:184, with one false sentence in the same docstring. The two `KeyError` texts DIG-648 names (models.py:2089 and 2103) stay, since core-10 keeps `MeansTestAnswers.merge` as it is and the brief changes no message. DIG-648 stays open for them and its other items, and PR B comments there.
   - Neither PR closes a ticket.
 
 ## Review Focus
@@ -165,12 +165,16 @@ Not approved here, so the coordinator stops and asks first: a force-push; each m
 
 - [ ] **Step 1: Find the base.** `cd "$COORD" && /opt/local/bin/git fetch origin`, then `cd "$COORD" && /opt/local/bin/git rev-parse origin/develop`, and record it in the ledger as `$BASE`.
   - Expected: `e945af6a…`.
-  - If it differs: write `cd "$COORD" && /opt/local/bin/git diff --stat e945af6a "$BASE"` to the ledger. Make the base runs again at `$BASE` (Placeholders: the dry run's files), with Task 2 Step 3's commands on a tree without Table T. For every file of Tables T and C that the diff names, apply the dry-run diffs at `$BASE` in a throwaway worktree and run Task 2's Steps 3 and 4 there. Fix any test that no longer passes or no longer fails under its mutation, and record the change before going on.
+  - If it differs: write `cd "$COORD" && /opt/local/bin/git diff --stat e945af6a "$BASE"` to the ledger. Task 1 Step 6 makes the base runs again. After it, for every file of Tables T and C that the diff names, apply the dry-run diffs at `$BASE` in a throwaway worktree and run Task 2's Steps 3 and 4 there. Fix any test that no longer passes or no longer fails under its mutation, and record the change before going on.
 - [ ] **Step 2: Check develop is green** (R8): `gh run list --workflow ci.yml --branch develop --event push --limit 1 --json headSha,conclusion`. Expected: `$BASE` and `success`.
 - [ ] **Step 3: Open the two tickets** in Plane, children of DIG-655, low priority: "Step 5 pass 2, intake core: tests first" (PR A) and "Step 5 pass 2, intake core: simpler code" (PR B). Each description names this plan and its table. Record the ids.
 - [ ] **Step 4: Make the worktree.** `cd "$COORD" && /opt/local/bin/git worktree add --no-track -b refactor/pass2-core-tests "$TUNIT" "$BASE"`, then `mkdir -p "$TUNIT/backend/logs"`.
   - Expected: `cd "$TUNIT" && /opt/local/bin/git log -1 --format=%H` prints `$BASE`.
-- [ ] **Step 5: Start the throwaway cluster** if it isn't running, write its connection to `$PROOF/pg.env`, and check it with one Postgres test: `cd "$TUNIT/backend" && . "$PROOF/env.sh" && . "$PROOF/pg.env" && "$PY" -m pytest apps/intake/tests/test_session_lock.py::test_an_edit_made_while_complete_runs_reopens_the_intake -q -p no:cacheprovider`. Expected: 1 passed.
+- [ ] **Step 5: Start the throwaway cluster** if it isn't running (a cluster made in an earlier job's temp folder is gone with that job), write its connection to `$PROOF/pg.env`, and check it with one Postgres test.
+  - Make it with PostgreSQL 14 or later: `initdb -D <job temp>/pg/data -U dignifi --auth=trust`, then `pg_ctl -D <job temp>/pg/data -l <job temp>/pg/server.log -o "-p <a free port> -c listen_addresses=127.0.0.1 -c fsync=off" start`, then `createdb -h 127.0.0.1 -p <port> -U dignifi dignifi`. The user owns the cluster, so it can create the test database, as `config.settings.test_postgres` needs.
+  - `$PROOF/pg.env` exports `DATABASE_URL=postgres://dignifi@127.0.0.1:<port>/dignifi` and `DJANGO_SETTINGS_MODULE=config.settings.test_postgres`.
+  - The check: `cd "$TUNIT/backend" && . "$PROOF/env.sh" && . "$PROOF/pg.env" && "$PY" -m pytest apps/intake/tests/test_session_lock.py::test_an_edit_made_while_complete_runs_reopens_the_intake -q -p no:cacheprovider`. Expected: 1 passed.
+- [ ] **Step 6: Only if `$BASE` isn't e945af6a, make the base runs again**, on `$TUNIT` before Task 2 applies anything, each in the background: Task 2 Step 3's SQLite command without `--cov-branch`, writing `proofshape/base-junit.xml`, `proofshape/base-cov.xml` and `proofshape/base.log`; the same with `--cov-branch`, writing `base-br-cov.xml`, `base-br-junit.xml` and `base-br.log`; and its Postgres command, writing `pg-base-local.xml` and `pg-base-local.log`. Expected: each `exit=0`; the old files move to `$PROOF/e945af6a/` first.
 
 ### Task 2: PR A, the tests first
 
@@ -184,7 +188,7 @@ Not approved here, so the coordinator stops and asks first: a force-push; each m
   - Expected: `wc -l` prints 18 and 6. If `$BASE` isn't e945af6a, write them again from Step 3's runs and compare.
 - [ ] **Step 3: Run the new tests on unchanged code**, both in the background.
   - SQLite: `cd "$TUNIT/backend" && . "$PROOF/env.sh" && nice -n 10 "$PY" -m pytest apps/intake/tests -m "not slow" -n 3 --dist load -q -p no:cacheprovider --cov=apps --cov=config --cov-branch --cov-report=xml:"$PROOF/tests-cov.xml" --junitxml="$PROOF/tests-junit.xml" > "$PROOF/tests-sqlite.log" 2>&1; echo "exit=$?" >> "$PROOF/tests-sqlite.log"`.
-    - Expected: `exit=0`, and at e945af6a 2,601 passed and 78 skipped (the base's 2,589 and 72, plus 12 and 6), in about 6 minutes at `-n 3`.
+    - Expected: `exit=0`, and at e945af6a 2,601 passed and 78 skipped (the base's 2,589 and 72, plus 12 and 6), in about 9 minutes at `-n 2` with `--cov-branch` (6 at `-n 3` without).
     - `"$JC" --expect-added "$PROOF/expected-added-main.txt" --allow-added-skip "$PROOF/proofshape/base-junit.xml" "$PROOF/tests-junit.xml"` exits 0.
     - `"$CDC" --root backend/apps/ --root backend/config/ --allow-gain --base-rev "$BASE" --repo "$TUNIT" "$PROOF/base-br-cov.xml" "$PROOF/tests-cov.xml" "$PROOF/pr-a.diff"` exits 0 with lines and branches the same or higher. At e945af6a it gave 12 gains and no loss: the unknown-key raise in three merges (models.py:1128, 1212 and 1414) and three branches of `create` (serializers.py:1656, 1665 and 1668), each newly covered, and the `if` above each (1127, 1211, 1413, 1655, 1664, 1667) newly taking both branches. Its list of added lines uncovered holds the Postgres tests' bodies, which skip under SQLite; PR A doesn't check that list.
   - Postgres: `cd "$TUNIT/backend" && . "$PROOF/env.sh" && . "$PROOF/pg.env" && nice -n 10 "$PY" -m pytest -m postgres -q -p no:cacheprovider --junitxml="$PROOF/tests-pg.xml" > "$PROOF/tests-pg.log" 2>&1; echo "exit=$?" >> "$PROOF/tests-pg.log"`.
@@ -193,7 +197,7 @@ Not approved here, so the coordinator stops and asks first: a force-push; each m
 - [ ] **Step 4: Run each mutation again.** For each of the 16 files in `$PROOF/mutations/`: `cd "$TUNIT" && /opt/local/bin/git apply "$PROOF/mutations/<name>.diff"`, run the test or tests Table T pairs with it (with `$PROOF/pg.env` for a core- file), record the failure lines, then `cd "$TUNIT" && /opt/local/bin/git checkout -- <the source file the diff names>`. Run the loop under `bash -c`: zsh splits neither a variable of paths nor a `|` inside `${var%%|*}`.
   - Expected: each paired test fails, as Table T says, and never with an import, fixture or collection error. After the last revert, `cd "$TUNIT" && /opt/local/bin/git status --porcelain` lists Table T's test files only.
   - Write each file's command and failure lines to `$PROOF/mutation-runs.txt`. A test that passes under its mutation stops the task: it pins nothing, so it is fixed or taken out (with the owner told) before going on.
-- [ ] **Step 4b: List the protected tests** (8.3) in each file Table T touches: every test that checks access control, encryption at rest, UPL wording or the advice bans, or that a reply, message or log leaks nothing it shouldn't. Write them to `$PROOF/protected-tests.txt` with path and line. Expected: `/opt/local/bin/git diff "$BASE" -- <each file>` shows none of them changed (PR A only adds).
+- [ ] **Step 4b: List the protected tests** (8.3) in each file Table T touches: every test that checks access control, encryption at rest, UPL wording or the advice bans, or that a reply, message or log leaks nothing it shouldn't. Write them to `$PROOF/protected-tests.txt` with path and line. Expected: `cd "$TUNIT" && /opt/local/bin/git diff --numstat "$BASE" -- <each file>` shows only added lines, apart from test_session_nested_save.py's one widened import (1 line removed), and none of the listed tests changed.
 - [ ] **Step 5: Lint.** `cd "$TUNIT" && uvx ruff@0.8.5 check backend/`: "All checks passed!". Then the pre-commit run on Table T's files: every hook Passed or Skipped, and no file changed (if black rewraps a line, check the change is whitespace in an added line and run it again).
 - [ ] **Step 5b: The whole suite's fast run** (9.3's local gate), in the background: `cd "$TUNIT/backend" && . "$PROOF/env.sh" && nice -n 10 "$PY" -m pytest -m "not slow" -n 4 --dist load -q -p no:cacheprovider > "$PROOF/tests-all.log" 2>&1; echo "exit=$?" >> "$PROOF/tests-all.log"` (`-n 2` above load 10). Expected: `exit=0`; its summary line goes under Local gates in the PR body, and the PR is not marked ready without it.
 - [ ] **Step 6: Commit, push, open the draft PR.**
@@ -248,7 +252,7 @@ Not approved here, so the coordinator stops and asks first: a force-push; each m
   - `cd "$CUNIT" && uvx ruff@0.8.5 check --no-cache --select C901 --config 'lint.mccabe.max-complexity=0' --output-format json backend/apps/intake > "$PROOF/c901-before.json"`, and the line count of each Table C function.
   - views.py's DIG-667 lines (617–641 at e945af6a) at `$BASE2`, copied to `$PROOF/dig667-lines.txt`.
   - In the background, the brief's gate 1 with coverage: `cd "$CUNIT/backend" && . "$PROOF/env.sh" && nice -n 10 "$PY" -m pytest apps/intake/tests -m "not slow" -n 3 --dist load -q -p no:cacheprovider --cov=apps --cov=config --cov-branch --cov-report=xml:"$PROOF/core-base-cov.xml" --junitxml="$PROOF/core-base-junit.xml" > "$PROOF/core-base.log" 2>&1; echo "exit=$?" >> "$PROOF/core-base.log"`. Expected: `exit=0`; its passed and skipped counts are gate 1's expected line (warnings and seconds vary). At e945af6a with Table T: 2,601 passed and 78 skipped.
-  - The brief's gate 2 at `$BASE2`, with `$PROOF/pg.env`; its passed count is gate 2's expected line (at e945af6a with Table T, 58 passed and none skipped: 52 and the 6 new ones).
+  - The cluster is up: `pg_isready -h 127.0.0.1 -p <port>` prints "accepting connections" (Task 1 Step 5 makes it again if not). The brief's gate 2 at `$BASE2`, with `$PROOF/pg.env`; its passed count is gate 2's expected line (at e945af6a with Table T, 58 passed and none skipped: 52 and the 6 new ones).
   - Gate 3 at `$BASE2`: `cd "$CUNIT/backend" && . "$PROOF/env.sh" && "$PY" manage.py check --settings=config.settings.test`; its output is gate 3's expected line.
 - [ ] **Step 2b: Write what the agent publishes, and check it first.**
   - `$PROOF/commit-msg-code.txt`: subject "Step 5 refactor pass 2: simplify intake core's locked saves and nested saves (DIG-<PR B>)", a body listing Table C's rows, no trailer. The subject is the brief's `<title>`.
@@ -257,24 +261,25 @@ Not approved here, so the coordinator stops and asks first: a force-push; each m
   - The leak check on the message, the body and the title prints nothing. An empty `$PROOF/expected-added-uncovered.txt` is made.
   - The repo before (pass 1's record): `cd "$COORD" && /opt/local/bin/git for-each-ref --format='%(refname) %(objectname)' refs/heads refs/remotes/origin`, `git stash list` and `git worktree list`, and `cd "$COORD" && /opt/local/bin/git status --porcelain`, written to `$PROOF/repo-before.txt`.
 - [ ] **Step 3: Run the agent.** One workflow, one agent: model `sonnet`, label `pass2:core-code`, the report schema above, and a prompt that opens "Read `$PROOF/brief-code.md` first; it is your requirements." Expected: status DONE, a commit SHA, every gate passed and a PR URL. Save the report, and record the PR's number as `$CPR`.
-  - The repo after: the same four commands again. Expected: against `repo-before.txt`, only `refs/heads/refactor/pass2-core-code` and its remote moved or appeared; the stash list, the worktree list and the coordinator's status are the same.
+  - The repo after: the same four commands again. Expected: against `repo-before.txt`, only `refs/heads/refactor/pass2-core-code` and its remote moved or appeared; the stash list and the coordinator's status are the same; the worktree list has the same worktrees and branches, with only `$CUNIT`'s hash moved.
 - [ ] **Step 4: The coordinator's local runs**, the load read first, each in the background:
   - The whole Postgres suite on `$CHEAD`: `cd "$CUNIT/backend" && . "$PROOF/env.sh" && . "$PROOF/pg.env" && nice -n 10 "$PY" -m pytest -m postgres -q -p no:cacheprovider --junitxml="$PROOF/code-pg.xml" > "$PROOF/code-pg.log" 2>&1; echo "exit=$?" >> "$PROOF/code-pg.log"`. Expected: `exit=0`, and `"$JC" "$PROOF/tests-pg.xml" "$PROOF/code-pg.xml"` exits 0 (PR A's tree, every test unchanged).
-  - Step 2's gate 1 run again on `$CHEAD`, writing `core-head-cov.xml`, `core-head-junit.xml` and `core-head.log`. Expected: `"$JC" "$PROOF/core-base-junit.xml" "$PROOF/core-head-junit.xml"` exits 0. Then `cd "$CUNIT" && /opt/local/bin/git diff --no-color -M "$BASE2" HEAD -- backend > "$PROOF/pr-code.diff"` and Task 6 Step 3's coverage-diff-check on `core-base-cov.xml`, `core-head-cov.xml` and that diff, writing `compare-code-cov-local.txt`: exit 0, or every listed added line explained as Task 6 Step 3 says (with branch data, a partly covered line shows here). This is the early look; Task 6 is the proof.
+  - Step 2's gate 1 run again on `$CHEAD`, writing `core-head-cov.xml`, `core-head-junit.xml` and `core-head.log`. Expected: `"$JC" "$PROOF/core-base-junit.xml" "$PROOF/core-head-junit.xml"` exits 0. Then `cd "$CUNIT" && /opt/local/bin/git diff --no-color -M "$BASE2" HEAD -- backend > "$PROOF/pr-code.diff"` and Task 6 Step 3's coverage-diff-check on `core-base-cov.xml`, `core-head-cov.xml` and that diff, with `--print-added-uncovered` in place of `--expect-added-uncovered`, writing `compare-code-cov-local.txt`: exit 0, and each listed added line read as Task 6 Step 3 says. These reports carry branches, so a partly covered line shows here, spelled with its branch count; it goes in the PR body's coverage line, never in `expected-added-uncovered.txt`, which is CI's (lines only). This is the early look; Task 6 is the proof.
   - The whole suite's fast run on `$CHEAD`, as Task 2 Step 5b, writing `code-all.log`. Expected: `exit=0`, under Local gates in the body before the PR is marked ready.
 - [ ] **Step 5: Check the commit** (Review Focus 5 and Global Constraints).
-  - `cd "$CUNIT" && /opt/local/bin/git status --porcelain` prints nothing, and `git log --format='%H %P' "$BASE2"..HEAD` prints one line whose parent is `$BASE2`.
+  - `cd "$CUNIT" && /opt/local/bin/git status --porcelain` prints nothing, and `git log --format='%H %P' "$BASE2"..HEAD` prints one line per commit (the agent's, then each fix round's), the oldest one's parent `$BASE2`.
   - `cd "$CUNIT" && /opt/local/bin/git diff --stat "$BASE2" HEAD` lists Table C's files and test_claims_frontend_copy.py, and nothing else.
   - The DIG-667 lines: `"$PY" -c 'import sys; print(open(sys.argv[1]).read() in open(sys.argv[2]).read())' "$PROOF/dig667-lines.txt" "$CUNIT/backend/apps/intake/views.py"`. Expected: True.
   - `/usr/bin/grep -n "if debtor and debtor.street_address.strip():" "$CUNIT/backend/apps/intake/polish_checks.py"` prints one line, inside `identifier_in`.
+  - dig-648: `cd "$CUNIT" && /opt/local/bin/git diff "$BASE2" HEAD -- backend/apps/intake/completion.py` changes comment lines only, and the hunks at models.py's and serializers.py's two docstrings change docstring lines only.
   - `cd "$CUNIT" && uvx ruff@0.8.5 check --no-cache --select C901 --config 'lint.mccabe.max-complexity=0' --output-format json backend/apps/intake > "$PROOF/c901-after.json"`: each Table C function and each new helper at or below 10, or named in the report's `not_under_10` (core-2's `exemptions` at 16).
   - The commit message as pushed has no trailer, and the leak check on it and on the diff prints nothing.
 - [ ] **Step 6: `/simplify` on PR B's files** (Rulings: `/simplify`, as 9.10 P3 says).
   - `cd "$COORD" && /opt/local/bin/git worktree add --detach "$SIMP" "$CHEAD"`.
-  - For each file `git diff --stat "$BASE2" "$CHEAD"` lists, test_claims_frontend_copy.py aside: run `/simplify "$SIMP/<file>"`. Then `cd "$SIMP" && /opt/local/bin/git diff > "$PROOF/simplify.diff"`.
+  - For each file `git diff --name-only "$BASE2" "$CHEAD"` lists, test_claims_frontend_copy.py aside: run `/simplify "$SIMP/<file>"`. Then `cd "$SIMP" && /opt/local/bin/git diff > "$PROOF/simplify.diff"`.
   - Rule each hunk into `$PROOF/simplify-findings.md`: apply (inside a function Table C names, keeps every read, write and order, changes no test, touches no DIG-667 line), later plan (with which), or not taken (why). Expected: no hunk applied unruled.
-  - The hunks ruled "apply" go to PR B by a fix round, as Task 7 Step 3 says, with the brief's gates after; then Step 4 and Step 5 run again on the new head.
-  - `cd "$SIMP" && /opt/local/bin/git checkout -- .` (its edits are in `simplify.diff`), then `cd "$COORD" && /opt/local/bin/git worktree remove "$SIMP"`, without `--force`. Expected: `git worktree list` no longer shows it.
+  - The hunks ruled "apply" go to PR B by a one-agent fix brief in `$CUNIT`, adding a commit, with the brief's gates after; then Step 4 and Step 5 run again on the new head.
+  - `cd "$SIMP" && /opt/local/bin/git status --porcelain --untracked-files=all` first: any untracked file the skill made is read, recorded in `simplify-findings.md` and deleted. Then `cd "$SIMP" && /opt/local/bin/git checkout -- .` (its edits are in `simplify.diff`), then `cd "$COORD" && /opt/local/bin/git worktree remove "$SIMP"`, without `--force`. Expected: `git worktree list` no longer shows it.
 
 ### Task 6: PR B's CI proof
 
@@ -339,7 +344,7 @@ Paths are under backend/apps/intake/tests/. Each row gives the test, what it pin
 Line numbers are at e945af6a; Task 5 Step 1 updates them if `$BASE2` moved them. Each row names the tests that pin it, Table T's first. "Keeps" lists what no helper may change. Paths are under backend/apps/intake/.
 
 - **core-1.** `save_means_answers`, means_page.py:360–488 (C901 31).
-  - Change: split into same-module helpers, called in today's order inside the same `atomic` block: `_reference_errors(data, stored, counted, vehicles, open_ids) -> dict` (lines 380–429); `_debt_answers_changed(sent_debts, counted, data, stored, sent_loans) -> bool` (445–458); `_page_to_merge(record, data, stored, sent_loans) -> dict` (460–475); `_save_debt_answers(sent_debts, counted) -> None` (482–488). `_reference_errors` would itself score 13, so its spouse-loan loop (407–426) becomes `_spouse_loan_errors(sent_loans, open_ids, nameable) -> dict`, called at the same place. `_page_to_merge` works out `stored_vehicles` from `stored` and `choice` from `data` again, with the same expressions as lines 394 and 427.
+  - Change: split into same-module helpers, called in today's order inside the same `atomic` block. `sent_debts` (line 381) and `sent_loans` (407) are worked out in `save_means_answers` just before the first call and passed in; they read only `data`, so no database read moves. `_reference_errors(data, stored, counted, vehicles, open_ids, sent_debts, sent_loans) -> dict` (lines 380–429, less those two); `_debt_answers_changed(sent_debts, counted, data, stored, sent_loans) -> bool` (445–458); `_page_to_merge(record, data, stored, sent_loans) -> dict` (460–475); `_save_debt_answers(sent_debts, counted) -> None` (482–488). `_reference_errors` would itself score 13, so its spouse-loan loop (408–426) becomes `_spouse_loan_errors(sent_loans, open_ids, nameable) -> dict`, called at the same place. The scores after are expected, not measured; the report's `not_under_10` catches a miss. `_page_to_merge` works out `stored_vehicles` from `stored` and `choice` from `data` again, with the same expressions as lines 394 and 427.
   - Keeps: `session = lock_session(session.pk)` first; then the record, `stored`, `counted`, `vehicles`, `open_ids` and the marriage read, in that order, all after the lock; every check before `reopen()`; `reopen()` before the change comparison; the comparison before any write; every message.
   - Pinned by: core-1a to core-1d; test_session_lock.py:838 and :861; test_means_test_api.py.
 - **core-2.** The `exemptions` action, views.py:538–699 (C901 23).
@@ -363,7 +368,7 @@ Line numbers are at e945af6a; Task 5 Step 1 updates them if `$BASE2` moved them.
   - Keeps: each sentence and the gaps' order.
   - Pinned by: test_means_test_gaps.py:123, :135, :353, :386 and :535.
 - **core-8.** `identifier_in`, polish_checks.py:227 (C901 13).
-  - Change: move the address block's body (lines 269–284) into `_address_in(folded, street_address) -> bool`, and the account-number loop (239–243) into `_account_in(session, joined) -> bool`, both beside `_phone_in`, each called where its block is today. `identifier_in` ends at 9 (11 with the address body alone).
+  - Change: move the address block's body (lines 269–284) into `_address_in(folded, street_address) -> bool`, and the account-number loop (239–243) into `_account_in(session, joined) -> bool`, both beside `_phone_in`, each called where its block is today. `identifier_in` ends at 10 (ruff on a changed copy; 11 with the address body alone).
   - Keeps: the guard `if debtor and debtor.street_address.strip():` in `identifier_in`; the order of the checks; the accounts read from the debts, then the assets.
   - Pinned by: test_polish_checks.py:137, :150 and :158 (accounts); :221, :230, :239 and :249 (the address).
 - **core-10.** The answer records' merges, models.py:770, 829, 981, 1119, 1203, 1404 and 1660.
@@ -383,13 +388,13 @@ Line numbers are at e945af6a; Task 5 Step 1 updates them if `$BASE2` moved them.
   - Keeps: `PetitionAnswersField` and `FinancialAffairsField` as they are.
   - Pinned by: test_schedule_i_answers.py:211; test_property_affairs_answers.py:123 and :210; test_claim_answers.py:44; test_asset_lines_api.py:177; test_intention_answers.py:303.
 - **cross-9.** `ExecutoryContract.LEASE_KINDS`, models.py:2182.
-  - Change: delete the class alias. Its two readers read models' module constant `LEASE_KINDS`: serializers.py:2466 (`ContractSerializer`'s `lease_kind` choices; import it from `.models`), and test_claims_frontend_copy.py:58 (R2).
+  - Change: delete the class alias. Its two readers read models' module constant `LEASE_KINDS`: serializers.py:2466 (`ContractSerializer`'s `lease_kind` choices; import it from `.models`), and test_claims_frontend_copy.py:58, with its import at line 16 (R2).
   - Keeps: the module constant, its order, and the field's choices.
   - Pinned by: test_claims_frontend_copy.py:58; test_contract_codebtor_answers.py:178 (its `unknown-kind` case, a 400 from `lease_kind`'s choices).
-- **dig-648.** DIG-648's intake-core lines (Rulings: Tickets).
-  - Change: the docstrings at models.py:2057 and 2085 and serializers.py:2282, and the `KeyError` text at models.py:2089 and 2103, call it "the Means test step" where they say "the Form 122A-2 page"; the comment at completion.py:184 is rewrapped to 100 characters or fewer.
-  - Keeps: every other word; no filer reads these (R7).
-  - Pinned by: test_means_test_records.py:112, which asserts only that the key's name stays out of the message.
+- **dig-648.** DIG-648's three intake-core comment lines (Rulings: Tickets).
+  - Change: the docstrings at models.py:2057 ("the Form 122A-2 page") and serializers.py:2282 ("The Form 122A-2 page's answers") name the Means test step instead; the comment at completion.py:184 is rewrapped to 100 characters or fewer. models.py's docstring also says "Not intake data: a save never reopens a completed intake" (2058–2059), false since DIG-623 (means_page.py:443 reopens it); that sentence goes.
+  - Keeps: every other word, and both `KeyError` texts (models.py:2089 and 2103). The other docstrings that still say "the page" (serializers.py, views.py, means_page.py, means_test.py, models.py:2085) stay for the docs pass.
+  - Pinned by: nothing, since they are comments. Task 5 Step 5 reads the row's hunks.
 
 ## Template 1: PR B's brief
 
@@ -411,7 +416,9 @@ You are one agent making the step 5 refactor's pass 2 changes to intake core (de
 
 <Table C, each row with its file, its lines at <BASE2>, the change and what it keeps>
 
-Each new helper sits in the same module as its caller, just above it. Keep every comment that explains an order or a rule, moving it with its code. Don't reformat, reorder or tidy anything else. Change no test, except test_claims_frontend_copy.py:58, which reads models' LEASE_KINDS once the alias goes (R2). If a function can't reach C901 10 without scattering its order, stop at the change Table C names and report it under not_under_10.
+C901 at <BASE2>, from `uvx ruff@0.8.5 check --no-cache --select C901 --config 'lint.mccabe.max-complexity=0' --output-format concise backend/apps/intake`: <each Table C function's score>.
+
+Each new helper sits in the same module as its caller, just above it. Keep every comment that explains an order or a rule, moving it with its code. Don't reformat, reorder or tidy anything else. Change no test, except test_claims_frontend_copy.py:58 and its import at line 16, which read models' LEASE_KINDS once the alias goes (R2). If a function can't reach C901 10 without scattering its order, stop at the change Table C names and report it under not_under_10.
 
 ## Gates
 
@@ -438,7 +445,7 @@ If a push or gh pr create is refused, stop and say so: the coordinator takes it 
 
 ## Never
 
-- Move a read, write, lock or reopen across another; merge two conditions that differ today; change a message, a reply or a name another module imports.
+- Move a read, write, lock or reopen across another; merge two conditions that differ today; change a message, a reply or a name another module imports. The only exceptions are the ones a Table C row names: core-3's shared savers (truthiness, equal to update's `is not None` once update has dropped an empty object) and cross-9's alias (its two readers follow it).
 - Touch views.py lines <the DIG-667 span at BASE2>, or the blank-address guard in identifier_in.
 - Edit CLAUDE.md or any file Table C doesn't list; change a test beyond the one R2 follow.
 - Call Serena, run docker compose or any E2E journey, or install anything.
@@ -446,7 +453,7 @@ If a push or gh pr create is refused, stop and say so: the coordinator takes it 
 
 ## Report
 
-Status, the commit SHA, each gate's summary line, each Table C function's and new helper's C901 score after (from `cd <CUNIT> && uvx ruff@0.8.5 check --no-cache --select C901 --config 'lint.mccabe.max-complexity=0' backend/apps/intake`; the scores before are in the brief), the PR URL, not_under_10, and anything refused or unexpected.
+Status, the commit SHA, each gate's summary line, each Table C function's and new helper's C901 score after (from `cd <CUNIT> && uvx ruff@0.8.5 check --no-cache --select C901 --config 'lint.mccabe.max-complexity=0' --output-format concise backend/apps/intake`; the scores before are under The changes), the PR URL, not_under_10, and anything refused or unexpected.
 ```
 
 ## Template 2: the PR body
