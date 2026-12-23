@@ -113,8 +113,6 @@ export function FilingFeeStep({ step, onGoToStep }: FilingFeeStepProps) {
   );
 
   return (
-    // Not `filing-fee-page`: that class is a page's own 640px column and padding, and the wizard
-    // already pads and centres its column
     <div className="wizard-endpoint-step">
       <h3>{FILING_FEE_TITLE}</h3>
       {step.read !== 'pending' && <p>{FEE_LAW_SENTENCE}</p>}

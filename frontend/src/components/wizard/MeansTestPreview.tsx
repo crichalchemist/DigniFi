@@ -126,5 +126,3 @@ export function MeansTestPreview({
     </aside>
   );
 }
-
-export default MeansTestPreview;

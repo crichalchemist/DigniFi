@@ -267,5 +267,3 @@ export function useIntake(): IntakeContextValue {
 
   return context;
 }
-
-export default IntakeContext;

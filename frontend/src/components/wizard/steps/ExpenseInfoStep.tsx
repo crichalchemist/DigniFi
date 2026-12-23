@@ -418,5 +418,3 @@ export function ExpenseInfoStep({
     </div>
   );
 }
-
-export default ExpenseInfoStep;

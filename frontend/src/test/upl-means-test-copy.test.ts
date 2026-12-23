@@ -128,7 +128,6 @@ const NAMES = [
   'MEANS_RESULT_CHANGED',
   'MEANS_PAGE_INTRO',
   'MEANS_PAGE_AGES',
-  'MEANS_PAGE_LOADING',
   'MEANS_PAGE_READ_FAILED',
   'MEANS_PAGE_SAVE_FAILED',
   'MEANS_PAGE_UPDATED',
@@ -230,7 +229,6 @@ const NAMES = [
   'MEANS_OUTCOME_ANSWER_DEBTS',
   'MEANS_DEBTS_STEP_PHRASE',
   'MEANS_TABLE_MISSING',
-  'MEANS_TEST_CALCULATING',
   'MEANS_TEST_INCOME_LABEL',
   'MEANS_TEST_PREVIEW_TITLE',
   'MEANS_TEST_UNAVAILABLE',
@@ -329,7 +327,6 @@ describe('the means test gives information, never advice', () => {
   });
 
   it('keeps the two sentences that were already there, unchanged', () => {
-    expect(copy.MEANS_TEST_CALCULATING).toBe('Calculating...');
     expect(copy.MEANS_TEST_INCOME_LABEL).toBe('Monthly income for the means test');
   });
 
@@ -573,7 +570,6 @@ const EXACT_WORDS: [string, string][] = [
     'MEANS_PAGE_AGES',
     'Line 7 counts people under 65 and people 65 or older. DigniFi uses your date of birth and the ages on your household list, as you entered them.',
   ],
-  ['MEANS_PAGE_LOADING', 'Loading your answers...'],
   [
     'MEANS_PAGE_READ_FAILED',
     "We couldn't get your answers just now. Please try again in a moment.",
@@ -800,9 +796,7 @@ describe('the means test sentences keep their words exactly', () => {
 
   it('pins every means test sentence copy.ts holds, so a new one is added here too', () => {
     // The two sentences that were already there are pinned above, in their own test
-    const added = NAMES.filter(
-      (name) => name !== 'MEANS_TEST_CALCULATING' && name !== 'MEANS_TEST_INCOME_LABEL'
-    );
+    const added = NAMES.filter((name) => name !== 'MEANS_TEST_INCOME_LABEL');
     const pinned = EXACT_WORDS.map(([name]) => name).filter((name) => name !== 'REVIEW_INTRO');
     expect(pinned.sort()).toEqual([...added].sort());
   });
@@ -842,9 +836,7 @@ function counselMark(name: string): string {
 }
 
 describe('every means test sentence carries its counsel mark', () => {
-  const marked = NAMES.filter(
-    (name) => name !== 'MEANS_TEST_CALCULATING' && name !== 'MEANS_TEST_INCOME_LABEL'
-  );
+  const marked = NAMES.filter((name) => name !== 'MEANS_TEST_INCOME_LABEL');
 
   it.each(marked)('%s has its mark on the line above', (name) => {
     const found = copySource.match(

@@ -60,8 +60,7 @@ export function MeansTestStep({
   };
 
   return (
-    // Not `filing-fee-page`: that class is a page's own 640px column and padding, and the wizard
-    // already pads and centres its column. `means-test-page` keeps the 44px boxes.
+    // `means-test-page` keeps the 44px boxes.
     <div className="wizard-endpoint-step means-test-page">
       <h3>{FORM_122A2_TITLE}</h3>
 

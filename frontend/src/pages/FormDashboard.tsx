@@ -866,5 +866,3 @@ export function FormDashboard() {
     </div>
   );
 }
-
-export default FormDashboard;

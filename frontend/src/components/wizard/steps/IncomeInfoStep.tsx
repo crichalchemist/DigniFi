@@ -936,5 +936,3 @@ export function IncomeInfoStep({
     </div>
   );
 }
-
-export default IncomeInfoStep;

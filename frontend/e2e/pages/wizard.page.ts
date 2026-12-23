@@ -51,11 +51,6 @@ export class WizardPage {
     await this.page.waitForURL('**/forms');
   }
 
-  async getCurrentStep(): Promise<string> {
-    const heading = this.page.locator('.step-title');
-    return heading.textContent() as Promise<string>;
-  }
-
   /**
    * The income test panel is collapsed by default (note 12/15 redesign), so its
    * result text isn't in the DOM until opened. Expand it before reading or

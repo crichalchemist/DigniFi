@@ -1,7 +1,11 @@
 import { render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { UPLDisclaimer } from '../UPLDisclaimer';
-import { UPL_GENERAL_DISCLAIMER } from '../../../constants/upl';
+
+const UPL_GENERAL_DISCLAIMER =
+  'DigniFi provides legal information and form-preparation tools, not legal advice. ' +
+  'We cannot tell you whether to file for bankruptcy or which chapter is right for you. ' +
+  'If you need legal advice, please speak with a licensed attorney.';
 
 describe('UPLDisclaimer', () => {
   // ---------------------------------------------------------------------------

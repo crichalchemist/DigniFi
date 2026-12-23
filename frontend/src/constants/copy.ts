@@ -16,71 +16,14 @@ import type { ClaimTextKey } from './claimTextLimits';
 // Wizard Copy
 // ============================================================================
 
-export const WIZARD_TITLE = 'Bankruptcy Intake';
-
 // What the wizard and the two endpoint steps show while their read is on its way
 export const LOADING_YOUR_INFORMATION = 'Loading your information...';
-
-export const WIZARD_SUBTITLE =
-  "We'll guide you through the information needed to understand your options.";
-
-export const WIZARD_HELP_TEXT = 'Your progress is saved. You can come back anytime to finish.';
-
-export const WIZARD_LOADING = 'Starting your intake session...';
-
-export const WIZARD_ERROR_TITLE = 'We encountered an issue';
-
-// ============================================================================
-// Step Labels
-// ============================================================================
-
-export const STEP_LABELS = {
-  debtor_info: 'Your Information',
-  income_info: 'Income',
-  expense_info: 'Expenses',
-  assets: 'Assets',
-  debts: 'Amounts Owed',
-  review: 'Review & Results',
-} as const;
-
-// ============================================================================
-// Landing Page Copy
-// ============================================================================
-
-export const LANDING_TITLE = 'Your Fresh Start Begins Here';
-
-export const LANDING_SUBTITLE =
-  'DigniFi helps you learn about bankruptcy and fill out your court forms. It is free, uses plain language, and treats you with respect.';
-
-export const LANDING_CARD_FREE_TITLE = 'Free to Use';
-
-export const LANDING_CARD_FREE_TEXT =
-  "Filing for bankruptcy shouldn't cost money you don't have. DigniFi is completely free — no hidden fees, no premium tiers.";
-
-export const LANDING_CARD_SECURE_TITLE = 'Private & Secure';
-
-export const LANDING_CARD_SECURE_TEXT =
-  'Your financial information is encrypted and never shared. We believe your story is yours to tell, on your terms.';
-
-export const LANDING_CARD_INFO_TITLE = 'Legal Information';
-
-export const LANDING_CARD_INFO_TEXT =
-  'We explain what the law says in plain language so you can make informed decisions. This is information, not legal advice.';
-
-export const LANDING_DISCLAIMER =
-  'DigniFi gives you legal facts, not legal advice. Using this tool does not make us your lawyer. If you need legal advice, please talk to a lawyer in your area.';
 
 // ============================================================================
 // Form Dashboard Copy
 // ============================================================================
 
-export const DASHBOARD_TITLE = 'Your Court Forms';
-
-export const DASHBOARD_UPL_TITLE = 'Legal Information Notice';
-
 export const DASHBOARD_ERROR = 'Unable to load your forms. Please try again.';
-
-export const DASHBOARD_EMPTY = 'No active intake session. Please complete the intake wizard first.';
 
 export const DASHBOARD_GATES_ONE =
   "1 answer is still missing. Your forms can't be prepared until it is given.";
@@ -112,8 +55,6 @@ export const MEANS_TEST_WAITING = "We'll show your result once you enter your in
 // DRAFT: counsel C-24
 export const MEANS_TEST_UNAVAILABLE =
   "DigniFi can't show your result right now. This is not an error with your information.";
-
-export const MEANS_TEST_CALCULATING = 'Calculating...';
 
 export const MEANS_TEST_INCOME_LABEL = 'Monthly income for the means test';
 
@@ -237,9 +178,6 @@ export const MEANS_PAGE_INTRO =
 // DRAFT: counsel C-24
 export const MEANS_PAGE_AGES =
   'Line 7 counts people under 65 and people 65 or older. DigniFi uses your date of birth and the ages on your household list, as you entered them.';
-
-// DRAFT: counsel C-24
-export const MEANS_PAGE_LOADING = 'Loading your answers...';
 
 // DRAFT: counsel C-24
 export const MEANS_PAGE_READ_FAILED =
@@ -780,29 +718,11 @@ export const TABLE_NOTICE_NEW_FIGURES =
 export const MEDIAN_FOR_HOUSEHOLD_OF = 'Median for Household of';
 
 // ============================================================================
-// Auth Copy
-// ============================================================================
-
-export const AUTH_LOGIN_TITLE = 'Welcome Back';
-
-export const AUTH_LOGIN_SUBTITLE = 'Sign in to continue your bankruptcy intake.';
-
-export const AUTH_REGISTER_TITLE = 'Create Your Account';
-
-export const AUTH_REGISTER_SUBTITLE = 'Get started with your free bankruptcy intake in minutes.';
-
-// ============================================================================
 // Error Messages (Trauma-informed)
 // ============================================================================
 
-export const ERROR_NETWORK =
-  "We're having trouble connecting. Please check your internet and try again.";
-
 export const ERROR_GENERIC =
   'Something went wrong. Your information is safe — please try again in a moment.';
-
-export const ERROR_SESSION_EXPIRED =
-  'Your session has ended. Please sign in again to continue where you left off.';
 
 // ============================================================================
 // Amount Box Messages (shown beside the box, see amountError)

@@ -226,5 +226,3 @@ export function FormSelect({
     </div>
   );
 }
-
-export default FormField;

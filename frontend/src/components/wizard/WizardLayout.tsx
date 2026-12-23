@@ -315,5 +315,3 @@ export function WizardLayout({
     </div>
   );
 }
-
-export default WizardLayout;

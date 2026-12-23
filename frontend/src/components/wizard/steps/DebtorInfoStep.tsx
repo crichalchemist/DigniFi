@@ -375,5 +375,3 @@ export function DebtorInfoStep({
     </div>
   );
 }
-
-export default DebtorInfoStep;
