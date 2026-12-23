@@ -52,7 +52,7 @@ def _ages(session) -> tuple[int | None, ...]:
     """The filer, then each household row claimed or supported, in list order."""
     debtor = getattr(session, "debtor_info", None)
     filer = None if debtor is None else _age_on(debtor.date_of_birth, fill_date())
-    # DRAFT: counsel C-22 (line 5 counts the rows claimed or supported, as count_exemptions does)
+    # DRAFT: counsel C-22 (line 5 counts the rows claimed or supported)
     counted = (
         member.get("age")
         for member in household_members(session)

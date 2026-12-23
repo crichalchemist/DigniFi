@@ -35,7 +35,6 @@ STEP = "last_few_years_2"
 FORM_107 = "b_107_0425-form.pdf"
 LIMITS = settings.BASE_DIR.parent / "data" / "forms" / "schemas" / "form_107.limits.json"
 LINES = tuple(range(13, 29))
-LIST_CELLS = PropertyAffairsAnswers.LIST_CELLS
 GATES = [getattr(affairs, f"AFFAIRS_GATE_L{n}") for n in LINES]
 NONE = {n: getattr(affairs, f"AFFAIRS_DETAIL_L{n}_NONE") for n in LINES}
 ROW = {n: getattr(affairs, f"AFFAIRS_DETAIL_L{n}_ROW") for n in LINES}
@@ -181,7 +180,7 @@ def test_a_yes_with_no_row_asks_for_one(session, line):
     assert _messages(session) == [NONE[line]]
 
     # A row of only spaces is no row
-    first = LIST_CELLS[_list(line)][0]
+    first = PropertyAffairsAnswers.LIST_CELLS[_list(line)][0]
     answer_property_affairs(session, **{_list(line): [{first: "   "}]})
     assert _messages(session) == [NONE[line]]
 
@@ -235,10 +234,13 @@ ADDRESS_CELL = re.compile(r"(?:^|_)(?:street|street_2|city|state|zip)$")
 def test_no_address_box_is_ever_required(session):
     # PF-2: no address box on lines 13-28 is a box the form can't do without
     addresses = {
-        cell for cells in LIST_CELLS.values() for cell in cells if ADDRESS_CELL.search(cell)
+        cell
+        for cells in PropertyAffairsAnswers.LIST_CELLS.values()
+        for cell in cells
+        if ADDRESS_CELL.search(cell)
     }
     assert {"street", "site_street_2", "access_city", "where_zip", "court_state"} <= addresses
-    for list_name in LIST_CELLS:
+    for list_name in PropertyAffairsAnswers.LIST_CELLS:
         for group in REQUIRED_CELLS[list_name]:
             assert not set(group) & addresses, (list_name, group)
 
@@ -263,7 +265,7 @@ def test_line_20_other_without_words_is_a_detail(session):
 
 SHAPED = [
     (list_name, cell)
-    for list_name, cells in LIST_CELLS.items()
+    for list_name, cells in PropertyAffairsAnswers.LIST_CELLS.items()
     for cell in cells
     if cell in AFFAIRS_DATE_CELLS | AFFAIRS_AMOUNT_CELLS
 ]
@@ -350,7 +352,7 @@ def test_a_session_with_no_debtor_row_lists_no_ein_match(session):
 def _every_problem(list_name: str) -> dict:
     """A row with every flaw a row can have: a labelled text over its cap, every date and amount
     malformed, line 20's blank Other and bad last 4, line 27's SSN-shaped EIN; no other box."""
-    cells = LIST_CELLS[list_name]
+    cells = PropertyAffairsAnswers.LIST_CELLS[list_name]
     labelled = [cell for cell in cells if f"{list_name}.{cell}" in CAPS]
     key = f"{list_name}.{labelled[0]}"
     row = {labelled[0]: ("Ab " * 300)[: min(CAPS[key] + 1, PropertyAffairsAnswers.TEXT_CEILING)]}
@@ -377,7 +379,11 @@ def test_rows_under_a_no_are_judged_by_nothing(session):
     # The same rows under a Yes are judged: each line's dates are named (lines 21-23 and 26 have
     # none), as a reader that skipped them couldn't show
     answer_property_affairs(session, **{f"l{n}_answer": "yes" for n in LINES})
-    dated = {_line(k) for k, cells in LIST_CELLS.items() if set(cells) & AFFAIRS_DATE_CELLS}
+    dated = {
+        _line(k)
+        for k, cells in PropertyAffairsAnswers.LIST_CELLS.items()
+        if set(cells) & AFFAIRS_DATE_CELLS
+    }
     assert {affairs.AFFAIRS_DETAIL_DATE.format(line=n) for n in dated} <= set(_messages(session))
 
 
@@ -410,7 +416,7 @@ def _every_labelled_cell_past_its_cap(session) -> None:
     """Every labelled cell of every list past its cap (or at the store's ceiling), on four rows a
     list, so each prints in its slot boxes and on its sheet."""
     answers = {f"l{n}_answer": "yes" for n in LINES} | TICK
-    for list_name, cells in LIST_CELLS.items():
+    for list_name, cells in PropertyAffairsAnswers.LIST_CELLS.items():
         row = {
             cell: ("Ab " * 300)[: min(CAPS[key] + 1, PropertyAffairsAnswers.TEXT_CEILING)]
             for cell in cells
@@ -435,7 +441,10 @@ def test_a_labelled_cell_with_no_slot_never_breaks_complete(session):
     # Every cell its cap leaves room past is named on each of its four rows
     for key, cap in CAPS.items():
         list_name, _ = key.split(".")
-        if list_name in LIST_CELLS and cap < PropertyAffairsAnswers.TEXT_CEILING:
+        if (
+            list_name in PropertyAffairsAnswers.LIST_CELLS
+            and cap < PropertyAffairsAnswers.TEXT_CEILING
+        ):
             for n in range(1, 5):
                 sentence = TOO_LONG.format(
                     label=affairs.CELL_LABELS[key], noun=affairs.AFFAIRS_ROW_NOUNS[list_name], n=n

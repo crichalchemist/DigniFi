@@ -1,7 +1,6 @@
 # backend/apps/documents/models.py
 """Document intelligence models for OCR processing."""
 
-# from encrypted_model_fields.fields import EncryptedFileField  # Not available, use FileField
 from datetime import timedelta
 
 from django.contrib.auth import get_user_model

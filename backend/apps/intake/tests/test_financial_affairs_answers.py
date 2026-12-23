@@ -15,7 +15,7 @@ import json
 import pytest
 
 from apps.forms.services.answer_records import branch_of
-from apps.intake.models import FinancialAffairsAnswers, IntakeSession
+from apps.intake.models import AFFAIRS_TICK_CELLS, FinancialAffairsAnswers, IntakeSession
 from apps.intake.tests.builders import answer_financial_affairs, answer_petition, complete_debt
 
 
@@ -335,7 +335,7 @@ def _every_list():
     for key, cells in FinancialAffairsAnswers.LIST_CELLS.items():
         row = {}
         for cell in cells:
-            if cell in FinancialAffairsAnswers.TICK_CELLS:
+            if cell in AFFAIRS_TICK_CELLS:
                 row[cell] = "yes"
             elif cell == "status":
                 row[cell] = "concluded"

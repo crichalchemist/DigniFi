@@ -53,7 +53,6 @@ class Gap(Exception):
 
 
 GATE = Gap.GATE
-DETAIL = Gap.DETAIL
 
 
 def completion_gaps(session) -> list[Gap]:

@@ -71,9 +71,6 @@ class FakeProvider:
             raise self.error
         return self.reply
 
-    def classify(self, image_data, prompt):  # pragma: no cover - abstract surface only
-        raise NotImplementedError
-
 
 class FakeLocal:
     def __init__(self, handles_images=True, fields=None):

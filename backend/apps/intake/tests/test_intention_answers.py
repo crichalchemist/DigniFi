@@ -170,9 +170,6 @@ def test_one_patch_making_a_debt_secured_keeps_the_choice_sent_with_it(filer):
     assert _stored(session) == {"secured": {str(debt.pk): {"intention": "retain_redeem"}}}
 
 
-SECRET = "Demo private words"
-
-
 @pytest.mark.parametrize(
     ("body", "named", "typed"),
     [

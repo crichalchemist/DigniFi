@@ -8,7 +8,6 @@ This is not legal advice, only legal information.
 from django.contrib.auth.models import AbstractUser
 from django.db import models
 from django.db.models import CheckConstraint, Q
-from django.utils import timezone
 from phonenumber_field.modelfields import PhoneNumberField
 
 
@@ -71,18 +70,6 @@ class User(AbstractUser):
         if self.email and self.email.strip():
             return f"{self.username} ({self.email})"
         return self.username
-
-    def agree_to_upl_disclaimer(self):
-        """
-        Record user's agreement to UPL disclaimer.
-        CRITICAL: This must be called before allowing access to eligibility or forms.
-        """
-        self.agreed_to_upl_disclaimer = True
-        update_fields = ["agreed_to_upl_disclaimer"]
-        if not self.upl_disclaimer_agreed_at:
-            self.upl_disclaimer_agreed_at = timezone.now()
-            update_fields.append("upl_disclaimer_agreed_at")
-        self.save(update_fields=update_fields)
 
     @property
     def has_valid_upl_agreement(self):

@@ -8,7 +8,6 @@ spouse or a roommate counts on one form and not another, and no one is counted t
 import pytest
 
 from apps.intake.household import (
-    count_exemptions,
     count_family_size,
     count_fee_waiver_household,
     dependents,
@@ -52,7 +51,6 @@ def test_line_13_counts_the_filer_and_everyone_at_home(members, size):
 def test_a_roommate_counts_in_line_13_but_not_as_a_dependent():
     assert count_family_size(SARAH) == 2
     assert dependents(SARAH) == []
-    assert count_exemptions(SARAH) == 1
 
 
 def test_a_spouse_on_a_joint_tax_return_isnt_a_dependent_unless_the_filer_says_so():
@@ -62,14 +60,9 @@ def test_a_spouse_on_a_joint_tax_return_isnt_a_dependent_unless_the_filer_says_s
     assert dependents([spouse]) == [spouse]
 
 
-def test_line_5_counts_everyone_claimed_or_supported():
-    assert count_exemptions(PRIYA) == 4
-
-
 def test_a_dependent_living_elsewhere_counts_on_line_5_but_not_line_13():
     away = [_row("daughter", 5, False, True)]
     assert count_family_size(away) == 1
-    assert count_exemptions(away) == 2
 
 
 @pytest.mark.parametrize("marital_status", ["married_together", "married_spouse_filing"])

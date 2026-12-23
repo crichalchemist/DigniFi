@@ -70,7 +70,6 @@ _AMOUNT_KEYS = (
     "line_36_payment",
 )
 _LOAN_AMOUNT_KEYS = ("payment", "total_60_months", "cure")
-_DEBT_AMOUNT_KEYS = ("total_60_months", "cure")
 
 # Schedule I line -> IncomeDetail column (R6); Schedule J line -> ExpenseInfo column.
 _SCHEDULE_I = {
