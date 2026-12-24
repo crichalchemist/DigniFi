@@ -1353,6 +1353,9 @@ _CLAIM_YES_NO = (
 )
 
 # The sections a save may send that hold read-only keys: an empty one means only echoes.
+# `update` deletes an empty one before it pops the sections, so the shared savers' truthy
+# test on these five is update's `is not None`. A section saved on truthiness belongs here,
+# or `update` would reopen a completed intake for an empty one and save nothing.
 _ECHO_ONLY_KEYS = (
     "petition_answers",
     "schedule_i_answers",

@@ -418,7 +418,10 @@ def _reference_errors(
 
 
 def _debt_answers_changed(sent_debts, counted, data, stored, sent_loans) -> bool:
-    # Did a debt answer change? Compared before anything is written (H34).
+    # Did a debt answer change? Compared before anything is written (H34). Each debt's
+    # `means_answers` is a lazy read (counted_debts doesn't prefetch it): one query per sent
+    # debt, so this call keeps its place in save_means_answers, after reopen() and before the
+    # record is saved.
     changed = False
     for row in sent_debts:
         old = getattr(counted[row["id"]], "means_answers", None)
@@ -436,6 +439,8 @@ def _debt_answers_changed(sent_debts, counted, data, stored, sent_loans) -> bool
 
 
 def _page_to_merge(record, sent_page, stored, stored_vehicles, sent_loans) -> dict:
+    # Not pure: each spouse row sent without a stored id takes the record's next id
+    # (through _spouse_rows).
     page = dict(sent_page)
     new_vehicle_ids: dict = {}
     if "spouse_vehicles" in sent_page:
@@ -494,7 +499,13 @@ def save_means_answers(session, data: Mapping) -> None:
         sent_page = {key: value for key, value in data.items() if key != "debts"}
         stored_vehicles = {row.get("ref") for row in stored.get("spouse_vehicles") or []}
         errors = _reference_errors(
-            data, stored_vehicles, counted, vehicles, open_ids, sent_debts, sent_loans
+            data,
+            stored_vehicles=stored_vehicles,
+            counted=counted,
+            vehicles=vehicles,
+            open_ids=open_ids,
+            sent_debts=sent_debts,
+            sent_loans=sent_loans,
         )
         # F1: every list this save sends, whole or in half, is measured here, under the answer it
         # will be saved with. The serializer measures line 43's alone: it runs before the lock,
@@ -513,9 +524,8 @@ def save_means_answers(session, data: Mapping) -> None:
 
         changed = _debt_answers_changed(sent_debts, counted, data, stored, sent_loans)
 
-        record.merge(
-            _jsonable(_page_to_merge(record, sent_page, stored, stored_vehicles, sent_loans))
-        )
+        page = _page_to_merge(record, sent_page, stored, stored_vehicles, sent_loans)
+        record.merge(_jsonable(page))
         if changed:
             record.debts_answered_on = fill_date().isoformat()
         record.save()
