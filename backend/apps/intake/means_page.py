@@ -418,7 +418,7 @@ def _reference_errors(
 
 
 def _debt_answers_changed(sent_debts, counted, data, stored, sent_loans) -> bool:
-    # Did a debt answer change? Compared before anything is written (H34). Each debt's
+    # Did a debt answer change? Compared before any answer is written (H34). Each debt's
     # `means_answers` is a lazy read (counted_debts doesn't prefetch it): one query per sent
     # debt, so this call keeps its place in save_means_answers, after reopen() and before the
     # record is saved.
