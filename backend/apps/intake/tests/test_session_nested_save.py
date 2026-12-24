@@ -14,7 +14,23 @@ from rest_framework.test import APIClient
 from apps.districts.models import District
 from apps.documents.models import DocumentType, UploadedDocument
 from apps.intake.claims import ordered_debts
-from apps.intake.models import AssetInfo, DebtInfo, IntakeSession
+from apps.intake.models import (
+    AssetInfo,
+    AssetLineAnswers,
+    ClaimAnswers,
+    DebtInfo,
+    DebtorInfo,
+    ExpenseInfo,
+    FinancialAffairsAnswers,
+    Household,
+    IncomeInfo,
+    IntakeSession,
+    IntentionAnswers,
+    PetitionAnswers,
+    PropertyAffairsAnswers,
+    ScheduleIAnswers,
+    SpouseIncome,
+)
 from apps.users.models import User
 
 
@@ -416,3 +432,90 @@ def test_a_stored_debt_left_out_of_the_sent_list_is_deleted_and_not_returned(fil
 
     assert [row["creditor_name"] for row in response.data["debts"]] == ["Only new"]
     assert not DebtInfo.objects.filter(pk=left_out.pk).exists()
+
+
+@pytest.mark.parametrize(
+    ("key", "model", "creates_record"),
+    [
+        ("asset_lines", AssetLineAnswers, True),
+        ("claim_answers", ClaimAnswers, True),
+        ("household", Household, False),
+        ("spouse_income", SpouseIncome, False),
+        ("income_info", IncomeInfo, False),
+        ("debtor_info", DebtorInfo, False),
+    ],
+)
+def test_an_empty_object_reopens_the_intake_and_starts_only_asset_lines_and_claim_answers(
+    filer, key, model, creates_record
+):
+    # An empty object is what a client sends with nothing to say. A record it starts, or a
+    # completed intake it reopens, must not change unnoticed.
+    client, session = filer
+    IntakeSession.objects.filter(pk=session.pk).update(status="completed")
+
+    response = client.patch(_session_url(session), {key: {}}, format="json")
+
+    assert response.status_code == 200, response.data
+    session.refresh_from_db()
+    assert model.objects.filter(session=session).exists() is creates_record
+    assert session.status == "in_progress"
+
+
+def test_one_save_that_removes_a_property_and_keeps_its_debt_replies_with_no_link(filer):
+    # The reply is the session as the save left it, so it must not name a removed property as
+    # a debt's security. In the wrong order the reply reads the deleted property and the save
+    # fails; SET_NULL alone would null the stored link, so the reply is what this test depends on.
+    client, session = filer
+    removed = _checking_account(session)
+    kept = _checking_account(session)
+    DebtInfo.objects.create(
+        session=session,
+        creditor_name="Demo Lender",
+        debt_type="auto_loan",
+        amount_owed=Decimal("500.00"),
+        is_secured=True,
+        secured_by=removed,
+    )
+    assets = _rows_as_received(client, session, "assets")
+    debts = _rows_as_received(client, session, "debts")
+    assert debts[0]["secured_by"] == removed.pk
+
+    response = client.patch(
+        _session_url(session),
+        {"assets": [row for row in assets if row["id"] == kept.pk], "debts": debts},
+        format="json",
+    )
+
+    assert response.status_code == 200, response.data
+    assert response.data["debts"][0]["secured_by"] is None
+    assert DebtInfo.objects.get(session=session).secured_by_id is None
+
+
+def test_a_new_session_starts_only_expenses_asset_lines_and_claim_answers_from_empty_objects(
+    filer,
+):
+    # A record that appears on create counts as answered somewhere and missing elsewhere,
+    # so which empty objects make one is pinned here.
+    # An empty debtor_info is left out: a new session refuses it, its fields being required.
+    client, session = filer
+    records = {
+        "expense_info": ExpenseInfo,
+        "household": Household,
+        "spouse_income": SpouseIncome,
+        "income_info": IncomeInfo,
+        "asset_lines": AssetLineAnswers,
+        "claim_answers": ClaimAnswers,
+        "petition_answers": PetitionAnswers,
+        "schedule_i_answers": ScheduleIAnswers,
+        "intention_answers": IntentionAnswers,
+        "financial_affairs": FinancialAffairsAnswers,
+        "property_affairs": PropertyAffairsAnswers,
+    }
+    body = {"district": session.district_id, "current_step": 1, **{key: {} for key in records}}
+
+    response = client.post("/api/intake/sessions/", body, format="json")
+
+    assert response.status_code == 201, response.content
+    new_id = response.data["session"]["id"]
+    made = {key for key, model in records.items() if model.objects.filter(session=new_id).exists()}
+    assert made == {"expense_info", "asset_lines", "claim_answers"}

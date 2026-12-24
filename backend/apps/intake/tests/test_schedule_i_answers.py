@@ -295,3 +295,29 @@ def test_a_text_the_limits_file_leaves_out_is_improperly_configured(settings, tm
     settings.FORM_SCHEMAS_DIRECTORY = tmp_path
     with pytest.raises(ImproperlyConfigured, match="line_13_text"):
         _read_schedule_i_limits()
+
+
+def test_an_answer_the_record_doesnt_ask_changes_nothing(filer):
+    # merge promises to check every key before it sets any, so a caller that gets the
+    # KeyError still holds the record as it was. A loop that set each key as it checked it
+    # would break that.
+    _, session = filer
+    record = ScheduleIAnswers(session=session)
+    with pytest.raises(KeyError, match="employer"):
+        record.merge({"line_13_answer": "no", "employer": "x"})
+    assert record.get_answers() == {}
+    assert record.answered_on is None
+
+
+def test_a_save_replies_with_the_schedule_i_answers_it_just_stored(filer):
+    # The reply is the session as the save left it, and an API client reads the answers from
+    # it, so a reply read from before the save would report the earlier answer.
+    client, session = filer
+    first = _patch(client, session, {"line_13_answer": "no"})
+    assert first.status_code == 200
+    assert first.json()["schedule_i_answers"]["line_13_answer"] == "no"
+
+    second = _patch(client, session, {"line_13_answer": "yes"})
+
+    assert second.status_code == 200
+    assert second.json()["schedule_i_answers"]["line_13_answer"] == "yes"

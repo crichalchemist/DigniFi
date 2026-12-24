@@ -40,6 +40,8 @@ from apps.intake import completion as intake_completion
 from apps.intake import serializers as intake_serializers
 from apps.intake import views as intake_views
 from apps.intake.locking import lock_session
+from apps.intake.means_page import NOT_AN_OPEN_DEBT
+from apps.intake.means_test import MEANS_TOO_LONG
 from apps.intake.models import (
     AssetInfo,
     DebtInfo,
@@ -53,6 +55,7 @@ from apps.intake.models import (
     MeansTestAnswers,
     SecuredDebtAnswers,
 )
+from apps.intake.serializers import FAIR_MARKET_VALUE_AMOUNT_REFUSAL
 from apps.intake.tests.builders import (
     answer_asset_lines,
     answer_household,
@@ -878,3 +881,168 @@ def test_the_means_test_save_reads_the_cars_after_it_holds_the_lock(ready):
     assert waited, "the means test save wrote without waiting for the save in progress"
     assert response.status_code == 400, response.content
     assert not MeansTestAnswers.objects.filter(session=session).exists()
+
+
+def test_a_means_test_save_that_waited_keeps_what_the_save_before_it_stored(ready):
+    # The step's answers are one record, written back whole, with the counter that keeps a
+    # spouse vehicle's id from being reused. Read before the lock, this save would write its
+    # old copy over the line 16 figure just stored and hand out the same id again.
+    user, session = ready
+    MeansTestAnswers.objects.create(session=session)
+    body = {
+        "line_17": "20.00",
+        "spouse_vehicles": [
+            {"ref": "new-1", "description": "Demo truck", "leased": "no", "claimed": "yes"}
+        ],
+    }
+
+    def send():
+        return _client(user).put(_session_url(session, "means-test/"), body, format="json")
+
+    with transaction.atomic():
+        lock_session(session.pk)  # a save in progress
+        sending, outcome = _on_its_own_thread(send)
+        waited = _waits_on_a_lock(sending)
+        record = MeansTestAnswers.objects.get(session=session)
+        record.merge({"line_16": "10.00"})
+        record.new_spouse_ref("spouse_vehicles")  # that save added a vehicle: spouse-1 is taken
+        record.save()
+    response = _finished(sending, outcome)
+
+    assert waited, "the means test save wrote without waiting for the save in progress"
+    assert response.status_code == 200, response.content
+    stored = MeansTestAnswers.objects.get(session=session).get_answers()
+    assert stored.get("line_16") == "10.00", "the earlier save's answer was lost"
+    assert stored["line_17"] == "20.00"
+    assert [row["ref"] for row in stored["spouse_vehicles"]] == ["spouse-2"]
+
+
+def test_a_spouse_loan_naming_a_debt_the_save_before_it_made_secured_is_refused(ready):
+    # A spouse's loan may name only a debt Amounts Owed doesn't list as secured, or Form
+    # 122A-2 would count its payment twice. Which debts those are is read under the lock.
+    user, session = ready
+    card = complete_debt(session)
+    body = {"spouse_loans": [{"on_amounts_owed": "yes", "debt": card.pk}]}
+
+    def send():
+        return _client(user).put(_session_url(session, "means-test/"), body, format="json")
+
+    with transaction.atomic():
+        lock_session(session.pk)  # a save in progress
+        sending, outcome = _on_its_own_thread(send)
+        waited = _waits_on_a_lock(sending)
+        debt = DebtInfo.objects.get(pk=card.pk)
+        debt.is_secured = True
+        debt.save()
+    response = _finished(sending, outcome)
+
+    assert waited, "the means test save wrote without waiting for the save in progress"
+    assert response.status_code == 400, response.content
+    assert response.json() == {"spouse_loans": {"0": {"debt": [NOT_AN_OPEN_DEBT]}}}
+    assert not MeansTestAnswers.objects.filter(session=session).exists()
+
+
+def test_a_means_test_save_measures_its_boxes_under_the_marriage_answer_stored_before_it(ready):
+    # Line 3's boxes print only for a filer married together. If that answer was saved while
+    # this save waited, a purpose too long for its box must be refused now, not at Generate.
+    user, session = ready
+    body = {"line_3_answer": "yes", "line_3_rows": [{"purpose": "Demo " * 30, "amount": "10.00"}]}
+
+    def send():
+        return _client(user).put(_session_url(session, "means-test/"), body, format="json")
+
+    with transaction.atomic():
+        lock_session(session.pk)  # a save in progress
+        sending, outcome = _on_its_own_thread(send)
+        waited = _waits_on_a_lock(sending)
+        income = IncomeInfo.objects.get(session=session)
+        income.marital_status = "married_together"
+        income.save()
+    response = _finished(sending, outcome)
+
+    assert waited, "the means test save wrote without waiting for the save in progress"
+    assert response.status_code == 400, response.content
+    assert response.json() == {"line_3_rows": {"0": {"purpose": [MEANS_TOO_LONG]}}}
+    assert not MeansTestAnswers.objects.filter(session=session).exists()
+
+
+def test_a_save_of_the_same_debt_answer_stored_while_it_waited_stamps_no_new_day(ready):
+    # The dashboard tells the filer the day they last answered the secured debts' questions.
+    # A second press of Continue changes no answer, so it must not move that day.
+    user, session = ready
+    car = linked_row(session, "3", description="Demo car")
+    loan = linked_loan(session, car, Decimal("450.00"))
+    body = {"debts": [{"id": loan.pk, "payments_left": 5}]}
+
+    def send():
+        return _client(user).put(_session_url(session, "means-test/"), body, format="json")
+
+    with transaction.atomic():
+        lock_session(session.pk)  # a save in progress
+        sending, outcome = _on_its_own_thread(send)
+        waited = _waits_on_a_lock(sending)
+        SecuredDebtAnswers.objects.create(debt=loan, payments_left="5")
+    response = _finished(sending, outcome)
+
+    assert waited, "the means test save wrote without waiting for the save in progress"
+    assert response.status_code == 200, response.content
+    assert SecuredDebtAnswers.objects.get(debt=loan).payments_left == "5"
+    assert MeansTestAnswers.objects.get(session=session).debts_answered_on is None
+
+
+def test_a_partial_claim_is_checked_against_what_the_save_before_it_stored(ready):
+    # A row sent with only its id and a figure is judged against the stored claim. A claim
+    # of the full fair market value takes no dollar figure, even one made while this waited.
+    user, session = ready
+    car = linked_row(session, "3", description="Demo car")
+    claim = ExemptionClaim.objects.create(
+        session=session, asset=car, amount_kind="dollars", amount=Decimal("100.00")
+    )
+    answers = ExemptionAnswers.objects.get(session=session)  # ready's "not claiming"
+    answers.no_claims = False
+    answers.save()
+    body = {"claims": [{"id": claim.pk, "amount": "5.00"}]}
+
+    def send():
+        return _client(user).put(_session_url(session, "exemptions/"), body, format="json")
+
+    with transaction.atomic():
+        lock_session(session.pk)  # a save in progress
+        sending, outcome = _on_its_own_thread(send)
+        waited = _waits_on_a_lock(sending)
+        stored = ExemptionClaim.objects.get(pk=claim.pk)
+        stored.amount_kind = "fair_market_value"
+        stored.amount = None
+        stored.save()
+    response = _finished(sending, outcome)
+
+    assert waited, "the exemptions PUT ran while the save was in progress"
+    assert response.status_code == 400, response.content
+    assert response.json() == {"claims": {"0": {"amount": [FAIR_MARKET_VALUE_AMOUNT_REFUSAL]}}}
+    after = ExemptionClaim.objects.get(pk=claim.pk)
+    assert (after.amount_kind, after.amount) == ("fair_market_value", None)
+
+
+def test_an_exemptions_save_that_waited_keeps_the_answers_stored_before_it(ready):
+    # A save sets only the answers it sends, but writes the whole record back. Read before
+    # the lock, it would undo the line 3 answer stored while it waited.
+    user, session = ready
+
+    def send():
+        return _client(user).put(
+            _session_url(session, "exemptions/"), {"line_1": "federal"}, format="json"
+        )
+
+    with transaction.atomic():
+        lock_session(session.pk)  # a save in progress
+        sending, outcome = _on_its_own_thread(send)
+        waited = _waits_on_a_lock(sending)
+        answers = ExemptionAnswers.objects.get(session=session)  # line 3 is "no" so far
+        answers.line_3 = "yes"
+        answers.save()
+    response = _finished(sending, outcome)
+
+    assert waited, "the exemptions PUT ran while the save was in progress"
+    assert response.status_code == 200, response.content
+    after = ExemptionAnswers.objects.get(session=session)
+    assert (after.line_1, after.line_3) == ("federal", "yes")

@@ -470,3 +470,15 @@ def test_no_form_binds_the_acknowledgment():
     files = list(schemas.glob("*.json"))
     assert files
     assert not [f.name for f in files if "upl_acknowledged" in f.read_text()]
+
+
+def test_an_answer_form_101_doesnt_ask_changes_nothing(filer):
+    # merge promises to check every key before it sets any, so a caller that gets the
+    # KeyError still holds the record as it was. A loop that set each key as it checked it
+    # would break that.
+    _, session = filer
+    record = PetitionAnswers(session=session)
+    with pytest.raises(KeyError, match="wages"):
+        record.merge({"rents_residence": "no", "wages": "x"})
+    assert record.get_answers() == {}
+    assert record.answered_on is None
