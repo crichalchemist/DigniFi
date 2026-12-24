@@ -402,6 +402,25 @@ def _line_43_gaps(answers: Mapping) -> list[str]:
     return gaps
 
 
+def _line_3_gaps(inputs: MeansInputs, answers: Mapping) -> list[str]:
+    answer = answers["line_3_answer"]
+    if answer is None:
+        return [MEANS_GAP_LINE_3]
+    if answer != "yes":
+        return []
+    rows = answers["line_3_rows"]
+    if not rows:
+        return [MEANS_GAP_LINE_3_NO_ROW]
+    if any(_blank(row.get("purpose")) or row.get("amount") is None for row in rows):
+        return [MEANS_GAP_LINE_3_ROW]
+    if (
+        inputs.spouse_cmi is not None
+        and sum(Decimal(row["amount"]) for row in rows) > inputs.spouse_cmi
+    ):
+        return [MEANS_GAP_LINE_3_CAP.format(amount=_money(inputs.spouse_cmi))]
+    return []
+
+
 def means_test_gaps(inputs: MeansInputs, tables: MeansTables, answers: Mapping) -> list[str]:
     """Every answer Form 122A-2 still needs, as the page's sentences, in the page's order (R7).
 
@@ -409,22 +428,8 @@ def means_test_gaps(inputs: MeansInputs, tables: MeansTables, answers: Mapping) 
     marital answer and the household's ages.
     """
     gaps: list[str] = []
-    together = inputs.marital_status == "married_together"
-    if together:
-        three = answers["line_3_answer"]
-        if three is None:
-            gaps.append(MEANS_GAP_LINE_3)
-        elif three == "yes":
-            rows = answers["line_3_rows"]
-            if not rows:
-                gaps.append(MEANS_GAP_LINE_3_NO_ROW)
-            elif any(_blank(row.get("purpose")) or row.get("amount") is None for row in rows):
-                gaps.append(MEANS_GAP_LINE_3_ROW)
-            elif (
-                inputs.spouse_cmi is not None
-                and sum(Decimal(row["amount"]) for row in rows) > inputs.spouse_cmi
-            ):
-                gaps.append(MEANS_GAP_LINE_3_CAP.format(amount=_money(inputs.spouse_cmi)))
+    if inputs.marital_status == "married_together":
+        gaps += _line_3_gaps(inputs, answers)
         gaps += _spouse_vehicle_gaps(answers)
         gaps += _spouse_loan_gaps(inputs, answers)
     gaps += _vehicle_gaps(inputs, tables, answers)

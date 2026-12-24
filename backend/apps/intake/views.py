@@ -127,6 +127,92 @@ def _lock_for_row_update(serializer):
         raise NotFound()  # moved meanwhile: locking its session now would break id order
 
 
+def _merged_claim_errors(claims, stored_rows) -> dict:
+    merged_errors = {}
+    seen_ids = set()
+    for index, claim in enumerate(claims):
+        old = stored_rows.get(claim.get("id"))
+        if old is None:
+            continue
+        if old.pk in seen_ids:
+            # Two rows with one id would be applied in turn to one stored row,
+            # each passing this check alone: refuse the repeat.
+            merged_errors[str(index)] = {"id": ["Each claim can be sent only once in a save."]}
+            continue
+        seen_ids.add(old.pk)
+        law = claim["law"] if "law" in claim else old.law
+        other_law = claim.get("other_law", old.other_law) or ""
+        kind = claim["amount_kind"] if "amount_kind" in claim else old.amount_kind
+        amount = claim["amount"] if "amount" in claim else old.amount
+        problems = {}
+        if law is not None and other_law.strip():
+            problems["other_law"] = [LAW_AND_OTHER_LAW_REFUSAL]
+        if kind == "fair_market_value" and amount is not None:
+            problems["amount"] = [FAIR_MARKET_VALUE_AMOUNT_REFUSAL]
+        if problems:
+            merged_errors[str(index)] = problems
+    return merged_errors
+
+
+def _exemptions_reply(session, catalog, sent_claims) -> Response:
+    session = IntakeSession.objects.get(pk=session.pk)
+    answers = ExemptionAnswers.objects.filter(session=session).first()
+    items = exemption_items(session)
+    item_ids = {item.id for item in items}
+    stored = (
+        sent_claims
+        if sent_claims is not None
+        else ordered_claims(ExemptionClaim.objects.filter(session=session), items)
+    )
+    return Response(
+        {
+            "line_1": answers.line_1 if answers else None,
+            "line_3": answers.line_3 if answers else None,
+            "line_3_1": answers.line_3_1 if answers else None,
+            "funds_available": answers.funds_available if answers else None,
+            "no_claims": bool(answers.no_claims) if answers else False,
+            "claims": [
+                {
+                    "id": claim.pk,
+                    "asset": claim.asset_id if claim.asset_id in item_ids else None,
+                    "law": claim.law,
+                    "other_law": claim.other_law or "",
+                    "amount_kind": claim.amount_kind,
+                    "amount": (
+                        None
+                        if claim.amount is None
+                        else str(Decimal(str(claim.amount)).quantize(Decimal("0.01")))
+                    ),
+                    "short_description": claim.short_description,
+                    "item_gone": claim.asset_id not in item_ids and claim.had_property,
+                }
+                for claim in stored
+            ],
+            "items": [asdict(item) for item in items],
+            "catalog": (
+                None
+                if catalog is None
+                else {
+                    "effective_date": catalog.effective_date.isoformat(),
+                    "source_url": catalog.source_url,
+                    "laws": [
+                        {
+                            "key": law.key,
+                            "citation": law.citation,
+                            "jurisdiction": law.jurisdiction,
+                            "limit_text": law.limit_text,
+                        }
+                        for law in catalog.laws.order_by("position")
+                    ],
+                }
+            ),
+            "catalog_gap": None if catalog is not None else "no_table",
+            # Your Plans shows these, so a save hands over the new ones (the session read's shape)
+            "intention_exempt": {str(pk): state for pk, state in exempt_states(session).items()},
+        }
+    )
+
+
 class IntakeSessionViewSet(viewsets.ModelViewSet):
     """
     ViewSet for intake session management.
@@ -575,31 +661,7 @@ class IntakeSessionViewSet(viewsets.ModelViewSet):
                     # anything is written (spec 5.2: a law or another law, never both; a dollar
                     # amount only under dollars).
                     stored_rows = {c.pk: c for c in ExemptionClaim.objects.filter(session=session)}
-                    merged_errors = {}
-                    seen_ids = set()
-                    for index, claim in enumerate(claims):
-                        old = stored_rows.get(claim.get("id"))
-                        if old is None:
-                            continue
-                        if old.pk in seen_ids:
-                            # Two rows with one id would be applied in turn to one stored row,
-                            # each passing this check alone: refuse the repeat.
-                            merged_errors[str(index)] = {
-                                "id": ["Each claim can be sent only once in a save."]
-                            }
-                            continue
-                        seen_ids.add(old.pk)
-                        law = claim["law"] if "law" in claim else old.law
-                        other_law = claim.get("other_law", old.other_law) or ""
-                        kind = claim["amount_kind"] if "amount_kind" in claim else old.amount_kind
-                        amount = claim["amount"] if "amount" in claim else old.amount
-                        problems = {}
-                        if law is not None and other_law.strip():
-                            problems["other_law"] = [LAW_AND_OTHER_LAW_REFUSAL]
-                        if kind == "fair_market_value" and amount is not None:
-                            problems["amount"] = [FAIR_MARKET_VALUE_AMOUNT_REFUSAL]
-                        if problems:
-                            merged_errors[str(index)] = problems
+                    merged_errors = _merged_claim_errors(claims, stored_rows)
                     if merged_errors:
                         return Response(
                             {"claims": merged_errors}, status=status.HTTP_400_BAD_REQUEST
@@ -641,62 +703,7 @@ class IntakeSessionViewSet(viewsets.ModelViewSet):
                     )
                 if data:
                     session.reopen()
-        session = IntakeSession.objects.get(pk=session.pk)
-        answers = ExemptionAnswers.objects.filter(session=session).first()
-        items = exemption_items(session)
-        item_ids = {item.id for item in items}
-        stored = sent_claims
-        if stored is None:
-            stored = ordered_claims(ExemptionClaim.objects.filter(session=session), items)
-        return Response(
-            {
-                "line_1": answers.line_1 if answers else None,
-                "line_3": answers.line_3 if answers else None,
-                "line_3_1": answers.line_3_1 if answers else None,
-                "funds_available": answers.funds_available if answers else None,
-                "no_claims": bool(answers.no_claims) if answers else False,
-                "claims": [
-                    {
-                        "id": claim.pk,
-                        "asset": claim.asset_id if claim.asset_id in item_ids else None,
-                        "law": claim.law,
-                        "other_law": claim.other_law or "",
-                        "amount_kind": claim.amount_kind,
-                        "amount": (
-                            None
-                            if claim.amount is None
-                            else str(Decimal(str(claim.amount)).quantize(Decimal("0.01")))
-                        ),
-                        "short_description": claim.short_description,
-                        "item_gone": claim.asset_id not in item_ids and claim.had_property,
-                    }
-                    for claim in stored
-                ],
-                "items": [asdict(item) for item in items],
-                "catalog": (
-                    None
-                    if catalog is None
-                    else {
-                        "effective_date": catalog.effective_date.isoformat(),
-                        "source_url": catalog.source_url,
-                        "laws": [
-                            {
-                                "key": law.key,
-                                "citation": law.citation,
-                                "jurisdiction": law.jurisdiction,
-                                "limit_text": law.limit_text,
-                            }
-                            for law in catalog.laws.order_by("position")
-                        ],
-                    }
-                ),
-                "catalog_gap": None if catalog is not None else "no_table",
-                # Your Plans shows these, so a save hands over the new ones (the session read's shape)
-                "intention_exempt": {
-                    str(pk): state for pk, state in exempt_states(session).items()
-                },
-            }
-        )
+        return _exemptions_reply(session, catalog, sent_claims)
 
     @action(detail=True, methods=["get", "put"], url_path="means-test", url_name="means-test")
     def means_test(self, request, pk=None):

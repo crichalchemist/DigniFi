@@ -745,6 +745,24 @@ class AssetInfo(models.Model):
         self.details = json.dumps(value)
 
 
+def _refuse_unknown(sent: Mapping[str, Any], keys: tuple[str, ...]) -> None:
+    """Every key is checked before any is set: raises KeyError naming the first unknown one."""
+    for key in sent:
+        if key not in keys:
+            raise KeyError(key)
+
+
+def _set_or_drop(stored: dict, sent: Mapping[str, Any]) -> dict:
+    """A copy of `stored` with each sent null's key removed and each other value set."""
+    answers = dict(stored)
+    for key, value in sent.items():
+        if value is None:
+            answers.pop(key, None)
+        else:
+            answers[key] = value
+    return answers
+
+
 class AssetLineAnswers(models.Model):
     """The filer's answers to Schedule A/B's Yes and No lines (3b spec §3.2).
 
@@ -769,13 +787,7 @@ class AssetLineAnswers(models.Model):
 
     def merge(self, sent: dict) -> None:
         """Set each sent answer; a null removes the key. Doesn't save."""
-        answers = self.get_answers()
-        for key, value in sent.items():
-            if value is None:
-                answers.pop(key, None)
-            else:
-                answers[key] = value
-        self.answers = json.dumps(answers)
+        self.answers = json.dumps(_set_or_drop(self.get_answers(), sent))
 
 
 class ClaimAnswers(models.Model):
@@ -828,13 +840,7 @@ class ClaimAnswers(models.Model):
 
     def merge(self, sent: dict) -> None:
         """Set each sent answer; a null removes the key. Doesn't save."""
-        answers = self.get_answers()
-        for key, value in sent.items():
-            if value is None:
-                answers.pop(key, None)
-            else:
-                answers[key] = value
-        self.answers = json.dumps(answers)
+        self.answers = json.dumps(_set_or_drop(self.get_answers(), sent))
 
 
 class PetitionAnswers(models.Model):
@@ -985,16 +991,9 @@ class PetitionAnswers(models.Model):
         Every key is checked before any is set: an unknown key raises KeyError naming it.
         Doesn't save.
         """
-        for key in sent:
-            if key not in self.KEYS:
-                raise KeyError(key)
+        _refuse_unknown(sent, self.KEYS)
         stored = self.get_answers()
-        answers = dict(stored)
-        for key, value in sent.items():
-            if value is None:
-                answers.pop(key, None)
-            else:
-                answers[key] = value
+        answers = _set_or_drop(stored, sent)
         if answers != stored:
             self.answers = json.dumps(answers)
             self.answered_on = fill_date().isoformat()
@@ -1123,16 +1122,9 @@ class ScheduleIAnswers(models.Model):
         Every key is checked before any is set: an unknown key raises KeyError naming it.
         Doesn't save.
         """
-        for key in sent:
-            if key not in self.KEYS:
-                raise KeyError(key)
+        _refuse_unknown(sent, self.KEYS)
         stored = self.get_answers()
-        answers = dict(stored)
-        for key, value in sent.items():
-            if value is None:
-                answers.pop(key, None)
-            else:
-                answers[key] = value
+        answers = _set_or_drop(stored, sent)
         if answers != stored:
             self.answers = json.dumps(answers)
             self.answered_on = fill_date().isoformat()
@@ -1207,16 +1199,9 @@ class IntentionAnswers(models.Model):
         Every key is checked before any is set: an unknown key raises KeyError naming it.
         Doesn't save.
         """
-        for key in sent:
-            if key not in self.KEYS:
-                raise KeyError(key)
+        _refuse_unknown(sent, self.KEYS)
         stored = self.get_answers()
-        answers = dict(stored)
-        for key, value in sent.items():
-            if value is None:
-                answers.pop(key, None)
-            else:
-                answers[key] = value
+        answers = _set_or_drop(stored, sent)
         # Ids are digit strings with no leading zero, so the string form of each pk matches.
         for key, ids in (("secured", secured_ids), ("leases", lease_ids)):
             if key in answers:
@@ -1409,16 +1394,9 @@ class FinancialAffairsAnswers(models.Model):
         Every key is checked before any is set: an unknown key raises KeyError naming it.
         Doesn't save.
         """
-        for key in sent:
-            if key not in self.KEYS:
-                raise KeyError(key)
+        _refuse_unknown(sent, self.KEYS)
         stored = self.get_answers()
-        answers = dict(stored)
-        for key, value in sent.items():
-            if value is None:
-                answers.pop(key, None)
-            else:
-                answers[key] = value
+        answers = _set_or_drop(stored, sent)
         # Ids are digit strings with no leading zero, so the string form of each pk matches. Each
         # row is rebuilt, never changed in place, so `stored` still holds what was read.
         confirmed = {str(pk) for pk in confirmed_debt_ids}
@@ -1664,16 +1642,9 @@ class PropertyAffairsAnswers(models.Model):
         Every key is checked before any is set: an unknown key raises KeyError naming it.
         Doesn't save.
         """
-        for key in sent:
-            if key not in self.KEYS:
-                raise KeyError(key)
+        _refuse_unknown(sent, self.KEYS)
         stored = self.get_answers()
-        answers = dict(stored)
-        for key, value in sent.items():
-            if value is None:
-                answers.pop(key, None)
-            else:
-                answers[key] = value
+        answers = _set_or_drop(stored, sent)
         if answers != stored:
             self.answers = json.dumps(answers)
             self.answered_on = fill_date().isoformat()
@@ -2054,10 +2025,9 @@ class ExemptionClaim(models.Model):
 
 class MeansTestAnswers(models.Model):
     """
-    The filer's answers to the Form 122A-2 page, kept as one encrypted JSON document a
-    session (a key from `means_test.ANSWER_KEYS` to its answer). Not intake data: a save
-    never reopens a completed intake. A key absent or null reads as unanswered. The two
-    counters give each spouse row an id that is never reused.
+    The filer's answers to the Means test step, kept as one encrypted JSON document a
+    session (a key from `means_test.ANSWER_KEYS` to its answer). A key absent or null reads
+    as unanswered. The two counters give each spouse row an id that is never reused.
     """
 
     session = models.OneToOneField(
@@ -2178,8 +2148,6 @@ class ExecutoryContract(models.Model):
     owes_now = EncryptedCharField(
         max_length=3, choices=[(v, v) for v in YES_NO], null=True, blank=True
     )
-
-    LEASE_KINDS: ClassVar[tuple[str, ...]] = LEASE_KINDS
 
     class Meta:
         db_table = "executory_contracts"

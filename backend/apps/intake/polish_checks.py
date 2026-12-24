@@ -214,6 +214,28 @@ def _phone_in(text_digits: str, value) -> bool:
     return any(len(candidate) >= 7 and candidate in text_digits for candidate in candidates)
 
 
+def _account_in(session, joined: str) -> bool:
+    accounts = [row.account_number for row in (*session.debts.all(), *session.assets.all())]
+    return any(len(digits) >= 5 and digits in joined for digits in map(_digits, accounts))
+
+
+def _address_in(folded: str, street_address: str) -> bool:
+    collapsed = " ".join(folded.split())
+    address = " ".join(_letters(street_address).split())
+    # The whole stored address, its first line (before a unit), or the house number with the
+    # first street word, each as whole words: "123 Main St Apt 4" is typed as "123 Main St"
+    # or "123 Main", and "2145 W Division St" as "2145 Division" too.
+    first_line = _ADDRESS_UNIT.split(address, maxsplit=1)[0].strip()
+    if _whole_word_in(collapsed, address) or (first_line and _whole_word_in(collapsed, first_line)):
+        return True
+    house = _HOUSE_AND_STREET.match(address)
+    if house is None:
+        return False
+    number, street = house.groups()
+    pattern = rf"(?<!\w){number}\s+(?:[nsew]\s+)?{re.escape(street)}(?!\w)"
+    return re.search(pattern, collapsed) is not None
+
+
 def _word_in(folded_text: str, word: str) -> bool:
     """The folded word stands in the folded text with no letter touching either end."""
     pattern = rf"(?<![^\W\d_]){re.escape(word)}(?![^\W\d_])"
@@ -236,11 +258,8 @@ def identifier_in(text: str, session) -> bool:
     user = session.user
     joined = _text_digits(text)
 
-    accounts = [row.account_number for row in (*session.debts.all(), *session.assets.all())]
-    for account in accounts:
-        digits = _digits(account)
-        if len(digits) >= 5 and digits in joined:
-            return True
+    if _account_in(session, joined):
+        return True
 
     # The nine digits grouped any way the shape rule doesn't name: 3-3-3, slashes, an en dash.
     if debtor:
@@ -261,25 +280,12 @@ def identifier_in(text: str, session) -> bool:
 
     casefolded = text.casefold()
     literals = [user.email, user.username] + ([debtor.email] if debtor else [])
-    for literal in literals:
-        if literal and not literal.isdigit() and _whole_word_in(casefolded, literal.casefold()):
-            return True
+    if any(
+        literal and not literal.isdigit() and _whole_word_in(casefolded, literal.casefold())
+        for literal in literals
+    ):
+        return True
 
     if debtor and debtor.street_address.strip():
-        collapsed = " ".join(folded.split())
-        address = " ".join(_letters(debtor.street_address).split())
-        # The whole stored address, its first line (before a unit), or the house number with the
-        # first street word, each as whole words: "123 Main St Apt 4" is typed as "123 Main St"
-        # or "123 Main", and "2145 W Division St" as "2145 Division" too.
-        first_line = _ADDRESS_UNIT.split(address, maxsplit=1)[0].strip()
-        if _whole_word_in(collapsed, address) or (
-            first_line and _whole_word_in(collapsed, first_line)
-        ):
-            return True
-        house = _HOUSE_AND_STREET.match(address)
-        if house is None:
-            return False
-        number, street = house.groups()
-        pattern = rf"(?<!\w){number}\s+(?:[nsew]\s+)?{re.escape(street)}(?!\w)"
-        return re.search(pattern, collapsed) is not None
+        return _address_in(folded, debtor.street_address)
     return False
