@@ -357,6 +357,110 @@ def _spouse_rows(record, list_key, rows, merged_refs, new_ids):
     return kept
 
 
+def _spouse_loan_errors(sent_loans, open_ids, nameable) -> dict:
+    loan_errors: dict = {}
+    named: set = set()
+    for i, loan in enumerate(sent_loans):
+        problems = {}
+        debt = loan.get("debt")
+        if debt is not None:
+            if debt not in open_ids:
+                problems["debt"] = [NOT_AN_OPEN_DEBT]
+            elif debt in named:
+                problems["debt"] = [DEBT_NAMED_TWICE]
+            named.add(debt)
+        secured_by = loan.get("secured_by")
+        if secured_by is not None and secured_by not in PROPERTY_CHOICES:
+            if secured_by not in nameable:
+                problems["secured_by"] = [NOT_A_LINE_11_VEHICLE]
+        if problems:
+            loan_errors[i] = problems
+    return loan_errors
+
+
+def _reference_errors(data, stored, counted, vehicles, open_ids, sent_debts, sent_loans) -> dict:
+    errors: dict = {}
+    bad = {
+        i: {"id": [NOT_A_COUNTED_DEBT]}
+        for i, row in enumerate(sent_debts)
+        if row["id"] not in counted
+    }
+    if bad:
+        errors["debts"] = bad
+    claims = data.get("vehicle_claims") or {}
+    bad = {ref: [NOT_A_LINE_11_VEHICLE] for ref in claims if ref not in vehicles}
+    if bad:
+        errors["vehicle_claims"] = bad
+
+    stored_vehicles = {row.get("ref") for row in stored.get("spouse_vehicles") or []}
+    if "spouse_vehicles" in data:
+        sent_vehicles = data["spouse_vehicles"] or []
+        merged = {
+            row["ref"]
+            for row in sent_vehicles
+            if row.get("ref") and (row["ref"] in stored_vehicles or row["ref"].startswith("new-"))
+        }
+    else:
+        merged = stored_vehicles
+    nameable = vehicles | merged
+
+    loan_errors = _spouse_loan_errors(sent_loans, open_ids, nameable)
+    if loan_errors:
+        errors["spouse_loans"] = loan_errors
+    choice = data.get("vehicle_choice") or []
+    if any(ref is not None and ref not in nameable for ref in choice):
+        errors["vehicle_choice"] = [NOT_A_LINE_11_VEHICLE]
+    return errors
+
+
+def _debt_answers_changed(sent_debts, counted, data, stored, sent_loans) -> bool:
+    # Did a debt answer change? Compared before anything is written (H34).
+    changed = False
+    for row in sent_debts:
+        old = getattr(counted[row["id"]], "means_answers", None)
+        for key in PER_DEBT_KEYS:
+            if key in row and _differs(key, getattr(old, key, None), row[key]):
+                changed = True
+    if "spouse_loans" in data:
+        old_loans = {loan.get("ref"): loan for loan in stored.get("spouse_loans") or []}
+        for loan in sent_loans:
+            old = old_loans.get(loan.get("ref"), {})
+            for key in PER_DEBT_KEYS:
+                if _differs(key, old.get(key), loan.get(key)):
+                    changed = True
+    return changed
+
+
+def _page_to_merge(record, data, stored, sent_loans) -> dict:
+    stored_vehicles = {row.get("ref") for row in stored.get("spouse_vehicles") or []}
+    choice = data.get("vehicle_choice") or []
+    page = {key: value for key, value in data.items() if key != "debts"}
+    new_vehicle_ids: dict = {}
+    if "spouse_vehicles" in data:
+        page["spouse_vehicles"] = _spouse_rows(
+            record, "spouse_vehicles", data["spouse_vehicles"], stored_vehicles, new_vehicle_ids
+        )
+    if "spouse_loans" in data:
+        stored_loans = {loan.get("ref") for loan in stored.get("spouse_loans") or []}
+        rows = _spouse_rows(record, "spouse_loans", sent_loans, stored_loans, {})
+        for row in rows:
+            row["secured_by"] = new_vehicle_ids.get(row.get("secured_by"), row.get("secured_by"))
+        page["spouse_loans"] = rows
+    if "vehicle_choice" in data and data["vehicle_choice"] is not None:
+        page["vehicle_choice"] = [new_vehicle_ids.get(ref, ref) for ref in choice]
+    return page
+
+
+def _save_debt_answers(sent_debts, counted) -> None:
+    for row in sent_debts:
+        debt = counted[row["id"]]
+        answers = getattr(debt, "means_answers", None) or SecuredDebtAnswers(debt=debt)
+        for key in PER_DEBT_KEYS:
+            if key in row:
+                setattr(answers, key, row[key])
+        answers.save()
+
+
 def save_means_answers(session, data: Mapping) -> None:
     """Save the step's answers, `data` being `MeansTestSerializer.validated_data`.
 
@@ -377,56 +481,11 @@ def save_means_answers(session, data: Mapping) -> None:
         vehicles = {f"asset-{row.pk}" for row in vehicle_rows(session)}
         open_ids = {debt.pk for debt in open_debts(session)}
 
-        errors: dict = {}
         sent_debts = data.get("debts") or []
-        bad = {
-            i: {"id": [NOT_A_COUNTED_DEBT]}
-            for i, row in enumerate(sent_debts)
-            if row["id"] not in counted
-        }
-        if bad:
-            errors["debts"] = bad
-        claims = data.get("vehicle_claims") or {}
-        bad = {ref: [NOT_A_LINE_11_VEHICLE] for ref in claims if ref not in vehicles}
-        if bad:
-            errors["vehicle_claims"] = bad
-
-        stored_vehicles = {row.get("ref") for row in stored.get("spouse_vehicles") or []}
-        if "spouse_vehicles" in data:
-            sent_vehicles = data["spouse_vehicles"] or []
-            merged = {
-                row["ref"]
-                for row in sent_vehicles
-                if row.get("ref")
-                and (row["ref"] in stored_vehicles or row["ref"].startswith("new-"))
-            }
-        else:
-            merged = stored_vehicles
-        nameable = vehicles | merged
-
         sent_loans = data.get("spouse_loans") or []
-        loan_errors: dict = {}
-        named: set = set()
-        for i, loan in enumerate(sent_loans):
-            problems = {}
-            debt = loan.get("debt")
-            if debt is not None:
-                if debt not in open_ids:
-                    problems["debt"] = [NOT_AN_OPEN_DEBT]
-                elif debt in named:
-                    problems["debt"] = [DEBT_NAMED_TWICE]
-                named.add(debt)
-            secured_by = loan.get("secured_by")
-            if secured_by is not None and secured_by not in PROPERTY_CHOICES:
-                if secured_by not in nameable:
-                    problems["secured_by"] = [NOT_A_LINE_11_VEHICLE]
-            if problems:
-                loan_errors[i] = problems
-        if loan_errors:
-            errors["spouse_loans"] = loan_errors
-        choice = data.get("vehicle_choice") or []
-        if any(ref is not None and ref not in nameable for ref in choice):
-            errors["vehicle_choice"] = [NOT_A_LINE_11_VEHICLE]
+        errors = _reference_errors(
+            data, stored, counted, vehicles, open_ids, sent_debts, sent_loans
+        )
         # F1: every list this save sends, whole or in half, is measured here, under the answer it
         # will be saved with. The serializer measures line 43's alone: it runs before the lock,
         # so it can't know whether the filer is married together, and line 3 and the spouse's
@@ -442,47 +501,11 @@ def save_means_answers(session, data: Mapping) -> None:
         if data:
             session.reopen()
 
-        # Did a debt answer change? Compared before anything is written (H34).
-        changed = False
-        for row in sent_debts:
-            old = getattr(counted[row["id"]], "means_answers", None)
-            for key in PER_DEBT_KEYS:
-                if key in row and _differs(key, getattr(old, key, None), row[key]):
-                    changed = True
-        if "spouse_loans" in data:
-            old_loans = {loan.get("ref"): loan for loan in stored.get("spouse_loans") or []}
-            for loan in sent_loans:
-                old = old_loans.get(loan.get("ref"), {})
-                for key in PER_DEBT_KEYS:
-                    if _differs(key, old.get(key), loan.get(key)):
-                        changed = True
+        changed = _debt_answers_changed(sent_debts, counted, data, stored, sent_loans)
 
-        page = {key: value for key, value in data.items() if key != "debts"}
-        new_vehicle_ids: dict = {}
-        if "spouse_vehicles" in data:
-            page["spouse_vehicles"] = _spouse_rows(
-                record, "spouse_vehicles", data["spouse_vehicles"], stored_vehicles, new_vehicle_ids
-            )
-        if "spouse_loans" in data:
-            stored_loans = {loan.get("ref") for loan in stored.get("spouse_loans") or []}
-            rows = _spouse_rows(record, "spouse_loans", sent_loans, stored_loans, {})
-            for row in rows:
-                row["secured_by"] = new_vehicle_ids.get(
-                    row.get("secured_by"), row.get("secured_by")
-                )
-            page["spouse_loans"] = rows
-        if "vehicle_choice" in data and data["vehicle_choice"] is not None:
-            page["vehicle_choice"] = [new_vehicle_ids.get(ref, ref) for ref in choice]
-
-        record.merge(_jsonable(page))
+        record.merge(_jsonable(_page_to_merge(record, data, stored, sent_loans)))
         if changed:
             record.debts_answered_on = fill_date().isoformat()
         record.save()
 
-        for row in sent_debts:
-            debt = counted[row["id"]]
-            answers = getattr(debt, "means_answers", None) or SecuredDebtAnswers(debt=debt)
-            for key in PER_DEBT_KEYS:
-                if key in row:
-                    setattr(answers, key, row[key])
-            answers.save()
+        _save_debt_answers(sent_debts, counted)

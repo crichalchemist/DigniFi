@@ -55,6 +55,7 @@ from .models import (
     AFFAIRS_TICK_CELLS,
     AFFAIRS_YES_NO_CELLS,
     HOME_PAYMENT_LINES,
+    LEASE_KINDS,
     YES_NO,
     AssetInfo,
     AssetLineAnswers,
@@ -1046,36 +1047,55 @@ _INTAKE_DATA = {
 }
 
 
-class AssetLinesField(serializers.DictField):
-    """The filer's Yes and No for each Schedule A/B line, read from the session's record."""
+class _RecordAnswersField(serializers.DictField):
+    """The answers of the session record named by `record_attr`, or {} with no record."""
+
+    record_attr: str
 
     def get_attribute(self, instance):
-        record = getattr(instance, "asset_lines", None)
+        record = getattr(instance, self.record_attr, None)
         return record.get_answers() if record else {}
+
+
+class _DatedAnswersField(serializers.DictField):
+    """The answers of the session record named by `record_attr`, with `answered_on`."""
+
+    record_attr: str
+
+    def get_attribute(self, instance):
+        record = getattr(instance, self.record_attr, None)
+        if record is None:
+            return {"answered_on": None}
+        return {**record.get_answers(), "answered_on": record.answered_on}
+
+
+class AssetLinesField(_RecordAnswersField):
+    """The filer's Yes and No for each Schedule A/B line, read from the session's record."""
+
+    record_attr = "asset_lines"
+
+
+def _merge_record(session, model, attr, data, *merge_args) -> None:
+    record, _ = model.objects.get_or_create(session=session)
+    record.merge(data, *merge_args)
+    record.save()
+    setattr(session, attr, record)
 
 
 def _save_asset_lines(session: IntakeSession, data: dict) -> None:
     """Set each answer sent; a null clears it (3b spec §3.3)."""
-    record, _ = AssetLineAnswers.objects.get_or_create(session=session)
-    record.merge(data)
-    record.save()
-    session.asset_lines = record
+    _merge_record(session, AssetLineAnswers, "asset_lines", data)
 
 
-class ClaimAnswersField(serializers.DictField):
+class ClaimAnswersField(_RecordAnswersField):
     """The filer's own answers to Schedules D, E/F, G and H, read from the session's record."""
 
-    def get_attribute(self, instance):
-        record = getattr(instance, "claim_answers", None)
-        return record.get_answers() if record else {}
+    record_attr = "claim_answers"
 
 
 def _save_claim_answers(session: IntakeSession, data: dict) -> None:
     """Set each answer sent; a null clears it (3c3 spec §7.1)."""
-    record, _ = ClaimAnswers.objects.get_or_create(session=session)
-    record.merge(data)
-    record.save()
-    session.claim_answers = record
+    _merge_record(session, ClaimAnswers, "claim_answers", data)
 
 
 class PetitionAnswersField(serializers.DictField):
@@ -1101,14 +1121,11 @@ class PetitionAnswersField(serializers.DictField):
 
 def _save_petition_answers(session: IntakeSession, data: dict) -> None:
     """Set each answer sent; a null removes it (step 4b spec §7.1)."""
-    record, _ = PetitionAnswers.objects.get_or_create(session=session)
-    record.merge(data)
-    record.save()
-    session.petition_answers = record
+    _merge_record(session, PetitionAnswers, "petition_answers", data)
 
 
-def _petition_text_ok(value) -> bool:
-    if not isinstance(value, str) or len(value) > PetitionAnswers.TEXT_CEILING:
+def _text_ok(value, ceiling: int) -> bool:
+    if not isinstance(value, str) or len(value) > ceiling:
         return False
     # Half of a surrogate pair can't be written as UTF-8, so every later read of the session
     # would fail to render: refuse it before anything is stored, as CharField does.
@@ -1117,6 +1134,10 @@ def _petition_text_ok(value) -> bool:
     except UnicodeEncodeError:
         return False
     return True
+
+
+def _petition_text_ok(value) -> bool:
+    return _text_ok(value, PetitionAnswers.TEXT_CEILING)
 
 
 def _petition_value_ok(key: str, value) -> bool:
@@ -1151,26 +1172,18 @@ def _petition_rows_ok(key: str, rows) -> bool:
     return True
 
 
-class ScheduleIAnswersField(serializers.DictField):
+class ScheduleIAnswersField(_DatedAnswersField):
     """The filer's answers to Schedule I lines 1, 11 and 13 and Schedule J line 24, read from the
     session's record, with the date of the last change (read-only)."""
 
-    def get_attribute(self, instance):
-        record = getattr(instance, "schedule_i_answers", None)
-        if record is None:
-            return {"answered_on": None}
-        return {**record.get_answers(), "answered_on": record.answered_on}
+    record_attr = "schedule_i_answers"
 
 
-class IntentionAnswersField(serializers.DictField):
+class IntentionAnswersField(_DatedAnswersField):
     """The filer's Form 108 choices, read from the session's record, with the date of the last
     change (read-only)."""
 
-    def get_attribute(self, instance):
-        record = getattr(instance, "intention_answers", None)
-        if record is None:
-            return {"answered_on": None}
-        return {**record.get_answers(), "answered_on": record.answered_on}
+    record_attr = "intention_answers"
 
 
 class FinancialAffairsField(serializers.DictField):
@@ -1186,23 +1199,16 @@ class FinancialAffairsField(serializers.DictField):
         return {**record.get_answers(), "answered_on": record.answered_on, "fill_year": fill_year}
 
 
-class PropertyAffairsField(serializers.DictField):
+class PropertyAffairsField(_DatedAnswersField):
     """The filer's Form 107 line 13-28 answers, read from the session's record, with the date of
     the last change (read-only)."""
 
-    def get_attribute(self, instance):
-        record = getattr(instance, "property_affairs", None)
-        if record is None:
-            return {"answered_on": None}
-        return {**record.get_answers(), "answered_on": record.answered_on}
+    record_attr = "property_affairs"
 
 
 def _save_schedule_i_answers(session: IntakeSession, data: dict) -> None:
     """Set each answer sent; a null removes it (4c)."""
-    record, _ = ScheduleIAnswers.objects.get_or_create(session=session)
-    record.merge(data)
-    record.save()
-    session.schedule_i_answers = record
+    _merge_record(session, ScheduleIAnswers, "schedule_i_answers", data)
 
 
 def _save_intention_answers(session: IntakeSession, data: dict) -> None:
@@ -1212,10 +1218,7 @@ def _save_intention_answers(session: IntakeSession, data: dict) -> None:
     session save never writes contracts, so their prefetch holds."""
     secured_ids = {d.pk for d in session.debts.confirmed() if d.is_secured}
     lease_ids = {c.pk for c in session.executory_contracts.all() if is_form_108_lease(c)}
-    record, _ = IntentionAnswers.objects.get_or_create(session=session)
-    record.merge(data, secured_ids, lease_ids)
-    record.save()
-    session.intention_answers = record
+    _merge_record(session, IntentionAnswers, "intention_answers", data, secured_ids, lease_ids)
 
 
 def _save_financial_affairs(session: IntakeSession, data: dict) -> None:
@@ -1231,10 +1234,7 @@ def _save_financial_affairs(session: IntakeSession, data: dict) -> None:
 def _save_property_affairs(session: IntakeSession, data: dict) -> None:
     """Set each key sent; a null removes it. Nothing reads debts, so the order is free; it runs
     last for one reading order."""
-    record, _ = PropertyAffairsAnswers.objects.get_or_create(session=session)
-    record.merge(data)
-    record.save()
-    session.property_affairs = record
+    _merge_record(session, PropertyAffairsAnswers, "property_affairs", data)
 
 
 # An id is a debt's or a contract's pk: digits with no leading zero, below 10 ** 10 (4e-R17).
@@ -1249,15 +1249,7 @@ def _intention_value_ok(cell: str, value) -> bool:
         return value in IntentionAnswers.INTENTIONS
     if cell == "assumed":
         return value in IntentionAnswers.ASSUMED
-    if len(value) > IntentionAnswers.TEXT_CEILING:
-        return False
-    # Half of a surrogate pair can't be written as UTF-8, so every later read of the session
-    # would fail to render: refuse it before anything is stored, as for Form 101's texts.
-    try:
-        value.encode("utf-8")
-    except UnicodeEncodeError:
-        return False
-    return True
+    return _text_ok(value, IntentionAnswers.TEXT_CEILING)
 
 
 def _intention_entries_ok(key: str, entries) -> bool:
@@ -1280,18 +1272,6 @@ _AFFAIRS_DEBT_ID = re.compile(r"[1-9][0-9]{0,9}")
 _AFFAIRS_CHOICE_CELLS = AFFAIRS_TICK_CELLS | AFFAIRS_YES_NO_CELLS | {"status", "debt_id"}
 
 
-def _affairs_text_ok(value, ceiling: int) -> bool:
-    if not isinstance(value, str) or len(value) > ceiling:
-        return False
-    # Half of a surrogate pair can't be written as UTF-8, so every later read of the session
-    # would fail to render: refuse it before anything is stored.
-    try:
-        value.encode("utf-8")
-    except UnicodeEncodeError:
-        return False
-    return True
-
-
 def _affairs_cell_ok(cell: str, value: str) -> bool:
     """One cell's value, by the one class its name has on both of Form 107's records (R-6).
     The two records' ceilings are equal, pinned by test_property_affairs_answers.py."""
@@ -1304,10 +1284,10 @@ def _affairs_cell_ok(cell: str, value: str) -> bool:
     if cell == "debt_id":
         return _AFFAIRS_DEBT_ID.fullmatch(value) is not None
     if cell in AFFAIRS_AMOUNT_CELLS | AFFAIRS_DATE_CELLS | AFFAIRS_SHAPED_CELLS:
-        return _affairs_text_ok(value, FinancialAffairsAnswers.SHAPED_CEILING)
+        return _text_ok(value, FinancialAffairsAnswers.SHAPED_CEILING)
     if cell == "text":
-        return _affairs_text_ok(value, FinancialAffairsAnswers.STATEMENT_CEILING)
-    return _affairs_text_ok(value, FinancialAffairsAnswers.TEXT_CEILING)
+        return _text_ok(value, FinancialAffairsAnswers.STATEMENT_CEILING)
+    return _text_ok(value, FinancialAffairsAnswers.TEXT_CEILING)
 
 
 def _affairs_rows(
@@ -1354,15 +1334,9 @@ def _schedule_i_value_ok(key: str, value) -> bool:
         return _SCHEDULE_I_AMOUNT.fullmatch(value) is not None and Decimal(value) < 10**10
     # A text may be as long as its box's measured cap, which the browser's box allows: line 24's
     # is above the flat ceiling.
-    if len(value) > max(ScheduleIAnswers.TEXT_CEILING, ScheduleIAnswers.TEXT_LIMITS.get(key, 0)):
-        return False
-    # Half of a surrogate pair can't be written as UTF-8, so every later read of the session
-    # would fail to render: refuse it before anything is stored, as for Form 101's texts.
-    try:
-        value.encode("utf-8")
-    except UnicodeEncodeError:
-        return False
-    return True
+    return _text_ok(
+        value, max(ScheduleIAnswers.TEXT_CEILING, ScheduleIAnswers.TEXT_LIMITS.get(key, 0))
+    )
 
 
 _LINE_4_FIGURE = re.compile(r"[0-9]{1,9}(\.[0-9]{1,2})?")
@@ -1380,6 +1354,67 @@ _CLAIM_YES_NO = (
     "community_lived",
     "community_spouse_lived_with",
 )
+
+# The sections a save may send that hold read-only keys: an empty one means only echoes.
+_ECHO_ONLY_KEYS = (
+    "petition_answers",
+    "schedule_i_answers",
+    "intention_answers",
+    "financial_affairs",
+    "property_affairs",
+)
+# The nested sections of a session save, in the order they are popped.
+_NESTED_KEYS = (
+    "debtor_info",
+    "income_info",
+    "expense_info",
+    "assets",
+    "debts",
+    "household",
+    "spouse_income",
+    "asset_lines",
+    "claim_answers",
+    "petition_answers",
+    "schedule_i_answers",
+    "intention_answers",
+    "financial_affairs",
+    "property_affairs",
+)
+
+
+def _save_answers_before_rows(session: IntakeSession, sections: dict) -> None:
+    if sections["household"]:
+        _save_household(session, sections["household"])
+
+    if sections["spouse_income"]:
+        _save_spouse_income(session, sections["spouse_income"])
+
+    if sections["asset_lines"] is not None:
+        _save_asset_lines(session, sections["asset_lines"])
+
+    if sections["claim_answers"] is not None:
+        _save_claim_answers(session, sections["claim_answers"])
+
+    if sections["petition_answers"]:
+        _save_petition_answers(session, sections["petition_answers"])
+
+    if sections["schedule_i_answers"]:
+        _save_schedule_i_answers(session, sections["schedule_i_answers"])
+
+
+def _save_answers_after_rows(session: IntakeSession, sections: dict) -> None:
+    # Last, after the debts: the prune must see the debts this save wrote, so a debt made
+    # secured keeps its choice and a debt deleted keeps none (R-SAVE-ORDER).
+    if sections["intention_answers"]:
+        _save_intention_answers(session, sections["intention_answers"])
+
+    # Last, after the debts: the prune must see the debts this save wrote, so a picked debt
+    # deleted in the same PATCH loses its id (R-14).
+    if sections["financial_affairs"]:
+        _save_financial_affairs(session, sections["financial_affairs"])
+
+    if sections["property_affairs"]:
+        _save_property_affairs(session, sections["property_affairs"])
 
 
 class IntakeSessionSerializer(serializers.ModelSerializer):
@@ -1564,7 +1599,7 @@ class IntakeSessionSerializer(serializers.ModelSerializer):
                 elif key == "l6_branch":
                     ok = isinstance(value, str) and value in FinancialAffairsAnswers.BRANCHES
                 else:  # the six line 4 amounts
-                    ok = _affairs_text_ok(value, FinancialAffairsAnswers.SHAPED_CEILING)
+                    ok = _text_ok(value, FinancialAffairsAnswers.SHAPED_CEILING)
                 if not ok:
                     raise serializers.ValidationError(f"Check the answer for {key}.")
             answers[key] = value
@@ -1627,69 +1662,33 @@ class IntakeSessionSerializer(serializers.ModelSerializer):
         Handles creation of debtor_info, income_info, expense_info,
         and related assets/debts in a single transaction.
         """
-        debtor_data = validated_data.pop("debtor_info", None)
-        income_data = validated_data.pop("income_info", None)
-        expense_data = validated_data.pop("expense_info", None)
-        assets_data = validated_data.pop("assets", [])
-        debts_data = validated_data.pop("debts", [])
-        household_data = validated_data.pop("household", None)
-        spouse_data = validated_data.pop("spouse_income", None)
-        asset_lines_data = validated_data.pop("asset_lines", None)
-        claim_answers_data = validated_data.pop("claim_answers", None)
-        petition_answers_data = validated_data.pop("petition_answers", None)
-        schedule_i_answers_data = validated_data.pop("schedule_i_answers", None)
-        intention_answers_data = validated_data.pop("intention_answers", None)
-        financial_affairs_data = validated_data.pop("financial_affairs", None)
-        property_affairs_data = validated_data.pop("property_affairs", None)
+        sections = {key: validated_data.pop(key, None) for key in _NESTED_KEYS}
 
         # Create session
         session = IntakeSession.objects.create(**validated_data)
 
         # Create related objects
-        if debtor_data:
-            DebtorInfo.objects.create(session=session, **debtor_data)
+        if sections["debtor_info"]:
+            DebtorInfo.objects.create(session=session, **sections["debtor_info"])
 
-        if income_data:
-            _save_income(session, income_data)
+        if sections["income_info"]:
+            _save_income(session, sections["income_info"])
 
-        if expense_data:
-            ExpenseInfo.objects.create(session=session, **expense_data)
+        if sections["expense_info"]:
+            ExpenseInfo.objects.create(session=session, **sections["expense_info"])
 
-        if household_data:
-            _save_household(session, household_data)
-
-        if spouse_data:
-            _save_spouse_income(session, spouse_data)
-
-        if asset_lines_data is not None:
-            _save_asset_lines(session, asset_lines_data)
-
-        if claim_answers_data is not None:
-            _save_claim_answers(session, claim_answers_data)
-
-        if petition_answers_data:
-            _save_petition_answers(session, petition_answers_data)
-
-        if schedule_i_answers_data:
-            _save_schedule_i_answers(session, schedule_i_answers_data)
+        _save_answers_before_rows(session, sections)
 
         # Create assets
-        for asset_data in assets_data:
+        for asset_data in sections["assets"] or []:
             AssetInfo.objects.create(session=session, **asset_data)
 
         # Create debts, after the assets so a link is checked against them
-        _save_rows_by_id(session, DebtInfo, debts_data, scoped={"secured_by_id": AssetInfo})
+        _save_rows_by_id(
+            session, DebtInfo, sections["debts"] or [], scoped={"secured_by_id": AssetInfo}
+        )
 
-        # After the debts, so the prune sees the ones this save made (R-SAVE-ORDER)
-        if intention_answers_data:
-            _save_intention_answers(session, intention_answers_data)
-
-        # Last, after the debts, so the prune sees the ones this save made (R-14)
-        if financial_affairs_data:
-            _save_financial_affairs(session, financial_affairs_data)
-
-        if property_affairs_data:
-            _save_property_affairs(session, property_affairs_data)
+        _save_answers_after_rows(session, sections)
 
         return session
 
@@ -1704,38 +1703,14 @@ class IntakeSessionSerializer(serializers.ModelSerializer):
         spouse rows saved, so the reply reads what this save stored rather than the copies
         select_related cached before it.
         """
-        if validated_data.get("petition_answers") == {}:
-            # Only echoed read-only keys, or nothing: no answer to save, so nothing reopens.
-            del validated_data["petition_answers"]
-        if validated_data.get("schedule_i_answers") == {}:
-            # Only an echoed answered_on, or nothing: no answer to save, so nothing reopens.
-            del validated_data["schedule_i_answers"]
-        if validated_data.get("intention_answers") == {}:
-            # Only an echoed answered_on, or nothing: no answer to save, so nothing reopens.
-            del validated_data["intention_answers"]
-        if validated_data.get("financial_affairs") == {}:
-            # Only echoed read-only keys, or nothing: no answer to save, so nothing reopens.
-            del validated_data["financial_affairs"]
-        if validated_data.get("property_affairs") == {}:
-            # Only an echoed answered_on, or nothing: no answer to save, so nothing reopens.
-            del validated_data["property_affairs"]
+        for key in _ECHO_ONLY_KEYS:
+            if validated_data.get(key) == {}:
+                # Only echoed read-only keys, or nothing: no answer to save, so nothing reopens.
+                del validated_data[key]
         if _INTAKE_DATA.intersection(validated_data):
             instance.reopen()
 
-        debtor_data = validated_data.pop("debtor_info", None)
-        income_data = validated_data.pop("income_info", None)
-        expense_data = validated_data.pop("expense_info", None)
-        assets_data = validated_data.pop("assets", None)
-        debts_data = validated_data.pop("debts", None)
-        household_data = validated_data.pop("household", None)
-        spouse_data = validated_data.pop("spouse_income", None)
-        asset_lines_data = validated_data.pop("asset_lines", None)
-        claim_answers_data = validated_data.pop("claim_answers", None)
-        petition_answers_data = validated_data.pop("petition_answers", None)
-        schedule_i_answers_data = validated_data.pop("schedule_i_answers", None)
-        intention_answers_data = validated_data.pop("intention_answers", None)
-        financial_affairs_data = validated_data.pop("financial_affairs", None)
-        property_affairs_data = validated_data.pop("property_affairs", None)
+        sections = {key: validated_data.pop(key, None) for key in _NESTED_KEYS}
 
         # Update session fields
         for attr, value in validated_data.items():
@@ -1743,63 +1718,36 @@ class IntakeSessionSerializer(serializers.ModelSerializer):
         instance.save()
 
         # Update or create nested objects
-        if debtor_data:
+        if sections["debtor_info"]:
             # The reply reads the row just saved, not the copy loaded with the session
             instance.debtor_info, _ = DebtorInfo.objects.update_or_create(
-                session=instance, defaults=debtor_data
+                session=instance, defaults=sections["debtor_info"]
             )
 
-        if income_data:
-            _save_income(instance, income_data)
+        if sections["income_info"]:
+            _save_income(instance, sections["income_info"])
 
         # An empty body still creates the record with its $0 defaults, so the filer can
         # complete (DIG-153). The wizard sends all 29 amounts, a blank box as 0.
-        if expense_data is not None:
+        if sections["expense_info"] is not None:
             instance.expense_info, _ = ExpenseInfo.objects.update_or_create(
-                session=instance, defaults=expense_data
+                session=instance, defaults=sections["expense_info"]
             )
 
-        if household_data:
-            _save_household(instance, household_data)
-
-        if spouse_data:
-            _save_spouse_income(instance, spouse_data)
-
-        if asset_lines_data is not None:
-            _save_asset_lines(instance, asset_lines_data)
-
-        if claim_answers_data is not None:
-            _save_claim_answers(instance, claim_answers_data)
-
-        if petition_answers_data is not None:
-            _save_petition_answers(instance, petition_answers_data)
-
-        if schedule_i_answers_data is not None:
-            _save_schedule_i_answers(instance, schedule_i_answers_data)
+        _save_answers_before_rows(instance, sections)
 
         # The response lists a sent list in sent order, so the wizard can pair each row it
         # sent with its id (DIG-273). Every other read sorts as to_representation says.
         instance.sent_rows = {}
-        if assets_data is not None:
-            instance.sent_rows["assets"] = _save_rows_by_id(instance, AssetInfo, assets_data)
+        if sections["assets"] is not None:
+            instance.sent_rows["assets"] = _save_rows_by_id(instance, AssetInfo, sections["assets"])
 
-        if debts_data is not None:
+        if sections["debts"] is not None:
             instance.sent_rows["debts"] = _save_rows_by_id(
-                instance, DebtInfo, debts_data, scoped={"secured_by_id": AssetInfo}
+                instance, DebtInfo, sections["debts"], scoped={"secured_by_id": AssetInfo}
             )
 
-        # Last, after the debts: the prune must see the debts this save wrote, so a debt made
-        # secured keeps its choice and a debt deleted keeps none (R-SAVE-ORDER).
-        if intention_answers_data is not None:
-            _save_intention_answers(instance, intention_answers_data)
-
-        # Last, after the debts: the prune must see the debts this save wrote, so a picked debt
-        # deleted in the same PATCH loses its id (R-14).
-        if financial_affairs_data is not None:
-            _save_financial_affairs(instance, financial_affairs_data)
-
-        if property_affairs_data is not None:
-            _save_property_affairs(instance, property_affairs_data)
+        _save_answers_after_rows(instance, sections)
 
         return instance
 
@@ -2279,7 +2227,7 @@ class CircumstanceSerializer(_MeansRow):
 
 
 class MeansTestSerializer(serializers.Serializer):
-    """The Form 122A-2 page's answers (3h2 spec §8.4), used with partial=True. Every shape and
+    """The Means test step's answers (3h2 spec §8.4), used with partial=True. Every shape and
     fit check that reads nothing stored; null clears an answer. DRF drops an unknown key
     silently, so validate() refuses it by name."""
 
@@ -2462,9 +2410,7 @@ class ExecutoryContractSerializer(AddressAnswersMixin, serializers.ModelSerializ
     counterparty_name = serializers.CharField(max_length=255)
     contract_type = serializers.ChoiceField(choices=ExecutoryContract.CONTRACT_TYPE_CHOICES)
     description = serializers.CharField(required=False, allow_blank=True)
-    lease_kind = serializers.ChoiceField(
-        choices=list(ExecutoryContract.LEASE_KINDS), allow_null=True, required=False
-    )
+    lease_kind = serializers.ChoiceField(choices=list(LEASE_KINDS), allow_null=True, required=False)
     monthly_payment = serializers.DecimalField(
         max_digits=10, decimal_places=2, min_value=Decimal(0), required=False, allow_null=True
     )

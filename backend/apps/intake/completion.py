@@ -181,9 +181,9 @@ def completion_gaps(session) -> list[Gap]:
     # Step 11, The last few years, part 2 (4g-ii): after step 10, before the claims tail
     gaps.extend(property_affairs_step_gaps(session))
     # Filing fee, Exempt property and Means test (DIG-623), after step 11 and before Review. Only
-    # while the intake is not completed: any edit reopens a completed one, so only a passing day (a date
-    # in Form 103A's schedule, a replaced list of laws) could open these gaps on it, and each
-    # form's own `requires` still refuses its card then.
+    # while the intake is not completed: any edit reopens a completed one, so only a passing day
+    # (a date in Form 103A's schedule, a replaced list of laws) could open these gaps on it, and
+    # each form's own `requires` still refuses its card then.
     if session.status != "completed":
         gaps.extend(filing_fee_step_gaps(session))
         gaps.extend(exemption_step_gaps(session))

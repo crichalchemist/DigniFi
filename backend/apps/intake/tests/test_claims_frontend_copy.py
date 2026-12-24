@@ -13,7 +13,7 @@ from django.conf import settings
 
 from apps.intake import claim_rows
 from apps.intake.claims import PRIORITY_ANSWERS, PRIORITY_TYPES
-from apps.intake.models import Codebtor, DebtInfo, ExecutoryContract
+from apps.intake.models import LEASE_KINDS, Codebtor, DebtInfo, ExecutoryContract
 
 FRONTEND = settings.BASE_DIR.parent / "frontend" / "src"
 
@@ -55,7 +55,7 @@ def test_the_codebtor_relationships_the_wizard_offers_are_the_servers():
 
 
 def test_the_lease_kinds_the_wizard_offers_are_the_servers():
-    assert _keys("LEASE_KIND_WORDS") == list(ExecutoryContract.LEASE_KINDS)
+    assert _keys("LEASE_KIND_WORDS") == list(LEASE_KINDS)
 
 
 def _declared_integer(name: str) -> int:
