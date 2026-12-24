@@ -1318,10 +1318,6 @@ def _affairs_rows(
     return cleaned
 
 
-# ASCII digits only: Python's \d also takes other scripts' digits, which no form prints.
-_SCHEDULE_I_AMOUNT = re.compile(r"[0-9]+(\.[0-9]{1,2})?")
-
-
 def _schedule_i_value_ok(key: str, value) -> bool:
     if not isinstance(value, str):
         return False
@@ -1330,8 +1326,9 @@ def _schedule_i_value_ok(key: str, value) -> bool:
     if key in ScheduleIAnswers.YES_NO_KEYS:
         return value in ("yes", "no")
     if key in ScheduleIAnswers.AMOUNT_KEYS:
-        # What DecimalField(12, 2) holds: below 10 ** 10, by value, so leading zeros pass.
-        return _SCHEDULE_I_AMOUNT.fullmatch(value) is not None and Decimal(value) < 10**10
+        # What DecimalField(12, 2) holds: ASCII digits (Python's \d also takes other scripts'
+        # digits, which no form prints) below 10 ** 10, by value, so leading zeros pass.
+        return is_plain_amount(value)
     # A text may be as long as its box's measured cap, which the browser's box allows: line 24's
     # is above the flat ceiling.
     return _text_ok(

@@ -370,15 +370,20 @@ def _spouse_loan_errors(sent_loans, open_ids, nameable) -> dict:
                 problems["debt"] = [DEBT_NAMED_TWICE]
             named.add(debt)
         secured_by = loan.get("secured_by")
-        if secured_by is not None and secured_by not in PROPERTY_CHOICES:
-            if secured_by not in nameable:
-                problems["secured_by"] = [NOT_A_LINE_11_VEHICLE]
+        if (
+            secured_by is not None
+            and secured_by not in PROPERTY_CHOICES
+            and secured_by not in nameable
+        ):
+            problems["secured_by"] = [NOT_A_LINE_11_VEHICLE]
         if problems:
             loan_errors[i] = problems
     return loan_errors
 
 
-def _reference_errors(data, stored, counted, vehicles, open_ids, sent_debts, sent_loans) -> dict:
+def _reference_errors(
+    data, stored_vehicles, counted, vehicles, open_ids, sent_debts, sent_loans
+) -> dict:
     errors: dict = {}
     bad = {
         i: {"id": [NOT_A_COUNTED_DEBT]}
@@ -392,7 +397,6 @@ def _reference_errors(data, stored, counted, vehicles, open_ids, sent_debts, sen
     if bad:
         errors["vehicle_claims"] = bad
 
-    stored_vehicles = {row.get("ref") for row in stored.get("spouse_vehicles") or []}
     if "spouse_vehicles" in data:
         sent_vehicles = data["spouse_vehicles"] or []
         merged = {
@@ -431,23 +435,27 @@ def _debt_answers_changed(sent_debts, counted, data, stored, sent_loans) -> bool
     return changed
 
 
-def _page_to_merge(record, data, stored, sent_loans) -> dict:
-    stored_vehicles = {row.get("ref") for row in stored.get("spouse_vehicles") or []}
-    choice = data.get("vehicle_choice") or []
-    page = {key: value for key, value in data.items() if key != "debts"}
+def _page_to_merge(record, sent_page, stored, stored_vehicles, sent_loans) -> dict:
+    page = dict(sent_page)
     new_vehicle_ids: dict = {}
-    if "spouse_vehicles" in data:
+    if "spouse_vehicles" in sent_page:
         page["spouse_vehicles"] = _spouse_rows(
-            record, "spouse_vehicles", data["spouse_vehicles"], stored_vehicles, new_vehicle_ids
+            record,
+            "spouse_vehicles",
+            sent_page["spouse_vehicles"],
+            stored_vehicles,
+            new_vehicle_ids,
         )
-    if "spouse_loans" in data:
+    if "spouse_loans" in sent_page:
         stored_loans = {loan.get("ref") for loan in stored.get("spouse_loans") or []}
         rows = _spouse_rows(record, "spouse_loans", sent_loans, stored_loans, {})
         for row in rows:
             row["secured_by"] = new_vehicle_ids.get(row.get("secured_by"), row.get("secured_by"))
         page["spouse_loans"] = rows
-    if "vehicle_choice" in data and data["vehicle_choice"] is not None:
-        page["vehicle_choice"] = [new_vehicle_ids.get(ref, ref) for ref in choice]
+    if sent_page.get("vehicle_choice") is not None:
+        page["vehicle_choice"] = [
+            new_vehicle_ids.get(ref, ref) for ref in sent_page["vehicle_choice"]
+        ]
     return page
 
 
@@ -483,15 +491,17 @@ def save_means_answers(session, data: Mapping) -> None:
 
         sent_debts = data.get("debts") or []
         sent_loans = data.get("spouse_loans") or []
+        sent_page = {key: value for key, value in data.items() if key != "debts"}
+        stored_vehicles = {row.get("ref") for row in stored.get("spouse_vehicles") or []}
         errors = _reference_errors(
-            data, stored, counted, vehicles, open_ids, sent_debts, sent_loans
+            data, stored_vehicles, counted, vehicles, open_ids, sent_debts, sent_loans
         )
         # F1: every list this save sends, whole or in half, is measured here, under the answer it
         # will be saved with. The serializer measures line 43's alone: it runs before the lock,
         # so it can't know whether the filer is married together, and line 3 and the spouse's
         # boxes are drawn only then.
         waiting = [key for key, answer in LIST_ANSWERS.items() if key in data or answer in data]
-        merged = {**stored, **{key: value for key, value in data.items() if key != "debts"}}
+        merged = {**stored, **sent_page}
         income = getattr(session, "income_info", None)
         together = getattr(income, "marital_status", None) == "married_together"
         merge_row_errors(errors, shown_box_refusals(merged, waiting, together))
@@ -503,7 +513,9 @@ def save_means_answers(session, data: Mapping) -> None:
 
         changed = _debt_answers_changed(sent_debts, counted, data, stored, sent_loans)
 
-        record.merge(_jsonable(_page_to_merge(record, data, stored, sent_loans)))
+        record.merge(
+            _jsonable(_page_to_merge(record, sent_page, stored, stored_vehicles, sent_loans))
+        )
         if changed:
             record.debts_answered_on = fill_date().isoformat()
         record.save()

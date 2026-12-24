@@ -159,9 +159,11 @@ def _exemptions_reply(session, catalog, sent_claims) -> Response:
     answers = ExemptionAnswers.objects.filter(session=session).first()
     items = exemption_items(session)
     item_ids = {item.id for item in items}
-    stored = sent_claims
-    if stored is None:
-        stored = ordered_claims(ExemptionClaim.objects.filter(session=session), items)
+    stored = (
+        sent_claims
+        if sent_claims is not None
+        else ordered_claims(ExemptionClaim.objects.filter(session=session), items)
+    )
     return Response(
         {
             "line_1": answers.line_1 if answers else None,

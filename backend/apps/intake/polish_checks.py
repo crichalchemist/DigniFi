@@ -216,11 +216,7 @@ def _phone_in(text_digits: str, value) -> bool:
 
 def _account_in(session, joined: str) -> bool:
     accounts = [row.account_number for row in (*session.debts.all(), *session.assets.all())]
-    for account in accounts:
-        digits = _digits(account)
-        if len(digits) >= 5 and digits in joined:
-            return True
-    return False
+    return any(len(digits) >= 5 and digits in joined for digits in map(_digits, accounts))
 
 
 def _address_in(folded: str, street_address: str) -> bool:
@@ -284,9 +280,11 @@ def identifier_in(text: str, session) -> bool:
 
     casefolded = text.casefold()
     literals = [user.email, user.username] + ([debtor.email] if debtor else [])
-    for literal in literals:
-        if literal and not literal.isdigit() and _whole_word_in(casefolded, literal.casefold()):
-            return True
+    if any(
+        literal and not literal.isdigit() and _whole_word_in(casefolded, literal.casefold())
+        for literal in literals
+    ):
+        return True
 
     if debtor and debtor.street_address.strip():
         return _address_in(folded, debtor.street_address)

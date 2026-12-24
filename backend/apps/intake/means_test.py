@@ -403,10 +403,10 @@ def _line_43_gaps(answers: Mapping) -> list[str]:
 
 
 def _line_3_gaps(inputs: MeansInputs, answers: Mapping) -> list[str]:
-    three = answers["line_3_answer"]
-    if three is None:
+    answer = answers["line_3_answer"]
+    if answer is None:
         return [MEANS_GAP_LINE_3]
-    if three != "yes":
+    if answer != "yes":
         return []
     rows = answers["line_3_rows"]
     if not rows:
@@ -428,8 +428,7 @@ def means_test_gaps(inputs: MeansInputs, tables: MeansTables, answers: Mapping) 
     marital answer and the household's ages.
     """
     gaps: list[str] = []
-    together = inputs.marital_status == "married_together"
-    if together:
+    if inputs.marital_status == "married_together":
         gaps += _line_3_gaps(inputs, answers)
         gaps += _spouse_vehicle_gaps(answers)
         gaps += _spouse_loan_gaps(inputs, answers)
