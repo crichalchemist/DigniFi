@@ -38,6 +38,7 @@ from apps.intake.intentions import claim_text_gaps, intention_step_gaps
 from apps.intake.management.commands.seed_demo_data import (
     BUSINESS_DAYS_BEFORE,
     COUNSELING_DAYS_BEFORE,
+    DEMO_PASSWORD,
     PERSONAS,
     _schedule,
     affairs_picked,
@@ -1465,3 +1466,47 @@ def test_a_january_fill_types_zero_for_this_year_and_it_ticks(monkeypatch):
     values = build_parts("form_107", session)["parts"][0]["values"]
     assert values["check4a Debtor 1"] == "/no"  # the box's on-state is "no"
     assert values["Income 4a Debtor 1"] == "0.00"
+
+
+@pytest.mark.django_db
+@pytest.mark.parametrize("persona", list(PERSONAS))
+def test_every_seeded_persona_is_a_finished_intake_the_demo_can_sign_in_to(persona):
+    # Demos and journeys sign in as the persona and expect a finished intake, dated today.
+    session = _seed(persona)
+    data = PERSONAS[persona]()
+    user = session.user
+
+    assert (session.status, session.current_step) == ("completed", 7)
+    assert (user.email, user.first_name, user.last_name) == (
+        data["email"],
+        data["first_name"],
+        data["last_name"],
+    )
+    assert user.check_password(DEMO_PASSWORD)
+    assert session.petition_answers.answered_on == fill_date().isoformat()
+
+
+@pytest.mark.django_db
+def test_a_persona_that_fails_part_way_leaves_no_half_made_account(monkeypatch):
+    # A rerun skips a username that exists, so a half-seeded persona would stay broken.
+    built = []
+
+    class FailingMeansTest:
+        def __init__(self, session):
+            self.session = session
+
+        def calculate(self):
+            built.append(IntakeSession.objects.filter(pk=self.session.pk).exists())
+            raise RuntimeError("means test failed")
+
+    monkeypatch.setattr(
+        "apps.intake.management.commands.seed_demo_data.MeansTestCalculator", FailingMeansTest
+    )
+    call_command("loaddata", "ilnd_2025_data", verbosity=0)
+
+    with pytest.raises(RuntimeError):
+        call_command("seed_demo_data", persona="james", stdout=StringIO())
+
+    assert built == [True]
+    assert not User.objects.filter(username="demo_james").exists()
+    assert not IntakeSession.objects.filter(user__username="demo_james").exists()

@@ -878,3 +878,14 @@ def test_a_too_long_16c_text_is_a_too_long_detail(filer):
     ]
     # The box is hidden under consumer, so its length is no gap.
     assert _debts(session, debt_nature_text="a" * 83) == []
+
+
+def test_a_pending_case_missing_who_filed_it_is_listed_before_its_bad_date(filer):
+    # The filer is asked who filed before being asked to fix a date.
+    _, session = filer
+    rows = [{"debtor": "Demo Partner", "filed_on": "13/45/2020"}, {"debtor": ""}]
+    answers = {**NO, "venue_choice": "lived_here", "pending_case_answer": "yes"}
+    assert [t for _, _, t in _gaps(session, {**answers, "pending_cases": rows})] == [
+        DETAIL_PENDING_CASE,
+        DETAIL_PENDING_DATE,
+    ]
