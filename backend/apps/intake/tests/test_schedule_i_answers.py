@@ -310,8 +310,8 @@ def test_an_answer_the_record_doesnt_ask_changes_nothing(filer):
 
 
 def test_a_save_replies_with_the_schedule_i_answers_it_just_stored(filer):
-    # The wizard keeps the reply as the saved copy, so a reply read from before the save
-    # would show the filer their answer gone or unchanged.
+    # The reply is the session as the save left it, and an API client reads the answers from
+    # it, so a reply read from before the save would report the earlier answer.
     client, session = filer
     first = _patch(client, session, {"line_13_answer": "no"})
     assert first.status_code == 200

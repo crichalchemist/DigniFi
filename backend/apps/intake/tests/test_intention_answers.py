@@ -386,8 +386,8 @@ def test_a_top_key_form_108_doesnt_ask_changes_nothing(filer):
 
 
 def test_a_save_replies_with_the_plan_choice_it_just_stored(filer):
-    # The wizard keeps the reply as the saved copy, so a reply read from before the save
-    # would show the filer their choice gone or unchanged.
+    # The reply is the session as the save left it, and an API client reads the choices from
+    # it, so a reply read from before the save would report the earlier choice.
     client, session = filer
     debt = _secured(session, creditor_name="Demo Auto Finance")
     key = str(debt.pk)

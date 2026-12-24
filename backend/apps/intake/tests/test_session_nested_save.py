@@ -462,9 +462,9 @@ def test_an_empty_object_reopens_the_intake_and_starts_only_asset_lines_and_clai
 
 
 def test_one_save_that_removes_a_property_and_keeps_its_debt_replies_with_no_link(filer):
-    # The reply is what the wizard keeps: an id for a removed property would be sent back
-    # on the next save as though the debt were still secured by it. In the wrong order the
-    # reply reads the deleted property and the save fails; the stored link is null either way.
+    # The reply is the session as the save left it, so it must not name a removed property as
+    # a debt's security. In the wrong order the reply reads the deleted property and the save
+    # fails; SET_NULL alone would null the stored link, so the reply is what this test depends on.
     client, session = filer
     removed = _checking_account(session)
     kept = _checking_account(session)
