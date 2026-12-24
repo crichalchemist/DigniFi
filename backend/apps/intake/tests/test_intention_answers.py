@@ -369,7 +369,9 @@ def test_the_builder_stores_what_a_save_would(filer):
 
 
 def test_a_top_key_form_108_doesnt_ask_changes_nothing(filer):
-    # A save that stored half of a refused body would keep a choice the filer was told failed.
+    # merge promises to check every key before it sets any, so a caller that gets the
+    # KeyError still holds the record as it was. A loop that set each key as it checked it
+    # would break that.
     _, session = filer
     debt = _secured(session, creditor_name="Demo Auto Finance")
     record = IntentionAnswers(session=session)

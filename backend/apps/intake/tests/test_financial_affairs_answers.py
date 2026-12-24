@@ -461,7 +461,9 @@ def test_the_builder_derives_a_lone_line_6_answers_branch(filer, other_session):
 
 
 def test_an_answer_form_107_lines_1_to_12_dont_ask_changes_nothing(filer):
-    # A save that stored half of a refused body would keep answers the filer was told failed.
+    # merge promises to check every key before it sets any, so a caller that gets the
+    # KeyError still holds the record as it was. A loop that set each key as it checked it
+    # would break that.
     _, session = filer
     record = FinancialAffairsAnswers(session=session)
     with pytest.raises(KeyError, match="l13_answer"):

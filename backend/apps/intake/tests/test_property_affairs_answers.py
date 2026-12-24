@@ -328,3 +328,18 @@ def test_a_bad_part_2_body_is_a_400_naming_the_key_not_the_value(filer, body, ty
     if typed is not None:
         assert typed not in refused.content.decode()
     assert not PropertyAffairsAnswers.objects.filter(session=session).exists()
+
+
+def test_a_save_replies_with_the_part_2_answers_it_just_stored(filer):
+    # The wizard keeps the reply as the saved copy and reads Review's "answered on" date from
+    # it, so a reply read from before the save would show the filer their answer unchanged.
+    # A first save replies correctly even without the cached record, so this saves twice.
+    client, session = filer
+    first = _patch(client, session, {"l13_answer": "no"})
+    assert first.status_code == 200
+    assert first.json()["property_affairs"]["l13_answer"] == "no"
+
+    second = _patch(client, session, {"l13_answer": "yes"})
+
+    assert second.status_code == 200
+    assert second.json()["property_affairs"]["l13_answer"] == "yes"

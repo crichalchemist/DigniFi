@@ -298,7 +298,9 @@ def test_a_text_the_limits_file_leaves_out_is_improperly_configured(settings, tm
 
 
 def test_an_answer_the_record_doesnt_ask_changes_nothing(filer):
-    # A save that stored half of a refused body would keep answers the filer was told failed.
+    # merge promises to check every key before it sets any, so a caller that gets the
+    # KeyError still holds the record as it was. A loop that set each key as it checked it
+    # would break that.
     _, session = filer
     record = ScheduleIAnswers(session=session)
     with pytest.raises(KeyError, match="employer"):

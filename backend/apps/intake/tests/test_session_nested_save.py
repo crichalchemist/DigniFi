@@ -19,6 +19,7 @@ from apps.intake.models import (
     AssetLineAnswers,
     ClaimAnswers,
     DebtInfo,
+    DebtorInfo,
     ExpenseInfo,
     FinancialAffairsAnswers,
     Household,
@@ -441,9 +442,10 @@ def test_a_stored_debt_left_out_of_the_sent_list_is_deleted_and_not_returned(fil
         ("household", Household, False),
         ("spouse_income", SpouseIncome, False),
         ("income_info", IncomeInfo, False),
+        ("debtor_info", DebtorInfo, False),
     ],
 )
-def test_an_empty_object_in_a_session_save_changes_only_what_it_changes_today(
+def test_an_empty_object_reopens_the_intake_and_starts_only_asset_lines_and_claim_answers(
     filer, key, model, creates_record
 ):
     # An empty object is what a client sends with nothing to say. A record it starts, or a
@@ -461,7 +463,8 @@ def test_an_empty_object_in_a_session_save_changes_only_what_it_changes_today(
 
 def test_one_save_that_removes_a_property_and_keeps_its_debt_replies_with_no_link(filer):
     # The reply is what the wizard keeps: an id for a removed property would be sent back
-    # on the next save as though the debt were still secured by it.
+    # on the next save as though the debt were still secured by it. In the wrong order the
+    # reply reads the deleted property and the save fails; the stored link is null either way.
     client, session = filer
     removed = _checking_account(session)
     kept = _checking_account(session)
@@ -488,12 +491,18 @@ def test_one_save_that_removes_a_property_and_keeps_its_debt_replies_with_no_lin
     assert DebtInfo.objects.get(session=session).secured_by_id is None
 
 
-def test_a_new_session_saves_empty_objects_as_it_does_today(filer):
+def test_a_new_session_starts_only_expenses_asset_lines_and_claim_answers_from_empty_objects(
+    filer,
+):
     # A record that appears on create counts as answered somewhere and missing elsewhere,
     # so which empty objects make one is pinned here.
+    # An empty debtor_info is left out: a new session refuses it, its fields being required.
     client, session = filer
     records = {
         "expense_info": ExpenseInfo,
+        "household": Household,
+        "spouse_income": SpouseIncome,
+        "income_info": IncomeInfo,
         "asset_lines": AssetLineAnswers,
         "claim_answers": ClaimAnswers,
         "petition_answers": PetitionAnswers,
