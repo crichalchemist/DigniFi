@@ -14,8 +14,19 @@ from collections.abc import Collection
 
 from apps.forms.schema import FieldSpec, GroupSpec, load_schema
 from apps.forms.services.derivations import DERIVATIONS
-from apps.forms.services.fill_resolver import _emit, _key, _scalar_value, resolve_binding
-from apps.forms.services.pdf_filler import PDFFormFiller, UnprintableLetter, ValueTooLong
+from apps.forms.services.fill_resolver import (
+    _emit,
+    _key,
+    _scalar_value,
+    _sheet_part,
+    resolve_binding,
+)
+from apps.forms.services.pdf_filler import (
+    PDFFormFiller,
+    UnprintableLetter,
+    ValueTooLong,
+    _refused,
+)
 
 # The forms whose boxes print a petition answer: Form 103B line 20 prints line 9's earlier cases
 # (PF2-T10-6), Form 101A the landlord's block (4b2), and 106Dec and Form 107 the paid-help pair
@@ -51,18 +62,6 @@ def _measured(field: FieldSpec) -> Cell | None:
     return None
 
 
-def _refused(form_type: str, values: dict) -> bool:
-    """Whether check() refuses the values as too long. A letter the box can't print is refused
-    first, before any measure, with its own sentence at Generate, so it is not too long here."""
-    try:
-        PDFFormFiller().check(form_type, values)
-    except ValueTooLong:
-        return True
-    except UnprintableLetter:
-        return False
-    return False
-
-
 def _sheet_refusals(
     form_type: str, group: GroupSpec, capacity: int, session, keys: Collection[str]
 ) -> set[Measured]:
@@ -75,15 +74,11 @@ def _sheet_refusals(
     found = set()
     for position in range(capacity + 1, max(map(len, cells_by_column), default=0) + 1):
         cells = [col[position - 1] if position <= len(col) else "" for col in cells_by_column]
-        part = {
-            "kind": "sheet",
-            "group": group.name,
-            "title": group.sheet.title,
-            "columns": [{"label": c.label, "width": c.width} for c in group.sheet.columns],
-            "name": DERIVATIONS["full_name"](session),
-            "rows": [{"line": group.number.format(n=position), "cells": cells}],
-            "line_width": group.sheet.line_width,
-        }
+        part = _sheet_part(
+            group,
+            DERIVATIONS["full_name"](session),
+            [{"line": group.number.format(n=position), "cells": cells}],
+        )
         # One refusal names one column; blank that cell and measure the row again, so a second
         # cell too wide in the same row is found too.
         while True:

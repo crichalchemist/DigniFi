@@ -202,6 +202,11 @@ def _spouse_rule(*fields: str) -> Callable[[IntakeSession], str]:
     return lambda session: _spouse_amounts(session, *fields)
 
 
+def _filer_rule(*fields: str) -> Callable[[IntakeSession], str]:
+    """A filer-column rule that adds up its income sources."""
+    return lambda session: _income_amounts(session, *fields)
+
+
 # ---------------------------------------------------------------------------
 # Form 106Sum aggregation derivations
 # ---------------------------------------------------------------------------
@@ -213,16 +218,14 @@ def _parts_total(session: IntakeSession, first: int, last: int) -> str:
     return _fmt(sum((part_total(rows, part) for part in range(first, last + 1)), Decimal(0)))
 
 
-def _total_real_property(session: IntakeSession) -> str:
-    return _parts_total(session, 1, 1)
+def _parts_rule(first: int, last: int) -> Callable[[IntakeSession], str]:
+    """A rule that prints _parts_total of Parts first to last."""
+    return lambda session: _parts_total(session, first, last)
 
 
-def _total_personal_property(session: IntakeSession) -> str:
-    return _parts_total(session, 2, 7)
-
-
-def _total_assets(session: IntakeSession) -> str:
-    return _parts_total(session, 1, 7)
+_total_real_property = _parts_rule(1, 1)
+_total_personal_property = _parts_rule(2, 7)
+_total_assets = _parts_rule(1, 7)
 
 
 def _total_secured_debts(session: IntakeSession) -> str:
@@ -250,8 +253,7 @@ def _total_debts(session: IntakeSession) -> str:
     return _fmt(_sum_encrypted(qs, "amount_owed"))
 
 
-def _total_other_assets(session: IntakeSession) -> str:
-    return _parts_total(session, 7, 7)
+_total_other_assets = _parts_rule(7, 7)
 
 
 def _cmi(session: IntakeSession) -> str:
@@ -274,29 +276,16 @@ def _total_monthly_expenses(session: IntakeSession) -> str:
 # ---------------------------------------------------------------------------
 
 
-def _total_vehicles(session: IntakeSession) -> str:
-    """Line 5, the total of Part 2."""
-    return _parts_total(session, 2, 2)
-
-
-def _total_household_items(session: IntakeSession) -> str:
-    """Line 15, the total of Part 3."""
-    return _parts_total(session, 3, 3)
-
-
-def _total_financial_assets(session: IntakeSession) -> str:
-    """Line 36, the total of Part 4."""
-    return _parts_total(session, 4, 4)
-
-
-def _total_business_property(session: IntakeSession) -> str:
-    """Line 45, the total of Part 5."""
-    return _parts_total(session, 5, 5)
-
-
-def _total_farm_property(session: IntakeSession) -> str:
-    """Line 52, the total of Part 6."""
-    return _parts_total(session, 6, 6)
+# Line 5, the total of Part 2.
+_total_vehicles = _parts_rule(2, 2)
+# Line 15, the total of Part 3.
+_total_household_items = _parts_rule(3, 3)
+# Line 36, the total of Part 4.
+_total_financial_assets = _parts_rule(4, 4)
+# Line 45, the total of Part 5.
+_total_business_property = _parts_rule(5, 5)
+# Line 52, the total of Part 6.
+_total_farm_property = _parts_rule(6, 6)
 
 
 def _ab_line_2(session: IntakeSession) -> str:
@@ -485,34 +474,6 @@ def _total_debts_range(session: IntakeSession) -> str:
 # ---------------------------------------------------------------------------
 # Form 122A-1 means test derivations
 # ---------------------------------------------------------------------------
-
-
-def _line1_wages(session: IntakeSession) -> str:
-    return _income_amounts(session, "monthly_gross_wages", "monthly_tips", "monthly_overtime")
-
-
-def _line3_alimony(session: IntakeSession) -> str:
-    return _income_amounts(session, "monthly_alimony")
-
-
-def _line5a_pension_retirement(session: IntakeSession) -> str:
-    return _income_amounts(session, "monthly_pension")
-
-
-def _line6a_unemployment(session: IntakeSession) -> str:
-    return _income_amounts(session, "monthly_unemployment")
-
-
-def _line6b_child_support_alimony(session: IntakeSession) -> str:
-    return _income_amounts(session, "monthly_child_support")
-
-
-def _line7_other_income(session: IntakeSession) -> str:
-    return _income_amounts(session, "monthly_other_income")
-
-
-def _line7_interest_and_dividends(session: IntakeSession) -> str:
-    return _income_amounts(session, "monthly_interest_and_dividends")
 
 
 def _kind_line(session: IntakeSession, spouse: bool, kind: str, part: str) -> str:
@@ -1729,13 +1690,13 @@ DERIVATIONS: dict[str, Callable[[IntakeSession], str]] = {
     "total_priority_unsecured": _total_priority(None),
     "total_summary_line_9": _total_summary_line_9,
     # Form 122A-1 means test derivations
-    "line1_wages": _line1_wages,
-    "line3_alimony": _line3_alimony,
-    "line5a_pension_retirement": _line5a_pension_retirement,
-    "line6a_unemployment": _line6a_unemployment,
-    "line6b_child_support_alimony": _line6b_child_support_alimony,
-    "line7_other_income": _line7_other_income,
-    "line7_interest_and_dividends": _line7_interest_and_dividends,
+    "line1_wages": _filer_rule("monthly_gross_wages", "monthly_tips", "monthly_overtime"),
+    "line3_alimony": _filer_rule("monthly_alimony"),
+    "line5a_pension_retirement": _filer_rule("monthly_pension"),
+    "line6a_unemployment": _filer_rule("monthly_unemployment"),
+    "line6b_child_support_alimony": _filer_rule("monthly_child_support"),
+    "line7_other_income": _filer_rule("monthly_other_income"),
+    "line7_interest_and_dividends": _filer_rule("monthly_interest_and_dividends"),
     **_kind_rules("business", "5"),
     **_kind_rules("rental", "6"),
     "line1_marital_status": _line1_marital_status,

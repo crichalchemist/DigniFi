@@ -831,6 +831,26 @@ def affairs_statement(answers: dict) -> list[dict]:
     ]
 
 
+def _stored_value(
+    answers: dict, namespace: str, key: str, is_list: str, attr: str
+) -> str | list[str]:
+    """A key's stored text, or a row list's stored cells; a date the form can't read is blank."""
+    if not is_list:
+        value = _text(answers.get(key))
+        if namespace == "petition." and key in _DATED_KEYS and value.strip():
+            # A date the form can't read prints blank; the stored value stays as typed.
+            return value if is_mm_dd_yyyy(value) else ""
+        return value
+    rows = answers.get(key)
+    if not isinstance(rows, list):
+        return []
+    cells = [_text(row.get(attr)) if isinstance(row, dict) else "" for row in rows]
+    if namespace == "petition." and key in _DATED_ROW_LISTS and attr == "filed_on":
+        # A date the form can't read prints blank; the stored value stays as typed.
+        cells = [c if not c.strip() or is_mm_dd_yyyy(c) else "" for c in cells]
+    return cells
+
+
 def record_value(session, binding: str) -> str | list[str]:
     """
     The value of an answers record's key: "<namespace>.<key>" is a str, "<namespace>.<key>[].<attr>"
@@ -870,20 +890,7 @@ def record_value(session, binding: str) -> str | list[str]:
             secrets = _secret_numbers(session)
             printed = [printed_ein(value, secrets) for value in printed]
         return printed
-    if not is_list:
-        value = _text(answers.get(key))
-        if namespace == "petition." and key in _DATED_KEYS and value.strip():
-            # A date the form can't read prints blank; the stored value stays as typed.
-            return value if is_mm_dd_yyyy(value) else ""
-        return value
-    rows = answers.get(key)
-    if not isinstance(rows, list):
-        return []
-    cells = [_text(row.get(attr)) if isinstance(row, dict) else "" for row in rows]
-    if namespace == "petition." and key in _DATED_ROW_LISTS and attr == "filed_on":
-        # A date the form can't read prints blank; the stored value stays as typed.
-        cells = [c if not c.strip() or is_mm_dd_yyyy(c) else "" for c in cells]
-    return cells
+    return _stored_value(answers, namespace, key, is_list, attr)
 
 
 def record_step(binding: str) -> str:

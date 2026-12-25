@@ -15,8 +15,13 @@ import re
 from collections.abc import Collection
 
 from apps.forms.schema import FieldSpec, FormSchema, GroupSpec, load_schema
-from apps.forms.services.fill_resolver import CLAIM_CELLS, _emit, _key
-from apps.forms.services.pdf_filler import PDFFormFiller, UnprintableLetter, ValueTooLong
+from apps.forms.services.fill_resolver import CLAIM_CELLS, _emit, _key, _sheet_part
+from apps.forms.services.pdf_filler import (
+    PDFFormFiller,
+    UnprintableLetter,
+    ValueTooLong,
+    _refused,
+)
 from apps.intake.claim_rows import claim_rows, one_read_of_claims
 
 # The forms whose boxes print a claims text, in packet order. Form 108 is measured only while it
@@ -61,20 +66,6 @@ def _measured(list_name: str, row, text: str) -> Measured | None:
             return None
         return ("lease", row.contract.pk, text)
     return ("debt", row.debt.pk, text)
-
-
-def _refused(form_type: str, values: dict) -> bool:
-    """Whether check() refuses the values as too long. A letter the box can't print is refused
-    first, before any measure, with its own sentence at Generate, so it is not too long here."""
-    if not values:
-        return False
-    try:
-        PDFFormFiller().check(form_type, values)
-    except ValueTooLong:
-        return True
-    except UnprintableLetter:
-        return False
-    return False
 
 
 def _values(fields: list[FieldSpec], row) -> dict:
@@ -140,15 +131,9 @@ def _sheet_refusals(
                 continue
             cells = [""] * len(columns)
             cells[index] = value
-            part = {
-                "kind": "sheet",
-                "group": group.name,
-                "title": group.sheet.title,
-                "columns": [{"label": c.label, "width": c.width} for c in columns],
-                "name": _SHEET_NAME,
-                "rows": [{"line": group.number.format(n=position), "cells": cells}],
-                "line_width": group.sheet.line_width,
-            }
+            part = _sheet_part(
+                group, _SHEET_NAME, [{"line": group.number.format(n=position), "cells": cells}]
+            )
             try:
                 PDFFormFiller().check(form_type, {"version": 2, "parts": [part]})
             except ValueTooLong as refusal:

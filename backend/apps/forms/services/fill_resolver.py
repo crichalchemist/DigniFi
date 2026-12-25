@@ -501,6 +501,63 @@ _TICK = {"yes", "y", "true", "1", "on"}
 _NO_TICK = {"no", "n", "false", "0", "off", ""}
 
 
+def _household_values(binding: str, session: IntakeSession) -> list[str]:
+    collection, _, attr = binding[len("household.") :].partition("[].")
+    cell = _HOUSEHOLD_CELLS.get(attr) if collection == "dependents" else None
+    if cell is None:
+        raise ValueError(f"unrecognized binding: {binding!r}")
+    # A list never answered raises IncomeStepGap here: it is a gap, never "no dependents".
+    values = (row.get(attr) for row in dependents(household_members(session)))
+    return ["" if value is None else cell(value) for value in values]
+
+
+def _statement_values(binding: str, session: IntakeSession) -> list[str]:
+    attr = binding[len("income.statement[].") :]
+    if attr not in ("owner", "description", "gross", "expenses", "net"):
+        raise ValueError(f"unrecognized binding: {binding!r}")
+    filer = getattr(session, "income_info", None)
+    if filer is None:
+        return []
+    return [row[attr] for row in statement_rows(filer, counted_spouse_income(session))]
+
+
+def _asset_values(binding: str, session: IntakeSession) -> list[str]:
+    match = _ASSET_BINDING.fullmatch(binding)
+    key, kind, attr = match.groups() if match else (None, None, None)
+    line = LINE_BY_KEY.get(key)
+    if (
+        line is None
+        or attr not in ASSET_CELLS
+        or (kind is not None and kind not in dict(line.kinds))
+    ):
+        raise ValueError(f"unrecognized binding: {binding!r}")
+    return [ASSET_CELLS[attr](row) for row in rows_on(ordered_assets(session), key, kind)]
+
+
+def _claim_values(binding: str, session: IntakeSession) -> list[str]:
+    match = _CLAIM_BINDING.fullmatch(binding)
+    cell = CLAIM_CELLS.get(match[1], {}).get(match[2]) if match else None
+    if cell is None:
+        raise ValueError(f"unrecognized binding: {binding!r}")
+    if match[1] == "creditor_list":
+        return [cell(entry) for entry in creditor_entries(claim_rows(session))]
+    return [cell(row) for row in getattr(claim_rows(session), match[1])]
+
+
+def _exemption_values(binding: str, session: IntakeSession) -> str | list[str]:
+    # exemption_items imports this module, so it is imported here (R2).
+    from apps.forms.services.exemption_items import exemption_answer, exemption_rows
+
+    rows_match = _EXEMPTION_ROWS_BINDING.fullmatch(binding)
+    if rows_match and rows_match[1] in EXEMPTION_CELLS:
+        cell = EXEMPTION_CELLS[rows_match[1]]
+        return [cell(row) for row in exemption_rows(session)]
+    answer_match = _EXEMPTION_ANSWER_BINDING.fullmatch(binding)
+    if answer_match:
+        return exemption_answer(session, answer_match[1])
+    raise ValueError(f"unrecognized binding: {binding!r}")
+
+
 def resolve_binding(binding: str, session: IntakeSession) -> str | list[str]:
     """
     Resolve a schema ``binding``:
@@ -531,56 +588,19 @@ def resolve_binding(binding: str, session: IntakeSession) -> str | list[str]:
     binding = binding.strip()
 
     if binding.startswith("household."):
-        collection, _, attr = binding[len("household.") :].partition("[].")
-        cell = _HOUSEHOLD_CELLS.get(attr) if collection == "dependents" else None
-        if cell is None:
-            raise ValueError(f"unrecognized binding: {binding!r}")
-        # A list never answered raises IncomeStepGap here: it is a gap, never "no dependents".
-        values = (row.get(attr) for row in dependents(household_members(session)))
-        return ["" if value is None else cell(value) for value in values]
+        return _household_values(binding, session)
 
     if binding.startswith("income.statement[]."):
-        attr = binding[len("income.statement[].") :]
-        if attr not in ("owner", "description", "gross", "expenses", "net"):
-            raise ValueError(f"unrecognized binding: {binding!r}")
-        filer = getattr(session, "income_info", None)
-        if filer is None:
-            return []
-        return [row[attr] for row in statement_rows(filer, counted_spouse_income(session))]
+        return _statement_values(binding, session)
 
     if binding.startswith("assets."):
-        match = _ASSET_BINDING.fullmatch(binding)
-        key, kind, attr = match.groups() if match else (None, None, None)
-        line = LINE_BY_KEY.get(key)
-        if (
-            line is None
-            or attr not in ASSET_CELLS
-            or (kind is not None and kind not in dict(line.kinds))
-        ):
-            raise ValueError(f"unrecognized binding: {binding!r}")
-        return [ASSET_CELLS[attr](row) for row in rows_on(ordered_assets(session), key, kind)]
+        return _asset_values(binding, session)
 
     if binding.startswith("claims."):
-        match = _CLAIM_BINDING.fullmatch(binding)
-        cell = CLAIM_CELLS.get(match[1], {}).get(match[2]) if match else None
-        if cell is None:
-            raise ValueError(f"unrecognized binding: {binding!r}")
-        if match[1] == "creditor_list":
-            return [cell(entry) for entry in creditor_entries(claim_rows(session))]
-        return [cell(row) for row in getattr(claim_rows(session), match[1])]
+        return _claim_values(binding, session)
 
     if binding.startswith("exemptions."):
-        # exemption_items imports this module, so it is imported here (R2).
-        from apps.forms.services.exemption_items import exemption_answer, exemption_rows
-
-        rows_match = _EXEMPTION_ROWS_BINDING.fullmatch(binding)
-        if rows_match and rows_match[1] in EXEMPTION_CELLS:
-            cell = EXEMPTION_CELLS[rows_match[1]]
-            return [cell(row) for row in exemption_rows(session)]
-        answer_match = _EXEMPTION_ANSWER_BINDING.fullmatch(binding)
-        if answer_match:
-            return exemption_answer(session, answer_match[1])
-        raise ValueError(f"unrecognized binding: {binding!r}")
+        return _exemption_values(binding, session)
 
     if binding.startswith("means."):
         return means_value(binding, means_lines_for(session))
@@ -637,6 +657,25 @@ def _key(field: FieldSpec) -> str:
     return f"{field.pdf_field}@{field.page}:{field.tag}"
 
 
+def _claim_fix(binding: str) -> dict[str, str]:
+    """binding_fix for a `claims.` binding: the step that asks its list and attribute."""
+    match = _CLAIM_BINDING.match(binding)
+    if match:
+        # By list and attribute (4e-R10): Form 108's choices are Your Plans', its exempt box
+        # the Exempt property step's, and a lease's name and words Contracts & Leases'.
+        if match[1] == "secured" and match[2] in _PLANS_CELLS:
+            return {"step": "plans"}
+        if match[1] == "secured" and match[2] == "exempt":
+            return {"step": "exemptions"}
+        if match[1] == "leases":
+            return {"step": "plans"} if match[2] == "assumed" else {"step": "contracts"}
+        if match[1] == "contracts":
+            return {"step": "contracts"}
+        if match[1] == "codebtors":
+            return {"step": "codebtors"}
+    return {"step": "debts"}
+
+
 def binding_fix(binding: str) -> dict[str, str]:
     """
     Where the filer changes what a binding reads, from its namespace; {} for no namespace. Of the
@@ -651,21 +690,7 @@ def binding_fix(binding: str) -> dict[str, str]:
     if binding.startswith("assets."):
         return {"step": "assets"}
     if binding.startswith("claims."):
-        match = _CLAIM_BINDING.match(binding)
-        if match:
-            # By list and attribute (4e-R10): Form 108's choices are Your Plans', its exempt box
-            # the Exempt property step's, and a lease's name and words Contracts & Leases'.
-            if match[1] == "secured" and match[2] in _PLANS_CELLS:
-                return {"step": "plans"}
-            if match[1] == "secured" and match[2] == "exempt":
-                return {"step": "exemptions"}
-            if match[1] == "leases":
-                return {"step": "plans"} if match[2] == "assumed" else {"step": "contracts"}
-            if match[1] == "contracts":
-                return {"step": "contracts"}
-            if match[1] == "codebtors":
-                return {"step": "codebtors"}
-        return {"step": "debts"}
+        return _claim_fix(binding)
     if binding.startswith("exemptions."):
         return {"step": "exemptions"}
     if binding.startswith(ANSWER_NAMESPACES):
@@ -901,6 +926,19 @@ def _line_width(sheet: SheetSpec) -> dict[str, float]:
     return {} if sheet.line_width == SheetSpec.line_width else {"line_width": sheet.line_width}
 
 
+def _sheet_part(group: GroupSpec, name: str, rows: list[dict]) -> dict:
+    """An attached sheet's part: the group's title and columns, the header's name and the rows."""
+    return {
+        "kind": "sheet",
+        "group": group.name,
+        "title": group.sheet.title,
+        "columns": [{"label": c.label, "width": c.width} for c in group.sheet.columns],
+        "name": name,
+        "rows": rows,
+        **_line_width(group.sheet),
+    }
+
+
 def _sheet(
     group: GroupSpec,
     fields: list[FieldSpec],
@@ -945,16 +983,7 @@ def _sheet(
                 emitted = option_text(template_filename, slots[0].pdf_field, emitted)
             cells.append(emitted or "")
         rows.append({"line": group.number.format(n=position), "cells": cells})
-    name = DERIVATIONS["full_name"](session)
-    return {
-        "kind": "sheet",
-        "group": group.name,
-        "title": group.sheet.title,
-        "columns": [{"label": c.label, "width": c.width} for c in group.sheet.columns],
-        "name": name,
-        "rows": rows,
-        **_line_width(group.sheet),
-    }
+    return _sheet_part(group, DERIVATIONS["full_name"](session), rows)
 
 
 def _added(amounts: list[str]) -> str:
@@ -1031,17 +1060,11 @@ def resolve_parts(schema: FormSchema, session: IntakeSession) -> dict:
         return _resolve_parts(schema, session)
 
 
-def _resolve_parts(schema: FormSchema, session: IntakeSession) -> dict:
+def _scalar_fields(
+    schema: FormSchema, session: IntakeSession, ingested_cache: dict
+) -> dict[str, str]:
+    """The values the non-repeat fields print."""
     out: dict[str, str] = {}
-
-    from apps.documents.models import IngestedAggregate
-
-    # Fetch ingested aggregates once to avoid N+1 queries in _scalar_value
-    _ingested_cache = {
-        agg.ingest_key: agg.value for agg in IngestedAggregate.objects.filter(session=session)
-    }
-
-    # Non-repeat fields
     for f in schema.fields:
         if f.repeat is not None or _unmapped(f):
             continue
@@ -1050,24 +1073,60 @@ def _resolve_parts(schema: FormSchema, session: IntakeSession) -> dict:
         # UPL guard: legal_review fields fill only from an explicit asked answer (or its box)
         if _held_back(f):
             continue
-        emitted = _emit(f, _scalar_value(f, session, ingested_cache=_ingested_cache))
+        emitted = _emit(f, _scalar_value(f, session, ingested_cache=ingested_cache))
         if emitted is not None:
             out[_key(f)] = emitted
+    return out
 
-    # Repeat groups. An unmapped box is dropped before any lookup, so its binding
-    # is never resolved and never counts as a row (spec §5.1).
+
+def _grouped_fields(schema: FormSchema, session: IntakeSession) -> dict[str, list[FieldSpec]]:
+    """
+    Each repeat group's fields that print. An unmapped box is dropped before any lookup, so its
+    binding is never resolved and never counts as a row (spec §5.1).
+    """
     groups: dict[str, list[FieldSpec]] = {}
     for f in schema.fields:
         if f.repeat is None or _unmapped(f):
             continue
         if _section_applies(f, session):
             groups.setdefault(f.repeat, []).append(f)
+    return groups
 
-    copies: list[dict] = []
+
+def _fill_slots(
+    printed: list[FieldSpec],
+    columns: dict[str, str | list[str]],
+    session: IntakeSession,
+    ingested_cache: dict,
+    out: dict[str, str],
+    form_fixes: dict[str, dict[str, str]],
+) -> None:
+    """A group's slots on the form's own pages, into `out`, and their rows' fixes."""
+    by_binding = {b: row_fixes(b, session) for b in {f.binding for f in printed if f.binding}}
+    for f in printed:
+        emitted = _cell(f, f.row, columns, session, ingested_cache)
+        if emitted is not None:
+            out[_key(f)] = emitted
+            listed = by_binding.get(f.binding)
+            if listed is not None and f.row and f.row <= len(listed):
+                form_fixes[_key(f)] = dict(listed[f.row - 1])
+
+
+def _fill_groups(
+    schema: FormSchema,
+    session: IntakeSession,
+    ingested_cache: dict,
+    out: dict[str, str],
+) -> tuple[list[dict], dict[str, dict[str, str]], list[tuple]]:
+    """
+    Every repeat group's rows on the form's own pages, into `out`. Returns the sheets of the
+    groups that overflow onto one, the form part's fixes, and the groups that overflow onto
+    copies, each as `_copies` takes it.
+    """
     sheets: list[dict] = []
     form_fixes: dict[str, dict[str, str]] = {}
     overflowing = []
-    for group_name, fields in groups.items():
+    for group_name, fields in _grouped_fields(schema, session).items():
         capacity = fields[0].repeat_capacity or 0
         resolved_cols = {_key(f): resolve_binding(f.binding, session) for f in fields if f.binding}
         actual = max(
@@ -1076,14 +1135,7 @@ def _resolve_parts(schema: FormSchema, session: IntakeSession) -> dict:
         )
         # UPL guard, as above
         printed = [f for f in fields if not _held_back(f)]
-        by_binding = {b: row_fixes(b, session) for b in {f.binding for f in printed if f.binding}}
-        for f in printed:
-            emitted = _cell(f, f.row, resolved_cols, session, _ingested_cache)
-            if emitted is not None:
-                out[_key(f)] = emitted
-                listed = by_binding.get(f.binding)
-                if listed is not None and f.row and f.row <= len(listed):
-                    form_fixes[_key(f)] = dict(listed[f.row - 1])
+        _fill_slots(printed, resolved_cols, session, ingested_cache, out, form_fixes)
         group = schema.groups.get(group_name)
         if group is not None:
             for row, key in group.number_boxes.items():
@@ -1099,7 +1151,7 @@ def _resolve_parts(schema: FormSchema, session: IntakeSession) -> dict:
                     capacity,
                     actual,
                     session,
-                    _ingested_cache,
+                    ingested_cache,
                     schema.template_filename,
                 )
             )
@@ -1108,8 +1160,22 @@ def _resolve_parts(schema: FormSchema, session: IntakeSession) -> dict:
                 # The startup check refuses such a schema (forms.E007); never drop a row.
                 raise ValueError(f"{schema.form_type}: group {group_name!r} names no extra page")
             overflowing.append((group, fields, printed, resolved_cols, capacity, actual))
+    return sheets, form_fixes, overflowing
 
-    # Copies once the form's own values are all in: they repeat its page headers.
+
+def _group_copies(
+    schema: FormSchema,
+    overflowing: list[tuple],
+    session: IntakeSession,
+    ingested_cache: dict,
+    out: dict[str, str],
+) -> tuple[list[dict], dict[str, list[dict]]]:
+    """
+    Every overflowing group's copies, in printing order, and each group's own; the pages of
+    `out` and of the copies are numbered. Call it once the form's own values are all in: the
+    copies repeat its page headers.
+    """
+    copies: list[dict] = []
     copies_of: dict[str, list[dict]] = {}
     for group, fields, printed, resolved_cols, capacity, actual in overflowing:
         copies_of[group.name] = _copies(
@@ -1122,7 +1188,7 @@ def _resolve_parts(schema: FormSchema, session: IntakeSession) -> dict:
             actual,
             out,
             session,
-            _ingested_cache,
+            ingested_cache,
         )
         copies += copies_of[group.name]
     # Printing order, however the schema declares its groups (sorted is stable). Then the pages
@@ -1130,6 +1196,13 @@ def _resolve_parts(schema: FormSchema, session: IntakeSession) -> dict:
     # numbering runs only after every group's copies, and their headers, exist.
     copies.sort(key=lambda copy: copy["page"])
     _number_pages(schema, out, copies)
+    return copies, copies_of
+
+
+def _group_totals(
+    schema: FormSchema, out: dict[str, str], copies_of: dict[str, list[dict]]
+) -> None:
+    """Every group's total boxes, on the form's own pages and on its copies."""
     for group_name, group in schema.groups.items():
         if group.totals is None:
             continue
@@ -1139,25 +1212,42 @@ def _resolve_parts(schema: FormSchema, session: IntakeSession) -> dict:
         # A column the UPL guard keeps blank on any slot adds up to no total (R3).
         if all(f in printed for f in fields if f.binding == group.totals.column):
             _write_totals(group, printed, out, copies_of.get(group_name, []))
+
+
+def _statement_sheets(schema: FormSchema, session: IntakeSession) -> list[dict]:
+    """The sheet of each statement group with a row, such as Schedule I's line 8a."""
+    sheets = []
     for name, group in schema.groups.items():
         if not is_statement_group(schema, name):
             continue
         columns = [resolve_binding(c.binding, session) for c in group.sheet.columns]
         if columns and columns[0]:
             sheets.append(
-                {
-                    "kind": "sheet",
-                    "group": name,
-                    "title": group.sheet.title,
-                    "columns": [{"label": c.label, "width": c.width} for c in group.sheet.columns],
-                    "name": DERIVATIONS["full_name"](session),
-                    "rows": [
+                _sheet_part(
+                    group,
+                    DERIVATIONS["full_name"](session),
+                    [
                         {"line": group.number.format(n=i), "cells": [col[i - 1] for col in columns]}
                         for i in range(1, len(columns[0]) + 1)
                     ],
-                    **_line_width(group.sheet),
-                }
+                )
             )
+    return sheets
+
+
+def _resolve_parts(schema: FormSchema, session: IntakeSession) -> dict:
+    from apps.documents.models import IngestedAggregate
+
+    # Fetch ingested aggregates once to avoid N+1 queries in _scalar_value
+    ingested_cache = {
+        agg.ingest_key: agg.value for agg in IngestedAggregate.objects.filter(session=session)
+    }
+
+    out = _scalar_fields(schema, session, ingested_cache)
+    sheets, form_fixes, overflowing = _fill_groups(schema, session, ingested_cache, out)
+    copies, copies_of = _group_copies(schema, overflowing, session, ingested_cache, out)
+    _group_totals(schema, out, copies_of)
+    sheets += _statement_sheets(schema, session)
     # "Did you attach additional pages?" (4f-ii P6, R-34): Yes for any copy or sheet the parts
     # print, never for a stored row that prints nowhere. Stored with the parts, so a filed form
     # keeps its answer.

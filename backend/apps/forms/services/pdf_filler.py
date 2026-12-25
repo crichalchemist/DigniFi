@@ -393,6 +393,79 @@ def _baked(
     return document
 
 
+def _reached(
+    form_type: str, values: dict, by_name: dict[str, list[TemplateWidget]]
+) -> dict[str, list[TemplateWidget]]:
+    """
+    The widgets each key of {key: value} fills, among `by_name`'s. Every key names at least one,
+    and every box state is one of its key's widgets' states, or nothing is planned.
+    """
+    reached: dict[str, list[TemplateWidget]] = {}
+    unknown = []
+    for key in values:
+        try:
+            name, at, tag = parse_key(key)
+        except ValueError:
+            unknown.append(key)
+            continue
+        reached[key] = [
+            widget
+            for widget in by_name.get(name, ())
+            if tag is None or (widget.page, widget.tag) == (at, tag)
+        ]
+        if not reached[key]:
+            unknown.append(key)
+    if unknown:
+        raise UnknownField(form_type, sorted(unknown))
+
+    for key, widgets in reached.items():
+        if widgets[0].kind in _BOXES and not any(values[key] in w.states for w in widgets):
+            raise InvalidFieldValue(form_type, widgets[0].full_name)
+    return reached
+
+
+def _planned_text(
+    form_type: str,
+    schema: FormSchema,
+    widget: TemplateWidget,
+    key: str,
+    value: str,
+    number_keys: frozenset[str],
+    fixes: dict[str, dict[str, str]],
+) -> Planned:
+    """What one text or combo widget prints for its key's value, or the refusal."""
+    if widget.kind == "ComboBox" and value not in widget.options:
+        raise InvalidFieldValue(form_type, widget.full_name)
+    font = font_for(schema.template_filename, widget.font)
+    text = _as_printed(value)
+    letter = _refused_letter(text, partial(printable, font), widget.comb)
+    if letter is not None:
+        raise UnprintableLetter(form_type, letter, *_source(schema, key, widget, fixes))
+    fitted = fit(widget, schema.template_filename, text, number_box=key in number_keys)
+    if fitted is None:
+        ending = {}
+        if any(key in total_box_keys(g) for g in schema.groups.values()):
+            ending = {"ending": _TOTAL_TOO_WIDE}
+        elif _group_box(schema, key):
+            ending = {"ending": _TOO_MANY_ROWS}
+        raise ValueTooLong(form_type, *_source(schema, key, widget, fixes), **ending)
+    return Planned(widget, *fitted)
+
+
+def _refused(form_type: str, values: dict) -> bool:
+    """Whether check() refuses the values as too long. A letter the box can't print is refused
+    first, before any measure, with its own sentence at Generate, so it is not too long here."""
+    if not values:
+        return False
+    try:
+        PDFFormFiller().check(form_type, values)
+    except ValueTooLong:
+        return True
+    except UnprintableLetter:
+        return False
+    return False
+
+
 class PDFFormFiller:
     """Fill AO court PDF templates with field values and return bytes."""
 
@@ -482,27 +555,7 @@ class PDFFormFiller:
             if widget.drawn and (page is None or widget.page == page):
                 by_name.setdefault(widget.full_name, []).append(widget)
 
-        reached: dict[str, list[TemplateWidget]] = {}
-        unknown = []
-        for key in values:
-            try:
-                name, at, tag = parse_key(key)
-            except ValueError:
-                unknown.append(key)
-                continue
-            reached[key] = [
-                widget
-                for widget in by_name.get(name, ())
-                if tag is None or (widget.page, widget.tag) == (at, tag)
-            ]
-            if not reached[key]:
-                unknown.append(key)
-        if unknown:
-            raise UnknownField(form_type, sorted(unknown))
-
-        for key, widgets in reached.items():
-            if widgets[0].kind in _BOXES and not any(values[key] in w.states for w in widgets):
-                raise InvalidFieldValue(form_type, widgets[0].full_name)
+        reached = _reached(form_type, values, by_name)
 
         # Full names first, so a widget's own key overrides its name's.
         filled_by: dict[TemplateWidget, str] = {}
@@ -517,22 +570,7 @@ class PDFFormFiller:
             if widget.kind in _BOXES:
                 planned.append(Planned(widget, value if value in widget.states else "/Off", None))
                 continue
-            if widget.kind == "ComboBox" and value not in widget.options:
-                raise InvalidFieldValue(form_type, widget.full_name)
-            font = font_for(schema.template_filename, widget.font)
-            text = _as_printed(value)
-            letter = _refused_letter(text, partial(printable, font), widget.comb)
-            if letter is not None:
-                raise UnprintableLetter(form_type, letter, *_source(schema, key, widget, fixes))
-            fitted = fit(widget, schema.template_filename, text, number_box=key in number_keys)
-            if fitted is None:
-                ending = {}
-                if any(key in total_box_keys(g) for g in schema.groups.values()):
-                    ending = {"ending": _TOTAL_TOO_WIDE}
-                elif _group_box(schema, key):
-                    ending = {"ending": _TOO_MANY_ROWS}
-                raise ValueTooLong(form_type, *_source(schema, key, widget, fixes), **ending)
-            planned.append(Planned(widget, *fitted))
+            planned.append(_planned_text(form_type, schema, widget, key, value, number_keys, fixes))
         return tuple(planned)
 
     def fill(self, form_type: str, values: dict) -> bytes:

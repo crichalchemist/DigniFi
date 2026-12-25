@@ -53,7 +53,7 @@ class Command(BaseCommand):
         except IntakeSession.DoesNotExist:
             raise CommandError(f"No session {options['session']}.") from None
 
-        checks, downloads = {}, {}
+        checks = {}
         with transaction.atomic():
             started = time.perf_counter()
             try:
@@ -83,21 +83,31 @@ class Command(BaseCommand):
                 checks[form_type] = time.perf_counter() - form_started
             generate_all = time.perf_counter() - started
 
-            for form_type in form_types:
-                form_started = time.perf_counter()
-                try:
-                    if form_type in filed and filed[form_type].field_values:
-                        # As the download view: a filed form draws what was filed
-                        values = json.loads(filed[form_type].field_values)
-                    else:
-                        _prepare(session)
-                        values = _resolve(form_type, session)
-                    pdf = PDFFormFiller().fill(form_type, values)
-                except Exception as exc:
-                    raise CommandError(f"{form_type} was refused: {type(exc).__name__}") from None
-                downloads[form_type] = (time.perf_counter() - form_started, len(pdf))
+            downloads = self._time_downloads(session, form_types, filed)
             transaction.set_rollback(True)  # write nothing (R13)
 
+        self._report(form_types, checks, downloads, generate_all, options)
+
+    def _time_downloads(self, session, form_types, filed):
+        """Each form's download: its seconds and its PDF's size."""
+        downloads = {}
+        for form_type in form_types:
+            form_started = time.perf_counter()
+            try:
+                if form_type in filed and filed[form_type].field_values:
+                    # As the download view: a filed form draws what was filed
+                    values = json.loads(filed[form_type].field_values)
+                else:
+                    _prepare(session)
+                    values = _resolve(form_type, session)
+                pdf = PDFFormFiller().fill(form_type, values)
+            except Exception as exc:
+                raise CommandError(f"{form_type} was refused: {type(exc).__name__}") from None
+            downloads[form_type] = (time.perf_counter() - form_started, len(pdf))
+        return downloads
+
+    def _report(self, form_types, checks, downloads, generate_all, options):
+        """The table and the totals, then a CommandError naming each budget missed."""
         self.stdout.write(
             f"{'form':<16}{'check s':>9}{'download s':>12}{'PDF KB':>9}{'template KB':>13}"
         )
