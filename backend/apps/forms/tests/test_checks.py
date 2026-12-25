@@ -1600,6 +1600,19 @@ def test_a_sheet_that_cannot_print_its_rows_whole_is_reported(
     assert _errors("schedule_a_b") == [error]
 
 
+def test_a_sheet_with_no_columns_is_reported_once_not_once_per_slot(schedule_a_b_with_sheet):
+    # One cause, one message: with no columns at all, no slot is separately "not printed",
+    # neither one bound to a list nor one DigniFi works out.
+    def change(d):
+        _sheet(lambda g: g["sheet"].update(columns=[]))(d)
+        _ab_slot(pdf_field="3 2", source="derived", value=None, rule="full_name")(d)
+
+    _edit(schedule_a_b_with_sheet, "schedule_a_b", change)
+    assert _errors("schedule_a_b") == [
+        ("forms.E007", f"{_AB}: its sheet has no columns for its rows")
+    ]
+
+
 @pytest.mark.parametrize(
     "change",
     [_community_property_boxes, _unmapped_community_property_boxes],
@@ -1656,6 +1669,82 @@ def test_a_full_name_with_an_at_sign_in_the_index_is_reported(index_copy):
 def test_unresolvable_source_is_reported(schema_copy, change):
     _edit(schema_copy, "form_121", lambda d: _field(d, "Debtor1.First name").update(change))
     assert _ids("form_121") == ["forms.E007"]
+
+
+def _field_change(box, **change):
+    """Change one field of a real schema, found by its full name."""
+    return lambda d: _field(d, box).update(change)
+
+
+_FIRST_NAME = "Debtor1.First name"
+_DISTRICT = "Bankruptcy District Information"
+
+
+@pytest.mark.parametrize(
+    "form_type, change, error",
+    [
+        (
+            "form_121",
+            lambda d: d.update(template_version="0" * 64),
+            ("forms.E002", "form_121: template_version is not the template's SHA-256"),
+        ),
+        (
+            "form_122a1",
+            _field_change("Debtor1.Name", pdf_field="Name"),
+            ("forms.E003", "form_122a1: 'Name' is not a full name in the field index"),
+        ),
+        (
+            "form_121",
+            _field_change("Check Box3", choices={"true": "/Yes"}),
+            ("forms.E005", "form_121: 'Check Box3' has no state '/Yes'"),
+        ),
+        (
+            "form_121",
+            _field_change(_DISTRICT, source="constant", rule=None, value="Nowhere"),
+            ("forms.E005", f"form_121: {_DISTRICT!r} has no option 'Nowhere'"),
+        ),
+        (
+            "form_121",
+            _field_change(_FIRST_NAME, source="TBD"),
+            ("forms.E007", f"form_121: {_FIRST_NAME!r}: source is still TBD"),
+        ),
+        (
+            "form_121",
+            _field_change(_FIRST_NAME, source="derived", rule="no_such_rule"),
+            ("forms.E007", f"form_121: {_FIRST_NAME!r}: unknown derivation rule 'no_such_rule'"),
+        ),
+        (
+            "form_121",
+            _field_change(_FIRST_NAME, conditional_on="no_such_predicate"),
+            ("forms.E007", f"form_121: {_FIRST_NAME!r}: unknown predicate 'no_such_predicate'"),
+        ),
+    ],
+    ids=[
+        "a changed template",
+        "a short name",
+        "a state the box lacks",
+        "an option the box lacks",
+        "a source still TBD",
+        "an unknown rule",
+        "an unknown predicate",
+    ],
+)
+def test_a_refused_schema_names_the_box_and_what_is_wrong_with_it(
+    schema_copy, form_type, change, error
+):
+    # A failed release shows only this message, so it has to name the box or the key to fix.
+    _edit(schema_copy, form_type, change)
+    assert _errors(form_type) == [error]
+
+
+def test_a_repeat_group_with_no_capacity_is_refused_for_each_of_its_slots(schema_copy):
+    # With no capacity nothing checks that the group's rows are complete, so say so at startup.
+    rows = [{**_row(tag, n), "repeat_capacity": None} for tag, n in (("T36", 1), ("T49", 2))]
+    _edit(schema_copy, "schedule_i", _rows(*rows))
+    assert _errors("schedule_i") == [
+        ("forms.E007", "schedule_i: repeat group 'cp' has no repeat_capacity"),
+        ("forms.E007", "schedule_i: repeat group 'cp' has no repeat_capacity"),
+    ]
 
 
 @pytest.mark.slow
@@ -2113,3 +2202,51 @@ def test_attached_pages_on_a_bound_box_is_reported(schema_copy):
     # The box answers from the attached sheets alone: a binding on it would be a second writer.
     _edit(schema_copy, "form_107", _attached_pages("check2"))
     assert ("forms.E006", "form_107: 'check2' is bound 2 times on page 1") in _errors("form_107")
+
+
+def _one_fault_in_each_block(d):
+    """One fault for each part of the startup check, on Schedule D with both Parts declared."""
+    d["template_version"] = "0" * 64
+    part_1 = [f for f in d["fields"] if f["repeat"] == "d_part_1"]
+    names = [f for f in d["fields"] if f["repeat"] == "d_part_2"]
+    part_1[0]["conditional_on"] = "affairs_l6_rows"  # one slot of the group, not all
+    names[0]["binding"] = "petition.not_a_key"
+    names[1]["binding"] = "schedule_i.not_a_key"
+    names[2]["binding"] = "affairs.l6_rows[].nmae"
+    names[3]["repeat_capacity"] = 7  # the second group's rows: a check run before conditional_on
+    d["fields"] += [
+        _text("zz not a box", 2, None),
+        _text("undefined_24", 2, None),  # the box the last page's total prints in
+    ]
+    d["page_numbers"] = [p for p in d["page_numbers"] if p["page"] != 3]
+    # The first group's fault is one of the checks run last, the second's one run before it.
+    d["groups"]["d_part_1"]["totals"]["page_boxes"] = {"2": "Contingent_3"}
+    d["groups"]["d_part_2"]["number"] = "3."
+
+
+def test_the_startup_check_lists_its_refusals_in_one_fixed_order(
+    schedule_d_with_totals_and_part_2,
+):
+    # A developer reads a failed release top down: the order must not move when the check is
+    # reorganised. Template, fields, double writers, rows, pages, each group, then answer keys.
+    _edit(schedule_d_with_totals_and_part_2, "schedule_d", _one_fault_in_each_block)
+    assert _errors("schedule_d") == [
+        ("forms.E002", "schedule_d: template_version is not the template's SHA-256"),
+        ("forms.E003", "schedule_d: 'zz not a box' is not a full name in the field index"),
+        ("forms.E006", "schedule_d: 'undefined_24' is bound 2 times on page 2"),
+        ("forms.E007", "schedule_d: repeat group 'd_part_1' has more than one conditional_on"),
+        ("forms.E007", "schedule_d: repeat group 'd_part_2' has more than one repeat_capacity"),
+        (
+            "forms.E007",
+            "schedule_d: group 'd_part_2' continues on copies of page 3, "
+            "which has no page-number boxes",
+        ),
+        ("forms.E003", "schedule_d: group 'd_part_1': total box 'Contingent_3' isn't a text box"),
+        ("forms.E007", "schedule_d: group 'd_part_2': number must contain {n}"),
+        ("forms.E007", "schedule_d: 'petition.not_a_key': not a key PetitionAnswers asks"),
+        ("forms.E007", "schedule_d: 'schedule_i.not_a_key': not a key ScheduleIAnswers asks"),
+        (
+            "forms.E007",
+            "schedule_d: 'affairs.l6_rows[].nmae': 'nmae' is not a cell of the 'l6_rows' rows",
+        ),
+    ]

@@ -157,6 +157,24 @@ def test_a_claims_binding_sends_the_filer_to_its_step(binding, fix):
     assert binding_fix(binding) == fix
 
 
+@pytest.mark.parametrize(
+    "binding,fix",
+    [
+        ("claims.secured[].intention", {"step": "plans"}),
+        ("claims.secured[].explain", {"step": "plans"}),
+        ("claims.secured[].explain_1", {"step": "plans"}),
+        ("claims.secured[].explain_2", {"step": "plans"}),
+        ("claims.secured[].exempt", {"step": "exemptions"}),
+        ("claims.leases[].assumed", {"step": "plans"}),
+        ("claims.leases[].name", {"step": "contracts"}),
+        ("claims.leases[].purpose", {"step": "contracts"}),
+    ],
+)
+def test_a_form_108_box_sends_the_filer_to_the_step_that_asks_it(binding, fix):
+    # A refused Form 108 box must link to the page holding that answer, not Amounts Owed.
+    assert binding_fix(binding) == fix
+
+
 _TORONTO = {"outside_us": True, "state": "ON", "zip_code": "M5V 2T6", "city": "Toronto"}
 
 

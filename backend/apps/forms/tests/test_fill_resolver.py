@@ -100,6 +100,12 @@ def test_an_unknown_household_binding_is_refused(session, binding):
         resolve_binding(binding, session)
 
 
+def test_a_statement_column_the_statement_lacks_is_refused_never_printed_blank(session):
+    # A misspelt column would otherwise leave line 8a's attached statement silently empty.
+    with pytest.raises(ValueError, match="unrecognized binding"):
+        resolve_binding("income.statement[].name", session)
+
+
 def test_a_household_never_answered_refuses_in_the_income_steps_words(session):
     with pytest.raises(IncomeStepGap) as never:
         resolve_binding("household.dependents[].age", session)

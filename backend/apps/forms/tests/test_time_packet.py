@@ -290,3 +290,59 @@ def test_time_packet_times_priyas_above_median_packet(db, means_standards_2026, 
     timed = _timed(priya, out)
     assert {"form_122a1", "form_122a2"} <= set(timed)
     assert (GeneratedForm.objects.count(), MeansTest.objects.count()) == (0, 1)
+
+
+@pytest.mark.slow
+def test_timing_report_reads_in_filing_order_and_names_each_missed_budget_in_turn(session):
+    # The operator reads the report top to bottom: forms as they are filed, then the totals.
+    out = StringIO()
+
+    with pytest.raises(CommandError) as missed:
+        call_command(
+            "time_packet", session=session.id, budget_generate=0, budget_download=0, stdout=out
+        )
+
+    forms = packet(session)
+    assert forms != sorted(forms)  # otherwise a sorted table would pass too
+    lines = out.getvalue().splitlines()
+    assert [line.split()[0] for line in lines] == ["form", *forms, "Generate", "Downloads:"]
+    message = str(missed.value)
+    assert message.endswith(".")
+    sentences = re.sub(r"took [\d.]+ s", "took N s", message.removesuffix(".")).split("; ")
+    assert sentences == [
+        "Generate All took N s, over its 0 s budget",
+        *[f"the download of {form} took N s, over its 0 s budget" for form in forms],
+    ]
+
+
+@pytest.mark.slow
+@pytest.mark.parametrize("missed_budget", ["generate_all", "download"])
+def test_timing_run_judges_generate_all_and_downloads_each_against_its_own_budget(
+    session, missed_budget
+):
+    # A deploy check that mixes up the two budgets would blame, or pass, the wrong one (DIG-412).
+    budgets = {"budget_generate": 600, "budget_download": 600}
+    budgets["budget_generate" if missed_budget == "generate_all" else "budget_download"] = 0
+
+    out = StringIO()
+
+    with pytest.raises(CommandError) as missed:
+        call_command("time_packet", session=session.id, stdout=out, **budgets)
+
+    # The report's two totals each name their own budget, too.
+    totals = re.sub(r"[\d.]+\.\d\d s", "N s", "\n".join(out.getvalue().splitlines()[-2:]))
+    assert re.sub(r"slowest, \w+,", "slowest, F,", totals).splitlines() == [
+        f"Generate All: N s (budget {budgets['budget_generate']} s)",
+        "Downloads: N s in all; the slowest, F, N s "
+        f"(budget {budgets['budget_download']} s each)",
+    ]
+    message = str(missed.value)
+    assert message.endswith(".")
+    sentences = re.sub(r"took [\d.]+ s", "took N s", message.removesuffix(".")).split("; ")
+    expected = {
+        "generate_all": ["Generate All took N s, over its 0 s budget"],
+        "download": [
+            f"the download of {form} took N s, over its 0 s budget" for form in packet(session)
+        ],
+    }
+    assert sentences == expected[missed_budget]
