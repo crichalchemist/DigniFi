@@ -21,10 +21,11 @@ print keeps Generate's own refusal, as `petition_fit` and `intention_fit` measur
 import re
 
 from apps.forms.schema import FieldSpec, FormSchema, GroupSpec, load_schema
+from apps.forms.services import pdf_filler
 from apps.forms.services.answer_records import _SPLIT_BOX, AFFAIRS_CELLS, is_counted_row
 from apps.forms.services.explain_split import split_at_box
-from apps.forms.services.fill_resolver import _key
-from apps.forms.services.pdf_filler import PDFFormFiller, UnprintableLetter, ValueTooLong
+from apps.forms.services.fill_resolver import _key, _sheet_part
+from apps.forms.services.pdf_filler import UnprintableLetter, ValueTooLong
 from apps.forms.services.sheets import plan_sheet, sheet_spec
 from apps.intake.affairs import PART_1, AffairsPart, debt_nature_of, measured_cells, rows_print
 
@@ -56,15 +57,8 @@ def _printed(list_name: str, cell: str, cells: dict):
 
 
 def _refused(values: dict) -> bool:
-    """Whether check() refuses the values as too long. A letter the box can't print is refused
-    first, before any measure, with its own sentence at Generate, so it is not too long here."""
-    try:
-        PDFFormFiller().check(FORM_TYPE, values)
-    except ValueTooLong:
-        return True
-    except UnprintableLetter:
-        return False
-    return False
+    """Whether Form 107's check() refuses the values as too long (pdf_filler._refused)."""
+    return pdf_filler._refused(FORM_TYPE, values)
 
 
 def _slot_refused(
@@ -102,15 +96,7 @@ def _sheet_refused(group: GroupSpec, list_name: str, cell: str, row: int, text: 
         return False
     cells = [""] * len(columns)
     cells[index] = text
-    part = {
-        "kind": "sheet",
-        "group": group.name,
-        "title": group.sheet.title,
-        "columns": [{"label": c.label, "width": c.width} for c in columns],
-        "name": _SHEET_NAME,
-        "rows": [{"line": group.number.format(n=row), "cells": cells}],
-        "line_width": group.sheet.line_width,
-    }
+    part = _sheet_part(group, _SHEET_NAME, [{"line": group.number.format(n=row), "cells": cells}])
     try:
         plan_sheet(FORM_TYPE, sheet_spec(part), part)
     except ValueTooLong as refusal:
