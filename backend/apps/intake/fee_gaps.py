@@ -66,6 +66,18 @@ def _ticked(fee: FilingFee | None, name: str) -> list:
     return (fee.get_json(name) if fee is not None else None) or []
 
 
+def _explained_gaps(
+    fee: FilingFee | None, answer_name: str, unanswered: str, text_name: str, explain: str
+) -> list[str]:
+    """One of 103B lines 4, 7 and 9: the answer, then under its Yes the words it asks for."""
+    answer = _answer(fee, answer_name)
+    if answer is None:
+        return [unanswered]
+    if answer == "yes" and _blank(_answer(fee, text_name)):
+        return [explain]
+    return []
+
+
 def _payment_line_gaps(
     fee: FilingFee | None,
     answer_name: str,
@@ -76,15 +88,17 @@ def _payment_line_gaps(
 ) -> list[str]:
     """One of 103B lines 17-19: the answer, then under its Yes each tick group (ticks column,
     whom gap, "Someone else" name column, its gap) and how much."""
-    if _answer(fee, answer_name) is None:
+    answer = _answer(fee, answer_name)
+    if answer is None:
         return [unanswered]
-    if _answer(fee, answer_name) != "yes":
+    if answer != "yes":
         return []
     gaps: list[str] = []
     for ticks, whom_gap, other_name, other_gap in tick_groups:
-        if not _ticked(fee, ticks):
+        ticked = _ticked(fee, ticks)
+        if not ticked:
             gaps.append(whom_gap)
-        if "someone_else" in _ticked(fee, ticks) and _blank(_answer(fee, other_name)):
+        if "someone_else" in ticked and _blank(_answer(fee, other_name)):
             gaps.append(other_gap)
     if _blank(_answer(fee, amount_name)):
         gaps.append(amount_gap)
@@ -96,32 +110,31 @@ def waiver_gaps(fee: FilingFee | None) -> list[str]:
     unanswered."""
     gaps: list[str] = []
 
-    if _answer(fee, "income_change_answer") is None:
-        gaps.append(
-            "Answer whether you expect your family's income to go up or down by more than 10%"
-            " in the next 6 months."
-        )
-    if _answer(fee, "income_change_answer") == "yes" and _blank(
-        _answer(fee, "income_change_explanation")
-    ):
-        gaps.append("Explain how you expect your family's income to change.")
+    gaps += _explained_gaps(
+        fee,
+        "income_change_answer",
+        "Answer whether you expect your family's income to go up or down by more than 10%"
+        " in the next 6 months.",
+        "income_change_explanation",
+        "Explain how you expect your family's income to change.",
+    )
     if _blank(_answer(fee, "installments_explanation")):
         gaps.append("Tell the court why you can't pay the filing fee in installments.")
-    if _answer(fee, "others_covered_answer") is None:
-        gaps.append("Answer whether your expenses cover anyone not counted in your family.")
-    if _answer(fee, "others_covered_answer") == "yes" and _blank(
-        _answer(fee, "others_covered_who")
-    ):
-        gaps.append("Say who else your expenses cover.")
-    if _answer(fee, "expense_change_answer") is None:
-        gaps.append(
-            "Answer whether you expect your expenses to go up or down by more than 10% in the"
-            " next 6 months."
-        )
-    if _answer(fee, "expense_change_answer") == "yes" and _blank(
-        _answer(fee, "expense_change_explanation")
-    ):
-        gaps.append("Explain how you expect your expenses to change.")
+    gaps += _explained_gaps(
+        fee,
+        "others_covered_answer",
+        "Answer whether your expenses cover anyone not counted in your family.",
+        "others_covered_who",
+        "Say who else your expenses cover.",
+    )
+    gaps += _explained_gaps(
+        fee,
+        "expense_change_answer",
+        "Answer whether you expect your expenses to go up or down by more than 10% in the"
+        " next 6 months.",
+        "expense_change_explanation",
+        "Explain how you expect your expenses to change.",
+    )
     # Lines 17-19 (H4, R-19): each line's answer, then under its Yes whom, the "Someone else"
     # name and how much; line 19 asks who was paid, then who paid. Under a No nothing is checked,
     # and a typed 0 is an amount.

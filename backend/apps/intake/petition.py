@@ -221,21 +221,18 @@ def _bad_date(row: dict) -> bool:
 def _case_gaps(
     answers: dict,
     step: str,
-    answer_key: str,
     rows_key: str,
     required: tuple[str, ...],
     incomplete: str,
     bad_date: str,
 ) -> list[Gap]:
-    """Under a Yes, the list of earlier or pending cases: a row missing a required cell, or no row
-    at all, then a date that isn't MM/DD/YYYY."""
-    if answers.get(answer_key) != "yes":
+    """Under its line's Yes, the list of earlier or pending cases: a row missing a required cell,
+    or no row at all, then a date that isn't MM/DD/YYYY."""
+    if answers.get(ROW_LIST_GATES[rows_key]) != "yes":
         return []
     gaps = []
     rows = answers.get(rows_key) or []
-    if not _has_a_row(answers, rows_key) or any(
-        _blank(row.get(cell)) for row in rows for cell in required
-    ):
+    if not rows or any(_blank(row.get(cell)) for row in rows for cell in required):
         gaps.append(_detail(incomplete, step, rows_key))
     if any(_bad_date(row) for row in rows):
         gaps.append(_detail(bad_date, step, rows_key))
@@ -277,7 +274,6 @@ def _debtor_info_details(answers: dict) -> list[Gap]:
     gaps += _case_gaps(
         answers,
         step,
-        "prior_bankruptcy_answer",
         "prior_cases",
         ("district", "filed_on"),
         DETAIL_PRIOR_CASE,
@@ -286,7 +282,6 @@ def _debtor_info_details(answers: dict) -> list[Gap]:
     gaps += _case_gaps(
         answers,
         step,
-        "pending_case_answer",
         "pending_cases",
         ("debtor",),
         DETAIL_PENDING_CASE,

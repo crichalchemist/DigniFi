@@ -2125,6 +2125,7 @@ class Command(BaseCommand):
             current_step=7,
         )
 
+        # In this order: the later steps look up the assets and debts the earlier ones store.
         _seed_income_and_household(session, data)
         _seed_assets(session, data)
         _seed_claims(session, data)

@@ -88,7 +88,7 @@ def text_shows(answers: dict, key: str, together: bool) -> bool:
     return status == "employed"
 
 
-def _gap(sentence: str, key: str, waiver: bool):
+def _gap(sentence: str, key: str, waiver: bool = False):
     # Imported here: completion.py's module imports the forms registry, and the forms import
     # married_together from this module.
     from .completion import Gap
@@ -107,7 +107,7 @@ def _gap(sentence: str, key: str, waiver: bool):
     return Gap(sentence, step, kind, forms=forms)
 
 
-def _too_long(answers: dict, keys, together: bool, waiver: bool) -> list:
+def _too_long(answers: dict, keys, together: bool) -> list:
     """A too-long detail for each of the keys whose box prints a text over its cap."""
     found = []
     for key in keys:
@@ -116,38 +116,38 @@ def _too_long(answers: dict, keys, together: bool, waiver: bool) -> list:
         if text_shows(answers, key, together) and isinstance(value, str) and len(value) > limit:
             form = "Schedule J" if key.startswith(_J24) else "Schedule I"
             label = ScheduleIAnswers.TEXT_LABELS[key]
-            found.append(_gap(DETAIL_TOO_LONG.format(label=label, form=form), key, waiver))
+            found.append(_gap(DETAIL_TOO_LONG.format(label=label, form=form), key))
     return found
 
 
-def _employment_gaps(answers: dict, together: bool, waiver: bool) -> list:
+def _employment_gaps(answers: dict, together: bool) -> list:
     """Line 1's gaps: each status, then each employer's name."""
     gaps = []
     if "employment_status" not in answers:
-        gaps.append(_gap(DETAIL_EMPLOYMENT, "employment_status", waiver))
+        gaps.append(_gap(DETAIL_EMPLOYMENT, "employment_status"))
     if together and "spouse_employment_status" not in answers:
-        gaps.append(_gap(DETAIL_SPOUSE_EMPLOYMENT, "spouse_employment_status", waiver))
+        gaps.append(_gap(DETAIL_SPOUSE_EMPLOYMENT, "spouse_employment_status"))
     if answers.get("employment_status") == "employed" and _blank(answers.get("employer_name")):
-        gaps.append(_gap(DETAIL_EMPLOYER, "employer_name", waiver))
+        gaps.append(_gap(DETAIL_EMPLOYER, "employer_name"))
     if (
         together
         and answers.get("spouse_employment_status") == "employed"
         and _blank(answers.get("spouse_employer_name"))
     ):
-        gaps.append(_gap(DETAIL_SPOUSE_EMPLOYER, "spouse_employer_name", waiver))
+        gaps.append(_gap(DETAIL_SPOUSE_EMPLOYER, "spouse_employer_name"))
     return gaps
 
 
 def _line_11_and_13_gaps(answers: dict, waiver: bool) -> list:
     gaps = []
     if "line_11_answer" not in answers:
-        gaps.append(_gap(GATE_LINE_11, "line_11_answer", waiver))
+        gaps.append(_gap(GATE_LINE_11, "line_11_answer"))
     elif answers["line_11_answer"] == "yes" and _no_amount(answers.get("line_11_amount")):
         gaps.append(_gap(DETAIL_LINE_11_AMOUNT, "line_11_amount", waiver))
     if "line_13_answer" not in answers:
-        gaps.append(_gap(GATE_LINE_13, "line_13_answer", waiver))
+        gaps.append(_gap(GATE_LINE_13, "line_13_answer"))
     elif answers["line_13_answer"] == "yes" and _blank(answers.get("line_13_text")):
-        gaps.append(_gap(DETAIL_LINE_13, "line_13_text", waiver))
+        gaps.append(_gap(DETAIL_LINE_13, "line_13_text"))
     return gaps
 
 
@@ -165,17 +165,17 @@ def schedule_i_step_gaps(session) -> list:
     fee = getattr(session, "filing_fee", None)
     waiver = getattr(fee, "payment_choice", None) == "waiver"
 
-    gaps = _employment_gaps(answers, together, waiver)
+    gaps = _employment_gaps(answers, together)
     gaps += _line_11_and_13_gaps(answers, waiver)
 
     texts = [key for key in ScheduleIAnswers.KEYS if key in ScheduleIAnswers.TEXT_LIMITS]
-    gaps += _too_long(answers, (key for key in texts if not key.startswith(_J24)), together, waiver)
+    gaps += _too_long(answers, (key for key in texts if not key.startswith(_J24)), together)
 
     if "schedule_j_line_24_answer" not in answers:
-        gaps.append(_gap(GATE_J24, "schedule_j_line_24_answer", waiver))
+        gaps.append(_gap(GATE_J24, "schedule_j_line_24_answer"))
     elif answers["schedule_j_line_24_answer"] == "yes" and _blank(
         answers.get("schedule_j_line_24_text")
     ):
-        gaps.append(_gap(DETAIL_J24, "schedule_j_line_24_text", waiver))
-    gaps += _too_long(answers, (key for key in texts if key.startswith(_J24)), together, waiver)
+        gaps.append(_gap(DETAIL_J24, "schedule_j_line_24_text"))
+    gaps += _too_long(answers, (key for key in texts if key.startswith(_J24)), together)
     return gaps

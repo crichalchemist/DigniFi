@@ -187,20 +187,16 @@ def _claim_texts(rows, secured_entries) -> list:
     gaps are listed."""
     texts = []
     for list_name in ("secured", "priority", "unsecured"):
+        # A secured debt's name, then its property; the other lists measure the name alone.
+        fields = (
+            ("creditor_name", "collateral_description")
+            if list_name == "secured"
+            else ("creditor_name",)
+        )
         for row in getattr(rows, list_name):
             debt = row.debt
-            texts.append(("debt", debt.pk, "creditor_name", list_name, debt.creditor_name, "debts"))
-            if list_name == "secured":
-                texts.append(
-                    (
-                        "debt",
-                        debt.pk,
-                        "collateral_description",
-                        list_name,
-                        debt.collateral_description,
-                        "debts",
-                    )
-                )
+            for text in fields:
+                texts.append(("debt", debt.pk, text, list_name, getattr(debt, text), "debts"))
     for row in rows.contracts:
         contract = row.contract
         list_name = contract_text_list(contract)
