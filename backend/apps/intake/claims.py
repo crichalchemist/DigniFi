@@ -581,6 +581,31 @@ def _payment(row) -> Decimal:
     return row.monthly_payment or _ZERO
 
 
+def _vehicle_lines(vehicle_pays: list, others: list) -> tuple[dict, dict]:
+    """Schedule J 17a-17d and the words for 17c and 17d, from each vehicle's payments in order and
+    the other-property payments above $0."""
+    j17 = {"17a": _ZERO, "17b": _ZERO, "17c": _ZERO, "17d": _ZERO}
+    for key, amount in zip(("17a", "17b"), vehicle_pays, strict=False):
+        j17[key] = amount
+    entries = [
+        (amount, VEHICLE_WORDS[i - 2] if i < 4 else "")
+        for i, amount in enumerate(vehicle_pays)
+        if i >= 2
+    ] + [(amount, OTHER_PROPERTY_WORDS) for amount in others]
+    words = {"17c": "", "17d": ""}
+    if entries:
+        j17["17c"] = entries[0][0]
+        words["17c"] = entries[0][1] if j17["17c"] > 0 else ""
+    if len(entries) > 1:
+        rest = sum((amount for amount, _ in entries[2:]), _ZERO)
+        j17["17d"] = entries[1][0] + rest
+        if rest > 0:
+            words["17d"] = SPILL_WORDS
+        elif j17["17d"] > 0:
+            words["17d"] = entries[1][1]
+    return j17, words
+
+
 def linked_payments(session) -> LinkedPayments:
     """Every monthly payment on property that Schedule J prints, by line (3c4 R1).
 
@@ -636,25 +661,7 @@ def linked_payments(session) -> LinkedPayments:
         for row in rows
         if row.pk in on_row and row.pk not in vehicle_ids and on_row[row.pk] > 0
     ]
-    j17 = {"17a": _ZERO, "17b": _ZERO, "17c": _ZERO, "17d": _ZERO}
-    for key, amount in zip(("17a", "17b"), vehicle_pays, strict=False):
-        j17[key] = amount
-    entries = [
-        (amount, VEHICLE_WORDS[i - 2] if i < 4 else "")
-        for i, amount in enumerate(vehicle_pays)
-        if i >= 2
-    ] + [(amount, OTHER_PROPERTY_WORDS) for amount in others]
-    words = {"17c": "", "17d": ""}
-    if entries:
-        j17["17c"] = entries[0][0]
-        words["17c"] = entries[0][1] if j17["17c"] > 0 else ""
-    if len(entries) > 1:
-        rest = sum((amount for amount, _ in entries[2:]), _ZERO)
-        j17["17d"] = entries[1][0] + rest
-        if rest > 0:
-            words["17d"] = SPILL_WORDS
-        elif j17["17d"] > 0:
-            words["17d"] = entries[1][1]
+    j17, words = _vehicle_lines(vehicle_pays, others)
 
     vehicle_total = sum(vehicle_pays, _ZERO)
     total = (

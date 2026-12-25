@@ -182,6 +182,40 @@ def intention_step_gaps(session) -> list:
     return [Gap(s, "plans", Gap.DETAIL, forms=("form_108",)) for s in sentences if s]
 
 
+def _claim_texts(rows, secured_entries) -> list:
+    """Each claims text to measure, as (kind, pk, text, list_name, value, step), in the order its
+    gaps are listed."""
+    texts = []
+    for list_name in ("secured", "priority", "unsecured"):
+        for row in getattr(rows, list_name):
+            debt = row.debt
+            texts.append(("debt", debt.pk, "creditor_name", list_name, debt.creditor_name, "debts"))
+            if list_name == "secured":
+                texts.append(
+                    (
+                        "debt",
+                        debt.pk,
+                        "collateral_description",
+                        list_name,
+                        debt.collateral_description,
+                        "debts",
+                    )
+                )
+    for row in rows.contracts:
+        contract = row.contract
+        list_name = contract_text_list(contract)
+        if list_name is None:
+            continue
+        for text in ("counterparty_name", "description"):
+            texts.append(
+                ("lease", contract.pk, text, list_name, getattr(contract, text), "contracts")
+            )
+    for row in rows.secured:
+        if _entry(secured_entries, row.debt.pk).get("intention") == RETAIN_EXPLAIN:
+            texts.append(("debt", row.debt.pk, "explain", "secured", row.explain, "plans"))
+    return texts
+
+
 def claim_text_gaps(session) -> list:
     """Each claims text too long for its row's boxes: the Amounts Owed step's (each debt in
     Schedule D's then E/F's order, its name then its property), the Contracts & Leases step's
@@ -198,9 +232,9 @@ def claim_text_gaps(session) -> list:
     secured_entries = _entries(getattr(session, "intention_answers", None), "secured")
     gaps = []
 
-    def check(kind: str, pk: int, text: str, list_name: str, value, step: str) -> None:
+    for kind, pk, text, list_name, value, step in _claim_texts(rows, secured_entries):
         if not isinstance(value, str) or not value:
-            return
+            continue
         cap, cap_forms = row_cap(text, list_name)
         forms = set(refused.get((kind, pk, text), ()))
         # The "[explain]" words print trimmed (F6), so their cap counts them trimmed (T5-R1); a
@@ -214,28 +248,4 @@ def claim_text_gaps(session) -> list:
                 form=" and ".join(FORM_WORDS[form] for form in ordered),
             )
             gaps.append(Gap(sentence, step, Gap.DETAIL, forms=ordered))
-
-    for list_name in ("secured", "priority", "unsecured"):
-        for row in getattr(rows, list_name):
-            debt = row.debt
-            check("debt", debt.pk, "creditor_name", list_name, debt.creditor_name, "debts")
-            if list_name == "secured":
-                check(
-                    "debt",
-                    debt.pk,
-                    "collateral_description",
-                    list_name,
-                    debt.collateral_description,
-                    "debts",
-                )
-    for row in rows.contracts:
-        contract = row.contract
-        list_name = contract_text_list(contract)
-        if list_name is None:
-            continue
-        for text in ("counterparty_name", "description"):
-            check("lease", contract.pk, text, list_name, getattr(contract, text), "contracts")
-    for row in rows.secured:
-        if _entry(secured_entries, row.debt.pk).get("intention") == RETAIN_EXPLAIN:
-            check("debt", row.debt.pk, "explain", "secured", row.explain, "plans")
     return gaps

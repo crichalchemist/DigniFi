@@ -53,79 +53,115 @@ WAIVER_GAP_L19_PAID_BY_OTHER = (
 WAIVER_GAP_L19_AMOUNT = "Say how much someone else paid on your behalf."
 
 
+def _answer(fee: FilingFee | None, name: str) -> str | None:
+    return getattr(fee, name) if fee is not None else None
+
+
+def _blank(text: str | None) -> bool:
+    return not (text or "").strip()
+
+
+def _ticked(fee: FilingFee | None, name: str) -> list:
+    # A stored [] and an unanswered null both mean nothing is ticked.
+    return (fee.get_json(name) if fee is not None else None) or []
+
+
+def _payment_line_gaps(
+    fee: FilingFee | None,
+    answer_name: str,
+    unanswered: str,
+    tick_groups: tuple[tuple[str, str, str, str], ...],
+    amount_name: str,
+    amount_gap: str,
+) -> list[str]:
+    """One of 103B lines 17-19: the answer, then under its Yes each tick group (ticks column,
+    whom gap, "Someone else" name column, its gap) and how much."""
+    if _answer(fee, answer_name) is None:
+        return [unanswered]
+    if _answer(fee, answer_name) != "yes":
+        return []
+    gaps: list[str] = []
+    for ticks, whom_gap, other_name, other_gap in tick_groups:
+        if not _ticked(fee, ticks):
+            gaps.append(whom_gap)
+        if "someone_else" in _ticked(fee, ticks) and _blank(_answer(fee, other_name)):
+            gaps.append(other_gap)
+    if _blank(_answer(fee, amount_name)):
+        gaps.append(amount_gap)
+    return gaps
+
+
 def waiver_gaps(fee: FilingFee | None) -> list[str]:
     """103B lines 4, 5, 7, 9 and 17-19, in the form's order; with no record every answer is
     unanswered."""
     gaps: list[str] = []
 
-    def answer(name: str) -> str | None:
-        return getattr(fee, name) if fee is not None else None
-
-    def blank(text: str | None) -> bool:
-        return not (text or "").strip()
-
-    def ticked(name: str) -> list:
-        # A stored [] and an unanswered null both mean nothing is ticked.
-        return (fee.get_json(name) if fee is not None else None) or []
-
-    if answer("income_change_answer") is None:
+    if _answer(fee, "income_change_answer") is None:
         gaps.append(
             "Answer whether you expect your family's income to go up or down by more than 10%"
             " in the next 6 months."
         )
-    if answer("income_change_answer") == "yes" and blank(answer("income_change_explanation")):
+    if _answer(fee, "income_change_answer") == "yes" and _blank(
+        _answer(fee, "income_change_explanation")
+    ):
         gaps.append("Explain how you expect your family's income to change.")
-    if blank(answer("installments_explanation")):
+    if _blank(_answer(fee, "installments_explanation")):
         gaps.append("Tell the court why you can't pay the filing fee in installments.")
-    if answer("others_covered_answer") is None:
+    if _answer(fee, "others_covered_answer") is None:
         gaps.append("Answer whether your expenses cover anyone not counted in your family.")
-    if answer("others_covered_answer") == "yes" and blank(answer("others_covered_who")):
+    if _answer(fee, "others_covered_answer") == "yes" and _blank(
+        _answer(fee, "others_covered_who")
+    ):
         gaps.append("Say who else your expenses cover.")
-    if answer("expense_change_answer") is None:
+    if _answer(fee, "expense_change_answer") is None:
         gaps.append(
             "Answer whether you expect your expenses to go up or down by more than 10% in the"
             " next 6 months."
         )
-    if answer("expense_change_answer") == "yes" and blank(answer("expense_change_explanation")):
+    if _answer(fee, "expense_change_answer") == "yes" and _blank(
+        _answer(fee, "expense_change_explanation")
+    ):
         gaps.append("Explain how you expect your expenses to change.")
     # Lines 17-19 (H4, R-19): each line's answer, then under its Yes whom, the "Someone else"
     # name and how much; line 19 asks who was paid, then who paid. Under a No nothing is checked,
     # and a typed 0 is an amount.
-    if answer("paid_anyone_answer") is None:
-        gaps.append(WAIVER_GAP_L17)
-    if answer("paid_anyone_answer") == "yes":
-        if not ticked("paid_whom"):
-            gaps.append(WAIVER_GAP_L17_WHOM)
-        if "someone_else" in ticked("paid_whom") and blank(answer("paid_other_name")):
-            gaps.append(WAIVER_GAP_L17_OTHER)
-        if blank(answer("paid_amount")):
-            gaps.append(WAIVER_GAP_L17_AMOUNT)
-    if answer("promised_to_pay_answer") is None:
-        gaps.append(WAIVER_GAP_L18)
-    if answer("promised_to_pay_answer") == "yes":
-        if not ticked("promised_whom"):
-            gaps.append(WAIVER_GAP_L18_WHOM)
-        if "someone_else" in ticked("promised_whom") and blank(answer("promised_other_name")):
-            gaps.append(WAIVER_GAP_L18_OTHER)
-        if blank(answer("promised_amount")):
-            gaps.append(WAIVER_GAP_L18_AMOUNT)
-    if answer("someone_paid_answer") is None:
-        gaps.append(WAIVER_GAP_L19)
-    if answer("someone_paid_answer") == "yes":
-        if not ticked("someone_paid_whom"):
-            gaps.append(WAIVER_GAP_L19_WHO_WAS_PAID)
-        if "someone_else" in ticked("someone_paid_whom") and blank(
-            answer("someone_paid_other_name")
-        ):
-            gaps.append(WAIVER_GAP_L19_WAS_PAID_OTHER)
-        if not ticked("someone_paid_by"):
-            gaps.append(WAIVER_GAP_L19_WHO_PAID)
-        if "someone_else" in ticked("someone_paid_by") and blank(
-            answer("someone_paid_by_other_name")
-        ):
-            gaps.append(WAIVER_GAP_L19_PAID_BY_OTHER)
-        if blank(answer("someone_paid_amount")):
-            gaps.append(WAIVER_GAP_L19_AMOUNT)
+    gaps += _payment_line_gaps(
+        fee,
+        "paid_anyone_answer",
+        WAIVER_GAP_L17,
+        (("paid_whom", WAIVER_GAP_L17_WHOM, "paid_other_name", WAIVER_GAP_L17_OTHER),),
+        "paid_amount",
+        WAIVER_GAP_L17_AMOUNT,
+    )
+    gaps += _payment_line_gaps(
+        fee,
+        "promised_to_pay_answer",
+        WAIVER_GAP_L18,
+        (("promised_whom", WAIVER_GAP_L18_WHOM, "promised_other_name", WAIVER_GAP_L18_OTHER),),
+        "promised_amount",
+        WAIVER_GAP_L18_AMOUNT,
+    )
+    gaps += _payment_line_gaps(
+        fee,
+        "someone_paid_answer",
+        WAIVER_GAP_L19,
+        (
+            (
+                "someone_paid_whom",
+                WAIVER_GAP_L19_WHO_WAS_PAID,
+                "someone_paid_other_name",
+                WAIVER_GAP_L19_WAS_PAID_OTHER,
+            ),
+            (
+                "someone_paid_by",
+                WAIVER_GAP_L19_WHO_PAID,
+                "someone_paid_by_other_name",
+                WAIVER_GAP_L19_PAID_BY_OTHER,
+            ),
+        ),
+        "someone_paid_amount",
+        WAIVER_GAP_L19_AMOUNT,
+    )
     return gaps
 
 

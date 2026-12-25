@@ -218,6 +218,30 @@ def _bad_date(row: dict) -> bool:
     return not _blank(row.get("filed_on")) and not is_mm_dd_yyyy(row["filed_on"])
 
 
+def _case_gaps(
+    answers: dict,
+    step: str,
+    answer_key: str,
+    rows_key: str,
+    required: tuple[str, ...],
+    incomplete: str,
+    bad_date: str,
+) -> list[Gap]:
+    """Under a Yes, the list of earlier or pending cases: a row missing a required cell, or no row
+    at all, then a date that isn't MM/DD/YYYY."""
+    if answers.get(answer_key) != "yes":
+        return []
+    gaps = []
+    rows = answers.get(rows_key) or []
+    if not _has_a_row(answers, rows_key) or any(
+        _blank(row.get(cell)) for row in rows for cell in required
+    ):
+        gaps.append(_detail(incomplete, step, rows_key))
+    if any(_bad_date(row) for row in rows):
+        gaps.append(_detail(bad_date, step, rows_key))
+    return gaps
+
+
 def _debtor_info_details(answers: dict) -> list[Gap]:
     step = "debtor_info"
     gaps = []
@@ -250,22 +274,24 @@ def _debtor_info_details(answers: dict) -> list[Gap]:
     if not _blank(ein) and not is_nine_digits(ein):
         gaps.append(_detail(DETAIL_EIN, step, "ein"))
 
-    if answers.get("prior_bankruptcy_answer") == "yes":
-        rows = answers.get("prior_cases") or []
-        if not _has_a_row(answers, "prior_cases") or any(
-            _blank(row.get("district")) or _blank(row.get("filed_on")) for row in rows
-        ):
-            gaps.append(_detail(DETAIL_PRIOR_CASE, step, "prior_cases"))
-        if any(_bad_date(row) for row in rows):
-            gaps.append(_detail(DETAIL_PRIOR_DATE, step, "prior_cases"))
-    if answers.get("pending_case_answer") == "yes":
-        rows = answers.get("pending_cases") or []
-        if not _has_a_row(answers, "pending_cases") or any(
-            _blank(row.get("debtor")) for row in rows
-        ):
-            gaps.append(_detail(DETAIL_PENDING_CASE, step, "pending_cases"))
-        if any(_bad_date(row) for row in rows):
-            gaps.append(_detail(DETAIL_PENDING_DATE, step, "pending_cases"))
+    gaps += _case_gaps(
+        answers,
+        step,
+        "prior_bankruptcy_answer",
+        "prior_cases",
+        ("district", "filed_on"),
+        DETAIL_PRIOR_CASE,
+        DETAIL_PRIOR_DATE,
+    )
+    gaps += _case_gaps(
+        answers,
+        step,
+        "pending_case_answer",
+        "pending_cases",
+        ("debtor",),
+        DETAIL_PENDING_CASE,
+        DETAIL_PENDING_DATE,
+    )
     return gaps
 
 
