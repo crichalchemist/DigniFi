@@ -554,3 +554,38 @@ def test_the_gaps_endpoint_lists_them_and_writes_nothing(filer, session):
     assert writes == []
     session.refresh_from_db()
     assert (session.status, session.current_step, session.completed_at) == before
+
+
+def test_too_long_claim_texts_are_listed_in_the_order_the_filer_entered_their_steps(session):
+    # The filer fixes them step by step and row by row, so the list follows the same walk:
+    # each secured row, then the other creditors, then the leases, then the plan's words.
+    long_name = "i" * 50  # over Schedule D's cap of 43
+    long_property = "i" * 60  # over Schedule D's cap of 57, under Form 108's 190
+    assert not _refuses("schedule_d", {"Creditors Name": "Z" + long_name})
+    later = _secured(session, name="Z" + long_name, description=long_property)
+    _secured(session, name="M Demo Bank", description=long_property)  # listed first, name fits
+    # Over E/F Part 1's cap of 49, under Part 2's 70
+    complete_debt(session, creditor_name="B" + "i" * 55, priority_answer="taxes")
+    complete_debt(session, creditor_name="A" + "i" * 75)  # over E/F Part 2's cap of 70
+    _lease(session, name="i" * 80, description="i" * 150)  # over 79 and 138
+    _choose(session, later, intention="retain_explain", explain="i " * 35)  # over 62
+
+    gaps = [(g.step, str(g), g.forms) for g in claim_text_gaps(session)]
+
+    name = ("debts", _too_long("creditor_name", "schedule_d"), ("schedule_d",))
+    collateral = ("debts", _too_long("collateral_description", "schedule_d"), ("schedule_d",))
+    priority_or_other = (
+        "debts",
+        _too_long("creditor_name", "schedule_e_f"),
+        ("schedule_e_f",),
+    )
+    assert gaps == [
+        collateral,
+        name,
+        collateral,
+        priority_or_other,  # E/F Part 1
+        priority_or_other,  # E/F Part 2
+        ("contracts", _too_long("counterparty_name", "schedule_g"), ("schedule_g",)),
+        ("contracts", _too_long("description", "form_108"), ("form_108",)),
+        ("plans", _too_long("explain", "form_108"), ("form_108",)),
+    ]

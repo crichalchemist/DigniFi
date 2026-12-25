@@ -342,3 +342,12 @@ def test_the_shared_cases_match_the_server(filer):
             "firstMortgage": format_figure(L.first_mortgage),
         }
         assert got == case["expect"], case["name"]
+
+
+def test_a_fifth_vehicle_that_pays_nothing_leaves_line_17d_named_for_vehicle_four(session):
+    # "Other secured payments" would tell the court 17d holds a payment it doesn't.
+    for payment in ("10", "20", "30", "40", "0"):
+        linked_loan(session, linked_row(session, "3"), payment)
+    L = _linked(session)
+    assert L.j17 == {"17a": 10, "17b": 20, "17c": 30, "17d": 40}
+    assert L.j17_words == {"17c": "Vehicle 3", "17d": "Vehicle 4"}

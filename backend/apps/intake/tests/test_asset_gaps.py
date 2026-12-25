@@ -6,6 +6,7 @@ no property who answered No to every line has finished the step. A value the fil
 or typed as $0, is an answer; only a blank is not.
 """
 
+import json
 import re
 from decimal import Decimal
 
@@ -389,3 +390,71 @@ def test_gaps_come_in_the_form_s_order(session):
         "Line 7 says No, but it still lists something. Remove it, or change the answer to Yes.",
         'Line 9 needs more about "one item" on the Assets step.',
     ]
+
+
+def test_a_gate_line_with_a_stray_item_is_told_to_remove_it_first(session):
+    # A gate only asks Yes or No, so removing the stray item is the first fix.
+    _answer(session, "37")
+    _row(session, "37", "Stray row")
+    _row(session, "37", "Second stray row")
+
+    assert _gaps(session) == [
+        "Line 37 takes no items. Remove what it lists.",
+        "Line 37 says Yes, but every line under it says No. Change one of them.",
+    ]
+
+
+def test_a_no_with_two_items_is_told_so_once(session):
+    # One fault reads as one sentence, however many items the line lists.
+    _answer(session)
+    _row(session, "6", "Sofa")
+    _row(session, "6", "Lamp")
+
+    assert _gaps(session) == [
+        "Line 6 says No, but it still lists something. Remove it, or change the answer to Yes."
+    ]
+
+
+def test_each_unfinished_item_is_named_in_the_order_the_filer_added_it(session):
+    # The list follows the rows the filer sees on the step.
+    _answer(session, "6")
+    _row(session, "6", "Sofa", value=None)
+    _row(session, "6", "Lamp", value=None)
+
+    assert _gaps(session) == [
+        'Line 6 needs more about "Sofa" on the Assets step.',
+        'Line 6 needs more about "Lamp" on the Assets step.',
+    ]
+
+
+def test_an_item_hidden_by_a_gate_is_named_where_its_line_falls_in_the_form(session):
+    # The filer works down the form, so the hidden line's sentence sits between its neighbours'.
+    _answer(session, "35", "53")
+    _row(session, "38", "Pallets")
+    _row(session, "38", "Crates")
+
+    assert _gaps(session) == [
+        "Line 35 says Yes. Add what you have, or change it to No.",
+        "Line 38 is under line 37, which isn't answered Yes. "
+        "Remove what line 38 lists, or answer line 37 Yes.",
+        "Line 53 says Yes. Add what you have, or change it to No.",
+    ]
+
+
+def test_a_gate_answered_no_that_still_lists_an_item_is_told_to_remove_it(session):
+    # A No never hides an item that would otherwise go unprinted and unmentioned.
+    _answer(session)
+    _row(session, "37", "Stray row")
+
+    assert _gaps(session) == ["Line 37 takes no items. Remove what it lists."]
+
+
+def test_an_unanswered_gate_line_asks_for_its_answer_before_anything_else(session):
+    # Until the gate is answered there is nothing else to fix on it.
+    _answer(session)
+    answers = session.asset_lines.get_answers()
+    del answers["37"]
+    AssetLineAnswers.objects.filter(session=session).update(answers=json.dumps(answers))
+    _row(session, "37", "Stray row")
+
+    assert _gaps(session) == ["Line 37 on the Assets step needs a Yes or No."]

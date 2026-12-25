@@ -15,7 +15,15 @@ from apps.intake.fee_gaps import (
     WAIVER_GAP_L17_OTHER,
     WAIVER_GAP_L17_WHOM,
     WAIVER_GAP_L18,
+    WAIVER_GAP_L18_AMOUNT,
+    WAIVER_GAP_L18_OTHER,
+    WAIVER_GAP_L18_WHOM,
     WAIVER_GAP_L19,
+    WAIVER_GAP_L19_AMOUNT,
+    WAIVER_GAP_L19_PAID_BY_OTHER,
+    WAIVER_GAP_L19_WAS_PAID_OTHER,
+    WAIVER_GAP_L19_WHO_PAID,
+    WAIVER_GAP_L19_WHO_WAS_PAID,
     installment_gaps,
     waiver_gaps,
 )
@@ -116,3 +124,38 @@ def test_a_text_answer_of_only_spaces_counts_as_missing(session):
         "Explain how you expect your expenses to change.",
     ):
         assert sentence in gaps
+
+
+def test_a_yes_on_line_18_lists_whom_and_how_much_together(session):
+    # The filer sees every open answer under line 18's Yes at once, not one per try.
+    fee = FilingFee(session=session, promised_to_pay_answer="yes")
+    assert waiver_gaps(fee)[5:] == [WAIVER_GAP_L18_WHOM, WAIVER_GAP_L18_AMOUNT, WAIVER_GAP_L19]
+
+
+def test_line_18_asks_for_the_someone_elses_name_before_the_amount(session):
+    # A tick of Someone else is asked about first, so the filer names them before pricing them.
+    fee = FilingFee(session=session, promised_to_pay_answer="yes")
+    fee.set_json("promised_whom", ["someone_else"])
+    assert waiver_gaps(fee)[5:] == [WAIVER_GAP_L18_OTHER, WAIVER_GAP_L18_AMOUNT, WAIVER_GAP_L19]
+
+
+def test_a_yes_on_line_19_lists_who_was_paid_who_paid_and_how_much(session):
+    # An open first question never hides the second: the filer fixes them in one visit.
+    fee = FilingFee(session=session, someone_paid_answer="yes")
+    assert waiver_gaps(fee)[6:] == [
+        WAIVER_GAP_L19_WHO_WAS_PAID,
+        WAIVER_GAP_L19_WHO_PAID,
+        WAIVER_GAP_L19_AMOUNT,
+    ]
+
+
+def test_line_19_asks_for_both_someone_else_names_in_the_forms_order(session):
+    # Who was paid comes before who paid, as the form asks them.
+    fee = FilingFee(session=session, someone_paid_answer="yes")
+    fee.set_json("someone_paid_whom", ["someone_else"])
+    fee.set_json("someone_paid_by", ["someone_else"])
+    assert waiver_gaps(fee)[6:] == [
+        WAIVER_GAP_L19_WAS_PAID_OTHER,
+        WAIVER_GAP_L19_PAID_BY_OTHER,
+        WAIVER_GAP_L19_AMOUNT,
+    ]
