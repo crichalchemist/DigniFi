@@ -112,53 +112,59 @@ def waiver_gaps(fee: FilingFee | None) -> list[str]:
 
     gaps += _explained_gaps(
         fee,
-        "income_change_answer",
-        "Answer whether you expect your family's income to go up or down by more than 10%"
-        " in the next 6 months.",
-        "income_change_explanation",
-        "Explain how you expect your family's income to change.",
+        answer_name="income_change_answer",
+        unanswered=(
+            "Answer whether you expect your family's income to go up or down by more than 10%"
+            " in the next 6 months."
+        ),
+        text_name="income_change_explanation",
+        explain="Explain how you expect your family's income to change.",
     )
     if _blank(_answer(fee, "installments_explanation")):
         gaps.append("Tell the court why you can't pay the filing fee in installments.")
     gaps += _explained_gaps(
         fee,
-        "others_covered_answer",
-        "Answer whether your expenses cover anyone not counted in your family.",
-        "others_covered_who",
-        "Say who else your expenses cover.",
+        answer_name="others_covered_answer",
+        unanswered="Answer whether your expenses cover anyone not counted in your family.",
+        text_name="others_covered_who",
+        explain="Say who else your expenses cover.",
     )
     gaps += _explained_gaps(
         fee,
-        "expense_change_answer",
-        "Answer whether you expect your expenses to go up or down by more than 10% in the"
-        " next 6 months.",
-        "expense_change_explanation",
-        "Explain how you expect your expenses to change.",
+        answer_name="expense_change_answer",
+        unanswered=(
+            "Answer whether you expect your expenses to go up or down by more than 10% in the"
+            " next 6 months."
+        ),
+        text_name="expense_change_explanation",
+        explain="Explain how you expect your expenses to change.",
     )
     # Lines 17-19 (H4, R-19): each line's answer, then under its Yes whom, the "Someone else"
     # name and how much; line 19 asks who was paid, then who paid. Under a No nothing is checked,
     # and a typed 0 is an amount.
     gaps += _payment_line_gaps(
         fee,
-        "paid_anyone_answer",
-        WAIVER_GAP_L17,
-        (("paid_whom", WAIVER_GAP_L17_WHOM, "paid_other_name", WAIVER_GAP_L17_OTHER),),
-        "paid_amount",
-        WAIVER_GAP_L17_AMOUNT,
+        answer_name="paid_anyone_answer",
+        unanswered=WAIVER_GAP_L17,
+        tick_groups=(("paid_whom", WAIVER_GAP_L17_WHOM, "paid_other_name", WAIVER_GAP_L17_OTHER),),
+        amount_name="paid_amount",
+        amount_gap=WAIVER_GAP_L17_AMOUNT,
     )
     gaps += _payment_line_gaps(
         fee,
-        "promised_to_pay_answer",
-        WAIVER_GAP_L18,
-        (("promised_whom", WAIVER_GAP_L18_WHOM, "promised_other_name", WAIVER_GAP_L18_OTHER),),
-        "promised_amount",
-        WAIVER_GAP_L18_AMOUNT,
+        answer_name="promised_to_pay_answer",
+        unanswered=WAIVER_GAP_L18,
+        tick_groups=(
+            ("promised_whom", WAIVER_GAP_L18_WHOM, "promised_other_name", WAIVER_GAP_L18_OTHER),
+        ),
+        amount_name="promised_amount",
+        amount_gap=WAIVER_GAP_L18_AMOUNT,
     )
     gaps += _payment_line_gaps(
         fee,
-        "someone_paid_answer",
-        WAIVER_GAP_L19,
-        (
+        answer_name="someone_paid_answer",
+        unanswered=WAIVER_GAP_L19,
+        tick_groups=(
             (
                 "someone_paid_whom",
                 WAIVER_GAP_L19_WHO_WAS_PAID,
@@ -172,8 +178,8 @@ def waiver_gaps(fee: FilingFee | None) -> list[str]:
                 WAIVER_GAP_L19_PAID_BY_OTHER,
             ),
         ),
-        "someone_paid_amount",
-        WAIVER_GAP_L19_AMOUNT,
+        amount_name="someone_paid_amount",
+        amount_gap=WAIVER_GAP_L19_AMOUNT,
     )
     return gaps
 

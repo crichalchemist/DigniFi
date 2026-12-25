@@ -10,8 +10,8 @@ prints nothing, so its length is no gap. Generate's own check still refuses a te
 cap that its box can't take.
 
 `married_together` and the sentences import nothing from the forms or from Complete's module,
-so the forms' derivations can import them without a cycle; `Gap` is imported inside `_gap`,
-which builds every gap, alone.
+so the forms' derivations can import them without a cycle; `Gap` is imported only inside
+`_gap`, which builds every gap.
 """
 
 from .models import ScheduleIAnswers

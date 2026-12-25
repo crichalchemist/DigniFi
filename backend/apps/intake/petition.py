@@ -226,8 +226,9 @@ def _case_gaps(
     incomplete: str,
     bad_date: str,
 ) -> list[Gap]:
-    """Under its line's Yes, the list of earlier or pending cases: a row missing a required cell,
-    or no row at all, then a date that isn't MM/DD/YYYY."""
+    """Under its line's Yes, the list of earlier or pending cases: no row, or a row with a
+    required cell blank (a blank row has one, since every caller names at least one), then a
+    date that isn't MM/DD/YYYY."""
     if answers.get(ROW_LIST_GATES[rows_key]) != "yes":
         return []
     gaps = []
