@@ -414,7 +414,11 @@ def test_a_key_that_names_no_drawn_widget_is_refused():
 
 def test_a_key_no_box_has_is_reported_before_a_box_state_the_template_lacks():
     # A developer fixes the binding that names no box first, not a symptom of it.
+    # The bad state comes first in the values on purpose: a checker that walks the values once
+    # would refuse the state first.
     values = {"check1": "/Chapter 9", "Debtor9.Name": "1"}
+    with pytest.raises(InvalidFieldValue):
+        PDFFormFiller().check("schedule_h", {"check1": "/Chapter 9"})
     with pytest.raises(UnknownField) as refused:
         PDFFormFiller().check("schedule_h", values)
     assert refused.value.names == ["Debtor9.Name"]
@@ -428,6 +432,8 @@ def test_a_box_state_the_template_lacks_is_reported_before_a_text_too_long():
         PDFFormFiller().check("form_121", {FIRST_NAME: too_long})
     with pytest.raises(InvalidFieldValue):
         PDFFormFiller().check("form_121", {"Check Box3": "/Chapter 9"})
+    # The too-long text comes first in the values on purpose: a checker that planned each value
+    # as it met it would refuse the text first.
     with pytest.raises(InvalidFieldValue, match="Check Box3"):
         PDFFormFiller().check("form_121", {FIRST_NAME: too_long, "Check Box3": "/Chapter 9"})
 

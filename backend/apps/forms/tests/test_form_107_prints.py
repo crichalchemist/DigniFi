@@ -821,7 +821,8 @@ def test_line_12s_statement_prints_on_its_own_sheet_only_under_yes(session):
 
 def test_line_12s_statement_sheet_follows_every_lines_own_sheet(session):
     # The attached pages' order is what the filer files; a moved loop must not shuffle it.
-    _answer_rows(session, "f107_l13", _capacity("f107_l13") + 1)
+    for group in ("f107_l13", "f107_l14"):
+        _answer_rows(session, group, _capacity(group) + 1)
     answer_financial_affairs(
         session, l12_answer="yes", l12_statement=[{"text": "A Demo receiver held my car."}]
     )
@@ -832,6 +833,7 @@ def test_line_12s_statement_sheet_follows_every_lines_own_sheet(session):
     # fixing it changes this test.
     assert [p["group"] for p in document["parts"] if p["kind"] == "sheet"] == [
         "f107_l13",
+        "f107_l14",
         "f107_l12",
     ]
 

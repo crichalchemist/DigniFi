@@ -2204,22 +2204,30 @@ def test_attached_pages_on_a_bound_box_is_reported(schema_copy):
     assert ("forms.E006", "form_107: 'check2' is bound 2 times on page 1") in _errors("form_107")
 
 
-def _one_fault_in_each_block(d):
-    """One fault for each part of the startup check, on Schedule D with both Parts declared."""
+def _faults_across_the_startup_check(d):
+    """Faults for each part of the startup check, and two inside one field, one slot group and
+    one declared group, on Schedule D with both Parts declared."""
     d["template_version"] = "0" * 64
     part_1 = [f for f in d["fields"] if f["repeat"] == "d_part_1"]
     names = [f for f in d["fields"] if f["repeat"] == "d_part_2"]
+    lone = next(f for f in d["fields"] if f["pdf_field"] == "Debtor 1")
+    lone["choices"] = {}  # choices on a text box, then a namespace no resolver knows
+    lone["binding"] = "nope.x"
     part_1[0]["conditional_on"] = "affairs_l6_rows"  # one slot of the group, not all
-    names[0]["binding"] = "petition.not_a_key"
+    part_1[1]["repeat_capacity"] = 4  # and the same group's capacity: checked first
+    # The answer faults sit on the fields in the reverse of the order they are reported in.
+    names[0]["binding"] = "affairs.l6_rows[].nmae"
     names[1]["binding"] = "schedule_i.not_a_key"
-    names[2]["binding"] = "affairs.l6_rows[].nmae"
+    names[2]["binding"] = "petition.not_a_key"
+    names[4]["binding"] = "petition.also_not_a_key"  # sorts first, on the later field
     names[3]["repeat_capacity"] = 7  # the second group's rows: a check run before conditional_on
     d["fields"] += [
-        _text("zz not a box", 2, None),
         _text("undefined_24", 2, None),  # the box the last page's total prints in
+        _text("zz not a box", 2, None),  # after the double writer, which is reported after it
     ]
     d["page_numbers"] = [p for p in d["page_numbers"] if p["page"] != 3]
-    # The first group's fault is one of the checks run last, the second's one run before it.
+    # The first group's faults include one of the checks run last, the second's one run before it.
+    d["groups"]["d_part_1"]["number"] = "1."
     d["groups"]["d_part_1"]["totals"]["page_boxes"] = {"2": "Contingent_3"}
     d["groups"]["d_part_2"]["number"] = "3."
 
@@ -2228,12 +2236,20 @@ def test_the_startup_check_lists_its_refusals_in_one_fixed_order(
     schedule_d_with_totals_and_part_2,
 ):
     # A developer reads a failed release top down: the order must not move when the check is
-    # reorganised. Template, fields, double writers, rows, pages, each group, then answer keys.
-    _edit(schedule_d_with_totals_and_part_2, "schedule_d", _one_fault_in_each_block)
+    # reorganised. Template, fields, double writers, rows, pages, each group, then answer keys,
+    # each prefix in turn and sorted, whatever the fields' order. Inside one field, one slot
+    # group and one declared group, the checks keep their order too.
+    _edit(schedule_d_with_totals_and_part_2, "schedule_d", _faults_across_the_startup_check)
     assert _errors("schedule_d") == [
         ("forms.E002", "schedule_d: template_version is not the template's SHA-256"),
+        (
+            "forms.E004",
+            "schedule_d: 'Debtor 1': choices go on checkbox and radio only, not on text",
+        ),
+        ("forms.E007", "schedule_d: 'Debtor 1': unknown binding namespace 'nope.x'"),
         ("forms.E003", "schedule_d: 'zz not a box' is not a full name in the field index"),
         ("forms.E006", "schedule_d: 'undefined_24' is bound 2 times on page 2"),
+        ("forms.E007", "schedule_d: repeat group 'd_part_1' has more than one repeat_capacity"),
         ("forms.E007", "schedule_d: repeat group 'd_part_1' has more than one conditional_on"),
         ("forms.E007", "schedule_d: repeat group 'd_part_2' has more than one repeat_capacity"),
         (
@@ -2241,8 +2257,10 @@ def test_the_startup_check_lists_its_refusals_in_one_fixed_order(
             "schedule_d: group 'd_part_2' continues on copies of page 3, "
             "which has no page-number boxes",
         ),
+        ("forms.E007", "schedule_d: group 'd_part_1': number must contain {n}"),
         ("forms.E003", "schedule_d: group 'd_part_1': total box 'Contingent_3' isn't a text box"),
         ("forms.E007", "schedule_d: group 'd_part_2': number must contain {n}"),
+        ("forms.E007", "schedule_d: 'petition.also_not_a_key': not a key PetitionAnswers asks"),
         ("forms.E007", "schedule_d: 'petition.not_a_key': not a key PetitionAnswers asks"),
         ("forms.E007", "schedule_d: 'schedule_i.not_a_key': not a key ScheduleIAnswers asks"),
         (
