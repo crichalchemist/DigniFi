@@ -21,7 +21,7 @@ from functools import cache, partial
 
 from apps.districts.exemptions import exemption_catalog_in_force
 from apps.forms.field_index import index_path
-from apps.forms.schema import load_schema
+from apps.forms.schema import FieldSpec, load_schema
 from apps.forms.services.derivations import money_or_blank
 from apps.forms.services.explain_split import split_into_boxes
 from apps.forms.services.fill_resolver import ASSET_CELLS, _answer_tick
@@ -56,16 +56,36 @@ class _Group:
     labels: dict[int, str]  # slot row → the line A/B prints for it
 
 
-@cache
-def _groups() -> dict[tuple[str, str | None], _Group]:
-    """Each A/B repeat group by (line, kind), with the label of every slot row."""
-    schema = load_schema(_AB)
-    index = json.loads(index_path(schema.template_filename).read_text())
+def _labels_by_widget(index: list[dict]) -> dict[tuple[str, int, str | None], set[str]]:
+    """The line labels the index gives each widget, by (full name, page, tag)."""
     lines: dict[tuple[str, int, str | None], set[str]] = {}
     for widget in index:
         label = (widget.get("line") or "").rstrip(".").strip()
         if label:
             lines.setdefault((widget["full_name"], widget["page"], widget["tag"]), set()).add(label)
+    return lines
+
+
+def _slot_labels(
+    slots: list[FieldSpec], lines: dict[tuple[str, int, str | None], set[str]]
+) -> dict[int, set[str]]:
+    """Each slot row's labels: those of the widgets its bindings fill."""
+    found: dict[int, set[str]] = {}
+    for field in slots:
+        labels = found.setdefault(field.row, set())
+        for (full_name, page, tag), names in lines.items():
+            if full_name == field.pdf_field and page == field.page:
+                if field.tag is None or tag == field.tag:
+                    labels |= names
+    return found
+
+
+@cache
+def _groups() -> dict[tuple[str, str | None], _Group]:
+    """Each A/B repeat group by (line, kind), with the label of every slot row."""
+    schema = load_schema(_AB)
+    index = json.loads(index_path(schema.template_filename).read_text())
+    lines = _labels_by_widget(index)
 
     groups: dict[tuple[str, str | None], _Group] = {}
     for name, spec in schema.groups.items():
@@ -80,13 +100,7 @@ def _groups() -> dict[tuple[str, str | None], _Group]:
         if len(keys) != 1:
             raise ValueError(f"A/B group {name} binds {len(keys)} lines, not one")
         key = keys.pop()
-        found: dict[int, set[str]] = {}
-        for field in slots:
-            labels = found.setdefault(field.row, set())
-            for (full_name, page, tag), names in lines.items():
-                if full_name == field.pdf_field and page == field.page:
-                    if field.tag is None or tag == field.tag:
-                        labels |= names
+        found = _slot_labels(slots, lines)
         capacity = slots[0].repeat_capacity
         for row in range(1, capacity + 1):
             if len(found.get(row, ())) != 1:

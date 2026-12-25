@@ -111,6 +111,46 @@ def _sizes(start: float) -> list[float]:
     return [size for size in sizes if size >= MIN_SIZE]
 
 
+def _candidate_sizes(
+    widget: TemplateWidget,
+    font: Font,
+    reverse_cmap: dict[str, str],
+    text: str,
+    field_width: float,
+) -> list[float]:
+    """The sizes to try the text at, largest first."""
+    own_size = None
+    if widget.size:
+        start = widget.size
+    elif widget.multiline:
+        start = _MULTILINE_AUTO_SIZE
+    else:  # pypdf's auto size: as large as the box's height and width both allow
+        at_one_point = _width(font, reverse_cmap, text, 1)
+        field_height = widget.height - 2 * widget.margin
+        start = round(min(field_height / _leading(font), field_width / (at_one_point or 1)), 1)
+        own_size = round(field_height / _leading(font), 1)
+    sizes = _sizes(start)
+    if own_size is not None and own_size < MIN_SIZE and not widget.comb:
+        sizes = [own_size]  # owner R3 (4i-c): too short for 6 pt, so its own size, never smaller
+    return sizes
+
+
+def _wrapped_at(
+    font: Font, reverse_cmap: dict[str, str], paragraphs: list[str], size: float, width: float
+) -> list[str] | None:
+    """
+    A multi-line box's lines at size, without the empty ones at the end. None when a word
+    is wider than width.
+    """
+    wrapped = [wrap(font, reverse_cmap, paragraph, size, width) for paragraph in paragraphs]
+    if None in wrapped:
+        return None
+    lines = [line for paragraph in wrapped for line in paragraph]
+    while lines and not lines[-1]:  # empty lines at the end print nothing
+        lines.pop()
+    return lines
+
+
 def fit(
     widget: TemplateWidget, template_filename: str, text: str, number_box: bool = False
 ) -> tuple[str, float] | None:
@@ -143,19 +183,7 @@ def fit(
     ):
         return None
 
-    own_size = None
-    if widget.size:
-        start = widget.size
-    elif widget.multiline:
-        start = _MULTILINE_AUTO_SIZE
-    else:  # pypdf's auto size: as large as the box's height and width both allow
-        at_one_point = _width(font, reverse_cmap, text, 1)
-        field_height = widget.height - 2 * widget.margin
-        start = round(min(field_height / _leading(font), field_width / (at_one_point or 1)), 1)
-        own_size = round(field_height / _leading(font), 1)
-    sizes = _sizes(start)
-    if own_size is not None and own_size < MIN_SIZE and not widget.comb:
-        sizes = [own_size]  # owner R3 (4i-c): too short for 6 pt, so its own size, never smaller
+    sizes = _candidate_sizes(widget, font, reverse_cmap, text, field_width)
 
     if widget.comb:
         # Each character has its own cell, so a smaller size can't make room.
@@ -167,17 +195,12 @@ def fit(
             if _width(font, reverse_cmap, text, size) <= field_width:
                 return text, size
             continue
-        wrapped = [
-            wrap(font, reverse_cmap, paragraph, size, field_width) for paragraph in paragraphs
-        ]
-        if None in wrapped:
-            continue
-        lines = [line for paragraph in wrapped for line in paragraph]
-        while lines and not lines[-1]:  # empty lines at the end print nothing
-            lines.pop()
+        lines = _wrapped_at(font, reverse_cmap, paragraphs, size, field_width)
         # Each line takes one line height below line 1, which T3 lowers by 2 × margin so the
         # font's top sits at the clip's top (R35): the last line then stays above its bottom.
-        if len(lines) * size * _leading(font) <= widget.height - 2 * widget.margin:
+        if lines is not None and (
+            len(lines) * size * _leading(font) <= widget.height - 2 * widget.margin
+        ):
             return "\n".join(lines), size
     if number_box and not widget.multiline and widget.size:
         room = field_width + _DIGIT_RIGHT_BEARING * MIN_SIZE
