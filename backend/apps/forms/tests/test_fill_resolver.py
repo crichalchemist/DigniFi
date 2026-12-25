@@ -1,5 +1,6 @@
 """Tests for the fill resolver: binding resolution."""
 
+import re
 from decimal import Decimal
 
 import pytest
@@ -98,6 +99,14 @@ def test_an_unknown_household_binding_is_refused(session, binding):
     # The bare session has no list: an unknown binding is refused before anything is read.
     with pytest.raises(ValueError, match="unrecognized binding"):
         resolve_binding(binding, session)
+
+
+def test_a_statement_column_the_statement_lacks_is_refused_never_printed_blank(session):
+    # The startup check refuses a misspelt statement column (E007); the resolver refuses it too,
+    # so a column that reached it some other way is never printed blank.
+    refusal = re.escape("unrecognized binding: 'income.statement[].name'")
+    with pytest.raises(ValueError, match=f"^{refusal}$"):
+        resolve_binding("income.statement[].name", session)
 
 
 def test_a_household_never_answered_refuses_in_the_income_steps_words(session):
