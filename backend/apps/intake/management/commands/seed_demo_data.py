@@ -1867,6 +1867,182 @@ PERSONAS: dict[str, Callable[[], dict]] = {
 # ── Management command ──────────────────────────────────────────────
 
 
+def _seed_income_and_household(session, data: dict) -> None:
+    """The persona's debtor, income, household, spouse's income and expenses."""
+    DebtorInfo.objects.create(session=session, **data["debtor"])
+    income = dict(data["income"])
+    entries = income.pop("business_and_rental")
+    income_row = IncomeInfo(session=session, **income)
+    income_row.store_entries(entries)
+    income_row.income_period_end = income_window(fill_date())[1]
+    income_row.save()
+    household = Household(session=session, county=data["household"]["county"])
+    household.store_members(data["household"]["members"])
+    household.save()
+    if data["spouse_income"] is not None:
+        spouse = dict(data["spouse_income"])
+        spouse_entries = spouse.pop("business_and_rental")
+        spouse_row = SpouseIncome(session=session, **spouse)
+        spouse_row.store_entries(spouse_entries)
+        spouse_row.save()
+    ExpenseInfo.objects.create(session=session, **data["expenses"])
+
+
+def _seed_assets(session, data: dict) -> None:
+    """Each Schedule A/B row, then the lines' Yes and No answers."""
+    for asset in data["assets"]:
+        row = AssetInfo(session=session, **{k: v for k, v in asset.items() if k != "details"})
+        row.set_details(asset["details"])
+        row.save()
+    AssetLineAnswers.objects.create(session=session, answers=json.dumps(data["asset_lines"]))
+
+
+def _seed_claims(session, data: dict) -> None:
+    """Debts, contracts, codebtors and the claims steps' answers."""
+    for debt in data["debts"]:
+        row = dict(debt)
+        link = row.pop("link", None)
+        claim_status = row.pop("claim_status")
+        lien = row.pop("lien", None)
+        parties = row.pop("notice_parties")
+        debt_row = DebtInfo(session=session, **row)
+        if link is not None:
+            debt_row.secured_by = asset_at(session, link)
+        debt_row.claim_status = json.dumps(claim_status)
+        debt_row.lien = None if lien is None else json.dumps(lien)
+        debt_row.store_notice_parties(parties)
+        debt_row.save()
+
+    for contract in data["contracts"]:
+        row = dict(contract)
+        vehicle_link = row.pop("vehicle_link", None)
+        if vehicle_link is not None:
+            row["vehicle_asset"] = asset_at(session, vehicle_link)
+        ExecutoryContract.objects.create(session=session, **row)
+
+    for codebtor in data["codebtors"]:
+        row = dict(codebtor)
+        pairs = row.pop("links")
+        Codebtor.objects.create(
+            session=session, links=json.dumps(claim_links(session, pairs)), **row
+        )
+
+    ClaimAnswers.objects.create(session=session, answers=json.dumps(data["claims"]))
+
+
+def _seed_petition_and_schedule_i(session, data: dict) -> None:
+    """Form 101's and Schedule I's answers."""
+    PetitionAnswers.objects.create(
+        session=session,
+        answers=json.dumps(data["petition"]),
+        answered_on=fill_date().isoformat(),
+    )
+    ScheduleIAnswers.objects.create(
+        session=session,
+        answers=json.dumps(data["schedule_i"]),
+        answered_on=fill_date().isoformat(),
+    )
+
+
+def _seed_intentions(session, data: dict) -> None:
+    """Form 108's choices."""
+    # Form 108's choices (4e), each row found by its creditor or counterparty name, never by
+    # pk; a persona with none has no record.
+    intentions = data.get("intentions")
+    if intentions:
+        kinds = {"secured": "debt", "leases": "contract"}
+        stored = {
+            key: {
+                str(claim_links(session, [(kinds[key], name)])[0]["id"]): entry
+                for name, entry in entries.items()
+            }
+            for key, entries in intentions.items()
+        }
+        IntentionAnswers.objects.create(
+            session=session,
+            answers=json.dumps(stored),
+            answered_on=fill_date().isoformat(),
+        )
+
+
+def _seed_financial_affairs(session, data: dict) -> None:
+    """Form 107's answers, steps 10 and 11."""
+    # Step 10's answers (4f-ii), after the debts each line 6 row picks by its creditor's name,
+    # stored as a session save stores them: merge keeps only picked ids of confirmed debts and
+    # stamps line 4's year and the answer date (4f-i, R-4).
+    record, _ = FinancialAffairsAnswers.objects.get_or_create(session=session)
+    record.merge(
+        affairs_picked(data["affairs"], debts_by_name(session)),
+        {d.pk for d in session.debts.confirmed()},
+        fill_date().year,
+    )
+    record.save()
+
+    # Step 11's answers (4g-ii, G1), after step 10's, stored as a session save stores them:
+    # merge keeps only the keys the record asks and stamps the answer date.
+    record, _ = PropertyAffairsAnswers.objects.get_or_create(session=session)
+    record.merge(data["property_affairs"])
+    record.save()
+
+
+def _seed_filing_fee(session, data: dict) -> None:
+    """The Filing fee step's answers."""
+    # The Filing fee step's answers, which every persona gives. A list (Form
+    # 103A's schedule) is stored as JSON text through set_json; the persona keeps the list,
+    # which the API readback test PUTs as the page sends it (R1-1).
+    fee_answers = dict(data["filing_fee"])
+    lists = {c: fee_answers.pop(c) for c in FilingFee.JSON_FIELDS if c in fee_answers}
+    fee = FilingFee(session=session, **fee_answers)
+    for column, value in lists.items():
+        fee.set_json(column, value)
+    fee.save()
+
+
+def _seed_exemptions(session, data: dict) -> None:
+    """The Exempt property step's answers."""
+    # Schedule C's answers and claims. They come before the means test and the packet
+    # loop below, which builds every form.
+    exemptions = data["exemptions"]
+    ExemptionAnswers.objects.create(
+        session=session,
+        line_1=exemptions["line_1"],
+        line_3=exemptions["line_3"],
+        funds_available=exemptions["funds_available"],
+        no_claims=exemptions["no_claims"],
+    )
+    for claim in exemptions["claims"]:
+        amount = claim["amount"]
+        ExemptionClaim.objects.create(
+            session=session,
+            asset=asset_at(session, claim["position"]),
+            law=claim["law"],
+            amount_kind="fair_market_value" if amount is None else "dollars",
+            amount=None if amount is None else Decimal(str(amount)),
+            short_description=claim["short"],
+        )
+
+
+def _seed_means_test(session, data: dict) -> None:
+    """The Means test step's answers."""
+    # Form 122A-2's answers. They come after the assets and debts they name and before the
+    # means test, which reads them (3h2).
+    means_test = data.get("means_test")
+    if means_test:
+        answers = dict(means_test["answers"])
+        answers["vehicle_claims"] = {
+            f"asset-{asset_at(session, position).pk}": answer
+            for position, answer in answers["vehicle_claims"].items()
+        }
+        MeansTestAnswers.objects.create(
+            session=session,
+            answers=json.dumps(answers),
+            debts_answered_on=fill_date().isoformat(),
+        )
+        for name, debt_answers in means_test["debts"].items():
+            (link,) = claim_links(session, [("debt", name)])
+            SecuredDebtAnswers.objects.create(debt_id=link["id"], **debt_answers)
+
+
 class Command(BaseCommand):
     help = "Seed 6 synthetic demo personas for partner demos and E2E testing."
 
@@ -1949,153 +2125,16 @@ class Command(BaseCommand):
             current_step=7,
         )
 
-        DebtorInfo.objects.create(session=session, **data["debtor"])
-        income = dict(data["income"])
-        entries = income.pop("business_and_rental")
-        income_row = IncomeInfo(session=session, **income)
-        income_row.store_entries(entries)
-        income_row.income_period_end = income_window(fill_date())[1]
-        income_row.save()
-        household = Household(session=session, county=data["household"]["county"])
-        household.store_members(data["household"]["members"])
-        household.save()
-        if data["spouse_income"] is not None:
-            spouse = dict(data["spouse_income"])
-            spouse_entries = spouse.pop("business_and_rental")
-            spouse_row = SpouseIncome(session=session, **spouse)
-            spouse_row.store_entries(spouse_entries)
-            spouse_row.save()
-        ExpenseInfo.objects.create(session=session, **data["expenses"])
-
-        for asset in data["assets"]:
-            row = AssetInfo(session=session, **{k: v for k, v in asset.items() if k != "details"})
-            row.set_details(asset["details"])
-            row.save()
-        AssetLineAnswers.objects.create(session=session, answers=json.dumps(data["asset_lines"]))
-
-        for debt in data["debts"]:
-            row = dict(debt)
-            link = row.pop("link", None)
-            claim_status = row.pop("claim_status")
-            lien = row.pop("lien", None)
-            parties = row.pop("notice_parties")
-            debt_row = DebtInfo(session=session, **row)
-            if link is not None:
-                debt_row.secured_by = asset_at(session, link)
-            debt_row.claim_status = json.dumps(claim_status)
-            debt_row.lien = None if lien is None else json.dumps(lien)
-            debt_row.store_notice_parties(parties)
-            debt_row.save()
-
-        for contract in data["contracts"]:
-            row = dict(contract)
-            vehicle_link = row.pop("vehicle_link", None)
-            if vehicle_link is not None:
-                row["vehicle_asset"] = asset_at(session, vehicle_link)
-            ExecutoryContract.objects.create(session=session, **row)
-
-        for codebtor in data["codebtors"]:
-            row = dict(codebtor)
-            pairs = row.pop("links")
-            Codebtor.objects.create(
-                session=session, links=json.dumps(claim_links(session, pairs)), **row
-            )
-
-        ClaimAnswers.objects.create(session=session, answers=json.dumps(data["claims"]))
-        PetitionAnswers.objects.create(
-            session=session,
-            answers=json.dumps(data["petition"]),
-            answered_on=fill_date().isoformat(),
-        )
-        ScheduleIAnswers.objects.create(
-            session=session,
-            answers=json.dumps(data["schedule_i"]),
-            answered_on=fill_date().isoformat(),
-        )
-
-        # Form 108's choices (4e), each row found by its creditor or counterparty name, never by
-        # pk; a persona with none has no record.
-        intentions = data.get("intentions")
-        if intentions:
-            kinds = {"secured": "debt", "leases": "contract"}
-            stored = {
-                key: {
-                    str(claim_links(session, [(kinds[key], name)])[0]["id"]): entry
-                    for name, entry in entries.items()
-                }
-                for key, entries in intentions.items()
-            }
-            IntentionAnswers.objects.create(
-                session=session,
-                answers=json.dumps(stored),
-                answered_on=fill_date().isoformat(),
-            )
-
-        # Step 10's answers (4f-ii), after the debts each line 6 row picks by its creditor's name,
-        # stored as a session save stores them: merge keeps only picked ids of confirmed debts and
-        # stamps line 4's year and the answer date (4f-i, R-4).
-        record, _ = FinancialAffairsAnswers.objects.get_or_create(session=session)
-        record.merge(
-            affairs_picked(data["affairs"], debts_by_name(session)),
-            {d.pk for d in session.debts.confirmed()},
-            fill_date().year,
-        )
-        record.save()
-
-        # Step 11's answers (4g-ii, G1), after step 10's, stored as a session save stores them:
-        # merge keeps only the keys the record asks and stamps the answer date.
-        record, _ = PropertyAffairsAnswers.objects.get_or_create(session=session)
-        record.merge(data["property_affairs"])
-        record.save()
-
-        # The Filing fee step's answers, which every persona gives. A list (Form
-        # 103A's schedule) is stored as JSON text through set_json; the persona keeps the list,
-        # which the API readback test PUTs as the page sends it (R1-1).
-        fee_answers = dict(data["filing_fee"])
-        lists = {c: fee_answers.pop(c) for c in FilingFee.JSON_FIELDS if c in fee_answers}
-        fee = FilingFee(session=session, **fee_answers)
-        for column, value in lists.items():
-            fee.set_json(column, value)
-        fee.save()
-
-        # Schedule C's answers and claims. They come before the means test and the packet
-        # loop below, which builds every form.
-        exemptions = data["exemptions"]
-        ExemptionAnswers.objects.create(
-            session=session,
-            line_1=exemptions["line_1"],
-            line_3=exemptions["line_3"],
-            funds_available=exemptions["funds_available"],
-            no_claims=exemptions["no_claims"],
-        )
-        for claim in exemptions["claims"]:
-            amount = claim["amount"]
-            ExemptionClaim.objects.create(
-                session=session,
-                asset=asset_at(session, claim["position"]),
-                law=claim["law"],
-                amount_kind="fair_market_value" if amount is None else "dollars",
-                amount=None if amount is None else Decimal(str(amount)),
-                short_description=claim["short"],
-            )
-
-        # Form 122A-2's answers. They come after the assets and debts they name and before the
-        # means test, which reads them (3h2).
-        means_test = data.get("means_test")
-        if means_test:
-            answers = dict(means_test["answers"])
-            answers["vehicle_claims"] = {
-                f"asset-{asset_at(session, position).pk}": answer
-                for position, answer in answers["vehicle_claims"].items()
-            }
-            MeansTestAnswers.objects.create(
-                session=session,
-                answers=json.dumps(answers),
-                debts_answered_on=fill_date().isoformat(),
-            )
-            for name, debt_answers in means_test["debts"].items():
-                (link,) = claim_links(session, [("debt", name)])
-                SecuredDebtAnswers.objects.create(debt_id=link["id"], **debt_answers)
+        # In this order: the later steps look up the assets and debts the earlier ones store.
+        _seed_income_and_household(session, data)
+        _seed_assets(session, data)
+        _seed_claims(session, data)
+        _seed_petition_and_schedule_i(session, data)
+        _seed_intentions(session, data)
+        _seed_financial_affairs(session, data)
+        _seed_filing_fee(session, data)
+        _seed_exemptions(session, data)
+        _seed_means_test(session, data)
 
         # Run means test calculation
         MeansTestCalculator(session).calculate()

@@ -293,6 +293,44 @@ def exemption_item_name(row) -> str:
     return f"Property on line {row.ab_line}"
 
 
+def _gate_line_gaps(key: str, answer: str, on_line: list, answers: dict) -> list[AssetStepGap]:
+    """A gate line takes no items, and a Yes needs a line under it that isn't No."""
+    gaps: list[AssetStepGap] = []
+    if on_line:
+        gaps.append(AssetStepGap(f"Line {key} takes no items. Remove what it lists."))
+    under = [other.key for other in LINES if other.gate == key]
+    if answer == "yes" and all(answers.get(other) == "no" for other in under):
+        gaps.append(
+            AssetStepGap(
+                f"Line {key} says Yes, but every line under it says No. Change one of them."
+            )
+        )
+    return gaps
+
+
+def _item_line_gaps(line: Line, answer: str, on_line: list) -> list[AssetStepGap]:
+    """The answer and the rows agree, then each row under a Yes has what its shape needs."""
+    key = line.key
+    gaps: list[AssetStepGap] = []
+    if answer == "yes" and not on_line:
+        gaps.append(AssetStepGap(f"Line {key} says Yes. Add what you have, or change it to No."))
+    elif answer == "no" and on_line:
+        gaps.append(
+            AssetStepGap(
+                f"Line {key} says No, but it still lists something. Remove it, or change the answer to Yes."
+            )
+        )
+    if answer == "yes":
+        for row in on_line:
+            if not _row_is_complete(line, row):
+                gaps.append(
+                    AssetStepGap(
+                        f'Line {key} needs more about "{_row_name(row)}" on the Assets step.'
+                    )
+                )
+    return gaps
+
+
 def asset_step_gaps(session) -> list[AssetStepGap]:
     """What Complete and the forms refuse on the Assets step, in the form's order (3b spec §7).
 
@@ -325,32 +363,7 @@ def asset_step_gaps(session) -> list[AssetStepGap]:
             gaps.append(AssetStepGap(f"Line {key} on the Assets step needs a Yes or No."))
             continue
         if line.shape == "gate":
-            if on_line:
-                gaps.append(AssetStepGap(f"Line {key} takes no items. Remove what it lists."))
-            under = [other.key for other in LINES if other.gate == key]
-            if answer == "yes" and all(answers.get(other) == "no" for other in under):
-                gaps.append(
-                    AssetStepGap(
-                        f"Line {key} says Yes, but every line under it says No. Change one of them."
-                    )
-                )
+            gaps += _gate_line_gaps(key, answer, on_line, answers)
             continue
-        if answer == "yes" and not on_line:
-            gaps.append(
-                AssetStepGap(f"Line {key} says Yes. Add what you have, or change it to No.")
-            )
-        elif answer == "no" and on_line:
-            gaps.append(
-                AssetStepGap(
-                    f"Line {key} says No, but it still lists something. Remove it, or change the answer to Yes."
-                )
-            )
-        if answer == "yes":
-            for row in on_line:
-                if not _row_is_complete(line, row):
-                    gaps.append(
-                        AssetStepGap(
-                            f'Line {key} needs more about "{_row_name(row)}" on the Assets step.'
-                        )
-                    )
+        gaps += _item_line_gaps(line, answer, on_line)
     return gaps
