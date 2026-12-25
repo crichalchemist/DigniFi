@@ -1504,7 +1504,7 @@ def test_a_persona_that_fails_part_way_leaves_no_half_made_account(monkeypatch):
     )
     call_command("loaddata", "ilnd_2025_data", verbosity=0)
 
-    with pytest.raises(RuntimeError):
+    with pytest.raises(RuntimeError, match="means test failed"):
         call_command("seed_demo_data", persona="james", stdout=StringIO())
 
     assert built == [True]

@@ -396,6 +396,7 @@ def test_a_gate_line_with_a_stray_item_is_told_to_remove_it_first(session):
     # A gate only asks Yes or No, so removing the stray item is the first fix.
     _answer(session, "37")
     _row(session, "37", "Stray row")
+    _row(session, "37", "Second stray row")
 
     assert _gaps(session) == [
         "Line 37 takes no items. Remove what it lists.",
@@ -430,6 +431,7 @@ def test_an_item_hidden_by_a_gate_is_named_where_its_line_falls_in_the_form(sess
     # The filer works down the form, so the hidden line's sentence sits between its neighbours'.
     _answer(session, "35", "53")
     _row(session, "38", "Pallets")
+    _row(session, "38", "Crates")
 
     assert _gaps(session) == [
         "Line 35 says Yes. Add what you have, or change it to No.",
@@ -437,6 +439,14 @@ def test_an_item_hidden_by_a_gate_is_named_where_its_line_falls_in_the_form(sess
         "Remove what line 38 lists, or answer line 37 Yes.",
         "Line 53 says Yes. Add what you have, or change it to No.",
     ]
+
+
+def test_a_gate_answered_no_that_still_lists_an_item_is_told_to_remove_it(session):
+    # A No never hides an item that would otherwise go unprinted and unmentioned.
+    _answer(session)
+    _row(session, "37", "Stray row")
+
+    assert _gaps(session) == ["Line 37 takes no items. Remove what it lists."]
 
 
 def test_an_unanswered_gate_line_asks_for_its_answer_before_anything_else(session):

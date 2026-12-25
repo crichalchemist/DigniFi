@@ -549,11 +549,17 @@ def test_the_builders_default_gives_way_to_a_stored_answer(finished):
 
 
 def test_a_fee_waiver_filer_is_sent_to_form_103b_only_for_the_line_11_amount(filer, district):
-    # Line 8 of 103B copies only line 11's amount; the other blanks are Schedule I's alone.
+    # Line 8 of 103B copies only line 11's amount, so no other blank may name Form 103B.
     _, user = filer
     session = IntakeSession.objects.create(user=user, district=district)
     FilingFee.objects.create(session=session, payment_choice="waiver")
-    answer_schedule_i(session, line_11_answer="yes", line_13_answer="yes")
+    answer_schedule_i(
+        session,
+        line_11_answer="yes",
+        line_11_text=_over("line_11_text"),
+        line_13_answer="yes",
+        schedule_j_line_24_answer="yes",
+    )
 
     details = [
         (str(g), g.forms) for g in schedule_i_step_gaps(_fresh(session)) if g.kind == Gap.DETAIL
@@ -563,4 +569,6 @@ def test_a_fee_waiver_filer_is_sent_to_form_103b_only_for_the_line_11_amount(fil
         (DETAIL_EMPLOYMENT, ("schedule_i",)),
         (DETAIL_LINE_11_AMOUNT, ("schedule_i", "form_103b")),
         (DETAIL_LINE_13, ("schedule_i",)),
+        (_too_long("line_11_text"), ("schedule_i",)),
+        (DETAIL_J24, ("schedule_j",)),
     ]
